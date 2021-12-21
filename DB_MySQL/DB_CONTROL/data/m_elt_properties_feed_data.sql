@@ -1,4 +1,4 @@
-INSERT INTO ${DB_CONTROL}}.m_elt_properties_feed (feed_name,prop_name,prop_value,flag,create_by,create_date,update_by,update_date) VALUES 
+INSERT INTO ${DB_CONTROL}.m_elt_properties_feed (feed_name,prop_name,prop_value,flag,create_by,create_date,update_by,update_date) VALUES 
 ('contact_history','common.property','/gfs_landing1/dtac/loaderUtil/props/CommonProperty.properties','Y','aeptest@RS-AEP-UTL-202.dtacnetwork.dev','2020-05-28 11:02:19','aeptest@RS-AEP-UTL-202.dtacnetwork.dev','2020-06-08 17:10:11')
 ,('contact_history','ctrl.def','','Y','aeptest@RS-AEP-UTL-202.dtacnetwork.dev','2020-05-28 11:02:19','aeptest@RS-AEP-UTL-202.dtacnetwork.dev','2020-06-08 17:10:11')
 ,('contact_history','ctrl.delimiter','','Y','aeptest@RS-AEP-UTL-202.dtacnetwork.dev','2020-05-28 11:02:19','aeptest@RS-AEP-UTL-202.dtacnetwork.dev','2020-06-08 17:10:11')
