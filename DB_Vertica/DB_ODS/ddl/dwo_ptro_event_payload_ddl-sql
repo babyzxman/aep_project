@@ -1,4 +1,4 @@
-CREATE TABLE {DB_ODS}.dwo_ptro_event_payload
+CREATE TABLE ${DB_ODS}.dwo_ptro_event_payload
 (
     FILE_ID int NOT NULL,
     FILE_NAME varchar(600) NOT NULL,

@@ -1,4 +1,4 @@
-CREATE TABLE {DB_ODS}.dim_ptro_product_catalog
+CREATE TABLE ${DB_ODS}.dim_ptro_product_catalog
 (
     FILE_ID int NOT NULL,
     FILE_NAME varchar(600) NOT NULL,

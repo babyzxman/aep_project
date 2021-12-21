@@ -1,5 +1,5 @@
 --- New System Ptro ---
-INSERT INTO {DB_CONTROL}}.aep_context_t (region,ctxarea,ctxjob,ctxkey,ctxval,remarks) VALUES 
+INSERT INTO ${DB_CONTROL}}.aep_context_t (region,ctxarea,ctxjob,ctxkey,ctxval,remarks) VALUES 
 ('BKK','ptro','FILELOCATION','srcsysloc','N',NULL)
 ,('BKK','ptro','contact_history','ackextension',NULL,NULL)
 ,('BKK','ptro','contact_history','ackfilepat','',NULL)
