@@ -582,6 +582,8 @@ INSERT INTO ${DB_CONTROL}.aep_context_t (region,ctxarea,ctxjob,ctxkey,ctxval,rem
 ,('BKK','ptro','parameter_master','filedate','1',NULL)
 ,('BKK','ptro','parameter_master','duplicatefilecheck','N',NULL)
 ,('BKK','ptro','parameter_master','checktype','mincheck',NULL)
+;
+
 --- mast_dtac_burn ---
 INSERT INTO ${DB_CONTROL}.aep_context_t (region,ctxarea,ctxjob,ctxkey,ctxval,remarks) VALUES 
 ('BKK','bzb','mast_dtac_burn','ackextension',NULL,NULL)
@@ -1022,4 +1024,3 @@ INSERT INTO ${DB_CONTROL}.aep_context_t (region,ctxarea,ctxjob,ctxkey,ctxval,rem
 ,('BKK','bzb','dtac_subscriberreport','zerobyte_check','N',NULL)
 ,('BKK','bzb','dtac_subscriberreport','zip','',NULL)
 ;
-
