@@ -7,7 +7,7 @@ CREATE TABLE ${DB_ODS}.dwo_ivr_squirrel
     offer_code varchar(200) NOT NULL,
     status varchar(100) NOT NULL,
     question_layer1 varchar(10),
-    question_layer2 varchar(10),H10
+    question_layer2 varchar(10),
     question_layer3 varchar(10),
     question_layer4 varchar(10),
     question_layer5 varchar(10),
