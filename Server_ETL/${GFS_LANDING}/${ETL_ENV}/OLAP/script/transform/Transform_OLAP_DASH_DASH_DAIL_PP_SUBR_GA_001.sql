@@ -3,7 +3,7 @@
 -- Project        :
 -- Area           : Dashboard
 -- Source table   : 
--- Target table   : DTPVTA_DASH.DAIL_PP_SUBR_GA
+-- Target table   : DTPVTA_DASH.DAIL_PP_SUBR_GA-----------xxxxxxxxxxxxxxxBoatxxxxxxxxxxx--------------
 --
 -- VARIABLE {DB_RUNNING}   -> VERTICA
 -- VARIABLE {DB_STAGE}     -> DTPVTT
