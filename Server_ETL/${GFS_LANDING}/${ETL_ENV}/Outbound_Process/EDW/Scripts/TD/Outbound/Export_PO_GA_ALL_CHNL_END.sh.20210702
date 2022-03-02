@@ -1,0 +1,640 @@
+#!/bin/ksh
+##################################################################################################
+#
+# DESCRIPTION		: Export_PO_GA_ALL_CHNL_END.sh
+# AUTHOR	        : Nattawut K.
+# CREATED DATE		: 2021-05-18
+# FILE_NAME			: PO_GA_ALL_CHNL_M.txt
+#-------------------------------------------------------------------------------------------------
+##################################################################################################
+
+
+############ Get Varible Parameter ##########
+. ~${LOGNAME}/EDW.cfg
+
+############ Get Configuration file ##########
+
+##### Get Configuration file #####
+. ${TDENV}/EDW/CONF/TD/Global_Configuration.inc
+. ${TDENV}/EDW/CONF/TD/Database_Component.inc
+
+TOTAL_ROWS=0
+
+#PROGNAME=`basename $0`
+
+Usage()
+{
+        echo "usage: ${PROGNAME} [Process Name][Database Name] [Table Name] [Export File] [Log File] [Business Date] [Split Rows]"
+}
+
+if [ $# -ge 6 ];
+then
+        PROCESS_NAME=$1
+        DB=$2
+        TABLE_NAME=$3
+        EXPORT_FILE=$4
+        LOG_FILE_EXPORT=$5
+        BUSINESSDATE=$6
+        SplitRows=$7
+else
+        Usage
+        return 9
+fi
+
+PathName=$(dirname "${EXPORT_FILE}")
+
+LogTemp="${OutboundLogPath}/LOG_${PROCESS_NAME}.temp"
+FileTempA="${OutboundLogPath}/File_${PROCESS_NAME}.temp"
+
+
+
+#LOGFILE="${ProcessLogPath}/${PROCESS_NAME}.log"
+#LOGFILEOutbound="${OutboundLogPath}/${PROCESS_NAME}.log"
+
+
+Output_path="/gfs_landing1/OUTPUT/USERDATA/SALEPREF"
+
+rm -f ${LogTemp} ${FileTempA}
+
+
+
+BD_MNTH=`echo ${BUSINESS_DATE} | cut -c6-7`
+BD_YEAR=`echo ${BUSINESS_DATE} | cut -c1-4`
+BD_DAY=`echo ${BUSINESS_DATE} | cut -c9-10`
+
+
+#### EXPORT file register_yyyymmdd.txt #### 
+FileName="PO_GA_ALL_CHNL_M.txt"
+#FullFileName="${Output_path}/${FileName}"
+FullFileName=`echo "${EXPORT_FILE}"`
+OutLogPath="${Output_path}/LOG/"
+iFullLogName="${OutLogPath}PO_GA_ALL_CHNL_M.log"
+
+if [ ! -d ${OutLogPath} ]
+ then      
+ 
+ iecho "INF: Making directory: ${OutLogPath}"   | tee -a ${LOGFILE}
+
+mkdir ${OutLogPath} 
+
+fi
+
+SCRIPT="
+------------------------------------------------------------------------------------------
+-- Date
+------------------------------------------------------------------------------------------
+/*CREATE LOCAL TEMPORARY TABLE TEMP_DATE ON COMMIT PRESERVE ROWS AS 
+(
+SELECT current_date -1 as a
+,extract(day from (current_date -1)) as b
+,CAST(((current_date -1) - extract(day from (current_date -1))) AS DATE) +1  as c
+
+)SEGMENTED BY HASH(C)ALL NODES;*/
+
+------------------------------------------------------------------------------------------
+-- Date_END_MONTH
+------------------------------------------------------------------------------------------
+CREATE LOCAL TEMPORARY TABLE TEMP_DATE ON COMMIT PRESERVE ROWS AS 
+(
+SELECT current_date -2 as a
+,extract(day from (current_date -2)) as b
+,CAST(((current_date -2) - extract(day from (current_date -2))) AS DATE) +1  as c
+
+)SEGMENTED BY HASH(C)ALL NODES;
+
+------------------------------------------------------------------------------------------
+-- Master 
+------------------------------------------------------------------------------------------
+CREATE LOCAL TEMPORARY TABLE TEMP_MAST_DMS_PRTNR_INFO ON COMMIT PRESERVE ROWS AS 
+(
+
+SELECT *
+FROM ${DB_AGG}.MAST_DMS_PRTNR_INFO
+
+)SEGMENTED BY HASH(PRTNR_ID)ALL NODES;
+
+----------------------DMS_PRTNR_INFO_CHNL -----------------
+CREATE LOCAL TEMPORARY TABLE TEMP_MAST_DMS_PRTNR_INFO_CHNL ON COMMIT PRESERVE ROWS AS 
+(
+
+SELECT *
+FROM ${DB_AGG}.CLSTR_DMS_PRTNR_MAPP_CHANNEL
+
+)SEGMENTED BY HASH(PRTNR_ID)ALL NODES;
+
+----------------------CLSTR_MAST -----------------
+CREATE LOCAL TEMPORARY TABLE TEMP_CLSTR_MAST ON COMMIT PRESERVE ROWS AS 
+(
+
+SELECT *
+FROM ${DB_AGG}.CLSTR_MAST
+
+)SEGMENTED BY HASH(PROVINCE_CD ,AMPHUR_CD ,TUMBON_CD)ALL NODES;
+
+----------------------DRS_SALES -----------------
+CREATE LOCAL TEMPORARY TABLE TEMP_MAST_DRS_SALES_HRCY ON COMMIT PRESERVE ROWS AS 
+(
+
+SELECT
+A.DMS_RTR_PRTNR_ID,
+A.DMS_RTR_CD,
+MAX(CASE WHEN A.ZBH_NM LIKE '%Dummy%' THEN NULL ELSE A.ZBH_NM  END) AS ZBH,
+MAX(CASE WHEN A.CBH_NM LIKE '%Dummy%' THEN NULL ELSE A.CBH_NM  END) AS CBH,
+MAX(CASE WHEN A.SVH_NM LIKE '%Dummy%' THEN NULL ELSE A.SVH_NM  END) AS MGR,
+MAX(CASE WHEN A.DTC_NM LIKE '%Dummy%' THEN NULL ELSE A.DTC_NM  END) AS BC
+
+FROM ${DB_AGG}.MAST_DRS_SALES_HRCY AS A
+
+WHERE A.ACCT_TYPE_CD = 1
+
+GROUP BY 1,2
+
+)SEGMENTED BY HASH(DMS_RTR_PRTNR_ID)ALL NODES;
+
+--COCO--
+CREATE LOCAL TEMPORARY TABLE TEMP_MAST_DRS_SALES_COCO ON COMMIT PRESERVE ROWS AS 
+(
+
+SELECT
+A.DMS_RTR_PRTNR_ID,
+A.DMS_RTR_CD,
+MAX(CASE WHEN A.ZBH_NM LIKE '%Dummy%' THEN NULL ELSE A.ZBH_NM  END) AS ZBH,
+MAX(CASE WHEN A.CBH_NM LIKE '%Dummy%' THEN NULL ELSE A.CBH_NM  END) AS CBH,
+MAX(CASE WHEN A.SVH_NM LIKE '%Dummy%' THEN NULL ELSE A.SVH_NM  END) AS MGR,
+MAX(CASE WHEN A.DTC_NM LIKE '%Dummy%' THEN NULL ELSE A.DTC_NM  END) AS BC
+
+FROM ${DB_AGG}.MAST_DRS_SALES_HRCY AS A
+
+WHERE A.ACCT_TYPE_CD = 1
+AND UPPER(A.PRTNR_NM) LIKE '%COCO%'
+AND A.SALES_ROLE = 'AMG'
+
+GROUP BY 1,2
+
+)SEGMENTED BY HASH(DMS_RTR_PRTNR_ID)ALL NODES;
+
+--BLUESHOP--
+CREATE LOCAL TEMPORARY TABLE TEMP_MAST_DRS_SALES_BS ON COMMIT PRESERVE ROWS AS 
+(
+
+SELECT
+A.DMS_RTR_PRTNR_ID,
+A.DMS_RTR_CD,
+MAX(CASE WHEN A.ZBH_NM LIKE '%Dummy%' THEN NULL ELSE A.ZBH_NM  END) AS ZBH,
+MAX(CASE WHEN A.CBH_NM LIKE '%Dummy%' THEN NULL ELSE A.CBH_NM  END) AS CBH,
+MAX(CASE WHEN A.SVH_NM LIKE '%Dummy%' THEN NULL ELSE A.SVH_NM  END) AS MGR,
+MAX(CASE WHEN A.DTC_NM LIKE '%Dummy%' THEN NULL ELSE A.DTC_NM  END) AS BC
+
+FROM ${DB_AGG}.MAST_DRS_SALES_HRCY AS A
+
+WHERE A.ACCT_TYPE_CD = 2
+
+GROUP BY 1,2
+
+)SEGMENTED BY HASH(DMS_RTR_PRTNR_ID)ALL NODES;
+
+------------------------------------------------------------------------------------------
+-- PO_GA
+------------------------------------------------------------------------------------------
+CREATE LOCAL TEMPORARY TABLE TEMP_PO_GA ON COMMIT PRESERVE ROWS AS 
+(
+
+SELECT A.*
+,  CAST(TO_CHAR(A.DAY_ID, 'YYYYMM') AS INT) AS MNTH_ID
+
+FROM ${DB_AGG}.CLSTR_DAIL_NET_ADD AS A
+
+WHERE A.DAY_ID BETWEEN (SELECT c FROM TEMP_DATE) AND CURRENT_DATE -1 --Update--
+AND A.ACCT_TYPE_CD = 1
+AND (A.ACTVN > 0 OR A.PORT_IN > 0 OR A.PP2PO > 0)
+
+)SEGMENTED BY HASH(SUBR_ID,SBSCRPN_ID)ALL NODES;
+
+------------------------------------------------------------------------------------------
+-- Device
+------------------------------------------------------------------------------------------
+CREATE LOCAL TEMPORARY TABLE TEMP_SUBR_DVC ON COMMIT PRESERVE ROWS AS 
+(
+SELECT *
+FROM(
+
+SELECT A.SUBR_ID
+, A.SBSCRPN_ID
+, CAST(TO_CHAR(A.SELL_OUT_DT, 'YYYYMM')AS INT) AS DV_SELL_DAY_ID
+, A.SELL_OUT_DT
+, A.IMEI_NUMB
+, DVC_BRAND
+, DVC_MODEL
+, A.IMEI_RNG
+---, SUBSTR(CAST(A.IMEI_NUMB AS VARCHAR(13)),1,8) AS IMEI_RNG
+, A.TRNS_TYPE
+, A.DISC_AMT
+, ROW_NUMBER() OVER (PARTITION BY A.SUBR_ID ORDER BY A.SELL_OUT_DT DESC) AS RNK_ORDER
+
+FROM ${DB_AGG}.FCT_DAIL_DVC_SELL AS A 
+LEFT OUTER JOIN ${DB_AGG}.DIM_DVC AS B
+ON A.IMEI_RNG = B.IMEI_RNG
+
+LEFT OUTER JOIN ${DB_AGG}.FCT_DAIL_DVC_SELL AS C
+ON A.SBSCRPN_ID = C.SBSCRPN_ID
+AND A.IMEI_NUMB = C.IMEI_NUMB
+AND C.TRNS_TYPE = 'Return'
+
+WHERE A.SELL_OUT_DT BETWEEN (SELECT c FROM TEMP_DATE)  AND  CURRENT_DATE + 2 /* GA RUN DATE + 2 */
+AND  C.IMEI_NUMB IS NULL
+
+GROUP BY 1,2,3,4,5,6,7,8,9,10
+
+) AS DEVICE
+WHERE RNK_ORDER = 1
+
+)SEGMENTED BY HASH(SUBR_ID,SBSCRPN_ID,DV_SELL_DAY_ID)ALL NODES;
+
+----------------------DVC_SALE -----------------
+CREATE LOCAL TEMPORARY TABLE TEMP_SUBR_DVC_SALE ON COMMIT PRESERVE ROWS AS 
+(
+
+SELECT 
+A.SUBR_ID
+, A.SBSCRPN_ID
+, A.DV_SELL_DAY_ID
+, A.SELL_OUT_DT
+, A.IMEI_NUMB
+, A.DVC_BRAND
+, A.DVC_MODEL
+, A.IMEI_RNG
+, A.TRNS_TYPE
+, A.DISC_AMT
+
+FROM TEMP_SUBR_DVC AS A
+
+WHERE A.TRNS_TYPE = 'Sell'
+AND A.DISC_AMT <> '0'
+
+GROUP BY 1,2,3,4,5,6,7,8,9,10
+
+)SEGMENTED BY HASH(SUBR_ID,SBSCRPN_ID,DV_SELL_DAY_ID)ALL NODES;
+
+------------------------------------------------------------------------------------------
+-- USSD : DVC
+------------------------------------------------------------------------------------------
+CREATE LOCAL TEMPORARY TABLE TEMP_USSD_DVC ON COMMIT PRESERVE ROWS AS 
+(
+
+SELECT
+CAST(TO_CHAR(A.REDEMP_DT, 'YYYYMM') AS INT) AS REDEMP_DAY,
+A.REDEMP_DT,
+A.REDEMP_TM,
+A.SUBR_ID,
+A.SBSCRPN_ID,
+A.IMEI_NUM,
+A.STAT,
+MAX(A.USSD_CMD) AS USSD_CMD
+
+FROM ${DB_AGG}.DAIL_USSD_COUPON_REDEMP AS A 
+WHERE CAST(A.REDEMP_DT AS DATE) BETWEEN (SELECT c FROM TEMP_DATE) AND CURRENT_DATE -1
+AND (A.USSD_CMD LIKE'*399*876%' OR A.USSD_CMD LIKE '*800*876%' OR A.USSD_CMD LIKE '*800*111%')
+AND TRIM(A.STAT) = 'Success'
+
+GROUP BY 1,2,3,4,5,6,7
+
+LIMIT 1 OVER(PARTITION BY A.SUBR_ID ORDER BY A.REDEMP_DT, A.REDEMP_TM DESC)
+
+)SEGMENTED BY HASH(SUBR_ID,SBSCRPN_ID,REDEMP_DAY)ALL NODES;
+
+------------------------------------------------------------------------------------------
+-- MASTER LEASING
+------------------------------------------------------------------------------------------
+CREATE LOCAL TEMPORARY TABLE TEMP_MASTER_LEASING ON COMMIT PRESERVE ROWS AS 
+(
+SELECT
+  ${DB_AGG}.CORP_CUST_PROF_SB_HNDST.SBSCRPN_ID,
+  ${DB_AGG}.CORP_CUST_PROF.LEASING_CD,
+  ${DB_AGG}.CORP_CUST_PROF.LEASING_DESC,
+  ${DB_AGG}.CORP_CUST_PROF.LEASING_START_DT,
+  ${DB_AGG}.CORP_CUST_PROF.LEASING_EXPR_DT,
+  ${DB_AGG}.CORP_CUST_PROF_SB_HNDST.EQUIP_BRAND_NM,
+  ${DB_AGG}.CORP_CUST_PROF_SB_HNDST.HNDST_MODEL_NM
+  
+FROM ${DB_AGG}.CORP_CUST_PROF_SB_HNDST
+RIGHT OUTER JOIN ${DB_AGG}.CORP_CUST_PROF
+ON (${DB_AGG}.CORP_CUST_PROF.SBSCRPN_ID = ${DB_AGG}.CORP_CUST_PROF_SB_HNDST.SBSCRPN_ID)
+
+INNER JOIN ${DB_AGG}.MAST_CORP_GRP
+ON (${DB_AGG}.CORP_CUST_PROF.CORP_GRP_CD=${DB_AGG}.MAST_CORP_GRP.CORP_GRP_CD)
+  
+WHERE
+  (
+   CAST(${DB_AGG}.MAST_CORP_GRP.CORP_GRP_CD AS INTEGER)  >  0
+   --AND ${DB_AGG}.CORP_CUST_PROF.SBSCRPN_STAT_TYPE_NM  IN  ( 'Active','Suspend'  )
+   AND ${DB_AGG}.CORP_CUST_PROF.LEASING_CD  IS NOT NULL  
+  )
+  GROUP BY 1,2,3,4,5,6,7
+  
+)SEGMENTED BY HASH(SBSCRPN_ID)ALL NODES;
+
+------------------------------------------------------------------------------------------
+-- DV FLEXI
+------------------------------------------------------------------------------------------
+CREATE LOCAL TEMPORARY TABLE TEMP_DV_FLEXI ON COMMIT PRESERVE ROWS AS (
+
+SELECT
+CAST(TO_CHAR(${DB_AGG}.DIM_PKG_SPLMNTRY.PKG_START_DT, 'YYYYMM') AS INT) AS PKG_START_DAY,
+${DB_AGG}.SNP_SBSCRPN_POP.SBSCRPN_ID,
+MAX(${DB_AGG}.DIM_PKG_SPLMNTRY.PKG_CD) AS PKG_CD,
+MAX(${DB_AGG}.DIM_PKG_SPLMNTRY.PKG_NM) AS PKG_NM,
+MAX(CAST(${DB_AGG}.DIM_PKG_SPLMNTRY.PKG_START_DT AS DATE)) AS PKG_START_DT
+
+FROM ${DB_AGG}.SNP_SBSCRPN_POP 
+LEFT JOIN ${DB_AGG}.DIM_PKG_SPLMNTRY ON ${DB_AGG}.SNP_SBSCRPN_POP.SBSCRPN_ID=${DB_AGG}.DIM_PKG_SPLMNTRY.SBSCRPN_ID,
+${DB_AGG}.SNP_CUSTOMER,
+${DB_AGG}.CURR_SBSCRPN_POP,
+${DB_AGG}.SNP_ACCOUNT_POP
+
+WHERE
+  ( ${DB_AGG}.SNP_CUSTOMER.DAY_ID=${DB_AGG}.SNP_ACCOUNT_POP.DAY_ID and ${DB_AGG}.SNP_CUSTOMER.PARTY_ID=${DB_AGG}.SNP_ACCOUNT_POP.PARTY_ID  )
+  AND  ( ${DB_AGG}.SNP_ACCOUNT_POP.DAY_ID=${DB_AGG}.SNP_SBSCRPN_POP.DAY_ID and ${DB_AGG}.SNP_ACCOUNT_POP.ACCT_ID=${DB_AGG}.SNP_SBSCRPN_POP.ACCT_ID  )
+  AND  ( ${DB_AGG}.SNP_SBSCRPN_POP.DAY_ID=${DB_AGG}.CURR_SBSCRPN_POP.DAY_ID and ${DB_AGG}.SNP_SBSCRPN_POP.SBSCRPN_ID=${DB_AGG}.CURR_SBSCRPN_POP.SBSCRPN_ID  )
+  AND
+  (
+   ( (${DB_AGG}.CURR_SBSCRPN_POP.DAY_ID = ${DB_AGG}.CURR_SBSCRPN_POP.DAY_ID OR 1=1 )  )
+/*   AND
+   ( ${DB_AGG}.SNP_CUSTOMER.CUST_TYPE_CD  =  'INDIV'   )*/
+  )
+AND (UPPER(${DB_AGG}.DIM_PKG_SPLMNTRY.PKG_NM) LIKE 'DV_%' OR UPPER(${DB_AGG}.DIM_PKG_SPLMNTRY.PKG_NM) LIKE 'EOC_DV_%' OR UPPER(${DB_AGG}.DIM_PKG_SPLMNTRY.PKG_NM) LIKE 'DEVICE%')
+AND CAST(${DB_AGG}.DIM_PKG_SPLMNTRY.PKG_START_DT AS Date) BETWEEN (SELECT c FROM TEMP_DATE) AND CURRENT_DATE -1
+--AND ${DB_AGG}.DIM_PKG_SPLMNTRY.EXPR_FLAG = 'N'
+AND ${DB_AGG}.DIM_PKG_SPLMNTRY.acct_type_nm = 'Postpaid'
+AND (CAST (${DB_AGG}.DIM_PKG_SPLMNTRY.PKG_END_DT AS DATE) - CAST (${DB_AGG}.DIM_PKG_SPLMNTRY.PKG_START_DT AS DATE)) >= 15
+/*AND (CAST (${DB_AGG}.DIM_PKG_SPLMNTRY.PKG_END_DT AS TIME) = '23:59:59'
+          OR (CAST (${DB_AGG}.DIM_PKG_SPLMNTRY.PKG_END_DT AS DATE) - CAST (${DB_AGG}.DIM_PKG_SPLMNTRY.PKG_START_DT AS DATE)) >= 3)*/
+
+GROUP BY 1,2
+
+) SEGMENTED BY HASH(SBSCRPN_ID,PKG_START_DAY) ALL NODES;
+
+------------------------------------------------------------------------------------------
+-- Pack FEE
+------------------------------------------------------------------------------------------
+CREATE LOCAL TEMPORARY TABLE TEMP_PACK_FEE ON COMMIT PRESERVE ROWS AS 
+(
+
+SELECT 
+CAST(TO_CHAR(A.DAY_ID, 'YYYYMM') AS INT) AS PACK_FEE_MNTH
+,A.SUBR_ID
+,A.SBSCRPN_ID
+,SUM(ZEROIFNULL(B2.PACK_FEE) + ZEROIFNULL(A.DSCT_AMNT)) AS PACK_FEE
+
+FROM ${DB_AGG}.CLSTR_DAIL_PACK_FEE AS A
+LEFT OUTER JOIN ${DB_AGG}.ODS_DEF_CLSTR_PACK_FEE AS B2
+ON A.PKGP_CD = B2.PKGP_CD
+AND CAST(A.DAY_ID AS TIMESTAMP(0)) + INTERVAL '23:59:59' HOUR TO SECOND BETWEEN B2.REC_START_DT AND B2.REC_END_DT
+
+WHERE 1=1
+AND ----A.DAY_ID = current_date -1 --Update--
+		  (A.DAY_ID = current_date -1 OR
+	        (A.DAY_ID = ADD_MONTHS(CURRENT_DATE -2 - (extract (day from current_date-2) -1),0)-1
+	        OR A.DAY_ID = ADD_MONTHS(CURRENT_DATE -2 - (extract (day from current_date-2) -1),1)-1
+			) )
+		
+GROUP BY 1,2,3
+
+)SEGMENTED BY HASH(SUBR_ID)ALL NODES;
+
+------------------------------------------------------------------------------------------
+-- PO GA
+------------------------------------------------------------------------------------------
+CREATE LOCAL TEMPORARY TABLE TEMP_PO_GA_MAP ON COMMIT PRESERVE ROWS AS 
+(
+
+ SELECT 
+ ---CAST(TO_CHAR(A.DAY_ID,'YYYYMM') AS INT) AS MNTH_ID
+ A.MNTH_ID
+, CAST(A.DAY_ID AS DATE) AS DAY_ID
+, CASE WHEN A.ACTVN > 0 THEN 'Sale' WHEN A.PORT_IN > 0 THEN 'Port In' WHEN A.PP2PO > 0 THEN 'Pre to Post' END AS SWON_TYPE
+, CASE WHEN A.CHNL = 'Call center' THEN 'l) Call center'
+                WHEN A.CHNL IN ('OnlineMedia','OnlineStore','Online') THEN 'm) Digital'
+                WHEN A.CHNL = 'SelfService' THEN 'n) SelfService'
+                WHEN MAP_PRTNR_CHNL_TYPE = 'Branded' AND MAP_RTR_TYPE = 'dtac center FOFO'  THEN 'a) FOFO'
+                WHEN MAP_PRTNR_CHNL_TYPE = 'Branded' AND MAP_RTR_TYPE = 'dtac hall' AND MAP_RTR_SUB_TYPE <> 'Postpaid VAN' THEN 'b) dtac Hall'
+                WHEN MAP_PRTNR_CHNL_TYPE = 'Branded' AND MAP_RTR_TYPE = 'dtac center COCO' THEN 'c) COCO'
+                WHEN MAP_PRTNR_CHNL_TYPE = 'Branded' AND MAP_RTR_TYPE = 'dtac express' THEN 'd) dtac Express'
+                ---WHEN MAP_PRTNR_CHNL_TYPE = 'Retail'  AND MAP_RTR_SUB_TYPE = 'Blue Shop' THEN 'e) Blue Shop'
+                WHEN MAP_PRTNR_CHNL_TYPE = 'Retail'  AND (UPPER(MAP_RTR_SUB_TYPE) LIKE '%BLUE SHOP%' OR UPPER(MAP_RTR_SUB_TYPE) LIKE '%SIM WHOLESALES%') THEN 'e) Blue Shop'
+                WHEN MAP_PRTNR_CHNL_TYPE = 'Branded' AND MAP_RTR_TYPE = 'dtac hall' AND MAP_RTR_SUB_TYPE = 'Postpaid VAN' THEN 'f) Postpaid VAN'
+                WHEN MAP_PRTNR_CHNL_TYPE = 'Consumer Direct Sales' AND MAP_PRTNR_CHNL_SUB_TYPE = 'Event' THEN 'g) Key Account'
+                WHEN MAP_PRTNR_CHNL_TYPE = 'Partner' AND MAP_PRTNR_CHNL_SUB_TYPE = 'Telco Chain Stores  & IT Chain Stores' THEN 'g) Key Account'
+                WHEN MAP_PRTNR_CHNL_TYPE = 'Partner' AND MAP_PRTNR_CHNL_SUB_TYPE = 'Moderntrade'  THEN 'h) Modern Trade'
+                WHEN MAP_PRTNR_CHNL_TYPE = 'SME' THEN 'i) SME'
+                WHEN A.SGMT_CD = 3000 THEN 'i) SME'
+                WHEN A.SGMT_CD = 1000 AND COALESCE(A.CORP_M2M,0) = 0 THEN 'j) Corp'
+                WHEN A.SGMT_CD = 1000 AND COALESCE(A.CORP_M2M,0) = 1 THEN 'k) Corp M2M'
+                ELSE 'o) Others' END AS CHANNEL
+, D.PO_ZONE_EN
+, D.PROVINCE_EN
+, D.AMPHUR_EN
+, D.TUMBON_EN
+, G.PRTNR_CD AS DTR_CD
+, CASE WHEN (G.PRTNR_CD = '50030884' AND UPPER(B.PRTNR_NM) LIKE '%ITCITY%') THEN 'Computer System Connection International_ITCity' ELSE G.PRTNR_NM END AS DTR_NM
+, CASE WHEN B.PRTNR_CD  = '79065940' THEN '79065955' ELSE B.PRTNR_CD END AS RTR_CD
+, B.PRTNR_NM AS RTR_NM
+, COUNT(A.SUBR_ID) AS PO_GA
+, SUM(F.PACK_FEE) AS PK_FEE
+, SUM(CASE WHEN CHARACTER_LENGTH(TRIM(MM.IMEI_NUMB)) > '0' THEN 1
+			  WHEN CHARACTER_LENGTH(TRIM(LEASING.LEASING_CD)) > '0' THEN 1
+			  WHEN CHARACTER_LENGTH(TRIM(USSD_DVC.USSD_CMD)) > '0'THEN 1
+			  WHEN CHARACTER_LENGTH(TRIM(DV_FLEXI.PKG_CD)) > '0'THEN 1
+			  ELSE NULL END) AS WITH_DV
+, SUM(CASE WHEN CHARACTER_LENGTH(TRIM(MM.IMEI_NUMB)) > '0' THEN F.PACK_FEE
+			  WHEN CHARACTER_LENGTH(TRIM(LEASING.LEASING_CD)) > '0' THEN F.PACK_FEE
+			  WHEN CHARACTER_LENGTH(TRIM(USSD_DVC.USSD_CMD)) > '0'THEN F.PACK_FEE
+			  WHEN CHARACTER_LENGTH(TRIM(DV_FLEXI.PKG_CD)) > '0'THEN F.PACK_FEE
+			  ELSE NULL END) AS WITH_DV_FEE
+
+FROM TEMP_PO_GA AS A
+LEFT OUTER JOIN TEMP_MAST_DMS_PRTNR_INFO AS B
+ON A.RTR_ID = B.PRTNR_ID
+
+LEFT OUTER JOIN TEMP_MAST_DMS_PRTNR_INFO_CHNL AS C
+ON A.RTR_ID = C.PRTNR_ID
+
+LEFT OUTER JOIN TEMP_CLSTR_MAST AS D
+ON A.PROVNC_CD = D.PROVINCE_CD
+AND A.AMPHUR_CD = D.AMPHUR_CD
+AND A.TMBN_CD = D.TUMBON_CD
+
+LEFT OUTER JOIN TEMP_SUBR_DVC_SALE AS MM  --- SUBR_ID
+ON A.SBSCRPN_ID = MM.SBSCRPN_ID
+AND (A.MNTH_ID = MM.DV_SELL_DAY_ID OR MM.SELL_OUT_DT <= A.DAY_ID+30)
+
+LEFT OUTER JOIN  TEMP_USSD_DVC AS USSD_DVC --- SUBR_ID
+ON A.SBSCRPN_ID = USSD_DVC.SBSCRPN_ID
+AND A.MNTH_ID = USSD_DVC.REDEMP_DAY
+
+LEFT OUTER JOIN TEMP_MASTER_LEASING AS LEASING
+ON A.SBSCRPN_ID = LEASING.SBSCRPN_ID
+
+LEFT OUTER JOIN TEMP_DV_FLEXI AS DV_FLEXI
+ON A.SBSCRPN_ID = DV_FLEXI.SBSCRPN_ID
+AND (MM.DV_SELL_DAY_ID = DV_FLEXI.PKG_START_DAY OR DV_FLEXI.PKG_START_DT = MM.SELL_OUT_DT)
+
+LEFT OUTER JOIN TEMP_PACK_FEE AS F
+ON A.SUBR_ID = F.SUBR_ID
+--ON A.SBSCRPN_ID = F.SBSCRPN_ID
+AND A.MNTH_ID = F.PACK_FEE_MNTH
+
+LEFT OUTER JOIN TEMP_MAST_DMS_PRTNR_INFO AS G
+ON A.DTR_ID = G.PRTNR_ID
+
+GROUP BY 1,2,3,4,5,6,7,8,9,10,11,12
+
+)SEGMENTED BY HASH(RTR_CD)ALL NODES;
+
+------------------------------------------------------------------------------------------
+-- PO GA EXPORT
+------------------------------------------------------------------------------------------
+CREATE LOCAL TEMPORARY TABLE PO_GA_ALL_CHNL_END ON COMMIT PRESERVE ROWS AS 
+(
+
+ SELECT 
+ A.MNTH_ID
+, A.DAY_ID
+, A.SWON_TYPE
+, A.CHANNEL
+, A.PO_ZONE_EN
+, A.PROVINCE_EN
+, A.AMPHUR_EN
+, A.TUMBON_EN
+, A.DTR_CD
+, A.DTR_NM
+, A.RTR_CD
+, A.RTR_NM
+, CASE WHEN A.CHANNEL IN ('c) COCO') THEN H.ZBH
+	   WHEN A.CHANNEL IN ('e) Blue Shop') THEN I.ZBH
+	   ELSE E.ZBH END AS ZBH
+, CASE WHEN A.CHANNEL IN ('c) COCO') THEN H.CBH
+	   WHEN A.CHANNEL IN ('e) Blue Shop') THEN I.CBH
+	   ELSE E.CBH END AS CBH
+, CASE WHEN A.CHANNEL IN ('c) COCO') THEN H.MGR
+	   WHEN A.CHANNEL IN ('e) Blue Shop') THEN I.MGR
+	   ELSE E.MGR END AS MGR
+, CASE WHEN A.CHANNEL IN ('c) COCO') THEN H.BC
+	   WHEN A.CHANNEL IN ('e) Blue Shop') THEN I.BC
+	   ELSE E.BC END AS BC
+, A.PO_GA
+, A.PK_FEE
+, A.WITH_DV
+, A.WITH_DV_FEE
+
+FROM TEMP_PO_GA_MAP AS A
+LEFT OUTER JOIN TEMP_MAST_DRS_SALES_HRCY AS E
+ON A.RTR_CD = E.DMS_RTR_CD
+
+LEFT OUTER JOIN TEMP_MAST_DRS_SALES_COCO AS H
+ON A.RTR_CD = H.DMS_RTR_CD
+
+LEFT OUTER JOIN TEMP_MAST_DRS_SALES_BS AS I
+ON A.RTR_CD = I.DMS_RTR_CD
+
+GROUP BY 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20
+
+)SEGMENTED BY HASH(RTR_CD)ALL NODES;
+
+
+DROP TABLE IF EXISTS  ${STGDB}.PO_GA_ALL_CHNL_END;
+
+CREATE TABLE ${STGDB}.PO_GA_ALL_CHNL_END AS SELECT *  FROM PO_GA_ALL_CHNL_END;
+"
+. ${MasterBteq} -db "${DB}" -md "command" -cm "${SCRIPT}" -ef "${LOG_FILE_EXPORT}" -lf "${LOG_FILE_EXPORT}"
+
+if [ $? -ne 0 ]
+then
+    iecho "ERR: See Log File (${LOG_FILE_EXPORT})" | tee -a ${LOGFILE}
+    return 9
+fi
+
+
+ExpQry=`echo "
+
+
+--Header
+SELECT 'MNTH_ID'
+,'DAY_ID'
+,'SWON_TYPE'
+,'CHANNEL'
+,'PO_ZONE_EN'
+,'PROVINCE_EN'
+,'AMPHUR_EN'
+,'TUMBON_EN'
+,'DTR_CD'
+,'DTR_NM'
+,'RTR_CD'
+,'RTR_NM'
+,'ZBH'
+,'CBH'
+,'MGR'
+,'BC'
+,'PO_GA'
+,'PK_FEE'
+,'WITH_DV'
+,'WITH_DV_FEE'
+
+;
+
+--Data
+--- EXPORT ---
+SELECT  MNTH_ID
+,DAY_ID
+,SWON_TYPE
+,CHANNEL
+,PO_ZONE_EN
+,PROVINCE_EN
+,AMPHUR_EN
+,TUMBON_EN
+,DTR_CD
+,DTR_NM
+,RTR_CD
+,RTR_NM
+,ZBH
+,CBH
+,MGR
+,BC
+,PO_GA
+,PK_FEE
+,WITH_DV
+,WITH_DV_FEE
+
+FROM ${STGDB}.PO_GA_ALL_CHNL_END AS A
+;
+
+
+"`
+
+rm -f ${FullFileName}
+
+# ======================================================== #
+# Call FastExport Mode for Export data from Teradata table #
+# ======================================================== #
+#-- Export File --#
+. ${MasterFxp} -tb "${TABLE_NAME}" -db "${DB}" -md "command" -cm "${ExpQry}" -ef "${FullFileName}" -lf "${LOG_FILE_EXPORT}"
+
+
+RETURN_CODE=$?
+TOTAL_ROWS=${ACTIVITY_COUNT}
+#TOTAL_ROWS_INSERT=${ACTIVITY_COUNT}
+#iecho "RETURN CODE = ${RETURN_CODE}"
+#iecho "TOTAL ROWS = ${ACTIVITY_COUNT}"
+
+if [ ${RETURN_CODE} -ne 0 ]
+then
+	 iecho "ERR: Export file Fail" | tee -a ${LOGFILE}
+	 iecho "ERR: See Log File (${LOG_FILE_EXPORT})" | tee -a ${LOGFILE}
+	 return 9;
+ fi
+
+
+if [ ${TOTAL_ROWS} -eq 0 ]
+then
+    iecho "Remark: There are no data in selection. ::" | tee -a ${LOGFILE}
+#	return 4;
+fi

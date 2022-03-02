@@ -1,0 +1,60 @@
+/*------------------------------------------------------------------------------
+-- Script Name    : Export_DGT_DAIL_PMT_SUM_D.sql
+-- Description    : export file to landing zone for commission
+-- Script Author  : Kosin Y
+-- Created Date   : 2021-04-28
+-- Change Log :
+------------------------------------------------------------------------------*/
+
+--Header
+SELECT 
+'DTAC_ID'
+,'PAID_DATE'
+,'CHANNEL'
+,'SUB_CHANNEL'
+,'PMT_BANK_CD'
+,'PMT_BANK_NM'
+,'PMT_LOC_NM'
+,'CHANNEL_GROUP'
+,'SUBCHANNEL_GROUP'
+,'TRANSACTIONS'
+,'USERS'
+,'PAYMENT_AMOUNT'
+
+;
+
+--DATA
+SELECT
+     COALESCE(TO_CHAR(NULL),'') AS DTAC_ID 
+	,COALESCE(TO_CHAR(PAID_DATE),'')  
+	,COALESCE(TO_CHAR(CHNL_NM),'')
+	,COALESCE(TO_CHAR(CHNL_DESC),'')
+	,COALESCE(TO_CHAR(PMT_BANK_CD),'')
+	,COALESCE(TO_CHAR(PMT_BANK_NM),'')
+	,COALESCE(TO_CHAR(PMT_LOC_NM),'')
+	,COALESCE(TO_CHAR(CASE 
+		WHEN PMT_BANK_CD = '318' THEN 'Digital'
+		WHEN PMT_BANK_CD = '918' AND CHNL_NM LIKE 'ARGUI%' THEN 'Digital'
+		WHEN upper(CHNL_DESC) =  'DTAC APP' THEN 'Digital' 
+	 	ELSE 'Other'
+	END),'') AS CHANNEL_GROUP
+	,COALESCE(TO_CHAR(CASE 
+		WHEN PMT_BANK_CD = '318' AND CHNL_NM  LIKE 'Mobile App Credit Card%'  THEN 'Payment on app'
+		WHEN PMT_BANK_CD = '318' AND CHNL_NM  LIKE 'Mobile App Debit Card%' THEN 'Payment on app'
+		WHEN PMT_BANK_CD = '318' AND CHNL_NM  LIKE 'Mobile App internet banking%'  THEN 'Payment on app'
+		WHEN CHNL_NM LIKE 'Mobile App Saving Account%' THEN 'Payment on app'
+		WHEN PMT_BANK_CD = '318' AND CHNL_NM   LIKE 'eService Debit Card%'  THEN 'Payment on web'  
+		WHEN PMT_BANK_CD = '318' AND CHNL_NM   LIKE  'Quick pay Credit Card%' THEN 'Payment on web'  
+		WHEN PMT_BANK_CD = '318' AND CHNL_NM   LIKE  'Quick pay Debit Card%'  THEN 'Payment on web'  
+		WHEN PMT_BANK_CD = '318' AND CHNL_NM  LIKE   'eService Credit Card%'  THEN 'Payment on web'  
+		WHEN PMT_BANK_CD = '318' AND CHNL_NM LIKE 'Auto Pay (RC)%' THEN 'AutoPay'  
+		WHEN PMT_BANK_CD = '318' AND CHNL_NM LIKE 'ARGUI%' THEN 'Other digital' 
+		WHEN PMT_BANK_CD = '918' AND CHNL_NM LIKE 'ARGUI%' THEN 'Other digital' 
+		ELSE 'Other' 
+	END),'') AS SUBCHANNEL_GROUP 
+	,COALESCE(TO_CHAR(COUNT(*)),'')
+	,COALESCE(TO_CHAR(COUNT(DISTINCT SBSCRPN_ID)),'')
+	,COALESCE(TO_CHAR(SUM(PAID_AMNT::DECIMAL(18,2))),'')
+FROM ${OLPDB}.DAIL_PMT
+WHERE CAST(PAID_DATE AS DATE) = DATE '${BUSINESSDATE}'  
+GROUP BY 1,2,3,4,5,6,7,8,9 ; 

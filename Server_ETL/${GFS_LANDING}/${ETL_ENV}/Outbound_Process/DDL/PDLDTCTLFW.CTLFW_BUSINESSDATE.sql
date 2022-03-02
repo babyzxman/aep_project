@@ -1,0 +1,16 @@
+
+DROP TABLE IF EXISTS DTPVTL.CTLFW_BUSINESSDATE CASCADE;
+
+CREATE TABLE DTPVTL.CTLFW_BUSINESSDATE
+    (
+        BUSINESSDATEKEY  INTEGER PRIMARY KEY,
+        BUSINESSDATE     DATE               ,
+        PREVBUSINESSDATE DATE               ,
+        NEXTBUSINESSDATE DATE               ,
+        PROCESSINGFLAG   SMALLINT           ,
+        UPDATE_DATE      DATE               ,
+        UPDATE_USER      VARCHAR(30)        ,
+        UPDATE_TIME      TIME               ,
+        UNIQUE ( BUSINESSDATEKEY )
+    )
+;

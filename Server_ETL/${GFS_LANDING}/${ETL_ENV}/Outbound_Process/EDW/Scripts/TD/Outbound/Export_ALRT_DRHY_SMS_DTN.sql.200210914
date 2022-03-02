@@ -1,0 +1,25 @@
+/*------------------------------------------------------------------------------
+-- Script Name    : Export_ALRT_DRHY_SMS_DTN.sql
+-- Description    :  
+-- Script Author  :  
+-- Created Date   : 
+-- Change Log :
+-- 2016-05-12 . : Wanchai K. Update condition for ob_type  
+-- 2018-12-14 : Nattapong P. Update OB_TYPE Condition
+-- 2018-12-19 : Nattapong P. Rollback Condition --> AND UPPER(OB_TYPE) NOT IN ('HAPPY','DTAC') -- DTN 
+------------------------------------------------------------------------------*/
+SELECT 
+ CAST(DTPVTB.SECUREACCESS('AlphaNumeric',MSISDN) AS VARCHAR(255)),
+ CAST(CASE WHEN TRIM(LANG_TYPE_CD) = 'E' THEN 'E033' ELSE 'T034' END AS VARCHAR(255)),
+-- CAST(REPLACE(SMS_MSG,'�','-') AS VARCHAR(255)), -- data over size VARCHAR(255)
+ REPLACE(SMS_MSG,'�','-'), 
+ '',
+ CAST(OB_TYPE AS VARCHAR(11)),
+ '#SeedListFlag-0#BypassPolicy'
+FROM ${TGTVDB}.DRHY_TARGET_SUBR
+WHERE DATE_OF_FILE = DATE'${BUSINESSDATE}' + 2
+ AND ARLT_CHNL IN ('ALL','SMS') 
+ AND CONTROL_SIZE = 0
+ --AND UPPER(OB_TYPE) NOT IN ('HAPPY','DTAC') -- DTN
+ AND UPPER(OB_TYPE) = 'DTAC' -- DTN
+ORDER BY SMS_MSG;

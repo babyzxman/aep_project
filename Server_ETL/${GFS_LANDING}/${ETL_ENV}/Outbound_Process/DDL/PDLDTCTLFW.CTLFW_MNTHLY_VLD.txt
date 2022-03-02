@@ -1,0 +1,10 @@
+P_OB_MNTH_TRAFFICBYBAND_DTAC_M                    |P_SE_FCT_USG_MNTH_C                               |1|Y
+P_OB_MNTH_TRAFFICBYBAND_DTAC_M                    |P_SE_SNP_DAIL_SUBR_PROFL_D                        |1|Y
+P_OB_MNTH_TRAFFICBYBAND_DTN_M                     |P_SE_FCT_USG_MNTH_C                               |1|Y
+P_OB_MNTH_TRAFFICBYBAND_DTN_M                     |P_SE_SNP_DAIL_SUBR_PROFL_D                        |1|Y
+P_OB_MONTHLY_PP2PO_INBASKET_M                     |P_SE_DAIL_PP2PO_TRNS_D                            |1|Y
+P_OB_MONTHLY_PP2PO_OUTBASKET_M                    |P_SE_DAIL_PP2PO_TRNS_D                            |1|Y
+P_OB_OMR_UPSELL_PACK_PO_M                         |P_SE_DAIL_CMPGN_TRNS_D                            |1|Y
+P_OB_SUBR_PROFILE_M                               |P_SE_DIM_SUBR_PROFL_D                             |1|Y
+P_OB_SUBR_PROFILE_M                               |P_TI_MRVE_IMMRVE_D                                |1|Y
+P_OB_SUBR_PROFILE_M                               |P_SE_SNP_DAIL_SUBR_PROFL_D                        |1|Y

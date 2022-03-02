@@ -1,0 +1,22 @@
+DROP TABLE IF EXISTS DTPVTL.CTLFW_SYSTEM_FILE_OWNER CASCADE
+;
+
+CREATE TABLE DTPVTL.CTLFW_SYSTEM_FILE_OWNER
+    (
+        CTL_ID            INTEGER      ,
+        FILE_ID           INTEGER      ,
+        FREQUENCY         INTEGER      ,
+        OWNER_DEPARTMENT  VARCHAR(255) ,
+        OWNER_DIVISION    VARCHAR(255) ,
+        OWNER_GROUP       VARCHAR(255) ,
+        OWNER_EMAIL       VARCHAR(50)  ,
+        OWNER_EMAIL2      VARCHAR(255) ,
+        NOTIFICATION_FLAG CHAR(1)      ,
+        START_DATE        DATE         ,
+        END_DATE          DATE         ,
+        ACTIVE_FLAG       CHAR(1)      ,
+        UPDATE_DATE       TIMESTAMP(0) ,
+        UPDATE_BY         VARCHAR(50)  ,
+        CONSTRAINT CTLFW_SYSTEM_FILE_OWNER_PK PRIMARY KEY (CTL_ID,FILE_ID)
+    )
+;

@@ -1,0 +1,63 @@
+/*------------------------------------------------------------------------------
+-- Script Name    : Export_DGT_DAIL_DTAC_APP_D.sql
+-- Description    : export file to landing zone for commission
+-- Script Author  : Kosin Y
+-- Created Date   : 2021-04-28
+-- Change Log :
+------------------------------------------------------------------------------*/
+
+--Header
+SELECT 
+'DTAC_ID'
+,'DAY_ID'
+,'SUBR_ID'
+,'CURR_SBSCRPN_ID'
+,'CUST_NUMB'
+,'ACCT_TYPE'
+,'REC_START_DT'
+,'FRST_LOG_ON'
+,'LAST_LOG_ON'
+,'TTYPE'
+,'DATE_DIFF'
+,'encrypted_MSISDN'
+;
+
+ --DATA
+SELECT 
+    COALESCE(TO_CHAR(null),'') AS DTAC_ID
+	,COALESCE(TO_CHAR(A.DAY_ID,'YYYY-MM-DD'),'')
+	,COALESCE(TO_CHAR(A.SUBR_ID),'') 
+	,COALESCE(TO_CHAR(A.CURR_SBSCRPN_ID),'') 
+	,COALESCE(TO_CHAR(A.CUST_NUMB),'') 
+	,COALESCE(TO_CHAR(CASE 
+		WHEN A.ACCT_TYPE_CD = 1 THEN 'Postpaid' 
+	    WHEN A.ACCT_TYPE_CD = 0 THEN 'Prepaid' 
+		ELSE 'N/A' 
+	END),'')  AS ACCT_TYPE
+	,COALESCE(TO_CHAR(Cast(B.REC_START_DT AS DATE),'YYYY-MM-DD'),'')  AS REC_START_DT
+	,COALESCE(TO_CHAR(B.FRST_LOG_ON,'YYYY-MM-DD'),'') 
+	,COALESCE(TO_CHAR(B.LAST_LOG_ON,'YYYY-MM-DD'),'') 
+	,COALESCE(TO_CHAR(CASE 
+		WHEN A.DAY_ID = B.REC_START_DT  AND A.DAY_ID = B.FRST_LOG_ON THEN 'New' 
+		ELSE 'Return' 
+	END),'')  AS TTYPE
+	,COALESCE(TO_CHAR(CASE 
+		WHEN A.DAY_ID = B.REC_START_DT AND A.DAY_ID = B.FRST_LOG_ON THEN 0 
+	  	WHEN (A.DAY_ID - C.DAY_ID) IS NULL THEN 99 
+      	ELSE (A.DAY_ID - C.DAY_ID)
+	END),'')  AS DATE_DIFF
+	,COALESCE(TO_CHAR(A.SUBR_NUMB),'') 
+FROM ${OLPDB}.DAIL_DTAC_APP_ACCS_LOG AS A 
+LEFT JOIN ${OLPDB}.DIM_DTAC_APP AS B
+	ON A.CURR_SBSCRPN_ID = B.CURR_SBSCRPN_ID
+LEFT JOIN  (
+	SELECT 
+		CURR_SBSCRPN_ID
+		,Max(DAY_ID) AS DAY_ID
+	FROM ${OLPDB}.DAIL_DTAC_APP_ACCS_LOG 
+	WHERE DAY_ID < DATE '${BUSINESSDATE}'
+	GROUP BY 1
+) AS C
+	ON A.CURR_SBSCRPN_ID = C.CURR_SBSCRPN_ID
+WHERE A.DAY_ID = DATE '${BUSINESSDATE}'
+AND A.CURR_SBSCRPN_ID IS NOT NULL ;

@@ -1,0 +1,83 @@
+/*------------------------------------------------------------------------------
+-- Script Name    : Export_DGT_DAIL_REFILL.sql
+-- Description    : export file to landing zone for commission
+-- Script Author  : Kosin Y
+-- Created Date   : 2021-06-15
+-- Change Log :
+------------------------------------------------------------------------------*/
+
+--Header
+SELECT 
+'DTAC_ID'
+,'SUBR_ID'
+,'SBSCRPN_ID'
+,'RFLL_DT'
+,'REFILL_TYPE'
+,'CHANNEL'
+,'DIGITAL_CHANNEL'
+,'CHNL_DESC'
+,'PRTNR_CD'
+,'PRTNR_NM'
+,'RFLL_AMT'
+,'RFLL_UNT'
+;
+
+--DATA
+SELECT 
+     COALESCE(TO_CHAR(NULL),'') AS DTAC_ID 
+	,COALESCE(TO_CHAR(A.SUBR_ID),'') as SUBR_ID
+	,COALESCE(TO_CHAR(A.SBSCRPN_ID),'') as SBSCRPN_ID
+	,COALESCE(TO_CHAR(A.RFLL_DT, 'YYYY-MM-DD'),'') AS RFLL_DT
+	,COALESCE(TO_CHAR(A.REFILL_TYPE),'') AS REFILL_TYPE
+	,COALESCE(TO_CHAR(A.CHANNEL),'') AS CHANNEL
+	,COALESCE(TO_CHAR(A.DIGITAL_CHANNEL),'') AS DIGITAL_CHANNEL
+	,COALESCE(TO_CHAR(A.CHNL_DESC),'') AS CHNL_DESC
+	,COALESCE(TO_CHAR(A.PRTNR_CD),'') AS PRTNR_CD
+	,COALESCE(TO_CHAR(A.PRTNR_NM),'') AS PRTNR_NM
+	,COALESCE(TO_CHAR(SUM(CAST(A.RFLL_AMT AS DECIMAL(20,4)))),'')  AS RFLL_AMT
+	,COALESCE(TO_CHAR(SUM(A.RFLL_UNT)),'') AS RFLL_UNT
+FROM
+( 
+	-- E-Channel --
+	SELECT
+		'E-Channel/Other' REFILL_TYPE
+		,A.RFLL_DT 
+		,A.SUBR_ID
+		,A.SBSCRPN_ID
+		,A.GW_PRTN_CD AS PRTNR_CD
+		,(CASE WHEN TRIM(A.GW_PRTN_NM) = '7-11' THEN ' 7-11' ELSE A.GW_PRTN_NM END) AS PRTNR_NM 
+		,A.TRADE_CHNL_ID
+		,E.CHNL_DESC
+		,CAST(
+			CASE 
+			  WHEN COALESCE(( A.DTR_CHNL ),'#') = 'dtac Center' AND B.PROD_SRC_CD = '1707' THEN 'Branded'
+			  WHEN COALESCE(( A.DTR_CHNL ),'#') = 'Modern Trade' AND B.PROD_SRC_CD = '1707' THEN 'Modern Trade'
+			  WHEN COALESCE(( A.DTR_CHNL ),'#') = 'Other' AND B.PROD_SRC_CD = '1707' THEN 'Financial Service'
+			  WHEN COALESCE(( A.DTR_CHNL ),'#') = 'Whole Sales' AND B.PROD_SRC_CD = '1706' THEN 'Whole Sales'
+			  ELSE 'Other' END AS VARCHAR(30)
+		) AS CHANNEL
+		,CASE WHEN GW_PRTN_NM = 'PaySbuy' THEN 'Mobile App / Web' 
+	          WHEN GW_PRTN_NM = 'Omise' THEN 'Omise' 
+	          WHEN GW_PRTN_NM = 'KIOSK Cash' THEN 'Other'  
+			  WHEN (B.PROD_NM = 'Postpaid top up to prepaid' AND E.CHNL_NM = 'eService Indy Postpaid (ESPO)') THEN 'PO2PP@ES'
+	          WHEN GW_PRTN_NM IS NULL OR GW_PRTN_NM = '?' THEN 'Other' 
+			  ELSE 'Bank' 
+		 END AS DIGITAL_CHANNEL 
+		,CASE 
+			WHEN (B.PROD_NM = 'Postpaid top up to prepaid' AND E.CHNL_NM = 'eService Indy Postpaid (ESPO)') THEN 'Digital' 
+			WHEN GW_PRTN_NM = 'Omise' THEN 'Digital' 
+			WHEN CHNL_DESC LIKE 'Mobile App Saving Account%' THEN 'Digital' 
+			ELSE 'Other' 
+		END AS CHANNEL_GROUP 
+		,SUM(A.RFLL_OTH_SALE_AMT) AS RFLL_AMT
+		,SUM(A.RFLL_OTH_SALE_UNT) AS RFLL_UNT  
+	FROM  ${OLPDB}.CLSTR_DAIL_PP_OTH AS A
+	LEFT JOIN ${OLPDB}.USAG_SEVE_TYPE AS B
+		ON A.RFLL_PROD_ID=B.PROD_ID 
+	LEFT JOIN ${OLPDB}.DIM_CHNL AS E
+		ON A.TRADE_CHNL_ID = E.CHNL_ID
+	WHERE A.RFLL_DT = DATE '${BUSINESSDATE}'  
+	GROUP BY 1,2,3,4,5,6,7,8,9,10,11 
+) AS A 
+WHERE A.CHANNEL_GROUP = 'Digital' 
+GROUP BY  1,2,3,4,5,6,7,8,9,10;
