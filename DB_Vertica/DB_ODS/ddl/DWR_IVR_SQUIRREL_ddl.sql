@@ -1,0 +1,20 @@
+CREATE TABLE ${DB_BASE}.DWR_IVR_SQUIRREL
+(
+    MOBILE_NUMBER varchar(200) NOT NULL,
+    CAMPAIGN_CODE varchar(200) NOT NULL,
+    OFFER_CODE varchar(200) NOT NULL,
+    STATUS varchar(100) NOT NULL,
+    QUESTION_LAYER1 varchar(10),
+    QUESTION_LAYER2 varchar(10),
+    QUESTION_LAYER3 varchar(10),
+    QUESTION_LAYER4 varchar(10),
+    QUESTION_LAYER5 varchar(10),
+    QUESTION_LAYER6 varchar(10),
+    UPDATE_DATE_TIME timestamp NOT NULL,
+    FILE_NAME varchar(600),
+    FILE_DATE date NOT NULL,
+    EXECUTION_ID int,
+    PROCESS_NAME varchar(600),
+    DW_LAST_UPDATE_TIME timestamp(0)
+)
+PARTITION BY (FILE_DATE);
