@@ -1,2 +1,0 @@
-51    |2009-09-21|OutboundEDWdataSource|/gfs_landing1/OUTPUT/|EDW_OB_S            |2009-09-21|125607|EDWUSER
-52    |2009-06-10|OutboundEDWdataTarget|/gfs_landing1/OUTPUT/|EDW_OB_T            |2009-06-10|151750|EDWUSER
