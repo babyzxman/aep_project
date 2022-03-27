@@ -22,7 +22,8 @@
 #  Change History:
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
-#  1.0		Nattawut K.	           21-01-2021	   Initial Version
+#  1.0	     Nattawut K.           21-01-2021	   Initial Version
+#  2.0       Sunisa N.             20-09-2021      Add column DTAC_ID
 #  ---------------------------------------------------------------------
 ########################################################################*/
 /**********************************************************************/
@@ -70,7 +71,10 @@ SEGMENTED BY HASH(SBSCRPN_ID) ALL NODES;
 -- STEP 5: TEMP READY TO TARGET
 ---------------------------------------------------------------------------------------------------------
 
-INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME} (
+TRUNCATE TABLE ${DB_STAGE}.SNP_SBSCRPN_PRP_UPD;
+
+INSERT INTO ${DB_STAGE}.SNP_SBSCRPN_PRP_UPD 
+(
 DAY_ID
 ,SBSCRPN_ID
 ,ACCT_ID
@@ -235,7 +239,12 @@ DAY_ID
 ,EDW_DLR_PARTY_ID
 ,EDW_SIM_INSTC_ID
 ,BUSINESS_DATE
-,IMEI_14DIGIT )
+,EXECUTION_ID
+,PROCESS_NAME
+,DW_LAST_UPDATE_TIME
+,IMEI_14DIGIT 
+,DTAC_ID
+)
 SELECT PRP.DAY_ID
 ,PRP.SBSCRPN_ID
 ,PRP.ACCT_ID
@@ -399,9 +408,12 @@ SELECT PRP.DAY_ID
 ,PRP.EDW_ACCS_METH_ID
 ,PRP.EDW_DLR_PARTY_ID
 ,PRP.EDW_SIM_INSTC_ID
-,PRP.BUSINESS_DATE
+,'${DATE_DATE}'::DATE  AS BUSINESS_DATE
+,${EXECUTION_ID}::INT  AS EXECUTION_ID
+,'SUB_SNP_SBSCRPN_PRP' AS PROCESS_NAME
+,NOW()::TIMESTAMP(0)   AS DW_LAST_UPDATE_TIME
 ,PRP.IMEI_14DIGIT
-
+,PRP.DTAC_ID
 FROM ${DB_AGG}.SNP_SBSCRPN_PRP PRP
 
 LEFT JOIN VOL_FISRT_USAGE_PRP_FNL F_FNL
@@ -409,3 +421,6 @@ ON PRP.SBSCRPN_ID = F_FNL.SBSCRPN_ID
 AND F_FNL.FRST_USG_DT is not null
 
 WHERE PRP.DAY_ID = '${DATE_DATE}'::DATE ;
+
+
+SELECT SWAP_PARTITIONS_BETWEEN_TABLES('${DB_STAGE}.SNP_SBSCRPN_PRP_UPD','${DATE_DATE}','${DATE_DATE}','${DB_AGG}.SNP_SBSCRPN_PRP');

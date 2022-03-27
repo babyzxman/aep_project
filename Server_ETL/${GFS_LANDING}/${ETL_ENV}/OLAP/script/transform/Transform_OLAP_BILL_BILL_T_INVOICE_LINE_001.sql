@@ -1,0 +1,112 @@
+-- ======================================================================================================================
+-- Script Name    : Transform_OLAP_BILL_T_INVOICE_LINE_001.sql
+-- Project        : OLAP - BILLING
+-- Area           : BILLING
+-- Source table   : ${DB_ODS}.DWO_CBS_AR_INVOICE_DETAIL
+--                : ${DB_BASE}.DEF_EDW_INVOICE
+--                : ${DB_BASE}.DWR_CBS_AR_INVOICE
+--
+-- Target table   : ${DB_COMMON}.BILL_T_INVOICE_LINE
+--
+-- Author         : Paradee L.
+-- Change History :
+-- Change Date  Changed By             Change Description
+-- -----------  ---------------------  ---------------------------------------------------------------------------------
+-- 05/10/2020 : Create Version 1.0
+--======================================================================================================================
+
+CREATE LOCAL TEMPORARY TABLE TMP_BILL_T_INVOICE_LINE
+ON COMMIT PRESERVE ROWS AS
+SELECT CASE WHEN EDW_INV.INV_ID IS NOT NULL THEN AR_INV.INVOICE_NO
+          ELSE AR_INV.COMP_CD||'_'||AR_INV.INVOICE_NO END AS INV_ID
+      ,INV_DTL.INVOICE_DETAIL_ID AS INV_LN_NUM
+      ,INV_DTL.INVOICE_DETAIL_STATUS AS INV_LN_STAT_CD
+      ,CASE WHEN INV_DTL.INVOICE_DETAIL_STATUS = 'D' THEN 'Dispute'
+            WHEN INV_DTL.INVOICE_DETAIL_STATUS = 'R' THEN 'Reversed'
+            WHEN INV_DTL.INVOICE_DETAIL_STATUS = 'N' THEN 'Normal'
+            WHEN INV_DTL.INVOICE_DETAIL_STATUS = 'P' THEN 'Pending'
+            WHEN INV_DTL.INVOICE_DETAIL_STATUS = 'C' THEN 'Closed'
+            WHEN INV_DTL.INVOICE_DETAIL_STATUS = 'O' THEN 'Open'
+            WHEN INV_DTL.INVOICE_DETAIL_STATUS = 'W' THEN 'Written-off'
+       END AS INV_LN_STAT_DESC
+      ,INV_DTL.CHARGE_CODE_TYPE AS INV_LN_TYPE_CD
+      ,CASE WHEN INV_DTL.CHARGE_CODE_TYPE = 'U' THEN 'usage'
+            WHEN INV_DTL.CHARGE_CODE_TYPE = 'R' THEN 'recurring'
+            WHEN INV_DTL.CHARGE_CODE_TYPE = 'O' THEN 'one-time fee'
+            WHEN INV_DTL.CHARGE_CODE_TYPE = 'S' THEN 'sales fee'
+            WHEN INV_DTL.CHARGE_CODE_TYPE = 'A' THEN 'Adj (billing preference amount)'
+            WHEN INV_DTL.CHARGE_CODE_TYPE = 'T' THEN 'tax'
+       END AS INV_LN_TYPE_DESC
+      ,INV_DTL.SERVICE_TYPE AS USG_SRVC_TYPE_CD
+      ,INV_DTL.LAST_UPDATE_DATE AS INV_LN_UPD_DTTM
+      ,INV_DTL.CHARGE_AMT / 10000.0000 AS INV_LN_CHRG_AMT
+      ,INV_DTL.TAX_AMT / 10000.0000 AS INV_LN_CHRG_TAX_AMT
+      ,INV_DTL.OPEN_AMT / 10000.0000 AS INV_LN_OUTSTND_BAL_AMT
+      ,INV_DTL.OPEN_TAX_AMT / 10000.0000 AS INV_LN_OUTSTND_BAL_TAX_AMT
+      ,INV_DTL.DISPUTE_AMT / 10000.0000 AS INV_LN_DISPUTE_AMT
+      ,INV_DTL.DISPUTE_TAX_AMT / 10000.0000 AS INV_LN_DISPUTE_TAX_AMT
+      ,INV_DTL.PENDING_CR_AMT / 10000.0000 AS INV_LN_PENDING_CR_AMT
+      ,INV_DTL.COMP_CD
+      ,INV_DTL.WITH_TAXRATE / 100 AS WITH_TAXRATE
+      ,INV_DTL.WITH_TAX1 / 10000 AS WITH_TAX1
+      ,INV_DTL.WITH_TAX3 / 10000 AS WITH_TAX3
+      ,INV_DTL.WITH_TAX5 / 10000 AS WITH_TAX5
+FROM  ${DB_ODS}.DWO_CBS_AR_INVOICE_DETAIL AS INV_DTL
+
+LEFT  JOIN ${DB_BASE}.DWR_CBS_AR_INVOICE AS AR_INV
+ON    INV_DTL.INVOICE_ID = AR_INV.INVOICE_ID
+AND   INV_DTL.COMP_CD = AR_INV.COMP_CD
+
+LEFT  JOIN ${DB_BASE}.DEF_EDW_INVOICE AS EDW_INV
+ON    AR_INV.INVOICE_NO = EDW_INV.INV_ID
+
+WHERE INV_DTL.FILE_DATE = '${NEXT_DATE_DATE}'::DATE
+AND   EDW_INV.INV_ID IS NULL
+;
+
+INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
+(      INV_ID
+      ,INV_LN_NUM
+      ,INV_LN_STAT_CD
+      ,INV_LN_STAT_DESC
+      ,INV_LN_TYPE_CD
+      ,INV_LN_TYPE_DESC
+      ,USG_SRVC_TYPE_CD
+      ,INV_LN_UPD_DTTM
+      ,INV_LN_CHRG_AMT
+      ,INV_LN_CHRG_TAX_AMT
+      ,INV_LN_OUTSTND_BAL_AMT
+      ,INV_LN_OUTSTND_BAL_TAX_AMT
+      ,INV_LN_DISPUTE_AMT
+      ,INV_LN_DISPUTE_TAX_AMT
+      ,INV_LN_PENDING_CR_AMT
+      ,COMP_CD
+      ,WITH_TAXRATE
+      ,WITH_TAX1
+      ,WITH_TAX3
+      ,WITH_TAX5
+      ,BUSINESS_DATE
+)
+SELECT INV_ID
+      ,INV_LN_NUM
+      ,INV_LN_STAT_CD
+      ,INV_LN_STAT_DESC
+      ,INV_LN_TYPE_CD
+      ,INV_LN_TYPE_DESC
+      ,USG_SRVC_TYPE_CD
+      ,INV_LN_UPD_DTTM
+      ,INV_LN_CHRG_AMT
+      ,INV_LN_CHRG_TAX_AMT
+      ,INV_LN_OUTSTND_BAL_AMT
+      ,INV_LN_OUTSTND_BAL_TAX_AMT
+      ,INV_LN_DISPUTE_AMT
+      ,INV_LN_DISPUTE_TAX_AMT
+      ,INV_LN_PENDING_CR_AMT
+      ,COMP_CD
+      ,WITH_TAXRATE
+      ,WITH_TAX1
+      ,WITH_TAX3
+      ,WITH_TAX5
+      ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
+FROM  TMP_BILL_T_INVOICE_LINE
+;

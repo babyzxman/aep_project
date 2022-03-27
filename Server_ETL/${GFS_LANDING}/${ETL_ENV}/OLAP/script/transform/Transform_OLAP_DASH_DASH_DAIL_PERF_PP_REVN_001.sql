@@ -1,0 +1,118 @@
+-- ======================================================================================================================
+-- Script Name    : Transform_OLAP_DASH_DASH_DAIL_PP_SUBR_REVN_INFLOW_001.sql
+-- Project        :
+-- Area           : Dashboard
+-- Source table   : 
+-- Target table   : DTPVTA_DASH.DAIL_PERF_PP_REVN
+--
+-- VARIABLE {DB_RUNNING}   -> VERTICA
+-- VARIABLE {DB_STAGE}     -> DTPVTT
+-- VARIABLE {DB_ODS}       -> DTPVTO
+-- VARIABLE {DB_AGG}       -> DTPVTA
+-- VARIABLE {DB_TRG}       -> DTPVTC
+-- VARIABLE {DB_COMMON}    -> DTPVTC
+-- VARIABLE {DB_BASE}      -> DTPVTB
+-- VARIABLE {DB_AGG_DASH}  -> DTPVTA_DASH
+--
+-- Author         : Sunisa N.
+-- Change History :
+-- Change Date  Changed By             Change Description
+-- -----------  ---------------------  ---------------------------------------------------------------------------------
+-- 28-10-2021   Sunisa N.              Create Version 1.0
+-- ======================================================================================================================
+ 
+-----------------------------------------------------------
+-- CLEAR DATA --
+-----------------------------------------------------------
+--DELETE FROM ${DB_AGG_DASH}.DAIL_PERF_PP_REVN
+--WHERE DAY_ID BETWEEN LAST_DAY(ADD_MONTHS(DATE '${DATE_DATE}', -2))+1 AND DATE '${DATE_DATE}';
+
+SELECT DROP_PARTITIONS('${DB_AGG_DASH}.DAIL_PERF_PP_REVN',LAST_DAY(ADD_MONTHS(DATE '${DATE_DATE}', -2))+1,DATE '${DATE_DATE}','true');
+
+-----------------------------------------------------------
+-- INSERT TO TARGET TABLE
+-----------------------------------------------------------
+INSERT INTO ${DB_AGG_DASH}.DAIL_PERF_PP_REVN
+(
+       DAY_ID
+      ,SUBR_TYPE
+      ,SIM_TYPE
+      ,CHANNEL
+      ,SALE_CHANNEL
+      ,ZONE_EN
+      ,CLSTR_NM
+      ,PROVINCE_EN
+      ,AMPHUR_EN
+      ,TUMBON_EN
+      ,RTR_CD
+      ,DTR_CD
+      ,NSUBR
+      ,REVN_AMNT_AFTER_SHARING
+      ,VC_USG_REVN_AMNT
+      ,DATA_USG_REVN_AMNT
+      ,IRIDD_USG_REVN_AMNT
+      ,SMS_USG_REVN_AMNT
+      ,MMS_USG_REVN_AMNT
+      ,FEE_REVN_AMNT
+      ,CPA_DOB_REVN_AMNT
+      ,CPA_REVN_AMNT
+      ,DOB_REVN_AMNT
+      ,EXPR_BLNC_REVN_AMNT
+      ,PRELOAD_BONS_REVN_AMNT
+      ,BONS_IN_MAIN_REVN_AMNT
+      ,TOURIST_SIM_REVN_AMNT
+      ,OTHER_SIM_REVN_AMNT
+      ,REVN_FEE_JAIDEE_AMNT
+      ,REVN_FEE_VC_AMNT
+      ,REVN_FEE_DATA_AMNT
+      ,OTHER_REVN
+      ,BUSINESS_DATE
+      ,EXECUTION_ID
+      ,PROCESS_NAME
+      ,DW_LAST_UPDATE_TIME
+)
+SELECT
+       REVN_DT AS DAY_ID
+      ,SUBR_TYPE
+      ,CASE WHEN SIM_TYPE IN ('Cambodia', 'Myanmar') THEN SIM_TYPE --'Migrant SIM'
+            WHEN SIM_TYPE IN ('Tourist') THEN 'Tourist SIM'
+       ELSE 'Mass SIM' END AS SIM_TYPE
+      ,CHANNEL
+      ,SALE_CHANNEL
+      ,COALESCE(ZONE_EN ,'unknown') AS ZONE_EN
+      ,COALESCE(CLSTR_NM, 'unknown') AS CLSTR_NM
+      ,COALESCE(PROVINCE_EN , 'unknown') AS PROVINCE_EN
+      ,COALESCE(AMPHUR_EN , 'unknown') AS AMPHUR_EN
+      ,COALESCE(TUMBON_EN , 'unknown') AS TUMBON_EN
+      ,RTR_CD
+      ,DTR_CD
+      ,COUNT(1) AS NSUBR
+      ,SUM(REVN_AMNT_AFTER_SHARING)
+      ,SUM(VC_USG_REVN_AMNT)
+      ,SUM(DATA_USG_REVN_AMNT)
+      ,SUM(IRIDD_USG_REVN_AMNT)
+      ,SUM(SMS_USG_REVN_AMNT)
+      ,SUM(MMS_USG_REVN_AMNT)
+      ,SUM(FEE_REVN_AMNT)
+      ,SUM(CPA_DOB_REVN_AMNT)
+      ,SUM(CPA_REVN_AMNT)
+      ,SUM(DOB_REVN_AMNT)
+      ,SUM(EXPR_BLNC_REVN_AMNT)
+      ,SUM(PRELOAD_BONS_REVN_AMNT)
+      ,SUM(BONS_IN_MAIN_REVN_AMNT)
+      ,SUM(TOURIST_SIM_REVN_AMNT)
+      ,SUM(OTHER_SIM_REVN_AMNT)
+      ,SUM(REVN_FEE_JAIDEE_AMNT)
+      ,SUM(REVN_FEE_VC_AMNT)
+      ,SUM(REVN_FEE_DATA_AMNT)
+      ,SUM(OTHER_REVN)
+      ,DATE'${DATE_DATE}' AS BUSINESS_DATE
+      ,'${EXECUTION_ID}' AS EXECUTION_ID
+      ,'${PROCESS_NAME}' AS PROCESS_NAME
+      ,CURRENT_TIMESTAMP AS DW_LAST_UPDATE_TIME
+FROM  ${DB_AGG_DASH}.DAIL_PP_SUBR_REVN
+WHERE REVN_DT BETWEEN LAST_DAY(ADD_MONTHS(DATE '${DATE_DATE}', -2))+1 AND DATE '${DATE_DATE}'
+GROUP BY 1,2,3,4,5,6,7,8,9,10,11,12
+;
+
+

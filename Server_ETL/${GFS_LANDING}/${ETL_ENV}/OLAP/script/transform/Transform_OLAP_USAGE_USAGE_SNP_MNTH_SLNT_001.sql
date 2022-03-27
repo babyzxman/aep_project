@@ -1,0 +1,87 @@
+/*#######################################################################
+#  Script               :  Transform_OLAP_USAGE_USAGE_SNP_MNTH_SLNT_001.sql
+#  Project              :  DTAC - AEP
+#  Process name         :  SNP_MNTH_SLNT
+#  Team                 :  BI
+#  Developer            :  Thanyalak S.
+#  SA                   :  Ugrite H.
+#  Description          :  USAGE_SNP_MNTH_SLNT
+#  --------------------------------------------------------------------
+#  Purpose              :  SQL Script to load T3
+#  Target Table         :  DTPVTC.SNP_MNTH_SLNT
+#  ---------------------------------------------------------------------
+#  DATABASE VARIABLES AND SUBSTITUTE VALUES
+#      ${DB_RUNNING}  =  VERTICA
+#      ${DB_STAGE}    =  DTPVTT
+#      ${DB_ODS}      =  DTPVTO
+#      ${DB_AGG}      =  DTPVTA
+#      ${DB_TRG}      =  DTPVTC
+#      ${DB_COMMON}   =  DTPVTC
+#      ${DB_BASE}     =  DTPVTB
+#  ---------------------------------------------------------------------
+#  Change History:
+#  Version   Changed By              Date                    Descriptions
+#  ---------------------------------------------------------------------
+#  1.0     Thanyalak S.            2020-11-01              Initial Version
+#  ---------------------------------------------------------------------
+########################################################################*/
+
+
+/* Insert into ready to target */
+INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}(
+    SUBR_ID,
+    MNTH_ID,
+    DT,
+    DOM_VC_LATEST_ACTY_DT,
+    DATA_LATEST_ACTY_DT,
+    SMS_LATEST_ACTY_DT,
+    MMS_LATEST_ACTY_DT,
+    IDD_LATEST_ACTY_DT,
+    IR_LATEST_ACTY_DT,
+    SLNT_1WAY_LATEST_ACTY_DT,
+    SLNT_2WAY_LATEST_ACTY_DT,
+    SLNT_OUTG_LATEST_ACTY_DT,
+    DIRECT_RFLL_LATEST_ACTY_DT,
+    INCM_LATEST_ACTY_DT,
+    REC_START_DT,
+    REC_END_DT,
+    REC_DELETED_FLAG,
+    CTL_ID,
+    INS_PROC_NAME,
+    INS_TXF_BATCHID,
+    UPD_PROC_NAME,
+    UPD_TXF_BATCHID,
+    BUSINESS_DATE
+	--EXECUTION_ID,
+	--PROCESS_NAME,
+    --dw_last_update_time
+)SELECT
+    SUBR_ID,
+    to_char(CAST('${DATE_DATE}' AS DATE),'YYYYMM')::INT AS MNTH_ID,
+    DATE '${DATE_DATE}' AS DT,
+    DOM_VC_LATEST_ACTY_DT,
+    DATA_LATEST_ACTY_DT,
+    SMS_LATEST_ACTY_DT,
+    MMS_LATEST_ACTY_DT,
+    IDD_LATEST_ACTY_DT,
+    IR_LATEST_ACTY_DT,
+    SLNT_1WAY_LATEST_ACTY_DT,
+    SLNT_2WAY_LATEST_ACTY_DT,
+    SLNT_OUTG_LATEST_ACTY_DT,
+    DIRECT_RFLL_LATEST_ACTY_DT,
+    INCM_LATEST_ACTY_DT,
+    CAST('${DATE_DATE} 00:00:00' AS TIMESTAMP) AS REC_START_DT,
+    CAST('9999-12-31 23:59:59'  AS TIMESTAMP) AS REC_END_DT,
+    0                                            AS REC_DELETED_FLAG,
+    --'${CTL_ID}' AS CTL_ID ,
+    --'${PROCESS_NAME}' AS INS_PROC_NAME ,
+    --'${PROCESS_ID}' AS INS_TXF_BATCHID ,
+    0 AS CTL_ID ,
+    NULL AS INS_PROC_NAME ,
+    NULL AS INS_TXF_BATCHID ,
+    NULL AS UPD_PROC_NAME ,
+    NULL AS UPD_TXF_BATCHID,
+    '${DATE_DATE}' AS BUSINESS_DATE
+FROM ${DB_AGG}.SNP_DAIL_SLNT
+WHERE DT = DATE '${DATE_DATE}';
+

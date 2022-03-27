@@ -1,0 +1,63 @@
+/*******************************************************************************
+  Script     : Transform_OLAP_USAGE_USAGE_USG_D_CBS_PRM_NTWK_OPTR_001.sql
+  Developer  : Thanyalak S. 
+  Create date: 12-OCT-2020
+  Description:
+*******************************************************************************/
+
+/* -------------------------------------------------------------
+ --TRUNCATE => USG_D_DEFND_VAL
+----------------------------------------------------------------*/
+
+TRUNCATE TABLE ${DB_STAGE}.${RTG_TABLE_NAME} ;
+
+/* -------------------------------------------------------------
+ --Insert/Update => USG_D_DEFND_VAL
+----------------------------------------------------------------*/
+
+INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}(
+NTWK_CD
+	,NTWK_NM
+	,NTWK_TYPE_CD 
+	,NTWK_TYPE_NM
+	,NTWK_TYPE_DESC
+	,FILE_NAME
+	,FILE_DATE
+	,BUSINESS_DATE
+	--,EXECUTION_ID
+	--,PROCESS_NAME
+	--,DW_LAST_UPDATE_TIME
+	)
+SELECT NTWK.NTWK_CD AS NTWK_CD
+      ,CAST(NTWK.NTWK_NM AS VARCHAR(255)) AS NTWK_NM
+      ,CAST(COALESCE(MAST_OPTR_TYPE.OPTR_TYPE_ID, -1) AS INTEGER) AS NTWK_TYPE_CD
+      ,CAST(COALESCE(MAST_OPTR_TYPE.OPTR_TYPE_CD, '-1') AS VARCHAR(50)) AS NTWK_TYPE_NM
+      ,CAST(COALESCE(MAST_OPTR_TYPE.OPTR_TYPE_DESC, 'No Information') AS VARCHAR(250)) AS NTWK_TYPE_DESC
+      ,MAST_OPTR_TYPE.FILE_NAME
+      ,MAST_OPTR_TYPE.FILE_DATE
+      ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
+        --,EXECUTION_ID AS EXECUTION_ID
+        --,PROCESS_NAME AS PROCESS_NAME
+        --,DW_LAST_UPDATE_TIME AS DW_LAST_UPDATE_TIME
+FROM (SELECT CAST(NETWORKCODE AS VARCHAR(50)) AS NTWK_CD
+            ,NAME_LANG1 AS NTWK_NM
+      FROM DTPVTO.DIM_CBS_TB_NETWORKCDDEF
+      WHERE FILE_DATE = '${NEXT_DATE_DATE}'
+      UNION ALL
+      SELECT OPERATOR_ID AS NTWK_CD
+            ,OPERATOR_NAME AS NTWK_NM
+      FROM DTPVTO.DIM_PRM_ENT_ROAM_OPERATOR_INFO
+      WHERE FILE_DATE = '${NEXT_DATE_DATE}'
+      UNION ALL
+      SELECT OPERATOR_ID AS NTWK_CD
+            ,OPERATOR_NAME AS NTWK_NM
+      FROM DTPVTB.PRM_ENT_ROAM_OPERATOR_INFO_DTAC  --# Initial one time from TD (PDSDTCBS.PRM_ENT_ROM_OPT_INF)
+     ) NTWK
+LEFT JOIN DTPVTO.DIM_DEF_CBS_MAST_NTWK_OPTR_TYPE AS NTWK_OPTR_TYPE
+  ON NTWK.NTWK_CD = CAST(NTWK_OPTR_TYPE.OPTR_ID AS VARCHAR(50)) 
+ AND NTWK_OPTR_TYPE.FILE_DATE = '${DATE_DATE}' 
+LEFT JOIN DTPVTO.DIM_DEF_CBS_MAST_OPTR_TYPE AS MAST_OPTR_TYPE
+  ON NTWK_OPTR_TYPE.OPTR_TYPE_CD = MAST_OPTR_TYPE.OPTR_TYPE_CD
+ AND MAST_OPTR_TYPE.FILE_DATE = '${DATE_DATE}' 
+;
+

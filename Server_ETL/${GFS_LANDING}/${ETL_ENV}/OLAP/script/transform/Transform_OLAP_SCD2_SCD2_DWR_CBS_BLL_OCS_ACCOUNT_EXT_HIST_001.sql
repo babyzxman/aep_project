@@ -1,0 +1,73 @@
+/*#######################################################################
+#  Project         :  DTAC - AEP
+#  Process name    :  Transform_OLAP_SCD2_SCD2_DWR_CBS_BLL_OCS_ACCOUNT_EXT_HIST_001.sql
+#  Team            :  BI
+#  --------------------------------------------------------------------
+#  Purpose         :  SQL Script to load SCD2
+#
+#  DATABASE VARIABLES AND SUBSTITUTE VALUES
+#      ${DEVDB}    =  DTDVTT    ** TO READ FROM T2 TABLE              **
+#      ${STGDB}    =  DTDVTT    ** STAGING WORK DB                    **
+#      ${TEMPDB}   =  DTDVTT    ** TO CREATE TEMP TABLE               **
+#      ${LOGDB}    =  DTDVTL    ** TO INSERT LOG TABLE                **
+#      ${TGTDB}    =  DTDVTA    ** TO DELETE/INSERT/UPDATE T3         **
+########################################################################*/
+
+
+DROP TABLE IF EXISTS ${DB_STAGE}.TEMP_DWO_CBS_BLL_OCS_ACCOUNT_EXT; 
+create table ${DB_STAGE}.TEMP_DWO_CBS_BLL_OCS_ACCOUNT_EXT AS 
+SELECT * 
+	,ROW_NUMBER() OVER (PARTITION BY ACCOUNTKEY,APPLYTIME,COMP_CD ORDER BY FILE_NAME ) AS ROW_N 
+FROM ${DB_ODS}.DWO_CBS_BLL_OCS_ACCOUNT_EXT AS ODS
+WHERE FILE_DATE = DATE'${NEXT_DATE_DATE}';
+
+
+
+INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME} 
+( 	
+	ACCOUNTKEY
+	,APPLYTIME
+	,COMP_CD
+	,EXPIRETIME 
+	,CMAX
+	,CUSTCREDITCONTROL
+	,PAYMENT_FLAG
+	,ACCOUNT_TYPE
+	,CREDITSEGMENT
+	,ACCOUNT_STATUS
+	,CLOSE_FLAG
+	,RECEIVECREDITALERT
+	,ALERTALLSUB
+	,CREDITALERTLANG
+	,ERECEIPTMETHOD
+	,FILE_NAME
+      	,FILE_DATE
+      	,EXECUTION_ID
+      	,RCRD_STRT_DT
+)
+SELECT 	
+	ODS.ACCOUNTKEY
+        ,ODS.APPLYTIME
+        ,ODS.COMP_CD
+        ,ODS.EXPIRETIME
+        ,ODS.CMAX
+        ,ODS.CUSTCREDITCONTROL
+        ,ODS.PAYMENT_FLAG
+        ,ODS.ACCOUNT_TYPE
+        ,ODS.CREDITSEGMENT
+        ,ODS.ACCOUNT_STATUS
+        ,ODS.CLOSE_FLAG
+        ,ODS.RECEIVECREDITALERT
+        ,ODS.ALERTALLSUB
+        ,ODS.CREDITALERTLANG
+        ,ODS.ERECEIPTMETHOD
+      	,ODS.FILE_NAME
+      	,ODS.FILE_DATE
+      	,${EXECUTION_ID} AS EXECUTION_ID
+      ,'${DATE_DATE} 00:00:00' AS RCRD_STRT_DT
+FROM  ${DB_STAGE}.TEMP_DWO_CBS_BLL_OCS_ACCOUNT_EXT AS ODS
+WHERE ROW_N = 1;
+
+
+DROP TABLE IF EXISTS ${DB_STAGE}.TEMP_DWO_CBS_BLL_OCS_ACCOUNT_EXT;
+

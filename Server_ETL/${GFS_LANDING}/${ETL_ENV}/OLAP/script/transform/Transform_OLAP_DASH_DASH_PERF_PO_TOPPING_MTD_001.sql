@@ -1,0 +1,463 @@
+/*#######################################################################
+#  Script        :  Transform_OLAP_DASH_DASH_PERF_PO_TOPPING_MTD_001.sql
+#  Project       :  DTAC - AEP
+#  Process name  :  DASH_CVM_PERF_PO_TOPPING_MTD
+#  Team          :  BI
+#  Developer     :  NARUEBEJ H.
+#  SA            :  Tang
+#  Description   :  PERFORMANCE POSTPAID Information Low DAILY
+#  --------------------------------------------------------------------
+#  Purpose       :  SQL Script to load T3-DASH
+#  Target Table  :  ${DB_DASH}.PERF_PO_TOPPING_MTD
+#  ---------------------------------------------------------------------
+#  DATABASE VARIABLES AND SUBSTITUTE VALUES
+#      ${DB_RUNNING}  =  VERTICA
+#      ${DB_STAGE}    =  DTPVTT
+#      ${DB_ODS}      =  DTPVTO
+#      ${DB_AGG}      =  DTPVTA
+#      ${DB_TRG}      =  DTPVTC
+#      ${DB_COMMON}   =  DTPVTC
+#      ${DB_BASE}     =  DTPVTB
+#      ${DB_DASH}     =  DTPVTA_DASH
+#  ---------------------------------------------------------------------
+#  Change History:
+#  Version   Changed By       Date               Descriptions
+#  ---------------------------------------------------------------------
+#  1.0       NARUEBEJ H.          2021-08-26         Initial Version
+#  ---------------------------------------------------------------------
+########################################################################*/
+
+
+
+------------------------------------------------------------------------------------------
+-- EXPORT Topping
+------------------------------------------------------------------------------------------
+TRUNCATE TABLE ${DB_AGG_DASH}.PERF_PO_TOPPING_MTD;
+
+INSERT INTO ${DB_AGG_DASH}.PERF_PO_TOPPING_MTD
+
+SELECT B.MNTH_ID_TXT
+, B.MTD_MNTH_ID
+, B.MTD_DATE
+
+, 'Postpaid' AS ACCT_TYPE
+
+, ACCT_CLASS_NM
+, M2M_FLG
+, REGION_NM
+
+, GROUP_CHNL
+, MAIN_CHNL
+, SUB_CHNL
+, PKG_GRP AS PKG_GROUP
+, RECURRING_FLG AS PKG_RECURR_FLG
+
+, SUM(REVN           ) AS REVN_AMNT
+, SUM(REVN_AFT_SHRE  ) AS REVN_AFT_SHRE_AMNT
+, SUM(TXN_CNT        ) AS TXN_CNT
+,'${DATE_DATE}'::DATE AS BUSINESS_DATE
+,${EXECUTION_ID} AS EXECUTION_ID
+,'${PROCESS_NAME}' PROCESS_NAME
+,CURRENT_TIMESTAMP(0) AS DW_LAST_UPDATE_TIME
+
+FROM ${DB_AGG_DASH}.PERF_PO_TOPPING_DAIL AS A
+INNER JOIN ${DB_STAGE}.VOL_TEMP_RUN_DATE_LST AS B
+ON A.DAY_ID = B.RUN_DATE
+GROUP BY 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 16, 17, 18
+
+--WITH DATA
+--PRIMARY INDEX (MNTH_ID_TXT, MTD_MNTH_ID, MTD_DATE, ACCT_TYPE, M2M_FLG, REGION_NM, GROUP_CHNL, MAIN_CHNL,SUB_CHNL)
+;
+
+--===============================================================
+--INSERT DUMMY CHANNEL FOR REPORT LAYOUT
+--PO
+--===============================================================
+--===============================================================
+--## SALE ##
+--===============================================================
+--## Branded
+
+INSERT INTO ${DB_AGG_DASH}.PERF_PO_TOPPING_MTD
+  SELECT B.MNTH_ID_TXT
+  , B.MNTH_ID AS MTD_MNTH_ID
+  , B.MAX_RUN_DATE AS MTD_DATE
+  , 'Postpaid' AS ACCT_TYPE
+  , 'Individual' AS ACCT_CLASS_NM
+  , 'N' AS M2M_FLG
+  , 'unknown' AS REGION_NM
+
+  , 'Sale' AS GROUP_CHNL
+  , 'Branded' AS MAIN_CHNL
+  , NULL AS SUB_CHNL
+  , NULL AS PKG_GROUP
+  , 'N' AS RECURRING_FLG
+
+  , 0 AS REVN_AMNT
+  , 0 AS REVN_AFT_SHRE_AMNT
+  , 0 AS TXN_CNT
+  ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
+  ,${EXECUTION_ID} AS EXECUTION_ID
+  ,'${PROCESS_NAME}' PROCESS_NAME
+  ,CURRENT_TIMESTAMP(0) AS DW_LAST_UPDATE_TIME
+  FROM ${DB_STAGE}.VOL_TEMP_RUN_DATE_LST_TMP AS B
+;
+
+
+
+--## Call Center
+INSERT INTO ${DB_AGG_DASH}.PERF_PO_TOPPING_MTD
+  SELECT B.MNTH_ID_TXT
+  , B.MNTH_ID AS MTD_MNTH_ID
+  , B.MAX_RUN_DATE AS MTD_DATE
+  , 'Postpaid' AS ACCT_TYPE
+  , 'Individual' AS ACCT_CLASS_NM
+  , 'N' AS M2M_FLG
+  , 'unknown' AS REGION_NM
+
+  , 'Sale' AS GROUP_CHNL
+  , 'Call Center' AS MAIN_CHNL
+  , NULL AS SUB_CHNL
+  , NULL AS PKG_GROUP
+  , 'N' AS RECURRING_FLG
+
+  , 0 AS REVN_AMNT
+  , 0 AS REVN_AFT_SHRE_AMNT
+  , 0 AS TXN_CNT
+  ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
+  ,${EXECUTION_ID} AS EXECUTION_ID
+  ,'${PROCESS_NAME}' PROCESS_NAME
+  ,CURRENT_TIMESTAMP(0) AS DW_LAST_UPDATE_TIME
+  FROM ${DB_STAGE}.VOL_TEMP_RUN_DATE_LST_TMP AS B
+;
+
+
+--## Others
+INSERT INTO ${DB_AGG_DASH}.PERF_PO_TOPPING_MTD
+  SELECT B.MNTH_ID_TXT
+  , B.MNTH_ID AS MTD_MNTH_ID
+  , B.MAX_RUN_DATE AS MTD_DATE
+  , 'Postpaid' AS ACCT_TYPE
+  , 'Individual' AS ACCT_CLASS_NM
+  , 'N' AS M2M_FLG
+  , 'unknown' AS REGION_NM
+
+  , 'Sale' AS GROUP_CHNL
+  , 'Others' AS MAIN_CHNL
+  , NULL AS SUB_CHNL
+  , NULL AS PKG_GROUP
+  , 'N' AS RECURRING_FLG
+
+  , 0 AS REVN_AMNT
+  , 0 AS REVN_AFT_SHRE_AMNT
+  , 0 AS TXN_CNT
+  ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
+  ,${EXECUTION_ID} AS EXECUTION_ID
+  ,'${PROCESS_NAME}' PROCESS_NAME
+  ,CURRENT_TIMESTAMP(0) AS DW_LAST_UPDATE_TIME
+  FROM ${DB_STAGE}.VOL_TEMP_RUN_DATE_LST_TMP AS B
+;
+
+
+--===============================================================
+--## Self Service
+--===============================================================
+--## USSD *103 *104
+INSERT INTO ${DB_AGG_DASH}.PERF_PO_TOPPING_MTD
+  SELECT B.MNTH_ID_TXT
+  , B.MNTH_ID AS MTD_MNTH_ID
+  , B.MAX_RUN_DATE AS MTD_DATE
+  , 'Postpaid' AS ACCT_TYPE
+  , 'Individual' AS ACCT_CLASS_NM
+  , 'N' AS M2M_FLG
+  , 'unknown' AS REGION_NM
+
+  , 'Self Service' AS GROUP_CHNL
+  , 'USSD' AS MAIN_CHNL
+  , NULL AS SUB_CHNL
+  , NULL AS PKG_GROUP
+  , 'N' AS RECURRING_FLG
+
+  , 0 AS REVN_AMNT
+  , 0 AS REVN_AFT_SHRE_AMNT
+  , 0 AS TXN_CNT
+  ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
+  ,${EXECUTION_ID} AS EXECUTION_ID
+  ,'${PROCESS_NAME}' PROCESS_NAME
+  ,CURRENT_TIMESTAMP(0) AS DW_LAST_UPDATE_TIME
+  FROM ${DB_STAGE}.VOL_TEMP_RUN_DATE_LST_TMP AS B
+;
+
+
+
+--## USSD *222 *500
+INSERT INTO ${DB_AGG_DASH}.PERF_PO_TOPPING_MTD
+  SELECT B.MNTH_ID_TXT
+  , B.MNTH_ID AS MTD_MNTH_ID
+  , B.MAX_RUN_DATE AS MTD_DATE
+  , 'Postpaid' AS ACCT_TYPE
+  , 'Individual' AS ACCT_CLASS_NM
+  , 'N' AS M2M_FLG
+  , 'unknown' AS REGION_NM
+
+  , 'Self Service' AS GROUP_CHNL
+  , 'CMT+CMP' AS MAIN_CHNL
+  , NULL AS SUB_CHNL
+  , NULL AS PKG_GROUP
+  , 'N' AS RECURRING_FLG
+
+  , 0 AS REVN_AMNT
+  , 0 AS REVN_AFT_SHRE_AMNT
+  , 0 AS TXN_CNT
+  ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
+  ,${EXECUTION_ID} AS EXECUTION_ID
+  ,'${PROCESS_NAME}' PROCESS_NAME
+  ,CURRENT_TIMESTAMP(0) AS DW_LAST_UPDATE_TIME
+  FROM ${DB_STAGE}.VOL_TEMP_RUN_DATE_LST_TMP AS B
+;
+
+
+--## Digital
+INSERT INTO ${DB_AGG_DASH}.PERF_PO_TOPPING_MTD
+  SELECT B.MNTH_ID_TXT
+  , B.MNTH_ID AS MTD_MNTH_ID
+  , B.MAX_RUN_DATE AS MTD_DATE
+  , 'Postpaid' AS ACCT_TYPE
+  , 'Individual' AS ACCT_CLASS_NM
+  , 'N' AS M2M_FLG
+  , 'unknown' AS REGION_NM
+
+  , 'Self Service' AS GROUP_CHNL
+  , 'Digital' AS MAIN_CHNL
+  , NULL AS SUB_CHNL
+  , NULL AS PKG_GROUP
+  , 'N' AS RECURRING_FLG
+
+  , 0 AS REVN_AMNT
+  , 0 AS REVN_AFT_SHRE_AMNT
+  , 0 AS TXN_CNT
+  ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
+  ,${EXECUTION_ID} AS EXECUTION_ID
+  ,'${PROCESS_NAME}' PROCESS_NAME
+  ,CURRENT_TIMESTAMP(0) AS DW_LAST_UPDATE_TIME
+  FROM ${DB_STAGE}.VOL_TEMP_RUN_DATE_LST_TMP AS B
+;
+
+
+--##Digital/DTAC APP
+INSERT INTO ${DB_AGG_DASH}.PERF_PO_TOPPING_MTD
+  SELECT B.MNTH_ID_TXT
+  , B.MNTH_ID AS MTD_MNTH_ID
+  , B.MAX_RUN_DATE AS MTD_DATE
+  , 'Postpaid' AS ACCT_TYPE
+  , 'Individual' AS ACCT_CLASS_NM
+  , 'N' AS M2M_FLG
+  , 'unknown' AS REGION_NM
+
+  , 'Self Service' AS GROUP_CHNL
+  , 'Digital' AS MAIN_CHNL
+  , 'dtac app' AS SUB_CHNL
+  , NULL AS PKG_GROUP
+  , 'N' AS RECURRING_FLG
+
+  , 0 AS REVN_AMNT
+  , 0 AS REVN_AFT_SHRE_AMNT
+  , 0 AS TXN_CNT
+  ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
+  ,${EXECUTION_ID} AS EXECUTION_ID
+  ,'${PROCESS_NAME}' PROCESS_NAME
+  ,CURRENT_TIMESTAMP(0) AS DW_LAST_UPDATE_TIME
+  FROM ${DB_STAGE}.VOL_TEMP_RUN_DATE_LST_TMP AS B
+;
+
+--##Digital/SMS URL
+INSERT INTO ${DB_AGG_DASH}.PERF_PO_TOPPING_MTD
+  SELECT B.MNTH_ID_TXT
+  , B.MNTH_ID AS MTD_MNTH_ID
+  , B.MAX_RUN_DATE AS MTD_DATE
+  , 'Postpaid' AS ACCT_TYPE
+  , 'Individual' AS ACCT_CLASS_NM
+  , 'N' AS M2M_FLG
+  , 'unknown' AS REGION_NM
+
+  , 'Self Service' AS GROUP_CHNL
+  , 'Digital' AS MAIN_CHNL
+  , 'SMS' AS SUB_CHNL
+  , NULL AS PKG_GROUP
+  , 'N' AS RECURRING_FLG
+
+  , 0 AS REVN_AMNT
+  , 0 AS REVN_AFT_SHRE_AMNT
+  , 0 AS TXN_CNT
+  ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
+  ,${EXECUTION_ID} AS EXECUTION_ID
+  ,'${PROCESS_NAME}' PROCESS_NAME
+  ,CURRENT_TIMESTAMP(0) AS DW_LAST_UPDATE_TIME
+  FROM ${DB_STAGE}.VOL_TEMP_RUN_DATE_LST_TMP AS B
+;
+
+--##Digital/SEM
+INSERT INTO ${DB_AGG_DASH}.PERF_PO_TOPPING_MTD
+  SELECT B.MNTH_ID_TXT
+  , B.MNTH_ID AS MTD_MNTH_ID
+  , B.MAX_RUN_DATE AS MTD_DATE
+  , 'Postpaid' AS ACCT_TYPE
+  , 'Individual' AS ACCT_CLASS_NM
+  , 'N' AS M2M_FLG
+  , 'unknown' AS REGION_NM
+
+  , 'Self Service' AS GROUP_CHNL
+  , 'Digital' AS MAIN_CHNL
+  , 'SEM' AS SUB_CHNL
+  , NULL AS PKG_GROUP
+  , 'N' AS RECURRING_FLG
+
+  , 0 AS REVN_AMNT
+  , 0 AS REVN_AFT_SHRE_AMNT
+  , 0 AS TXN_CNT
+  ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
+  ,${EXECUTION_ID} AS EXECUTION_ID
+  ,'${PROCESS_NAME}' PROCESS_NAME
+  ,CURRENT_TIMESTAMP(0) AS DW_LAST_UPDATE_TIME
+  FROM ${DB_STAGE}.VOL_TEMP_RUN_DATE_LST_TMP AS B
+;
+
+
+--##Digital/Other
+INSERT INTO ${DB_AGG_DASH}.PERF_PO_TOPPING_MTD
+  SELECT B.MNTH_ID_TXT
+  , B.MNTH_ID AS MTD_MNTH_ID
+  , B.MAX_RUN_DATE AS MTD_DATE
+  , 'Postpaid' AS ACCT_TYPE
+  , 'Individual' AS ACCT_CLASS_NM
+  , 'N' AS M2M_FLG
+  , 'unknown' AS REGION_NM
+
+  , 'Self Service' AS GROUP_CHNL
+  , 'Digital' AS MAIN_CHNL
+  , 'Other' AS SUB_CHNL
+  , NULL AS PKG_GROUP
+  , 'N' AS RECURRING_FLG
+
+  , 0 AS REVN_AMNT
+  , 0 AS REVN_AFT_SHRE_AMNT
+  , 0 AS TXN_CNT
+  ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
+  ,${EXECUTION_ID} AS EXECUTION_ID
+  ,'${PROCESS_NAME}' PROCESS_NAME
+  ,CURRENT_TIMESTAMP(0) AS DW_LAST_UPDATE_TIME
+  FROM ${DB_STAGE}.VOL_TEMP_RUN_DATE_LST_TMP AS B
+;
+
+
+--## IVR
+INSERT INTO ${DB_AGG_DASH}.PERF_PO_TOPPING_MTD
+  SELECT B.MNTH_ID_TXT
+  , B.MNTH_ID AS MTD_MNTH_ID
+  , B.MAX_RUN_DATE AS MTD_DATE
+  , 'Postpaid' AS ACCT_TYPE
+  , 'Individual' AS ACCT_CLASS_NM
+  , 'N' AS M2M_FLG
+  , 'unknown' AS REGION_NM
+
+  , 'Self Service' AS GROUP_CHNL
+  , 'IVR' AS MAIN_CHNL
+  , NULL AS SUB_CHNL
+  , NULL AS PKG_GROUP
+  , 'N' AS RECURRING_FLG
+
+  , 0 AS REVN_AMNT
+  , 0 AS REVN_AFT_SHRE_AMNT
+  , 0 AS TXN_CNT
+  ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
+  ,${EXECUTION_ID} AS EXECUTION_ID
+  ,'${PROCESS_NAME}' PROCESS_NAME
+  ,CURRENT_TIMESTAMP(0) AS DW_LAST_UPDATE_TIME
+  FROM ${DB_STAGE}.VOL_TEMP_RUN_DATE_LST_TMP AS B
+;
+
+
+--===============================================================
+--## Recurring
+--===============================================================
+INSERT INTO ${DB_AGG_DASH}.PERF_PO_TOPPING_MTD
+  SELECT B.MNTH_ID_TXT
+  , B.MNTH_ID AS MTD_MNTH_ID
+  , B.MAX_RUN_DATE AS MTD_DATE
+  , 'Postpaid' AS ACCT_TYPE
+  , 'Individual' AS ACCT_CLASS_NM
+  , 'N' AS M2M_FLG
+  , 'unknown' AS REGION_NM
+
+  , 'Recurring' AS GROUP_CHNL
+  , NULL AS MAIN_CHNL
+  , NULL AS SUB_CHNL
+  , NULL AS PKG_GROUP
+  , 'N' AS RECURRING_FLG
+
+  , 0 AS REVN_AMNT
+  , 0 AS REVN_AFT_SHRE_AMNT
+  , 0 AS TXN_CNT
+  ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
+  ,${EXECUTION_ID} AS EXECUTION_ID
+  ,'${PROCESS_NAME}' PROCESS_NAME
+  ,CURRENT_TIMESTAMP(0) AS DW_LAST_UPDATE_TIME
+  FROM ${DB_STAGE}.VOL_TEMP_RUN_DATE_LST_TMP AS B
+;
+
+--===============================================================
+--## Corporate
+--===============================================================
+INSERT INTO ${DB_AGG_DASH}.PERF_PO_TOPPING_MTD
+  SELECT B.MNTH_ID_TXT
+  , B.MNTH_ID AS MTD_MNTH_ID
+  , B.MAX_RUN_DATE AS MTD_DATE
+  , 'Postpaid' AS ACCT_TYPE
+  , 'Corporate' AS ACCT_CLASS_NM
+  , 'N' AS M2M_FLG
+  , 'unknown' AS REGION_NM
+
+  , NULL AS GROUP_CHNL
+  , NULL AS MAIN_CHNL
+  , NULL AS SUB_CHNL
+  , NULL AS PKG_GROUP
+  , 'N' AS RECURRING_FLG
+
+  , 0 AS REVN_AMNT
+  , 0 AS REVN_AFT_SHRE_AMNT
+  , 0 AS TXN_CNT
+  ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
+  ,${EXECUTION_ID} AS EXECUTION_ID
+  ,'${PROCESS_NAME}' PROCESS_NAME
+  ,CURRENT_TIMESTAMP(0) AS DW_LAST_UPDATE_TIME
+  FROM ${DB_STAGE}.VOL_TEMP_RUN_DATE_LST_TMP AS B
+;
+
+--===============================================================
+--## SME
+--===============================================================
+INSERT INTO ${DB_AGG_DASH}.PERF_PO_TOPPING_MTD
+  SELECT B.MNTH_ID_TXT
+  , B.MNTH_ID AS MTD_MNTH_ID
+  , B.MAX_RUN_DATE AS MTD_DATE
+  , 'Postpaid' AS ACCT_TYPE
+  , 'SME' AS ACCT_CLASS_NM
+  , 'N' AS M2M_FLG
+  , 'unknown' AS REGION_NM
+
+  , NULL AS GROUP_CHNL
+  , NULL AS MAIN_CHNL
+  , NULL AS SUB_CHNL
+  , NULL AS PKG_GROUP
+  , 'N' AS RECURRING_FLG
+
+  , 0 AS REVN_AMNT
+  , 0 AS REVN_AFT_SHRE_AMNT
+  , 0 AS TXN_CNT
+  ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
+  ,${EXECUTION_ID} AS EXECUTION_ID
+  ,'${PROCESS_NAME}' PROCESS_NAME
+  ,CURRENT_TIMESTAMP(0) AS DW_LAST_UPDATE_TIME
+  FROM ${DB_STAGE}.VOL_TEMP_RUN_DATE_LST_TMP AS B
+;
+

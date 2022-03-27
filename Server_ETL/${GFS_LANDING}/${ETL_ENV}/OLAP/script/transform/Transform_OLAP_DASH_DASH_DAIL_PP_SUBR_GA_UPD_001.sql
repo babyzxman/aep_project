@@ -19,6 +19,7 @@
 -- Change Date  Changed By             Change Description
 -- -----------  ---------------------  ---------------------------------------------------------------------------------
 -- 28-10-2021   Sunisa N.              Create Version 1.0
+-- 15-12-2021   Sunisa N.              Add column FRST30D_USAG_FLAG , ACTV_PREV_MNTH_ID , ACTV_PREV_SBSCRPN_ID , ACTV_PREV_REVN_AMNT 
 -- ======================================================================================================================
 
 ----------------------------------------------------------------------------------------
@@ -99,118 +100,7 @@ WHERE TGT.SWON_DT >= LAST_DAY(ADD_MONTHS(DATE '${DATE_DATE}',-2))+1
 AND   TGT.SUBR_ID = SRC.SUBR_ID
 AND   TGT.SWON_DT = SRC.SWTCH_ON_DT
 ;
-------------------------------------------------------------------------------------------
---Find first package topping
-------------------------------------------------------------------------------------------
-/*
-CREATE LOCAL TEMP TABLE TEMP_PP_SUBR_GA_FRST_PKG ON COMMIT PRESERVE ROWS AS 
-(
-SELECT 
-      GA.SUBR_ID
-     ,SL.CURR_SBSCRPN_ID
-     ,GA.SWON_MNTH_ID
-     ,GA.SWON_DT
-FROM  ${DB_AGG_DASH}.DAIL_PP_SUBR_GA AS GA
-INNER JOIN ${DB_AGG}.SBSCRPN_LOGIC AS SL
-ON    GA.SUBR_ID = SL.SUBR_ID
-WHERE GA.FRST_PACK_CD IS NULL
-AND   GA.SWON_DT >= LAST_DAY(ADD_MONTHS(DATE '${DATE_DATE}',-2))+1  
-)
-SEGMENTED BY HASH (CURR_SBSCRPN_ID) ALL NODES;
-;
 
-CREATE LOCAL TEMP TABLE TEMP_PP_GA_SUBR_FRST_PKG ON COMMIT PRESERVE ROWS AS
-(
-SELECT
-       GA.SUBR_ID
-      ,GA.SWON_MNTH_ID
-      ,GA.SWON_DT
-      ,DP.PKG_CD
-      ,DP.PROD_NM
-      ,VAS.EVENT_START_DT
-      ,VAS.REVN_AMNT
-FROM  ${DB_AGG}.DAIL_VAS_REG AS VAS
-INNER JOIN TEMP_PP_SUBR_GA_FRST_PKG AS GA
-ON    VAS.SBSCRPN_ID = GA.CURR_SBSCRPN_ID
-INNER JOIN ${DB_AGG}.DIM_PROD AS DP
-ON    VAS.PKG_PROD_ID = DP.PROD_ID
-WHERE DP.PKG_CD LIKE '2%'
-AND   VAS.PKG_PROD_ID LIKE '022%'
-AND   VAS.EVENT_STAT_TYPE_NM = 'S'
-AND   VAS.REVN_AMNT > 0.00
-AND   CAST(VAS.EVENT_START_DT AS DATE) >= LAST_DAY(ADD_MONTHS(DATE '${DATE_DATE}',-2))+1  
-LIMIT 1 OVER (PARTITION BY GA.SUBR_ID ORDER BY VAS.EVENT_START_DT ASC, VAS.REVN_AMNT DESC)
-);
-
-
-------------------------------------------------------------------------------------------
---[20201015]: Ple UPDATE first package topping
-------------------------------------------------------------------------------------------
-UPDATE ${DB_AGG_DASH}.DAIL_PP_SUBR_GA AS TGT
-SET   FRST_PACK_CD = SRC.PKG_CD
-     ,FRST_PACK_FLAG = CASE WHEN SRC.PKG_CD IN (
-                                   '21231564'
-                                  ,'21231691'
-                                  ,'21231533'
-                                  ,'21231775'
-                                  ,'21231626'
-                                  ,'21231728'
-                                  ,'21231782'
-                                  ,'21231730'
-                                  ,'21231524'
-                                  ,'21231339'
-                                  ,'21231722'
-                                  ,'21231724'
-                                  ,'21231687'
-                                  ,'21231723'
-                                  ,'21231759'
-                                  ,'21231774'
-                                  ,'21231470'
-                                  ,'21231506'
-                                  ,'21231534'
-                                  ,'21231526'
-                                  ,'21231340'
-                                  ,'21231613'
-                                  ,'21231689'
-                                  ,'21231726'
-                                  ,'21231783'
-                                  ,'21231874'
-                                  ,'21231875'
-                                  ,'21231790'
-                                  ,'21231799'
-                                  ,'21231800'
-                                  ,'21231853'
-                                  ,'21231854'
-                                  ,'21231857'
-                                  ,'21231858'
-                                  ,'21231883'
-                                  ,'21231886'
-                                  )
-                            THEN 'Discount Topping'
-                            ELSE 'Non-discount Topping' END
-     ,DW_LAST_UPDATE_TIME = CURRENT_TIMESTAMP
-FROM  TEMP_PP_GA_SUBR_FRST_PKG AS SRC
-WHERE TGT.SUBR_ID = SRC.SUBR_ID
-AND   TGT.FRST_PACK_CD IS NULL
-; 
- 
-
-UPDATE ${DB_AGG_DASH}.DAIL_PP_SUBR_GA AS TGT
-SET   FRST_PACK_DISC_SUB_TYPE = SRC.PACK_DISC_SUB_TYPE
-     ,DW_LAST_UPDATE_TIME = CURRENT_TIMESTAMP
-FROM  ${DB_AGG}_ADHOC.CVM_MST_PKG_DISC_TYPE AS SRC
-WHERE TGT.FRST_PACK_CD = SRC.PACK_CD
-AND   TGT.FRST_PACK_DISC_SUB_TYPE IS NULL
-;
-
-UPDATE ${DB_AGG_DASH}.DAIL_PP_SUBR_GA AS TGT
-SET   FRST_PACK_DISC_SUB_TYPE = 'Other'
-     ,DW_LAST_UPDATE_TIME = CURRENT_TIMESTAMP
-WHERE FRST_PACK_DISC_SUB_TYPE IS NULL
-AND   FRST_PACK_FLAG = 'Discount Topping'
-;
-;
-*/
 ------------------------------------------------------
 -- Update USER_TYPE last 6 months
 ------------------------------------------------------
@@ -221,13 +111,14 @@ WHERE SWON_DT  BETWEEN LAST_DAY(ADD_MONTHS(DATE '${DATE_DATE}',-6))+1 AND LAST_D
 ;
 */
 
-CREATE LOCAL TEMP TABLE TEMP_DIM_SUBR_GA_TYPE_PP ON COMMIT PRESERVE ROWS AS
+CREATE LOCAL TEMP TABLE TEMP_PP_SUBR_GA_TYPE ON COMMIT PRESERVE ROWS AS
 (
 SELECT
        GA.SWON_DT
       ,GA.ACCT_TYPE
       ,GA.SUBR_ID 
       ,GA.USER_TYPE
+      ,CASE WHEN  GA.USER_TYPE IN ('04) Spinner', '02) Existing Customer') THEN GA.PREV_SBSCRPN_ID END AS PREV_SBSCRPN_ID
 FROM  ${DB_AGG}.DIM_SUBR_GA_TYPE GA
 WHERE GA.SWON_DT BETWEEN LAST_DAY(ADD_MONTHS(DATE '${DATE_DATE}',-6))+1 AND DATE '${DATE_DATE}'
 AND   GA.ACCT_TYPE = 'Prepaid'
@@ -238,35 +129,195 @@ SEGMENTED BY HASH(SWON_DT, SUBR_ID) ALL NODES
 UPDATE ${DB_AGG_DASH}.DAIL_PP_SUBR_GA AS TGT
 SET   USER_TYPE = SRC.USER_TYPE
      ,DW_LAST_UPDATE_TIME = CURRENT_TIMESTAMP
-FROM  TEMP_DIM_SUBR_GA_TYPE_PP AS SRC
+FROM  TEMP_PP_SUBR_GA_TYPE AS SRC
 WHERE TGT.SWON_DT BETWEEN LAST_DAY(ADD_MONTHS(DATE '${DATE_DATE}',-6))+1 AND DATE '${DATE_DATE}'
 AND   TGT.SWON_DT = SRC.SWON_DT
 AND   TGT.SUBR_ID = SRC.SUBR_ID
 ;
 
--- Update M00_REVN_AMNT -- Revenu 30D
-/*
-CREATE LOCAL TEMP TABLE TEMP_PP_REVN_AFTER ON COMMIT PRESERVE ROWS AS 
+---------------------------------------------------------------------
+-- Get list of previous switch-on by IMEI matching
+---------------------------------------------------------------------
+CREATE LOCAL TEMP TABLE TEMP_PP_SUBR_GA ON COMMIT PRESERVE ROWS AS  
 (
-
 SELECT
-        GA.SWON_MNTH_ID
-      , GA.SUBR_ID
-      , SUM(REVN_AF_SHAR) AS REVN_AMNT
-FROM  ${DB_AGG}.CLSTR_DAIL_SUBR_PP_REVN_TTL AS REVN
-INNER JOIN ${DB_AGG_DASH}.DAIL_PP_SUBR_GA AS GA 
-ON    REVN.SUBR_ID = GA.SUBR_ID
-AND   REVN.DAY_ID BETWEEN GA.SWON_DT AND GA.SWON_DT + 29
+      GA.SWON_DT
+     ,GA.SUBR_ID
+     ,SUBSTR(GA.IMEI, 1, 14) AS IMEI
+     ,CAST(TO_CHAR(ADD_MONTHS(GA.SWON_DT, -3), 'YYYYMM') AS INT) AS PREV3MNTH_ID
+     ,CAST(TO_CHAR(ADD_MONTHS(GA.SWON_DT, -1), 'YYYYMM') AS INT) AS PREV1MNTH_ID
+
+FROM  DTPVTA_DASH.DAIL_PP_SUBR_GA AS GA
+WHERE GA.SWON_DT BETWEEN LAST_DAY(ADD_MONTHS(DATE '${DATE_DATE}',-2))+1 AND DATE '${DATE_DATE}'
+ AND  GA.USER_TYPE IN ('04) Spinner', '02) Existing Customer')
+ AND  GA.ACTV_PREV_SBSCRPN_ID IS NULL
+)
+SEGMENTED BY HASH(SWON_DT, SUBR_ID) ALL NODES;
+
+CREATE LOCAL TEMP TABLE TEMP_PP_SUBR_ALL ON COMMIT PRESERVE ROWS AS
+(
+SELECT 
+      PFL.DT
+     ,PFL.MNTH_ID  
+     ,'Prepaid' AS ACCT_TYPE
+     ,PFL.SUBR_ID
+     ,DSP.FIRST_SWTCH_ON_DT
+     ,CASE WHEN PFL.OUTG_USR_FLG = 'Y' THEN 1 ELSE 0 END AS ACTV_CALLER
+FROM  ${DB_AGG}.SNP_MNTH_SUBR_PROFL AS PFL
+INNER JOIN ${DB_AGG}.DIM_SUBR_PROFL AS DSP
+ON    PFL.SUBR_ID = DSP.SUBR_ID
+
+WHERE PFL.ACCT_TYPE_CD = 0
+AND   PFL.SBSCRPN_CLASS_CD NOT IN ('V', 'S')
+AND   PFL.SUBR_PROFL_TYPE = 'EOM'  
+AND   PFL.DT BETWEEN LAST_DAY(ADD_MONTHS(DATE '${DATE_DATE}',-6))+1 AND LAST_DAY(ADD_MONTHS(DATE '${DATE_DATE}',-1))
+AND 
+(
+      PFL.CCB_STAT_CD IN ('A', 'S')
+      OR
+      CAST(DSP.SWTCH_OFF_DT AS DATE) BETWEEN LAST_DAY(ADD_MONTHS(DATE '${DATE_DATE}',-6))+1 AND LAST_DAY(ADD_MONTHS(DATE '${DATE_DATE}',-1))
+)
+)
+SEGMENTED BY HASH(MNTH_ID, SUBR_ID) ALL NODES;
+
+INSERT INTO TEMP_PP_SUBR_ALL
+ (
+       DT
+      ,MNTH_ID
+      ,SUBR_ID
+      ,FIRST_SWTCH_ON_DT
+      ,ACTV_CALLER
+ )
+SELECT
+       MAX(PFL.DT) AS DT
+      ,CAST(TO_CHAR(PFL.DT, 'YYYYMM') AS INT) AS MNTH_ID
+      ,PFL.SUBR_ID
+      ,DSP.FIRST_SWTCH_ON_DT
+      ,MAX(CASE WHEN PFL.OUTG_USR_FLG = 'Y' THEN 1 ELSE 0 END) AS ACTV_CALLER	
+FROM  ${DB_AGG}.SNP_DAIL_SUBR_PROFL PFL
+INNER JOIN ${DB_AGG}.DIM_SUBR_PROFL DSP 
+ON    PFL.SUBR_ID = DSP.SUBR_ID
+WHERE PFL.DT > ( SELECT MAX(DT) FROM TEMP_PP_SUBR_ALL )
+AND   PFL.ACCT_TYPE_CD = 0
+AND   PFL.SBSCRPN_CLASS_CD NOT IN ('V', 'S')
+GROUP BY 2,3,4
+;
+
+ 
+CREATE LOCAL TEMP TABLE TEMP_PP_ACTV_PREV  ON COMMIT PRESERVE ROWS AS  
+(
+SELECT
+       GA.SWON_DT
+      ,GA.SUBR_ID
+      ,SUBR.MNTH_ID AS PREV_MNTH_ID
+      ,SUBR.SUBR_ID AS PREV_SBSCRPN_ID
+      ,SUBR.FIRST_SWTCH_ON_DT AS PREV_SWON_DT
+FROM  TEMP_PP_SUBR_ALL AS SUBR
+INNER JOIN  ${DB_AGG}.SNP_SBSCRPN_PRP AS IMEI 
+ON    SUBR.SUBR_ID = IMEI.SBSCRPN_ID
+AND   IMEI.DAY_ID = DATE '${DATE_DATE}'
+INNER JOIN TEMP_PP_SUBR_GA AS GA
+ON    SUBSTR(IMEI.IMEI_14DIGIT, 1, 14)  = GA.IMEI
+AND   CAST(TO_CHAR(IMEI.SWON_DT, 'YYYYMM') AS INT) <  CAST(TO_CHAR(GA.SWON_DT, 'YYYYMM') AS INT)
+
+
+WHERE  SUBR.ACTV_CALLER = 1
+  AND  SUBR.MNTH_ID BETWEEN GA.PREV3MNTH_ID AND GA.PREV1MNTH_ID
+  AND  SUBR.SUBR_ID <> GA.SUBR_ID
+LIMIT 1 OVER(PARTITION BY GA.SWON_DT, GA.SUBR_ID ORDER BY SUBR.MNTH_ID DESC, SUBR.FIRST_SWTCH_ON_DT DESC)
+)
+SEGMENTED BY HASH(SWON_DT, SUBR_ID) ALL NODES
+;
+
+UPDATE DTPVTA_DASH.DAIL_PP_SUBR_GA AS UPD
+SET   ACTV_PREV_MNTH_ID = SRC.PREV_MNTH_ID
+     ,ACTV_PREV_SBSCRPN_ID = SRC.PREV_SBSCRPN_ID
+     --,ACTV_PREV_SWON_DT = SRC.PREV_SWON_DT
+     ,DW_LAST_UPDATE_TIME = CURRENT_TIMESTAMP
+FROM  TEMP_PP_ACTV_PREV AS SRC
+WHERE UPD.SWON_DT = SRC.SWON_DT
+AND   UPD.SUBR_ID = SRC.SUBR_ID
+AND   UPD.USER_TYPE IN ('04) Spinner', '02) Existing Customer');
+;
+
+------------------------------------------------------------------------------------------
+-- Update Revenue
+------------------------------------------------------------------------------------------
+CREATE LOCAL TEMP TABLE TEMP_PP_SUBR_REVN_BF ON COMMIT PRESERVE ROWS AS 
+(
+SELECT *
+FROM 
+(
+SELECT
+       GA.SWON_DT
+      ,GA.SUBR_ID
+      ,CAST(TO_CHAR(REVN.REVN_DT, 'YYYYMM') AS INT) AS REVN_MNTH_ID
+      ,SUM(REVN.REVN_AMNT_AFTER_SHARING) AS REVN_AMNT
+FROM  ${DB_AGG_DASH}.DAIL_PP_SUBR_REVN AS REVN
+INNER JOIN ${DB_AGG_DASH}.DAIL_PP_SUBR_GA  AS GA 
+ON    REVN.SUBR_ID = GA.ACTV_PREV_SBSCRPN_ID
+AND   GA.ACTV_PREV_REVN_AMNT IS NULL
+AND   GA.SWON_DT BETWEEN LAST_DAY(ADD_MONTHS(DATE '${DATE_DATE}',-2))+1 AND DATE '${DATE_DATE}'
+WHERE REVN.REVN_DT BETWEEN  LAST_DAY(ADD_MONTHS(TO_DATE(GA.ACTV_PREV_MNTH_ID || '01', 'YYYYMMDD'), -3))+1 AND LAST_DAY(TO_DATE(GA.ACTV_PREV_MNTH_ID || '01', 'YYYYMMDD'))
+GROUP BY 1, 2, 3
+) REVN
+LIMIT 1 OVER(PARTITION BY REVN.SWON_DT,REVN.SUBR_ID ORDER BY REVN.REVN_AMNT DESC)
+)
+SEGMENTED BY HASH(SWON_DT, SUBR_ID) ALL NODES
+;
+ 
+UPDATE ${DB_AGG_DASH}.DAIL_PP_SUBR_GA AS UPD
+SET   ACTV_PREV_REVN_AMNT = SRC.REVN_AMNT
+     ,DW_LAST_UPDATE_TIME = CURRENT_TIMESTAMP
+FROM  TEMP_PP_SUBR_REVN_BF AS SRC
+WHERE UPD.SUBR_ID = SRC.SUBR_ID
+AND   UPD.SWON_DT = SRC.SWON_DT
+;
+
+------------------------------------------------------
+-- Update Usage last 30 Days
+------------------------------------------------------
+CREATE LOCAL  TEMP TABLE TEMP_PP_SUBR_USAG ON COMMIT PRESERVE ROWS AS
+(
+SELECT SWON_DT
+      ,SUBR_ID
+      ,MAX(CASE WHEN VC_DOM_MOU >1 OR DATA_DOM_MB>=50 THEN 1 ELSE 0 END) AS USAG_FLAG
+FROM
+(
+SELECT
+       GA.SWON_DT
+      ,GA.SUBR_ID
+      ,USG.DT - GA.SWON_DT AS USAG_D
+      ,SUM(CASE WHEN DCT.CALL_TYPE_GRP = 'Voice' THEN USG.SUM_OF_MOU ELSE 0 END) AS VC_DOM_MOU
+      ,SUM(CASE WHEN DCT.CALL_TYPE_GRP = 'DATA'  THEN CAST(USG.SUM_OF_ACTL_VOL AS DECIMAL(18,4))/1048576 ELSE 0 END) AS DATA_DOM_MB
+FROM  ${DB_AGG}.FCT_USG_DAIL AS USG
+INNER JOIN ${DB_AGG_DASH}.DAIL_PP_SUBR_GA AS GA
+ON    USG.SUBR_ID = GA.SUBR_ID
+AND   USG.DT BETWEEN GA.SWON_DT AND GA.SWON_DT + 30
+
+INNER JOIN ${DB_AGG}.DIM_CALL_TYPE AS DCT
+ON    USG.USG_SRVC_PROD_ID = DCT.USG_SRVC_PROD_ID
 
 WHERE GA.SWON_DT BETWEEN LAST_DAY(ADD_MONTHS(DATE '${DATE_DATE}',-2))+1 AND DATE '${DATE_DATE}'
-GROUP BY 1, 2
-
-);
+AND   USG.DT BETWEEN LAST_DAY(ADD_MONTHS(DATE '${DATE_DATE}',-2))+1 AND DATE '${DATE_DATE}' + 30
+AND   DCT.CALL_TYPE_GRP IN ('Voice', 'DATA')
+AND   DCT.CALL_NATION = 'Domestic'
+AND   UPPER(USG.INCMNG_OUTGNG_IND) = 'OUTGOING'
+AND   USG.SRC = 'CDR'
+AND   USG.SUBR_TYPE = 'Prepaid'
+GROUP BY 1,2,3
+) USG
+GROUP BY 1,2
+)
+SEGMENTED BY HASH(SWON_DT, SUBR_ID) ALL NODES
+;
 
 UPDATE ${DB_AGG_DASH}.DAIL_PP_SUBR_GA AS TGT
-SET   M00_REVN_AMNT = SRC.REVN_AMNT
-FROM  TEMP_PP_REVN_AFTER AS SRC
+SET   FRST30D_USAG_FLAG = SRC.USAG_FLAG
+     ,DW_LAST_UPDATE_TIME = CURRENT_TIMESTAMP
+FROM  TEMP_PP_SUBR_USAG AS SRC
 WHERE TGT.SUBR_ID = SRC.SUBR_ID
-AND   TGT.SWON_MNTH_ID = SRC.SWON_MNTH_ID
+AND   TGT.SWON_DT = SRC.SWON_DT
 ;
-*/ 
+
+

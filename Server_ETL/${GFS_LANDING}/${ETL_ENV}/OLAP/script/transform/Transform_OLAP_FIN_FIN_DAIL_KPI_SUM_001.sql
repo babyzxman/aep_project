@@ -1,0 +1,1256 @@
+/* #######################################################################
+#  Script        :  Transform_OLAP_FIN_FIN_DAIL_KPI_SUM_001.sql
+#  Project       :  DTAC - AEP
+#  Process name  :  FIN_DAIL_KPI_SUM 
+#  Team          :  BI
+#  Developer     :  Kosin Yodped
+#  SA            :  Gun Thep-injai
+#  Description   :  Transaction Finance
+#  --------------------------------------------------------------------
+#  Purpose       :  SQL Script to Vertica for Preparing T3
+#  Target Table  :  DTPVTA.DAIL_KPI_SUM
+#  ---------------------------------------------------------------------
+#  DATABASE VARIABLES AND SUBSTITUTE VALUES
+#      ${DB_RUNNING}  =  VERTICA
+#      ${DB_STAGE}    =  DTPVTT
+#      ${DB_ODS}      =  DTPVTO
+#      ${DB_AGG}      =  DTPVTA
+#      ${DB_TRG}      =  DTPVTC
+#      ${DB_COMMON}   =  DTPVTC
+#      ${DB_BASE}     =  DTPVTB
+#  ---------------------------------------------------------------------
+#  Change History:
+#  Version   Changed By       Date               Descriptions
+#  ---------------------------------------------------------------------
+#  1.0       Puvade I.        2020-10-16         Initial Version
+#  ---------------------------------------------------------------------
+######################################################################## */ 
+
+CREATE LOCAL TEMPORARY TABLE VOL_KPI ON COMMIT PRESERVE ROWS AS (    
+	  SELECT CAST('Rev'              AS VARCHAR(20)) AS RPT_CAT, CAST('Prepaid'         AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                     
+	  SELECT CAST('RevServicePre'    AS VARCHAR(20)) AS RPT_CAT, CAST('Total'           AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                                    
+	  SELECT CAST('RevServicePre'    AS VARCHAR(20)) AS RPT_CAT, CAST('Voice'           AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                                    
+	  SELECT CAST('RevServicePre'    AS VARCHAR(20)) AS RPT_CAT, CAST('Data'            AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                                   
+	  SELECT CAST('RevServicePre'    AS VARCHAR(20)) AS RPT_CAT, CAST('Other Revenue'   AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                                   
+	  SELECT CAST('RevServicePre'    AS VARCHAR(20)) AS RPT_CAT, CAST('IR Usage'        AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                                 
+	  SELECT CAST('RevServicePre'    AS VARCHAR(20)) AS RPT_CAT, CAST('SMS Usage'       AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                               
+	  SELECT CAST('RevServicePre'    AS VARCHAR(20)) AS RPT_CAT, CAST('MMS Usage'       AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                               
+	  SELECT CAST('RevServicePre'    AS VARCHAR(20)) AS RPT_CAT, CAST('Content Usage'   AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                        
+	  SELECT CAST('RevServicePre'    AS VARCHAR(20)) AS RPT_CAT, CAST('Charge Fee'      AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                                  
+	  SELECT CAST('RevServicePre'    AS VARCHAR(20)) AS RPT_CAT, CAST('Expired Balance' AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                       
+	  SELECT CAST('RevServicePre'    AS VARCHAR(20)) AS RPT_CAT, CAST('Preload Bonus'   AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                      
+	  SELECT CAST('RevServicePre'    AS VARCHAR(20)) AS RPT_CAT, CAST('Bonus In Main'   AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                      
+	  SELECT CAST('RevServicePre'    AS VARCHAR(20)) AS RPT_CAT, CAST('Prepaid Tourist SIM Revenue'  AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL     
+	  SELECT CAST('RevServicePre'    AS VARCHAR(20)) AS RPT_CAT, CAST('Other SIM Revenue'            AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL     
+	  SELECT CAST('RevServicePre'    AS VARCHAR(20)) AS RPT_CAT, CAST('DOB'             AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL     
+	  SELECT CAST('RevAOUPre'        AS VARCHAR(20)) AS RPT_CAT, CAST('Total'           AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                       
+	  SELECT CAST('RevAOUPre'        AS VARCHAR(20)) AS RPT_CAT, CAST('Newbie'          AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                      
+	  SELECT CAST('RevAOUPre'        AS VARCHAR(20)) AS RPT_CAT, CAST('Existing'        AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                    
+	  SELECT CAST('RevSegmentPre'    AS VARCHAR(20)) AS RPT_CAT, CAST('Total'           AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                       
+	  SELECT CAST('RevSegmentPre'    AS VARCHAR(20)) AS RPT_CAT, CAST('Mass'            AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                        
+	  SELECT CAST('RevSegmentPre'    AS VARCHAR(20)) AS RPT_CAT, CAST('Migrant'         AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                     
+	  SELECT CAST('RevSegmentPre'    AS VARCHAR(20)) AS RPT_CAT, CAST('Tourist'         AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                     
+	  SELECT CAST('GASegmentPre'     AS VARCHAR(20)) AS RPT_CAT, CAST('Total'           AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                                     
+	  SELECT CAST('GASegmentPre'     AS VARCHAR(20)) AS RPT_CAT, CAST('Mass'            AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                                      
+	  SELECT CAST('GASegmentPre'     AS VARCHAR(20)) AS RPT_CAT, CAST('Migrant'         AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                                   
+	  SELECT CAST('GASegmentPre'     AS VARCHAR(20)) AS RPT_CAT, CAST('Tourist'         AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                                   
+	  SELECT CAST('GAChannelPre'     AS VARCHAR(20)) AS RPT_CAT, CAST('Total'           AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                                     
+	  SELECT CAST('GAChannelPre'     AS VARCHAR(20)) AS RPT_CAT, CAST('Retail Sales'    AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                              
+	  SELECT CAST('GAChannelPre'     AS VARCHAR(20)) AS RPT_CAT, CAST('Direct Sales'    AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                                       
+	  SELECT CAST('GAChannelPre'     AS VARCHAR(20)) AS RPT_CAT, CAST('FOFO'            AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                                             
+	  SELECT CAST('GAChannelPre'     AS VARCHAR(20)) AS RPT_CAT, CAST('dtac Hall'       AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                                        
+	  SELECT CAST('GAChannelPre'     AS VARCHAR(20)) AS RPT_CAT, CAST('COCO'            AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                                             
+	  SELECT CAST('GAChannelPre'     AS VARCHAR(20)) AS RPT_CAT, CAST('dtac Express'    AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                                     
+	  SELECT CAST('GAChannelPre'     AS VARCHAR(20)) AS RPT_CAT, CAST('Whole Sales'     AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                                      
+	  SELECT CAST('GAChannelPre'     AS VARCHAR(20)) AS RPT_CAT, CAST('Modern Trade'    AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                                     
+	  SELECT CAST('GAChannelPre'     AS VARCHAR(20)) AS RPT_CAT, CAST('Key Account'     AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                                      
+	  SELECT CAST('GAChannelPre'     AS VARCHAR(20)) AS RPT_CAT, CAST('Others'          AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                                           
+	  SELECT CAST('ChurnSegmentPre'  AS VARCHAR(20)) AS RPT_CAT, CAST('Total'           AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                                            
+	  SELECT CAST('ChurnSegmentPre'  AS VARCHAR(20)) AS RPT_CAT, CAST('Mass'            AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                                                  
+	  SELECT CAST('ChurnSegmentPre'  AS VARCHAR(20)) AS RPT_CAT, CAST('Migrant'         AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                                               
+	  SELECT CAST('ChurnSegmentPre'  AS VARCHAR(20)) AS RPT_CAT, CAST('Tourist'         AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                                               
+	  SELECT CAST('ChurnTypePre'     AS VARCHAR(20)) AS RPT_CAT, CAST('Total'           AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                                             
+	  SELECT CAST('ChurnTypePre'     AS VARCHAR(20)) AS RPT_CAT, CAST('Closing'         AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                                  
+	  SELECT CAST('ChurnTypePre'     AS VARCHAR(20)) AS RPT_CAT, CAST('Force'           AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                                    
+	  SELECT CAST('ChurnTypePre'     AS VARCHAR(20)) AS RPT_CAT, CAST('Pre2Post'        AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                                     
+	  SELECT CAST('ChurnTypePre'     AS VARCHAR(20)) AS RPT_CAT, CAST('Port Out'        AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                                  
+	  SELECT CAST('ChurnTypePre'     AS VARCHAR(20)) AS RPT_CAT, CAST('Silent'          AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                                     
+	  SELECT CAST('ChurnTypePre'     AS VARCHAR(20)) AS RPT_CAT, CAST('Rejoiner  (-)'   AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                             
+	  SELECT CAST('RefillChannelPre' AS VARCHAR(20)) AS RPT_CAT, CAST('Total'           AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                                               
+	  SELECT CAST('RefillChannelPre' AS VARCHAR(20)) AS RPT_CAT, CAST('Retail Sales'    AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                                 
+	  SELECT CAST('RefillChannelPre' AS VARCHAR(20)) AS RPT_CAT, CAST('Direct Sales'    AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                                        
+	  SELECT CAST('RefillChannelPre' AS VARCHAR(20)) AS RPT_CAT, CAST('Branded'         AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                                       
+	  SELECT CAST('RefillChannelPre' AS VARCHAR(20)) AS RPT_CAT, CAST('Whole Sales'     AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                                       
+	  SELECT CAST('RefillChannelPre' AS VARCHAR(20)) AS RPT_CAT, CAST('Modern Trade'    AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                                      
+	  SELECT CAST('RefillChannelPre' AS VARCHAR(20)) AS RPT_CAT, CAST('Key Account'     AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                                      
+	  SELECT CAST('RefillChannelPre' AS VARCHAR(20)) AS RPT_CAT, CAST('Financial Service' AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                                            
+	  SELECT CAST('RefillChannelPre' AS VARCHAR(20)) AS RPT_CAT, CAST('Others'          AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                                            
+	  SELECT CAST('RefillSegmentPre' AS VARCHAR(20)) AS RPT_CAT, CAST('Total'           AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                                      
+	  SELECT CAST('RefillSegmentPre' AS VARCHAR(20)) AS RPT_CAT, CAST('Mass'            AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                                               
+	  SELECT CAST('RefillSegmentPre' AS VARCHAR(20)) AS RPT_CAT, CAST('Migrant'         AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                                            
+	  SELECT CAST('RefillSegmentPre' AS VARCHAR(20)) AS RPT_CAT, CAST('Tourist'         AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                                            
+	  SELECT CAST('ActiveSegmentPre' AS VARCHAR(20)) AS RPT_CAT, CAST('Total'           AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                       
+	  SELECT CAST('ActiveSegmentPre' AS VARCHAR(20)) AS RPT_CAT, CAST('Mass'            AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                                               
+	  SELECT CAST('ActiveSegmentPre' AS VARCHAR(20)) AS RPT_CAT, CAST('Migrant'         AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                                           
+	  SELECT CAST('ActiveSegmentPre' AS VARCHAR(20)) AS RPT_CAT, CAST('Tourist'         AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                                            
+	  SELECT CAST('ActiveSubPre'     AS VARCHAR(20)) AS RPT_CAT, CAST('Active Telenor'  AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                     
+	  SELECT CAST('ActiveSubPre'     AS VARCHAR(20)) AS RPT_CAT, CAST('Active Caller'   AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                           
+	  SELECT CAST('ActiveSubPre'     AS VARCHAR(20)) AS RPT_CAT, CAST('Voice Caller'    AS VARCHAR(50)) AS RPT_SUB_CAT  UNION ALL                             
+	  SELECT CAST('ActiveSubPre'     AS VARCHAR(20)) AS RPT_CAT, CAST('Data Caller'     AS VARCHAR(50)) AS RPT_SUB_CAT                        
+) SEGMENTED BY hash(RPT_CAT,RPT_SUB_CAT) ALL NODES;
+
+
+------------------------------------------------------------------------------------------
+-- CREATE TEMP CVM_PP_ALL
+------------------------------------------------------------------------------------------
+
+CREATE LOCAL TEMPORARY TABLE VOL_CVM_PP_ALL_DAIL_CURR ON COMMIT PRESERVE ROWS AS  (
+	SELECT 
+		 DATE '${DATE_DATE}' AS DAY_ID
+		,CAST(TO_CHAR(DATE'${DATE_DATE}','DD') AS DECIMAL(38,6)) AS NDAY
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN REVN_AMNT_AFTER_SHARING  END) AS PP_REVN
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN VC_USG_REVN END) AS PP_REVN_V
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN DATA_USG_REVN END) AS PP_REVN_D
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN OTH_REVN  END) AS PP_REVN_O
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN FEE_REVN END) AS PP_REVN_F
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN IR_USG_REVN END) AS PP_REVN_I
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN SMS_USG_REVN END) AS PP_REVN_S
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN MMS_USG_REVN END) AS PP_REVN_M
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN CONTNT_USG_REVN END) AS PP_REVN_C
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN EXPR_BLNC_REVN END) AS PP_REVN_E
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN PRELOAD_BONS_REVN END) AS PP_REVN_P
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN BONS_IN_MAIN_REVN END) AS PP_REVN_B
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN TOURIST_SIM_CARD_VALUE END) AS PP_REVN_T
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN OTHER_SIM_SVC_REVN_AMT END) AS PP_REVN_OS
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN DOB_REVN END) AS PP_REVN_DOB
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND AOU_SEG = 'Newbies' THEN REVN_AMNT_AFTER_SHARING  END) AS PP_REVN_NB
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND AOU_SEG = 'Existing'   THEN REVN_AMNT_AFTER_SHARING  END) AS PP_REVN_EX
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND SIM_TYPE = 'Mass' THEN REVN_AMNT_AFTER_SHARING  END) AS PP_REVN_MS
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND SIM_TYPE NOT IN ( 'Mass' , 'Tourist') THEN REVN_AMNT_AFTER_SHARING  END) AS PP_REVN_MG
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND SIM_TYPE = 'Tourist' THEN REVN_AMNT_AFTER_SHARING  END) AS PP_REVN_TR
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN CHURN END) AS PP_CHURN
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND SIM_TYPE = 'Mass' THEN CHURN END) AS PP_CHURN_MS
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND SIM_TYPE NOT IN ( 'Mass' , 'Tourist') THEN CHURN END) AS PP_CHURN_MG
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND SIM_TYPE = 'Tourist' THEN CHURN END) AS PP_CHURN_TR
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN CLSE_CHURN_CNT END) AS PP_CLSE_CHURN
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN FRC_CHURN_CNT END) AS PP_FRC_CHURN
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN PORT_OUT_CNT END) AS PP_PORT_OUT
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN PO2PP_CNT END) AS PP_PO2PP
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN SLNT90D_CNT END) AS PP_SLNT90D
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN REJOINER_CNT END) AS PP_REJOINER
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN CAST(ACTV_TELENOR_NSUBR AS BIGINT)  END) AS PP_ACTV_TSUBR
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND SIM_TYPE = 'Mass'  THEN CAST(ACTV_TELENOR_NSUBR AS BIGINT)  END) AS PP_ACTV_TSUBR_MS
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND SIM_TYPE NOT IN ( 'Mass' , 'Tourist')  THEN CAST(ACTV_TELENOR_NSUBR AS BIGINT)  END) AS PP_ACTV_TSUBR_MG
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND SIM_TYPE = 'Tourist'  THEN CAST(ACTV_TELENOR_NSUBR AS BIGINT)  END) AS PP_ACTV_TSUBR_TR
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN CAST(ACTIVE_CALLER AS BIGINT) END) AS PP_ACTV_CALLER
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN CAST(VOICE_CALLER AS BIGINT) END) AS PP_ACTV_CALLER_V
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN CAST(DATA_CALLER AS BIGINT)  END) AS PP_ACTV_CALLER_D
+		,SUM(CASE WHEN ACCT_TYPE = 'Postpaid'  THEN CAST(REVN_AMNT_AFTER_SHARING AS BIGINT)  END ) AS PO_REVN
+	FROM  ${DB_AGG}.CVM_PP_ALL_DAIL
+	WHERE DAY_ID = DATE'${DATE_DATE}'
+	GROUP BY 1,2
+) SEGMENTED BY hash(DAY_ID) ALL NODES;
+
+
+CREATE LOCAL TEMPORARY TABLE VOL_CVM_PP_ALL_DAIL_CMTD ON COMMIT PRESERVE ROWS AS  (
+	SELECT 
+             DATE '${DATE_DATE}' AS DAY_ID
+            ,CAST(TO_CHAR(DATE'${DATE_DATE}','DD') AS DECIMAL(38,6)) AS NDAY
+            ,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN REVN_AMNT_AFTER_SHARING  END) AS PP_REVN
+            ,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN VC_USG_REVN END) AS PP_REVN_V
+            ,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN DATA_USG_REVN END) AS PP_REVN_D
+            ,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN OTH_REVN  END) AS PP_REVN_O
+            ,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN FEE_REVN END) AS PP_REVN_F
+            ,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN IR_USG_REVN END) AS PP_REVN_I
+            ,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN SMS_USG_REVN END) AS PP_REVN_S
+            ,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN MMS_USG_REVN END) AS PP_REVN_M
+            ,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN CONTNT_USG_REVN END) AS PP_REVN_C
+            ,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN EXPR_BLNC_REVN END) AS PP_REVN_E
+            ,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN PRELOAD_BONS_REVN END) AS PP_REVN_P
+            ,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN BONS_IN_MAIN_REVN END) AS PP_REVN_B
+            ,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN TOURIST_SIM_CARD_VALUE END) AS PP_REVN_T
+            ,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN OTHER_SIM_SVC_REVN_AMT END) AS PP_REVN_OS
+			,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN DOB_REVN END) AS PP_REVN_DOB
+            ,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND AOU_SEG = 'Newbies' THEN REVN_AMNT_AFTER_SHARING  END) AS PP_REVN_NB
+            ,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND AOU_SEG = 'Existing'   THEN REVN_AMNT_AFTER_SHARING  END) AS PP_REVN_EX
+            ,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND SIM_TYPE = 'Mass' THEN REVN_AMNT_AFTER_SHARING  END) AS PP_REVN_MS
+            ,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND SIM_TYPE NOT IN ( 'Mass' , 'Tourist') THEN REVN_AMNT_AFTER_SHARING  END) AS PP_REVN_MG
+            ,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND SIM_TYPE = 'Tourist' THEN REVN_AMNT_AFTER_SHARING  END) AS PP_REVN_TR
+            ,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN CHURN END) AS PP_CHURN
+            ,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND SIM_TYPE = 'Mass' THEN CHURN END) AS PP_CHURN_MS
+            ,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND SIM_TYPE NOT IN ( 'Mass' , 'Tourist') THEN CHURN END) AS PP_CHURN_MG
+            ,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND SIM_TYPE = 'Tourist' THEN CHURN END) AS PP_CHURN_TR
+            ,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN CLSE_CHURN_CNT END) AS PP_CLSE_CHURN
+            ,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN FRC_CHURN_CNT END) AS PP_FRC_CHURN
+            ,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN PORT_OUT_CNT END) AS PP_PORT_OUT
+            ,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN PO2PP_CNT END) AS PP_PO2PP
+            ,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN SLNT90D_CNT END) AS PP_SLNT90D
+            ,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN REJOINER_CNT END) AS PP_REJOINER
+            ,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN CAST(ACTV_TELENOR_NSUBR AS BIGINT)  END) AS PP_ACTV_TSUBR
+            ,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND SIM_TYPE = 'Mass'  THEN CAST(ACTV_TELENOR_NSUBR AS BIGINT)  END) AS PP_ACTV_TSUBR_MS
+            ,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND SIM_TYPE NOT IN ( 'Mass' , 'Tourist')  THEN CAST(ACTV_TELENOR_NSUBR AS BIGINT)  END) AS PP_ACTV_TSUBR_MG
+            ,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND SIM_TYPE = 'Tourist'  THEN CAST(ACTV_TELENOR_NSUBR AS BIGINT)  END) AS PP_ACTV_TSUBR_TR
+            ,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN CAST(ACTIVE_CALLER AS BIGINT) END) AS PP_ACTV_CALLER
+            ,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN CAST(VOICE_CALLER AS BIGINT) END) AS PP_ACTV_CALLER_V
+            ,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN CAST(DATA_CALLER AS BIGINT)  END) AS PP_ACTV_CALLER_D
+            ,SUM(CASE WHEN ACCT_TYPE = 'Postpaid'  THEN CAST(REVN_AMNT_AFTER_SHARING AS BIGINT)  END ) AS PO_REVN
+      FROM ${DB_AGG}.CVM_PP_ALL_DAIL
+      WHERE DAY_ID BETWEEN LAST_DAY(ADD_MONTHS(DATE'${DATE_DATE}',-1)) + 1 AND DATE'${DATE_DATE}'
+      GROUP BY 1,2
+) SEGMENTED BY hash(DAY_ID) ALL NODES;
+
+
+CREATE LOCAL TEMPORARY TABLE VOL_CVM_PP_ALL_DAIL_PMTD ON COMMIT PRESERVE ROWS AS  (
+	SELECT 
+		 DATE '${DATE_DATE}' AS DAY_ID
+		,CAST(TO_CHAR(ADD_MONTHS(DATE'${DATE_DATE}',-1),'DD') AS DECIMAL(38,6)) AS NDAY
+		,SUM(REVN_AMNT_AFTER_SHARING) AS REV
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN REVN_AMNT_AFTER_SHARING  END) AS PP_REVN
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN VC_USG_REVN END)              AS PP_REVN_V
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN DATA_USG_REVN END)            AS PP_REVN_D
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN OTH_REVN  END)                AS PP_REVN_O
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN FEE_REVN END)                 AS PP_REVN_F
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN IR_USG_REVN END)              AS PP_REVN_I
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN SMS_USG_REVN END)             AS PP_REVN_S
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN MMS_USG_REVN END)             AS PP_REVN_M
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN CONTNT_USG_REVN END)          AS PP_REVN_C
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN EXPR_BLNC_REVN END)           AS PP_REVN_E
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN PRELOAD_BONS_REVN END)        AS PP_REVN_P
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN BONS_IN_MAIN_REVN END)        AS PP_REVN_B
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN TOURIST_SIM_CARD_VALUE END)   AS PP_REVN_T
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN OTHER_SIM_SVC_REVN_AMT END)   AS PP_REVN_OS
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN DOB_REVN END)                 AS PP_REVN_DOB
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND AOU_SEG = 'Newbies' THEN REVN_AMNT_AFTER_SHARING  END)                   AS PP_REVN_NB
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND AOU_SEG = 'Existing'   THEN REVN_AMNT_AFTER_SHARING  END)                AS PP_REVN_EX
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND SIM_TYPE = 'Mass' THEN REVN_AMNT_AFTER_SHARING  END)                     AS PP_REVN_MS
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND SIM_TYPE NOT IN ( 'Mass' , 'Tourist') THEN REVN_AMNT_AFTER_SHARING  END) AS PP_REVN_MG
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND SIM_TYPE = 'Tourist' THEN REVN_AMNT_AFTER_SHARING  END)                  AS PP_REVN_TR
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN CHURN END)                                           AS PP_CHURN
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND SIM_TYPE = 'Mass' THEN CHURN END)                     AS PP_CHURN_MS
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND SIM_TYPE NOT IN ( 'Mass' , 'Tourist') THEN CHURN END) AS PP_CHURN_MG
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND SIM_TYPE = 'Tourist' THEN CHURN END)                  AS PP_CHURN_TR
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN CLSE_CHURN_CNT END)                                  AS PP_CLSE_CHURN
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN FRC_CHURN_CNT END)                                   AS PP_FRC_CHURN
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN PORT_OUT_CNT END)                                    AS PP_PORT_OUT
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN PO2PP_CNT END)                                       AS PP_PO2PP
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN SLNT90D_CNT END)                                     AS PP_SLNT90D
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN REJOINER_CNT END)                                    AS PP_REJOINER
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN CAST(ACTV_TELENOR_NSUBR AS BIGINT)  END)                             AS PP_ACTV_TSUBR
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND SIM_TYPE = 'Mass'  THEN CAST(ACTV_TELENOR_NSUBR AS BIGINT)  END)      AS PP_ACTV_TSUBR_MS
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND SIM_TYPE NOT IN ( 'Mass' , 'Tourist')  THEN CAST(ACTV_TELENOR_NSUBR AS BIGINT)  END) AS PP_ACTV_TSUBR_MG
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND SIM_TYPE = 'Tourist'  THEN CAST(ACTV_TELENOR_NSUBR AS BIGINT)  END)   AS PP_ACTV_TSUBR_TR
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN CAST(ACTIVE_CALLER AS BIGINT) END)            AS PP_ACTV_CALLER
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN CAST(VOICE_CALLER AS BIGINT) END)             AS PP_ACTV_CALLER_V
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN CAST(DATA_CALLER AS BIGINT)  END)             AS PP_ACTV_CALLER_D
+		,SUM(CASE WHEN ACCT_TYPE = 'Postpaid'  THEN CAST(REVN_AMNT_AFTER_SHARING AS BIGINT)  END ) AS PO_REVN
+	FROM ${DB_AGG}.CVM_PP_ALL_DAIL 
+	WHERE DAY_ID BETWEEN LAST_DAY(ADD_MONTHS(DATE'${DATE_DATE}',-2)) + 1 AND ADD_MONTHS(DATE'${DATE_DATE}',-1)
+	GROUP BY 1,2
+) SEGMENTED BY hash(DAY_ID) ALL NODES;
+
+
+CREATE LOCAL TEMPORARY TABLE VOL_CVM_PP_ALL_DAIL_CYTD ON COMMIT PRESERVE ROWS AS  (
+	SELECT 
+		DATE '${DATE_DATE}' AS DAY_ID
+		,CAST(DATE'${DATE_DATE}' - CAST(SUBSTR('${DATE_DATE}',1,4)||'-01-01' AS DATE) +1 AS DECIMAL(38,6)) AS NDAY
+		,SUM(REVN_AMNT_AFTER_SHARING) AS REV
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN REVN_AMNT_AFTER_SHARING  END) AS PP_REVN
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN VC_USG_REVN END)              AS PP_REVN_V
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN DATA_USG_REVN END)            AS PP_REVN_D
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN OTH_REVN  END)                AS PP_REVN_O
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN FEE_REVN END)                 AS PP_REVN_F
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN IR_USG_REVN END)              AS PP_REVN_I
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN SMS_USG_REVN END)             AS PP_REVN_S
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN MMS_USG_REVN END)             AS PP_REVN_M
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN CONTNT_USG_REVN END)          AS PP_REVN_C
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN EXPR_BLNC_REVN END)           AS PP_REVN_E
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN PRELOAD_BONS_REVN END)        AS PP_REVN_P
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN BONS_IN_MAIN_REVN END)        AS PP_REVN_B
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN TOURIST_SIM_CARD_VALUE END)   AS PP_REVN_T
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN OTHER_SIM_SVC_REVN_AMT END)   AS PP_REVN_OS
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN DOB_REVN END)                 AS PP_REVN_DOB
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND AOU_SEG = 'Newbies' THEN REVN_AMNT_AFTER_SHARING  END)                   AS PP_REVN_NB
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND AOU_SEG = 'Existing'   THEN REVN_AMNT_AFTER_SHARING  END)                AS PP_REVN_EX
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND SIM_TYPE = 'Mass' THEN REVN_AMNT_AFTER_SHARING  END)                     AS PP_REVN_MS
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND SIM_TYPE NOT IN ( 'Mass' , 'Tourist') THEN REVN_AMNT_AFTER_SHARING  END) AS PP_REVN_MG
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND SIM_TYPE = 'Tourist' THEN REVN_AMNT_AFTER_SHARING  END)                  AS PP_REVN_TR
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN CHURN END)                                           AS PP_CHURN
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND SIM_TYPE = 'Mass' THEN CHURN END)                     AS PP_CHURN_MS
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND SIM_TYPE NOT IN ( 'Mass' , 'Tourist') THEN CHURN END) AS PP_CHURN_MG
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND SIM_TYPE = 'Tourist' THEN CHURN END)                  AS PP_CHURN_TR
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN CLSE_CHURN_CNT END)                                  AS PP_CLSE_CHURN
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN FRC_CHURN_CNT END)                                   AS PP_FRC_CHURN
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN PORT_OUT_CNT END)                                    AS PP_PORT_OUT
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN PO2PP_CNT END)                                       AS PP_PO2PP
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN SLNT90D_CNT END)                                     AS PP_SLNT90D
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN REJOINER_CNT END)                                    AS PP_REJOINER
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN CAST(ACTV_TELENOR_NSUBR AS BIGINT)  END)             AS PP_ACTV_TSUBR
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND SIM_TYPE = 'Mass'  THEN CAST(ACTV_TELENOR_NSUBR AS BIGINT)  END)      AS PP_ACTV_TSUBR_MS
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND SIM_TYPE NOT IN ( 'Mass' , 'Tourist')  THEN CAST(ACTV_TELENOR_NSUBR AS BIGINT)  END) AS PP_ACTV_TSUBR_MG
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND SIM_TYPE = 'Tourist'  THEN CAST(ACTV_TELENOR_NSUBR AS BIGINT)  END)   AS PP_ACTV_TSUBR_TR
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN CAST(ACTIVE_CALLER AS BIGINT) END)            AS PP_ACTV_CALLER
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN CAST(VOICE_CALLER AS BIGINT) END)             AS PP_ACTV_CALLER_V
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN CAST(DATA_CALLER AS BIGINT)  END)             AS PP_ACTV_CALLER_D
+		,SUM(CASE WHEN ACCT_TYPE = 'Postpaid'  THEN CAST(REVN_AMNT_AFTER_SHARING AS BIGINT)  END ) AS PO_REVN
+      FROM ${DB_AGG}.CVM_PP_ALL_DAIL 
+      WHERE DAY_ID BETWEEN CAST(SUBSTR('${DATE_DATE}',1,4)||'-01-01' AS DATE) AND DATE'${DATE_DATE}'
+      GROUP BY 1,2
+) SEGMENTED BY hash(DAY_ID) ALL NODES;
+
+
+
+CREATE LOCAL TEMPORARY TABLE VOL_CVM_PP_ALL_DAIL_PYTD ON COMMIT PRESERVE ROWS AS  (
+	SELECT 
+		 DATE '${DATE_DATE}' AS DAY_ID
+		,CAST(ADD_MONTHS(DATE'${DATE_DATE}',-12) - ADD_MONTHS(CAST(SUBSTR('${DATE_DATE}',1,4)||'-01-01' AS DATE),-12) +1  AS DECIMAL(38,6)) AS NDAY
+		,SUM(REVN_AMNT_AFTER_SHARING) AS REV
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN REVN_AMNT_AFTER_SHARING  END) AS PP_REVN
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN VC_USG_REVN END)              AS PP_REVN_V
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN DATA_USG_REVN END)            AS PP_REVN_D
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN OTH_REVN  END)                AS PP_REVN_O
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN FEE_REVN END)                 AS PP_REVN_F
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN IR_USG_REVN END)              AS PP_REVN_I
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN SMS_USG_REVN END)             AS PP_REVN_S
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN MMS_USG_REVN END)             AS PP_REVN_M
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN CONTNT_USG_REVN END)          AS PP_REVN_C
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN EXPR_BLNC_REVN END)           AS PP_REVN_E
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN PRELOAD_BONS_REVN END)        AS PP_REVN_P
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN BONS_IN_MAIN_REVN END)        AS PP_REVN_B
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN TOURIST_SIM_CARD_VALUE END)   AS PP_REVN_T
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN OTHER_SIM_SVC_REVN_AMT END)   AS PP_REVN_OS
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN DOB_REVN END)                 AS PP_REVN_DOB
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND AOU_SEG = 'Newbies' THEN REVN_AMNT_AFTER_SHARING  END)                   AS PP_REVN_NB
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND AOU_SEG = 'Existing'   THEN REVN_AMNT_AFTER_SHARING  END)                AS PP_REVN_EX
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND SIM_TYPE = 'Mass' THEN REVN_AMNT_AFTER_SHARING  END)                     AS PP_REVN_MS
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND SIM_TYPE NOT IN ( 'Mass' , 'Tourist') THEN REVN_AMNT_AFTER_SHARING  END) AS PP_REVN_MG
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND SIM_TYPE = 'Tourist' THEN REVN_AMNT_AFTER_SHARING  END)                  AS PP_REVN_TR
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN CHURN END)                                           AS PP_CHURN
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND SIM_TYPE = 'Mass' THEN CHURN END)                     AS PP_CHURN_MS
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND SIM_TYPE NOT IN ( 'Mass' , 'Tourist') THEN CHURN END) AS PP_CHURN_MG
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND SIM_TYPE = 'Tourist' THEN CHURN END)                  AS PP_CHURN_TR
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN CLSE_CHURN_CNT END)                                  AS PP_CLSE_CHURN
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN FRC_CHURN_CNT END)                                   AS PP_FRC_CHURN
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN PORT_OUT_CNT END)                                    AS PP_PORT_OUT
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN PO2PP_CNT END)                                       AS PP_PO2PP
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN SLNT90D_CNT END)                                     AS PP_SLNT90D
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN REJOINER_CNT END)                                    AS PP_REJOINER
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN CAST(ACTV_TELENOR_NSUBR AS BIGINT)  END)             AS PP_ACTV_TSUBR
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND SIM_TYPE = 'Mass'  THEN CAST(ACTV_TELENOR_NSUBR AS BIGINT)  END)      AS PP_ACTV_TSUBR_MS
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND SIM_TYPE NOT IN ( 'Mass' , 'Tourist')  THEN CAST(ACTV_TELENOR_NSUBR AS BIGINT)  END) AS PP_ACTV_TSUBR_MG
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   AND SIM_TYPE = 'Tourist'  THEN CAST(ACTV_TELENOR_NSUBR AS BIGINT)  END)   AS PP_ACTV_TSUBR_TR
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN CAST(ACTIVE_CALLER AS BIGINT) END)            AS PP_ACTV_CALLER
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN CAST(VOICE_CALLER AS BIGINT) END)             AS PP_ACTV_CALLER_V
+		,SUM(CASE WHEN ACCT_TYPE = 'Prepaid'   THEN CAST(DATA_CALLER AS BIGINT)  END)             AS PP_ACTV_CALLER_D
+		,SUM(CASE WHEN ACCT_TYPE = 'Postpaid'  THEN CAST(REVN_AMNT_AFTER_SHARING AS BIGINT)  END ) AS PO_REVN
+      FROM ${DB_AGG}.CVM_PP_ALL_DAIL
+      WHERE DAY_ID BETWEEN ADD_MONTHS(CAST(SUBSTR('${DATE_DATE}',1,4)||'-01-01' AS DATE),-12) AND ADD_MONTHS(DATE'${DATE_DATE}',-12)
+      GROUP BY 1,2 
+) SEGMENTED BY hash(DAY_ID) ALL NODES;
+
+
+CREATE LOCAL TEMPORARY TABLE VOL_CVM_PP_ALL ON COMMIT PRESERVE ROWS AS  (
+	SELECT  
+		   COALESCE(CURR.DAY_ID,CMTD.DAY_ID, PMTD.DAY_ID, CYTD.DAY_ID,PYTD.DAY_ID)  AS DAY_ID
+		  ,IFNULL(CURR.PP_REVN,0)           AS PP_REVN          
+		  ,IFNULL(CURR.PP_REVN_V,0)         AS PP_REVN_V          
+		  ,IFNULL(CURR.PP_REVN_D,0)         AS PP_REVN_D          
+		  ,IFNULL(CURR.PP_REVN_O,0)         AS PP_REVN_O          
+		  ,IFNULL(CURR.PP_REVN_F,0)         AS PP_REVN_F          
+		  ,IFNULL(CURR.PP_REVN_I,0)         AS PP_REVN_I          
+		  ,IFNULL(CURR.PP_REVN_S,0)         AS PP_REVN_S          
+		  ,IFNULL(CURR.PP_REVN_M,0)         AS PP_REVN_M          
+		  ,IFNULL(CURR.PP_REVN_C,0)         AS PP_REVN_C          
+		  ,IFNULL(CURR.PP_REVN_E,0)         AS PP_REVN_E          
+		  ,IFNULL(CURR.PP_REVN_P,0)         AS PP_REVN_P          
+		  ,IFNULL(CURR.PP_REVN_B,0)         AS PP_REVN_B          
+		  ,IFNULL(CURR.PP_REVN_T,0)         AS PP_REVN_T          
+		  ,IFNULL(CURR.PP_REVN_OS,0)        AS PP_REVN_OS    
+		  ,IFNULL(CURR.PP_REVN_DOB,0)       AS PP_REVN_DOB
+		  ,IFNULL(CURR.PP_REVN_NB,0)        AS PP_REVN_NB          
+		  ,IFNULL(CURR.PP_REVN_EX,0)        AS PP_REVN_EX          
+		  ,IFNULL(CURR.PP_REVN_MS,0)        AS PP_REVN_MS          
+		  ,IFNULL(CURR.PP_REVN_MG,0)        AS PP_REVN_MG          
+		  ,IFNULL(CURR.PP_REVN_TR,0)        AS PP_REVN_TR                           
+		  ,IFNULL(CURR.PP_CHURN,0)          AS PP_CHURN       
+		  ,IFNULL(CURR.PP_CHURN_MS,0)       AS PP_CHURN_MS      
+		  ,IFNULL(CURR.PP_CHURN_MG,0)       AS PP_CHURN_MG      
+		  ,IFNULL(CURR.PP_CHURN_TR,0)       AS PP_CHURN_TR      
+		  ,IFNULL(CURR.PP_CLSE_CHURN,0)     AS PP_CLSE_CHURN     
+		  ,IFNULL(CURR.PP_FRC_CHURN,0)      AS PP_FRC_CHURN      
+		  ,IFNULL(CURR.PP_PORT_OUT,0)       AS PP_PORT_OUT      
+		  ,IFNULL(CURR.PP_PO2PP,0)          AS PP_PO2PP      
+		  ,IFNULL(CURR.PP_SLNT90D,0)        AS PP_SLNT90D      
+		  ,IFNULL(CURR.PP_REJOINER,0)       AS PP_REJOINER     
+		  ,IFNULL(CURR.PP_ACTV_TSUBR,0)     AS PP_ACTV_TSUBR   
+		  ,IFNULL(CURR.PP_ACTV_TSUBR_MS,0)  AS PP_ACTV_TSUBR_MS   
+		  ,IFNULL(CURR.PP_ACTV_TSUBR_MG,0)  AS PP_ACTV_TSUBR_MG   
+		  ,IFNULL(CURR.PP_ACTV_TSUBR_TR,0)  AS PP_ACTV_TSUBR_TR   
+		  ,IFNULL(CURR.PP_ACTV_CALLER,0)    AS PP_ACTV_CALLER   
+		  ,IFNULL(CURR.PP_ACTV_CALLER_V,0)  AS PP_ACTV_CALLER_V    
+		  ,IFNULL(CURR.PP_ACTV_CALLER_D ,0) AS PP_ACTV_CALLER_D                            
+		  ,IFNULL(CMTD.PP_REVN,0)           AS PP_REVN_MTD
+		  ,IFNULL(CMTD.PP_REVN_V,0)         AS PP_REVN_V_MTD  
+		  ,IFNULL(CMTD.PP_REVN_D,0)         AS PP_REVN_D_MTD  
+		  ,IFNULL(CMTD.PP_REVN_O,0)         AS PP_REVN_O_MTD 
+		  ,IFNULL(CMTD.PP_REVN_F,0)         AS PP_REVN_F_MTD 
+		  ,IFNULL(CMTD.PP_REVN_I,0)         AS PP_REVN_I_MTD 
+		  ,IFNULL(CMTD.PP_REVN_S,0)         AS PP_REVN_S_MTD 
+		  ,IFNULL(CMTD.PP_REVN_M,0)         AS PP_REVN_M_MTD 
+		  ,IFNULL(CMTD.PP_REVN_C,0)         AS PP_REVN_C_MTD 
+		  ,IFNULL(CMTD.PP_REVN_E,0)         AS PP_REVN_E_MTD 
+		  ,IFNULL(CMTD.PP_REVN_P,0)         AS PP_REVN_P_MTD 
+		  ,IFNULL(CMTD.PP_REVN_B,0)         AS PP_REVN_B_MTD 
+		  ,IFNULL(CMTD.PP_REVN_T,0)         AS PP_REVN_T_MTD 
+		  ,IFNULL(CMTD.PP_REVN_OS,0)        AS PP_REVN_OS_MTD 
+		  ,IFNULL(CMTD.PP_REVN_DOB,0)       AS PP_REVN_DOB_MTD
+		  ,IFNULL(CMTD.PP_REVN_NB,0)        AS PP_REVN_NB_MTD
+		  ,IFNULL(CMTD.PP_REVN_EX,0)        AS PP_REVN_EX_MTD
+		  ,IFNULL(CMTD.PP_REVN_MS,0)        AS PP_REVN_MS_MTD
+		  ,IFNULL(CMTD.PP_REVN_MG,0)        AS PP_REVN_MG_MTD
+		  ,IFNULL(CMTD.PP_REVN_TR,0)        AS PP_REVN_TR_MTD                                                   
+		  ,IFNULL(CMTD.PP_CHURN,0)          AS PP_CHURN_MTD
+		  ,IFNULL(CMTD.PP_CHURN_MS,0)       AS PP_CHURN_MS_MTD
+		  ,IFNULL(CMTD.PP_CHURN_MG,0)       AS PP_CHURN_MG_MTD
+		  ,IFNULL(CMTD.PP_CHURN_TR,0)       AS PP_CHURN_TR_MTD
+		  ,IFNULL(CMTD.PP_CLSE_CHURN,0)     AS PP_CLSE_CHURN_MTD
+		  ,IFNULL(CMTD.PP_FRC_CHURN,0)      AS PP_FRC_CHURN_MTD
+		  ,IFNULL(CMTD.PP_PORT_OUT,0)       AS PP_PORT_OUT_MTD
+		  ,IFNULL(CMTD.PP_PO2PP,0)          AS PP_PO2PP_MTD
+		  ,IFNULL(CMTD.PP_SLNT90D,0)        AS PP_SLNT90D_MTD
+		  ,IFNULL(CMTD.PP_REJOINER,0)       AS PP_REJOINER_MTD
+		  ,IFNULL(CMTD.PP_ACTV_TSUBR,0)/CMTD.NDAY     AS PP_ACTV_TSUBR_MTD
+		  ,IFNULL(CMTD.PP_ACTV_TSUBR_MS,0)/CMTD.NDAY  AS PP_ACTV_TSUBR_MS_MTD
+		  ,IFNULL(CMTD.PP_ACTV_TSUBR_MG,0)/CMTD.NDAY  AS PP_ACTV_TSUBR_MG_MTD
+		  ,IFNULL(CMTD.PP_ACTV_TSUBR_TR,0)/CMTD.NDAY  AS PP_ACTV_TSUBR_TR_MTD
+		  ,IFNULL(CMTD.PP_ACTV_CALLER,0)/CMTD.NDAY    AS PP_ACTV_CALLER_MTD
+		  ,IFNULL(CMTD.PP_ACTV_CALLER_V,0)/CMTD.NDAY  AS PP_ACTV_CALLER_V_MTD
+		  ,IFNULL(CMTD.PP_ACTV_CALLER_D ,0)/CMTD.NDAY AS PP_ACTV_CALLER_D_MTD
+		  ,CASE WHEN IFNULL(PMTD.PP_REVN,0) = 0           THEN 0 ELSE ((IFNULL(CMTD.PP_REVN,0)/CMTD.NDAY)/(IFNULL(PMTD.PP_REVN,0)/PMTD.NDAY)) -1              END  AS PP_REVN_MOM
+		  ,CASE WHEN IFNULL(PMTD.PP_REVN_V,0) = 0         THEN 0 ELSE ((IFNULL(CMTD.PP_REVN_V,0)/CMTD.NDAY)/(IFNULL(PMTD.PP_REVN_V,0)/PMTD.NDAY)) -1          END  AS PP_REVN_V_MOM
+		  ,CASE WHEN IFNULL(PMTD.PP_REVN_D,0) = 0         THEN 0 ELSE ((IFNULL(CMTD.PP_REVN_D,0)/CMTD.NDAY)/(IFNULL(PMTD.PP_REVN_D,0)/PMTD.NDAY)) -1          END  AS PP_REVN_D_MOM
+		  ,CASE WHEN IFNULL(PMTD.PP_REVN_O,0) = 0         THEN 0 ELSE ((IFNULL(CMTD.PP_REVN_O,0)/CMTD.NDAY)/(IFNULL(PMTD.PP_REVN_O,0)/PMTD.NDAY)) -1          END  AS PP_REVN_O_MOM
+		  ,CASE WHEN IFNULL(PMTD.PP_REVN_F,0) = 0         THEN 0 ELSE ((IFNULL(CMTD.PP_REVN_F,0)/CMTD.NDAY)/(IFNULL(PMTD.PP_REVN_F,0)/PMTD.NDAY)) -1          END  AS PP_REVN_F_MOM           
+		  ,CASE WHEN IFNULL(PMTD.PP_REVN_I,0) = 0         THEN 0 ELSE ((IFNULL(CMTD.PP_REVN_I,0)/CMTD.NDAY)/(IFNULL(PMTD.PP_REVN_I,0)/PMTD.NDAY)) -1          END  AS PP_REVN_I_MOM
+		  ,CASE WHEN IFNULL(PMTD.PP_REVN_S,0) = 0         THEN 0 ELSE ((IFNULL(CMTD.PP_REVN_S,0)/CMTD.NDAY)/(IFNULL(PMTD.PP_REVN_S,0)/PMTD.NDAY)) -1          END  AS PP_REVN_S_MOM
+		  ,CASE WHEN IFNULL(PMTD.PP_REVN_M,0) = 0         THEN 0 ELSE ((IFNULL(CMTD.PP_REVN_M,0)/CMTD.NDAY)/(IFNULL(PMTD.PP_REVN_M,0)/PMTD.NDAY)) -1          END  AS PP_REVN_M_MOM
+		  ,CASE WHEN IFNULL(PMTD.PP_REVN_C,0) = 0         THEN 0 ELSE ((IFNULL(CMTD.PP_REVN_C,0)/CMTD.NDAY)/(IFNULL(PMTD.PP_REVN_C,0)/PMTD.NDAY)) -1          END  AS PP_REVN_C_MOM     
+		  ,CASE WHEN IFNULL(PMTD.PP_REVN_E,0) = 0         THEN 0 ELSE ((IFNULL(CMTD.PP_REVN_E,0)/CMTD.NDAY)/(IFNULL(PMTD.PP_REVN_E,0)/PMTD.NDAY)) -1          END  AS PP_REVN_E_MOM
+		  ,CASE WHEN IFNULL(PMTD.PP_REVN_P,0) = 0         THEN 0 ELSE ((IFNULL(CMTD.PP_REVN_P,0)/CMTD.NDAY)/(IFNULL(PMTD.PP_REVN_P,0)/PMTD.NDAY)) -1          END  AS PP_REVN_P_MOM
+		  ,CASE WHEN IFNULL(PMTD.PP_REVN_B,0) = 0         THEN 0 ELSE ((IFNULL(CMTD.PP_REVN_B,0)/CMTD.NDAY)/(IFNULL(PMTD.PP_REVN_B,0)/PMTD.NDAY)) -1          END  AS PP_REVN_B_MOM
+		  ,CASE WHEN IFNULL(PMTD.PP_REVN_T,0) = 0         THEN 0 ELSE ((IFNULL(CMTD.PP_REVN_T,0)/CMTD.NDAY)/(IFNULL(PMTD.PP_REVN_T,0)/PMTD.NDAY)) -1          END  AS PP_REVN_T_MOM
+		  ,CASE WHEN IFNULL(PMTD.PP_REVN_OS,0) = 0        THEN 0 ELSE ((IFNULL(CMTD.PP_REVN_OS,0)/CMTD.NDAY)/(IFNULL(PMTD.PP_REVN_OS,0)/PMTD.NDAY)) -1        END  AS PP_REVN_OS_MOM
+		  ,CASE WHEN IFNULL(PMTD.PP_REVN_DOB,0) = 0       THEN 0 ELSE ((IFNULL(CMTD.PP_REVN_DOB,0)/CMTD.NDAY)/(IFNULL(PMTD.PP_REVN_DOB,0)/PMTD.NDAY)) -1      END  AS PP_REVN_DOB_MOM
+		  ,CASE WHEN IFNULL(PMTD.PP_REVN_NB,0) = 0        THEN 0 ELSE ((IFNULL(CMTD.PP_REVN_NB,0)/CMTD.NDAY)/(IFNULL(PMTD.PP_REVN_NB,0)/PMTD.NDAY)) -1        END  AS PP_REVN_NB_MOM
+		  ,CASE WHEN IFNULL(PMTD.PP_REVN_EX,0) = 0        THEN 0 ELSE ((IFNULL(CMTD.PP_REVN_EX,0)/CMTD.NDAY)/(IFNULL(PMTD.PP_REVN_EX,0)/PMTD.NDAY)) -1        END  AS PP_REVN_EX_MOM
+		  ,CASE WHEN IFNULL(PMTD.PP_REVN_MS,0) = 0        THEN 0 ELSE ((IFNULL(CMTD.PP_REVN_MS,0)/CMTD.NDAY)/(IFNULL(PMTD.PP_REVN_MS,0)/PMTD.NDAY)) -1        END  AS PP_REVN_MS_MOM
+		  ,CASE WHEN IFNULL(PMTD.PP_REVN_MG,0) = 0        THEN 0 ELSE ((IFNULL(CMTD.PP_REVN_MG,0)/CMTD.NDAY)/(IFNULL(PMTD.PP_REVN_MG,0)/PMTD.NDAY)) -1        END  AS PP_REVN_MG_MOM
+		  ,CASE WHEN IFNULL(PMTD.PP_REVN_TR,0) = 0        THEN 0 ELSE ((IFNULL(CMTD.PP_REVN_TR,0)/CMTD.NDAY)/(IFNULL(PMTD.PP_REVN_TR,0)/PMTD.NDAY)) -1        END  AS PP_REVN_TR_MOM
+		  ,CASE WHEN IFNULL(PMTD.PP_CHURN,0) = 0          THEN 0 ELSE ((IFNULL(CMTD.PP_CHURN,0)/CMTD.NDAY) /(IFNULL(PMTD.PP_CHURN,0)/PMTD.NDAY)) -1           END  AS PP_CHURN_MOM
+		  ,CASE WHEN IFNULL(PMTD.PP_CHURN_MS,0) = 0       THEN 0 ELSE ((IFNULL(CMTD.PP_CHURN_MS,0)/CMTD.NDAY)/(IFNULL(PMTD.PP_CHURN_MS,0)/PMTD.NDAY)) -1      END  AS PP_CHURN_MS_MOM
+		  ,CASE WHEN IFNULL(PMTD.PP_CHURN_MG,0) = 0       THEN 0 ELSE ((IFNULL(CMTD.PP_CHURN_MG,0)/CMTD.NDAY)/(IFNULL(PMTD.PP_CHURN_MG,0)/PMTD.NDAY)) -1      END  AS PP_CHURN_MG_MOM
+		  ,CASE WHEN IFNULL(PMTD.PP_CHURN_TR,0) = 0       THEN 0 ELSE ((IFNULL(CMTD.PP_CHURN_TR,0)/CMTD.NDAY)/(IFNULL(PMTD.PP_CHURN_TR,0)/PMTD.NDAY)) -1      END  AS PP_CHURN_TR_MOM
+		  ,CASE WHEN IFNULL(PMTD.PP_CLSE_CHURN,0) = 0     THEN 0 ELSE ((IFNULL(CMTD.PP_CLSE_CHURN,0)/CMTD.NDAY)/(IFNULL(PMTD.PP_CLSE_CHURN,0)/PMTD.NDAY)) -1  END  AS PP_CLSE_CHURN_MOM
+		  ,CASE WHEN IFNULL(PMTD.PP_FRC_CHURN,0) = 0      THEN 0 ELSE ((IFNULL(CMTD.PP_FRC_CHURN,0)/CMTD.NDAY)/(IFNULL(PMTD.PP_FRC_CHURN,0)/PMTD.NDAY)) -1    END  AS PP_FRC_CHURN_MOM
+		  ,CASE WHEN IFNULL(PMTD.PP_PORT_OUT,0) = 0       THEN 0 ELSE ((IFNULL(CMTD.PP_PORT_OUT,0)/CMTD.NDAY)/(IFNULL(PMTD.PP_PORT_OUT,0)/PMTD.NDAY)) -1      END  AS PP_PORT_OUT_MOM
+		  ,CASE WHEN IFNULL(PMTD.PP_PO2PP,0) = 0          THEN 0 ELSE ((IFNULL(CMTD.PP_PO2PP,0)/CMTD.NDAY)/(IFNULL(PMTD.PP_PO2PP,0)/PMTD.NDAY)) -1            END  AS PP_PO2PP_MOM
+		  ,CASE WHEN IFNULL(PMTD.PP_SLNT90D,0) = 0        THEN 0 ELSE ((IFNULL(CMTD.PP_SLNT90D,0)/CMTD.NDAY)/(IFNULL(PMTD.PP_SLNT90D,0)/PMTD.NDAY)) -1        END  AS PP_SLNT90D_MOM
+		  ,CASE WHEN IFNULL(PMTD.PP_REJOINER,0) = 0       THEN 0 ELSE ((IFNULL(CMTD.PP_REJOINER,0)/CMTD.NDAY)/(IFNULL(PMTD.PP_REJOINER,0)/PMTD.NDAY)) -1      END  AS PP_REJOINER_MOM
+		  ,CASE WHEN IFNULL(PMTD.PP_ACTV_TSUBR,0) = 0     THEN 0 ELSE ((IFNULL(CMTD.PP_ACTV_TSUBR,0)/CMTD.NDAY)/(IFNULL(PMTD.PP_ACTV_TSUBR,0)/PMTD.NDAY)) -1        END  AS PP_ACTV_TSUBR_MOM
+		  ,CASE WHEN IFNULL(PMTD.PP_ACTV_TSUBR_MS,0) = 0  THEN 0 ELSE ((IFNULL(CMTD.PP_ACTV_TSUBR_MS,0)/CMTD.NDAY)/(IFNULL(PMTD.PP_ACTV_TSUBR_MS,0)/PMTD.NDAY)) -1  END  AS PP_ACTV_TSUBR_MS_MOM
+		  ,CASE WHEN IFNULL(PMTD.PP_ACTV_TSUBR_MG,0) = 0  THEN 0 ELSE ((IFNULL(CMTD.PP_ACTV_TSUBR_MG,0)/CMTD.NDAY)/(IFNULL(PMTD.PP_ACTV_TSUBR_MG,0)/PMTD.NDAY)) -1  END  AS PP_ACTV_TSUBR_MG_MOM
+		  ,CASE WHEN IFNULL(PMTD.PP_ACTV_TSUBR_TR,0) = 0  THEN 0 ELSE ((IFNULL(CMTD.PP_ACTV_TSUBR_TR,0)/CMTD.NDAY)/(IFNULL(PMTD.PP_ACTV_TSUBR_TR,0)/PMTD.NDAY)) -1  END  AS PP_ACTV_TSUBR_TR_MOM
+		  ,CASE WHEN IFNULL(PMTD.PP_ACTV_CALLER,0) = 0    THEN 0 ELSE ((IFNULL(CMTD.PP_ACTV_CALLER,0)/CMTD.NDAY)/(IFNULL(PMTD.PP_ACTV_CALLER,0)/PMTD.NDAY)) -1      END  AS PP_ACTV_CALLER_MOM
+		  ,CASE WHEN IFNULL(PMTD.PP_ACTV_CALLER_V,0) = 0  THEN 0 ELSE ((IFNULL(CMTD.PP_ACTV_CALLER_V,0)/CMTD.NDAY)/(IFNULL(PMTD.PP_ACTV_CALLER_V,0)/PMTD.NDAY)) -1  END  AS PP_ACTV_CALLER_V_MOM
+		  ,CASE WHEN IFNULL(PMTD.PP_ACTV_CALLER_D,0) = 0  THEN 0 ELSE ((IFNULL(CMTD.PP_ACTV_CALLER_D,0)/CMTD.NDAY)/(IFNULL(PMTD.PP_ACTV_CALLER_D,0)/PMTD.NDAY)) -1  END  AS PP_ACTV_CALLER_D_MOM
+		  ,CASE WHEN IFNULL(PYTD.PP_REVN,0) = 0           THEN 0 ELSE ((IFNULL(CYTD.PP_REVN,0)/CYTD.NDAY)/(IFNULL(PYTD.PP_REVN,0)/PYTD.NDAY)) -1              END  AS PP_REVN_YOY
+		  ,CASE WHEN IFNULL(PYTD.PP_REVN_V,0) = 0         THEN 0 ELSE ((IFNULL(CYTD.PP_REVN_V,0)/CYTD.NDAY)/(IFNULL(PYTD.PP_REVN_V,0)/PYTD.NDAY)) -1          END  AS PP_REVN_V_YOY
+		  ,CASE WHEN IFNULL(PYTD.PP_REVN_D,0) = 0         THEN 0 ELSE ((IFNULL(CYTD.PP_REVN_D,0)/CYTD.NDAY)/(IFNULL(PYTD.PP_REVN_D,0)/PYTD.NDAY)) -1          END  AS PP_REVN_D_YOY
+		  ,CASE WHEN IFNULL(PYTD.PP_REVN_O,0) = 0         THEN 0 ELSE ((IFNULL(CYTD.PP_REVN_O,0)/CYTD.NDAY)/(IFNULL(PYTD.PP_REVN_O,0)/PYTD.NDAY)) -1          END  AS PP_REVN_O_YOY
+		  ,CASE WHEN IFNULL(PYTD.PP_REVN_F,0) = 0         THEN 0 ELSE ((IFNULL(CYTD.PP_REVN_F,0)/CYTD.NDAY)/(IFNULL(PYTD.PP_REVN_F,0)/PYTD.NDAY)) -1          END  AS PP_REVN_F_YOY           
+		  ,CASE WHEN IFNULL(PYTD.PP_REVN_I,0) = 0         THEN 0 ELSE ((IFNULL(CYTD.PP_REVN_I,0)/CYTD.NDAY)/(IFNULL(PYTD.PP_REVN_I,0)/PYTD.NDAY)) -1          END  AS PP_REVN_I_YOY
+		  ,CASE WHEN IFNULL(PYTD.PP_REVN_S,0) = 0         THEN 0 ELSE ((IFNULL(CYTD.PP_REVN_S,0)/CYTD.NDAY)/(IFNULL(PYTD.PP_REVN_S,0)/PYTD.NDAY)) -1          END  AS PP_REVN_S_YOY
+		  ,CASE WHEN IFNULL(PYTD.PP_REVN_M,0) = 0         THEN 0 ELSE ((IFNULL(CYTD.PP_REVN_M,0)/CYTD.NDAY)/(IFNULL(PYTD.PP_REVN_M,0)/PYTD.NDAY)) -1          END  AS PP_REVN_M_YOY
+		  ,CASE WHEN IFNULL(PYTD.PP_REVN_C,0) = 0         THEN 0 ELSE ((IFNULL(CYTD.PP_REVN_C,0)/CYTD.NDAY)/(IFNULL(PYTD.PP_REVN_C,0)/PYTD.NDAY)) -1          END  AS PP_REVN_C_YOY     
+		  ,CASE WHEN IFNULL(PYTD.PP_REVN_E,0) = 0         THEN 0 ELSE ((IFNULL(CYTD.PP_REVN_E,0)/CYTD.NDAY)/(IFNULL(PYTD.PP_REVN_E,0)/PYTD.NDAY)) -1          END  AS PP_REVN_E_YOY
+		  ,CASE WHEN IFNULL(PYTD.PP_REVN_P,0) = 0         THEN 0 ELSE ((IFNULL(CYTD.PP_REVN_P,0)/CYTD.NDAY)/(IFNULL(PYTD.PP_REVN_P,0)/PYTD.NDAY)) -1          END  AS PP_REVN_P_YOY
+		  ,CASE WHEN IFNULL(PYTD.PP_REVN_B,0) = 0         THEN 0 ELSE ((IFNULL(CYTD.PP_REVN_B,0)/CYTD.NDAY)/(IFNULL(PYTD.PP_REVN_B,0)/PYTD.NDAY)) -1          END  AS PP_REVN_B_YOY
+		  ,CASE WHEN IFNULL(PYTD.PP_REVN_T,0) = 0         THEN 0 ELSE ((IFNULL(CYTD.PP_REVN_T,0)/CYTD.NDAY)/(IFNULL(PYTD.PP_REVN_T,0)/PYTD.NDAY)) -1          END  AS PP_REVN_T_YOY
+		  ,CASE WHEN IFNULL(PYTD.PP_REVN_OS,0) = 0        THEN 0 ELSE ((IFNULL(CYTD.PP_REVN_OS,0)/CYTD.NDAY)/(IFNULL(PYTD.PP_REVN_OS,0)/PYTD.NDAY)) -1        END  AS PP_REVN_OS_YOY                       
+		  ,CASE WHEN IFNULL(PYTD.PP_REVN_DOB,0) = 0       THEN 0 ELSE ((IFNULL(CYTD.PP_REVN_DOB,0)/CYTD.NDAY)/(IFNULL(PYTD.PP_REVN_DOB,0)/PYTD.NDAY)) -1      END  AS PP_REVN_DOB_YOY
+		  ,CASE WHEN IFNULL(PYTD.PP_REVN_NB,0) = 0        THEN 0 ELSE ((IFNULL(CYTD.PP_REVN_NB,0)/CYTD.NDAY)/(IFNULL(PYTD.PP_REVN_NB,0)/PYTD.NDAY)) -1        END  AS PP_REVN_NB_YOY
+		  ,CASE WHEN IFNULL(PYTD.PP_REVN_EX,0) = 0        THEN 0 ELSE ((IFNULL(CYTD.PP_REVN_EX,0)/CYTD.NDAY)/(IFNULL(PYTD.PP_REVN_EX,0)/PYTD.NDAY)) -1        END  AS PP_REVN_EX_YOY
+		  ,CASE WHEN IFNULL(PYTD.PP_REVN_MS,0) = 0        THEN 0 ELSE ((IFNULL(CYTD.PP_REVN_MS,0)/CYTD.NDAY)/(IFNULL(PYTD.PP_REVN_MS,0)/PYTD.NDAY)) -1        END  AS PP_REVN_MS_YOY
+		  ,CASE WHEN IFNULL(PYTD.PP_REVN_MG,0) = 0        THEN 0 ELSE ((IFNULL(CYTD.PP_REVN_MG,0)/CYTD.NDAY)/(IFNULL(PYTD.PP_REVN_MG,0)/PYTD.NDAY)) -1        END  AS PP_REVN_MG_YOY
+		  ,CASE WHEN IFNULL(PYTD.PP_REVN_TR,0) = 0        THEN 0 ELSE ((IFNULL(CYTD.PP_REVN_TR,0)/CYTD.NDAY)/(IFNULL(PYTD.PP_REVN_TR,0)/PYTD.NDAY)) -1        END  AS PP_REVN_TR_YOY      
+		  ,CASE WHEN IFNULL(PYTD.PP_CHURN,0) = 0          THEN 0 ELSE ((IFNULL(CYTD.PP_CHURN,0)/CYTD.NDAY) /(IFNULL(PYTD.PP_CHURN,0)/PYTD.NDAY)) -1           END  AS PP_CHURN_YOY
+		  ,CASE WHEN IFNULL(PYTD.PP_CHURN_MS,0) = 0       THEN 0 ELSE ((IFNULL(CYTD.PP_CHURN_MS,0)/CYTD.NDAY)/(IFNULL(PYTD.PP_CHURN_MS,0)/PYTD.NDAY)) -1      END  AS PP_CHURN_MS_YOY
+		  ,CASE WHEN IFNULL(PYTD.PP_CHURN_MG,0) = 0       THEN 0 ELSE ((IFNULL(CYTD.PP_CHURN_MG,0)/CYTD.NDAY)/(IFNULL(PYTD.PP_CHURN_MG,0)/PYTD.NDAY)) -1      END  AS PP_CHURN_MG_YOY
+		  ,CASE WHEN IFNULL(PYTD.PP_CHURN_TR,0) = 0       THEN 0 ELSE ((IFNULL(CYTD.PP_CHURN_TR,0)/CYTD.NDAY)/(IFNULL(PYTD.PP_CHURN_TR,0)/PYTD.NDAY)) -1      END  AS PP_CHURN_TR_YOY
+		  ,CASE WHEN IFNULL(PYTD.PP_CLSE_CHURN,0) = 0     THEN 0 ELSE ((IFNULL(CYTD.PP_CLSE_CHURN,0)/CYTD.NDAY)/(IFNULL(PYTD.PP_CLSE_CHURN,0)/PYTD.NDAY)) -1  END  AS PP_CLSE_CHURN_YOY
+		  ,CASE WHEN IFNULL(PYTD.PP_FRC_CHURN,0) = 0      THEN 0 ELSE ((IFNULL(CYTD.PP_FRC_CHURN,0)/CYTD.NDAY)/(IFNULL(PYTD.PP_FRC_CHURN,0)/PYTD.NDAY)) -1    END  AS PP_FRC_CHURN_YOY
+		  ,CASE WHEN IFNULL(PYTD.PP_PORT_OUT,0) = 0       THEN 0 ELSE ((IFNULL(CYTD.PP_PORT_OUT,0)/CYTD.NDAY)/(IFNULL(PYTD.PP_PORT_OUT,0)/PYTD.NDAY)) -1      END  AS PP_PORT_OUT_YOY
+		  ,CASE WHEN IFNULL(PYTD.PP_PO2PP,0) = 0          THEN 0 ELSE ((IFNULL(CYTD.PP_PO2PP,0)/CYTD.NDAY)/(IFNULL(PYTD.PP_PO2PP,0)/PYTD.NDAY)) -1            END  AS PP_PO2PP_YOY
+		  ,CASE WHEN IFNULL(PYTD.PP_SLNT90D,0) = 0        THEN 0 ELSE ((IFNULL(CYTD.PP_SLNT90D,0)/CYTD.NDAY)/(IFNULL(PYTD.PP_SLNT90D,0)/PYTD.NDAY)) -1        END  AS PP_SLNT90D_YOY
+		  ,CASE WHEN IFNULL(PYTD.PP_REJOINER,0) = 0       THEN 0 ELSE ((IFNULL(CYTD.PP_REJOINER,0)/CYTD.NDAY)/(IFNULL(PYTD.PP_REJOINER,0)/PYTD.NDAY)) -1      END  AS PP_REJOINER_YOY
+		  ,CASE WHEN IFNULL(PYTD.PP_ACTV_TSUBR,0) = 0     THEN 0 ELSE ((IFNULL(CYTD.PP_ACTV_TSUBR,0)/CYTD.NDAY)/(IFNULL(PYTD.PP_ACTV_TSUBR,0)/PYTD.NDAY)) -1        END  AS PP_ACTV_TSUBR_YOY
+		  ,CASE WHEN IFNULL(PYTD.PP_ACTV_TSUBR_MS,0) = 0  THEN 0 ELSE ((IFNULL(CYTD.PP_ACTV_TSUBR_MS,0)/CYTD.NDAY)/(IFNULL(PYTD.PP_ACTV_TSUBR_MS,0)/PYTD.NDAY)) -1  END  AS PP_ACTV_TSUBR_MS_YOY
+		  ,CASE WHEN IFNULL(PYTD.PP_ACTV_TSUBR_MG,0) = 0  THEN 0 ELSE ((IFNULL(CYTD.PP_ACTV_TSUBR_MG,0)/CYTD.NDAY)/(IFNULL(PYTD.PP_ACTV_TSUBR_MG,0)/PYTD.NDAY)) -1  END  AS PP_ACTV_TSUBR_MG_YOY
+		  ,CASE WHEN IFNULL(PYTD.PP_ACTV_TSUBR_TR,0) = 0  THEN 0 ELSE ((IFNULL(CYTD.PP_ACTV_TSUBR_TR,0)/CYTD.NDAY)/(IFNULL(PYTD.PP_ACTV_TSUBR_TR,0)/PYTD.NDAY)) -1  END  AS PP_ACTV_TSUBR_TR_YOY
+		  ,CASE WHEN IFNULL(PYTD.PP_ACTV_CALLER,0) = 0    THEN 0 ELSE ((IFNULL(CYTD.PP_ACTV_CALLER,0)/CYTD.NDAY)/(IFNULL(PYTD.PP_ACTV_CALLER,0)/PYTD.NDAY)) -1      END  AS PP_ACTV_CALLER_YOY
+		  ,CASE WHEN IFNULL(PYTD.PP_ACTV_CALLER_V,0) = 0  THEN 0 ELSE ((IFNULL(CYTD.PP_ACTV_CALLER_V,0)/CYTD.NDAY)/(IFNULL(PYTD.PP_ACTV_CALLER_V,0)/PYTD.NDAY)) -1  END  AS PP_ACTV_CALLER_V_YOY
+		  ,CASE WHEN IFNULL(PYTD.PP_ACTV_CALLER_D,0) = 0  THEN 0 ELSE ((IFNULL(CYTD.PP_ACTV_CALLER_D,0)/CYTD.NDAY)/(IFNULL(PYTD.PP_ACTV_CALLER_D,0)/PYTD.NDAY)) -1  END  AS PP_ACTV_CALLER_D_YOY
+	FROM VOL_CVM_PP_ALL_DAIL_CURR AS CURR
+	FULL OUTER JOIN VOL_CVM_PP_ALL_DAIL_CMTD AS CMTD
+		ON CURR.DAY_ID = CMTD.DAY_ID
+	FULL OUTER JOIN VOL_CVM_PP_ALL_DAIL_PMTD AS PMTD
+		ON  CMTD.DAY_ID = PMTD.DAY_ID
+	FULL OUTER JOIN VOL_CVM_PP_ALL_DAIL_CYTD AS CYTD
+		ON  CMTD.DAY_ID = CYTD.DAY_ID
+	FULL OUTER JOIN VOL_CVM_PP_ALL_DAIL_PYTD AS PYTD
+		ON  CMTD.DAY_ID = PYTD.DAY_ID
+) SEGMENTED BY hash(DAY_ID) ALL NODES;
+
+------------------------------------------------------------------------------------------
+-- CREATE TEMP CVM_PP_GA
+------------------------------------------------------------------------------------------
+
+CREATE LOCAL TEMPORARY TABLE VOL_CVM_PP_GA_CURR ON COMMIT PRESERVE ROWS AS  (
+	SELECT 
+		 DATE '${DATE_DATE}' AS DAY_ID
+		,CAST(TO_CHAR(DATE'${DATE_DATE}','DD') AS DECIMAL(38,6)) AS NDAY
+		,SUM(GROSSADD) AS PP_GROSSADD 
+		,SUM(CASE WHEN SIM_TYPE = 'Mass' THEN GROSSADD   END)                AS PP_GROSSADD_MS
+		,SUM(CASE WHEN SIM_TYPE NOT IN ( 'Mass' , 'Tourist') THEN GROSSADD   END) AS PP_GROSSADD_MG
+		,SUM(CASE WHEN SIM_TYPE = 'Tourist' THEN GROSSADD   END)             AS PP_GROSSADD_TR
+		,SUM(CASE WHEN CHANNEL = 'Retail Sales' THEN GROSSADD END)           AS PP_GROSSADD_RS
+		,SUM(CASE WHEN CHANNEL = 'Direct Sales' THEN GROSSADD END)           AS PP_GROSSADD_DS
+		,SUM(CASE WHEN CHANNEL = 'FOFO' THEN GROSSADD END)                   AS PP_GROSSADD_FF
+		,SUM(CASE WHEN CHANNEL = 'dtac Hall' THEN GROSSADD END)              AS PP_GROSSADD_DH
+		,SUM(CASE WHEN CHANNEL = 'COCO' THEN GROSSADD END)                   AS PP_GROSSADD_CC
+		,SUM(CASE WHEN CHANNEL = 'dtac Express' THEN GROSSADD END)           AS PP_GROSSADD_DE
+		,SUM(CASE WHEN CHANNEL = 'Whole Sales' THEN GROSSADD END)            AS PP_GROSSADD_WS
+		,SUM(CASE WHEN CHANNEL = 'Modern Trade' THEN GROSSADD END)           AS PP_GROSSADD_MT
+		,SUM(CASE WHEN CHANNEL = 'Key Account' THEN GROSSADD END)            AS PP_GROSSADD_KA
+		,SUM(CASE WHEN CHANNEL = 'Other' THEN GROSSADD END)                  AS PP_GROSSADD_OTH
+	FROM ${DB_AGG}.CVM_PP_GA_DAIL 
+	WHERE DAY_ID = DATE'${DATE_DATE}'
+	GROUP BY 1,2
+) SEGMENTED BY hash(DAY_ID) ALL NODES;
+
+
+CREATE LOCAL TEMPORARY TABLE VOL_CVM_PP_GA_CMTD ON COMMIT PRESERVE ROWS AS  (
+	SELECT 
+		 DATE '${DATE_DATE}' AS DAY_ID
+		,CAST(TO_CHAR(DATE'${DATE_DATE}','DD') AS DECIMAL(38,6)) AS NDAY
+		,SUM(GROSSADD) AS PP_GROSSADD 
+		,SUM(CASE WHEN SIM_TYPE = 'Mass' THEN GROSSADD   END)                AS PP_GROSSADD_MS
+		,SUM(CASE WHEN SIM_TYPE NOT IN ( 'Mass' , 'Tourist') THEN GROSSADD   END) AS PP_GROSSADD_MG
+		,SUM(CASE WHEN SIM_TYPE = 'Tourist' THEN GROSSADD   END)             AS PP_GROSSADD_TR
+		,SUM(CASE WHEN CHANNEL = 'Retail Sales' THEN GROSSADD END)           AS PP_GROSSADD_RS
+		,SUM(CASE WHEN CHANNEL = 'Direct Sales' THEN GROSSADD END)           AS PP_GROSSADD_DS
+		,SUM(CASE WHEN CHANNEL = 'FOFO' THEN GROSSADD END)                   AS PP_GROSSADD_FF
+		,SUM(CASE WHEN CHANNEL = 'dtac Hall' THEN GROSSADD END)              AS PP_GROSSADD_DH
+		,SUM(CASE WHEN CHANNEL = 'COCO' THEN GROSSADD END)                   AS PP_GROSSADD_CC
+		,SUM(CASE WHEN CHANNEL = 'dtac Express' THEN GROSSADD END)           AS PP_GROSSADD_DE
+		,SUM(CASE WHEN CHANNEL = 'Whole Sales' THEN GROSSADD END)            AS PP_GROSSADD_WS
+		,SUM(CASE WHEN CHANNEL = 'Modern Trade' THEN GROSSADD END)           AS PP_GROSSADD_MT
+		,SUM(CASE WHEN CHANNEL = 'Key Account' THEN GROSSADD END)            AS PP_GROSSADD_KA
+		,SUM(CASE WHEN CHANNEL = 'Other' THEN GROSSADD END)                  AS PP_GROSSADD_OTH
+	FROM ${DB_AGG}.CVM_PP_GA_DAIL
+	WHERE DAY_ID BETWEEN LAST_DAY(ADD_MONTHS(DATE'${DATE_DATE}',-1)) + 1 AND DATE'${DATE_DATE}'
+	GROUP BY 1,2
+) SEGMENTED BY hash(DAY_ID) ALL NODES;
+
+
+CREATE LOCAL TEMPORARY TABLE VOL_CVM_PP_GA_PMTD ON COMMIT PRESERVE ROWS AS  (
+	SELECT 
+		DATE '${DATE_DATE}' AS DAY_ID
+		,CAST(TO_CHAR(ADD_MONTHS(DATE'${DATE_DATE}',-1),'DD')  AS DECIMAL(38,6)) AS NDAY
+		,SUM(GROSSADD) AS PP_GROSSADD 
+		,SUM(CASE WHEN SIM_TYPE = 'Mass' THEN GROSSADD   END)                AS PP_GROSSADD_MS
+		,SUM(CASE WHEN SIM_TYPE NOT IN ( 'Mass' , 'Tourist') THEN GROSSADD   END) AS PP_GROSSADD_MG
+		,SUM(CASE WHEN SIM_TYPE = 'Tourist' THEN GROSSADD   END)             AS PP_GROSSADD_TR
+		,SUM(CASE WHEN CHANNEL = 'Retail Sales' THEN GROSSADD END)           AS PP_GROSSADD_RS
+		,SUM(CASE WHEN CHANNEL = 'Direct Sales' THEN GROSSADD END)           AS PP_GROSSADD_DS
+		,SUM(CASE WHEN CHANNEL = 'FOFO' THEN GROSSADD END)                   AS PP_GROSSADD_FF
+		,SUM(CASE WHEN CHANNEL = 'dtac Hall' THEN GROSSADD END)              AS PP_GROSSADD_DH
+		,SUM(CASE WHEN CHANNEL = 'COCO' THEN GROSSADD END)                   AS PP_GROSSADD_CC
+		,SUM(CASE WHEN CHANNEL = 'dtac Express' THEN GROSSADD END)           AS PP_GROSSADD_DE
+		,SUM(CASE WHEN CHANNEL = 'Whole Sales' THEN GROSSADD END)            AS PP_GROSSADD_WS
+		,SUM(CASE WHEN CHANNEL = 'Modern Trade' THEN GROSSADD END)           AS PP_GROSSADD_MT
+		,SUM(CASE WHEN CHANNEL = 'Key Account' THEN GROSSADD END)            AS PP_GROSSADD_KA
+		,SUM(CASE WHEN CHANNEL = 'Other' THEN GROSSADD END)                  AS PP_GROSSADD_OTH
+	FROM ${DB_AGG}.CVM_PP_GA_DAIL
+	WHERE DAY_ID BETWEEN LAST_DAY(ADD_MONTHS(DATE'${DATE_DATE}',-2)) + 1 AND ADD_MONTHS(DATE'${DATE_DATE}',-1)
+	GROUP BY 1,2 
+) SEGMENTED BY hash(DAY_ID) ALL NODES;
+
+
+CREATE LOCAL TEMPORARY TABLE VOL_CVM_PP_GA_CYTD ON COMMIT PRESERVE ROWS AS  (
+	SELECT 
+		DATE '${DATE_DATE}' AS DAY_ID
+		,CAST(ADD_MONTHS(DATE'${DATE_DATE}',-12) - ADD_MONTHS(CAST(SUBSTR('${DATE_DATE}',1,4)||'-01-01' AS DATE),-12) +1 AS DECIMAL(38,6)) AS NDAY
+		,SUM(GROSSADD) AS PP_GROSSADD 
+		,SUM(CASE WHEN SIM_TYPE = 'Mass' THEN GROSSADD   END)                AS PP_GROSSADD_MS
+		,SUM(CASE WHEN SIM_TYPE NOT IN ( 'Mass' , 'Tourist') THEN GROSSADD   END) AS PP_GROSSADD_MG
+		,SUM(CASE WHEN SIM_TYPE = 'Tourist' THEN GROSSADD   END)             AS PP_GROSSADD_TR
+		,SUM(CASE WHEN CHANNEL = 'Retail Sales' THEN GROSSADD END)           AS PP_GROSSADD_RS
+		,SUM(CASE WHEN CHANNEL = 'Direct Sales' THEN GROSSADD END)           AS PP_GROSSADD_DS
+		,SUM(CASE WHEN CHANNEL = 'FOFO' THEN GROSSADD END)                   AS PP_GROSSADD_FF
+		,SUM(CASE WHEN CHANNEL = 'dtac Hall' THEN GROSSADD END)              AS PP_GROSSADD_DH
+		,SUM(CASE WHEN CHANNEL = 'COCO' THEN GROSSADD END)                   AS PP_GROSSADD_CC
+		,SUM(CASE WHEN CHANNEL = 'dtac Express' THEN GROSSADD END)           AS PP_GROSSADD_DE
+		,SUM(CASE WHEN CHANNEL = 'Whole Sales' THEN GROSSADD END)            AS PP_GROSSADD_WS
+		,SUM(CASE WHEN CHANNEL = 'Modern Trade' THEN GROSSADD END)           AS PP_GROSSADD_MT
+		,SUM(CASE WHEN CHANNEL = 'Key Account' THEN GROSSADD END)            AS PP_GROSSADD_KA
+		,SUM(CASE WHEN CHANNEL = 'Other' THEN GROSSADD END)                  AS PP_GROSSADD_OTH
+	FROM ${DB_AGG}.CVM_PP_GA_DAIL
+	WHERE DAY_ID BETWEEN ADD_MONTHS(CAST(SUBSTR('${DATE_DATE}',1,4)||'-01-01' AS DATE),-12) AND ADD_MONTHS(DATE'${DATE_DATE}',-12)
+	GROUP BY 1,2 
+) SEGMENTED BY hash(DAY_ID) ALL NODES;
+
+
+CREATE LOCAL TEMPORARY TABLE VOL_CVM_PP_GA_PYTD ON COMMIT PRESERVE ROWS AS  (
+	SELECT 
+		DATE '${DATE_DATE}' AS DAY_ID
+		,CAST(ADD_MONTHS(DATE'${DATE_DATE}',-12) - ADD_MONTHS(CAST(SUBSTR('${DATE_DATE}',1,4)||'-01-01' AS DATE),-12) +1 AS DECIMAL(38,6)) AS NDAY
+		,SUM(GROSSADD) AS PP_GROSSADD 
+		,SUM(CASE WHEN SIM_TYPE = 'Mass' THEN GROSSADD   END)                AS PP_GROSSADD_MS
+		,SUM(CASE WHEN SIM_TYPE NOT IN ( 'Mass' , 'Tourist') THEN GROSSADD   END) AS PP_GROSSADD_MG
+		,SUM(CASE WHEN SIM_TYPE = 'Tourist' THEN GROSSADD   END)             AS PP_GROSSADD_TR
+		,SUM(CASE WHEN CHANNEL = 'Retail Sales' THEN GROSSADD END)           AS PP_GROSSADD_RS
+		,SUM(CASE WHEN CHANNEL = 'Direct Sales' THEN GROSSADD END)           AS PP_GROSSADD_DS
+		,SUM(CASE WHEN CHANNEL = 'FOFO' THEN GROSSADD END)                   AS PP_GROSSADD_FF
+		,SUM(CASE WHEN CHANNEL = 'dtac Hall' THEN GROSSADD END)              AS PP_GROSSADD_DH
+		,SUM(CASE WHEN CHANNEL = 'COCO' THEN GROSSADD END)                   AS PP_GROSSADD_CC
+		,SUM(CASE WHEN CHANNEL = 'dtac Express' THEN GROSSADD END)           AS PP_GROSSADD_DE
+		,SUM(CASE WHEN CHANNEL = 'Whole Sales' THEN GROSSADD END)            AS PP_GROSSADD_WS
+		,SUM(CASE WHEN CHANNEL = 'Modern Trade' THEN GROSSADD END)           AS PP_GROSSADD_MT
+		,SUM(CASE WHEN CHANNEL = 'Key Account' THEN GROSSADD END)            AS PP_GROSSADD_KA
+		,SUM(CASE WHEN CHANNEL = 'Other' THEN GROSSADD END)                  AS PP_GROSSADD_OTH
+	FROM ${DB_AGG}.CVM_PP_GA_DAIL
+	WHERE DAY_ID BETWEEN ADD_MONTHS(CAST(SUBSTR('${DATE_DATE}',1,4)||'-01-01' AS DATE),-12) AND ADD_MONTHS(DATE'${DATE_DATE}',-12)
+	GROUP BY 1,2 
+) SEGMENTED BY hash(DAY_ID) ALL NODES;
+
+
+CREATE LOCAL TEMPORARY TABLE VOL_CVM_PP_GA ON COMMIT PRESERVE ROWS AS (
+	SELECT  
+		   COALESCE(CURR.DAY_ID,CMTD.DAY_ID,PMTD.DAY_ID,CYTD.DAY_ID,PYTD.DAY_ID)             AS DAY_ID
+		  ,IFNULL(CURR.PP_GROSSADD,0)        AS PP_GROSSADD                           
+		  ,IFNULL(CURR.PP_GROSSADD_MS,0)     AS PP_GROSSADD_MS                                
+		  ,IFNULL(CURR.PP_GROSSADD_MG,0)     AS PP_GROSSADD_MG                                
+		  ,IFNULL(CURR.PP_GROSSADD_TR,0)     AS PP_GROSSADD_TR                                              
+		  ,IFNULL(CURR.PP_GROSSADD_RS,0)     AS PP_GROSSADD_RS                                
+		  ,IFNULL(CURR.PP_GROSSADD_DS,0)     AS PP_GROSSADD_DS                                
+		  ,IFNULL(CURR.PP_GROSSADD_FF,0)     AS PP_GROSSADD_FF                                
+		  ,IFNULL(CURR.PP_GROSSADD_DH,0)     AS PP_GROSSADD_DH                                
+		  ,IFNULL(CURR.PP_GROSSADD_CC,0)     AS PP_GROSSADD_CC                                
+		  ,IFNULL(CURR.PP_GROSSADD_DE,0)     AS PP_GROSSADD_DE                                
+		  ,IFNULL(CURR.PP_GROSSADD_WS,0)     AS PP_GROSSADD_WS                                
+		  ,IFNULL(CURR.PP_GROSSADD_MT,0)     AS PP_GROSSADD_MT                                
+		  ,IFNULL(CURR.PP_GROSSADD_KA,0)     AS PP_GROSSADD_KA                                
+		  ,IFNULL(CURR.PP_GROSSADD_OTH,0)    AS PP_GROSSADD_OTH                                
+	  
+		  ,IFNULL(CMTD.PP_GROSSADD,0)        AS PP_GROSSADD_MTD
+		  ,IFNULL(CMTD.PP_GROSSADD_MS,0)     AS PP_GROSSADD_MS_MTD
+		  ,IFNULL(CMTD.PP_GROSSADD_MG,0)     AS PP_GROSSADD_MG_MTD
+		  ,IFNULL(CMTD.PP_GROSSADD_TR,0)     AS PP_GROSSADD_TR_MTD
+		  ,IFNULL(CMTD.PP_GROSSADD_RS,0)     AS PP_GROSSADD_RS_MTD
+		  ,IFNULL(CMTD.PP_GROSSADD_DS,0)     AS PP_GROSSADD_DS_MTD
+		  ,IFNULL(CMTD.PP_GROSSADD_FF,0)     AS PP_GROSSADD_FF_MTD
+		  ,IFNULL(CMTD.PP_GROSSADD_DH,0)     AS PP_GROSSADD_DH_MTD
+		  ,IFNULL(CMTD.PP_GROSSADD_CC,0)     AS PP_GROSSADD_CC_MTD
+		  ,IFNULL(CMTD.PP_GROSSADD_DE,0)     AS PP_GROSSADD_DE_MTD
+		  ,IFNULL(CMTD.PP_GROSSADD_WS,0)     AS PP_GROSSADD_WS_MTD
+		  ,IFNULL(CMTD.PP_GROSSADD_MT,0)     AS PP_GROSSADD_MT_MTD
+		  ,IFNULL(CMTD.PP_GROSSADD_KA,0)     AS PP_GROSSADD_KA_MTD
+		  ,IFNULL(CMTD.PP_GROSSADD_OTH,0)    AS PP_GROSSADD_OTH_MTD
+
+		  ,CASE WHEN IFNULL(PMTD.PP_GROSSADD,0) = 0     THEN 0  ELSE ((IFNULL(CMTD.PP_GROSSADD,0)/CMTD.NDAY)    /(IFNULL(PMTD.PP_GROSSADD,0)/PMTD.NDAY))-1      END AS PP_GROSSADD_MOM
+		  ,CASE WHEN IFNULL(PMTD.PP_GROSSADD_MS,0) = 0  THEN 0  ELSE ((IFNULL(CMTD.PP_GROSSADD_MS,0)/CMTD.NDAY) /(IFNULL(PMTD.PP_GROSSADD_MS,0)/PMTD.NDAY))-1   END AS PP_GROSSADD_MS_MOM
+		  ,CASE WHEN IFNULL(PMTD.PP_GROSSADD_MG,0) = 0  THEN 0  ELSE ((IFNULL(CMTD.PP_GROSSADD_MG,0)/CMTD.NDAY) /(IFNULL(PMTD.PP_GROSSADD_MG,0)/PMTD.NDAY))-1   END AS PP_GROSSADD_MG_MOM
+		  ,CASE WHEN IFNULL(PMTD.PP_GROSSADD_TR,0) = 0  THEN 0  ELSE ((IFNULL(CMTD.PP_GROSSADD_TR,0)/CMTD.NDAY) /(IFNULL(PMTD.PP_GROSSADD_TR,0)/PMTD.NDAY))-1   END AS PP_GROSSADD_TR_MOM                                                                         
+		  ,CASE WHEN IFNULL(PMTD.PP_GROSSADD_RS,0) = 0  THEN 0  ELSE ((IFNULL(CMTD.PP_GROSSADD_RS,0)/CMTD.NDAY) /(IFNULL(PMTD.PP_GROSSADD_RS,0)/PMTD.NDAY))-1   END AS PP_GROSSADD_RS_MOM
+		  ,CASE WHEN IFNULL(PMTD.PP_GROSSADD_DS,0) = 0  THEN 0  ELSE ((IFNULL(CMTD.PP_GROSSADD_DS,0)/CMTD.NDAY) /(IFNULL(PMTD.PP_GROSSADD_DS,0)/PMTD.NDAY))-1   END AS PP_GROSSADD_DS_MOM
+		  ,CASE WHEN IFNULL(PMTD.PP_GROSSADD_FF,0) = 0  THEN 0  ELSE ((IFNULL(CMTD.PP_GROSSADD_FF,0)/CMTD.NDAY) /(IFNULL(PMTD.PP_GROSSADD_FF,0)/PMTD.NDAY))-1   END AS PP_GROSSADD_FF_MOM                
+		  ,CASE WHEN IFNULL(PMTD.PP_GROSSADD_DH,0) = 0  THEN 0  ELSE ((IFNULL(CMTD.PP_GROSSADD_DH,0)/CMTD.NDAY) /(IFNULL(PMTD.PP_GROSSADD_DH,0)/PMTD.NDAY))-1   END AS PP_GROSSADD_DH_MOM
+		  ,CASE WHEN IFNULL(PMTD.PP_GROSSADD_CC,0) = 0  THEN 0  ELSE ((IFNULL(CMTD.PP_GROSSADD_CC,0)/CMTD.NDAY) /(IFNULL(PMTD.PP_GROSSADD_CC,0)/PMTD.NDAY))-1   END AS PP_GROSSADD_CC_MOM
+		  ,CASE WHEN IFNULL(PMTD.PP_GROSSADD_DE,0) = 0  THEN 0  ELSE ((IFNULL(CMTD.PP_GROSSADD_DE,0)/CMTD.NDAY) /(IFNULL(PMTD.PP_GROSSADD_DE,0)/PMTD.NDAY))-1   END AS PP_GROSSADD_DE_MOM       
+		  ,CASE WHEN IFNULL(PMTD.PP_GROSSADD_WS,0) = 0  THEN 0  ELSE ((IFNULL(CMTD.PP_GROSSADD_WS,0)/CMTD.NDAY) /(IFNULL(PMTD.PP_GROSSADD_WS,0)/PMTD.NDAY))-1   END AS PP_GROSSADD_WS_MOM
+		  ,CASE WHEN IFNULL(PMTD.PP_GROSSADD_MT,0) = 0  THEN 0  ELSE ((IFNULL(CMTD.PP_GROSSADD_MT,0)/CMTD.NDAY) /(IFNULL(PMTD.PP_GROSSADD_MT,0)/PMTD.NDAY))-1   END AS PP_GROSSADD_MT_MOM
+		  ,CASE WHEN IFNULL(PMTD.PP_GROSSADD_KA,0) = 0  THEN 0  ELSE ((IFNULL(CMTD.PP_GROSSADD_KA,0)/CMTD.NDAY) /(IFNULL(PMTD.PP_GROSSADD_KA,0)/PMTD.NDAY))-1   END AS PP_GROSSADD_KA_MOM       
+		  ,CASE WHEN IFNULL(PMTD.PP_GROSSADD_OTH,0) = 0 THEN 0  ELSE ((IFNULL(CMTD.PP_GROSSADD_OTH,0)/CMTD.NDAY)/(IFNULL(PMTD.PP_GROSSADD_OTH,0)/PMTD.NDAY))-1  END AS PP_GROSSADD_OTH_MOM  
+																												
+		  ,CASE WHEN IFNULL(PYTD.PP_GROSSADD,0) = 0     THEN 0  ELSE ((IFNULL(CYTD.PP_GROSSADD,0)/CYTD.NDAY)    /(IFNULL(PYTD.PP_GROSSADD,0)/PYTD.NDAY))-1      END AS PP_GROSSADD_YOY
+		  ,CASE WHEN IFNULL(PYTD.PP_GROSSADD_MS,0) = 0  THEN 0  ELSE ((IFNULL(CYTD.PP_GROSSADD_MS,0)/CYTD.NDAY) /(IFNULL(PYTD.PP_GROSSADD_MS,0)/PYTD.NDAY))-1   END AS PP_GROSSADD_MS_YOY
+		  ,CASE WHEN IFNULL(PYTD.PP_GROSSADD_MG,0) = 0  THEN 0  ELSE ((IFNULL(CYTD.PP_GROSSADD_MG,0)/CYTD.NDAY) /(IFNULL(PYTD.PP_GROSSADD_MG,0)/PYTD.NDAY))-1   END AS PP_GROSSADD_MG_YOY
+		  ,CASE WHEN IFNULL(PYTD.PP_GROSSADD_TR,0) = 0  THEN 0  ELSE ((IFNULL(CYTD.PP_GROSSADD_TR,0)/CYTD.NDAY) /(IFNULL(PYTD.PP_GROSSADD_TR,0)/PYTD.NDAY))-1   END AS PP_GROSSADD_TR_YOY                                                             
+		  ,CASE WHEN IFNULL(PYTD.PP_GROSSADD_RS,0) = 0  THEN 0  ELSE ((IFNULL(CYTD.PP_GROSSADD_RS,0)/CYTD.NDAY) /(IFNULL(PYTD.PP_GROSSADD_RS,0)/PYTD.NDAY))-1   END AS PP_GROSSADD_RS_YOY
+		  ,CASE WHEN IFNULL(PYTD.PP_GROSSADD_DS,0) = 0  THEN 0  ELSE ((IFNULL(CYTD.PP_GROSSADD_DS,0)/CYTD.NDAY) /(IFNULL(PYTD.PP_GROSSADD_DS,0)/PYTD.NDAY))-1   END AS PP_GROSSADD_DS_YOY
+		  ,CASE WHEN IFNULL(PYTD.PP_GROSSADD_FF,0) = 0  THEN 0  ELSE ((IFNULL(CYTD.PP_GROSSADD_FF,0)/CYTD.NDAY) /(IFNULL(PYTD.PP_GROSSADD_FF,0)/PYTD.NDAY))-1   END AS PP_GROSSADD_FF_YOY                
+		  ,CASE WHEN IFNULL(PYTD.PP_GROSSADD_DH,0) = 0  THEN 0  ELSE ((IFNULL(CYTD.PP_GROSSADD_DH,0)/CYTD.NDAY) /(IFNULL(PYTD.PP_GROSSADD_DH,0)/PYTD.NDAY))-1   END AS PP_GROSSADD_DH_YOY
+		  ,CASE WHEN IFNULL(PYTD.PP_GROSSADD_CC,0) = 0  THEN 0  ELSE ((IFNULL(CYTD.PP_GROSSADD_CC,0)/CYTD.NDAY) /(IFNULL(PYTD.PP_GROSSADD_CC,0)/PYTD.NDAY))-1   END AS PP_GROSSADD_CC_YOY
+		  ,CASE WHEN IFNULL(PYTD.PP_GROSSADD_DE,0) = 0  THEN 0  ELSE ((IFNULL(CYTD.PP_GROSSADD_DE,0)/CYTD.NDAY) /(IFNULL(PYTD.PP_GROSSADD_DE,0)/PYTD.NDAY))-1   END AS PP_GROSSADD_DE_YOY       
+		  ,CASE WHEN IFNULL(PYTD.PP_GROSSADD_WS,0) = 0  THEN 0  ELSE ((IFNULL(CYTD.PP_GROSSADD_WS,0)/CYTD.NDAY) /(IFNULL(PYTD.PP_GROSSADD_WS,0)/PYTD.NDAY))-1   END AS PP_GROSSADD_WS_YOY
+		  ,CASE WHEN IFNULL(PYTD.PP_GROSSADD_MT,0) = 0  THEN 0  ELSE ((IFNULL(CYTD.PP_GROSSADD_MT,0)/CYTD.NDAY) /(IFNULL(PYTD.PP_GROSSADD_MT,0)/PYTD.NDAY))-1   END AS PP_GROSSADD_MT_YOY
+		  ,CASE WHEN IFNULL(PYTD.PP_GROSSADD_KA,0) = 0  THEN 0  ELSE ((IFNULL(CYTD.PP_GROSSADD_KA,0)/CYTD.NDAY) /(IFNULL(PYTD.PP_GROSSADD_KA,0)/PYTD.NDAY))-1   END AS PP_GROSSADD_KA_YOY       
+		  ,CASE WHEN IFNULL(PYTD.PP_GROSSADD_OTH,0) = 0 THEN 0  ELSE ((IFNULL(CYTD.PP_GROSSADD_OTH,0)/CYTD.NDAY)/(IFNULL(PYTD.PP_GROSSADD_OTH,0)/PYTD.NDAY))-1  END AS PP_GROSSADD_OTH_YOY  
+	FROM VOL_CVM_PP_GA_CURR AS CURR
+	FULL OUTER JOIN VOL_CVM_PP_GA_CMTD AS CMTD
+		ON CURR.DAY_ID = CMTD.DAY_ID
+	FULL OUTER JOIN VOL_CVM_PP_GA_PMTD AS PMTD
+		ON  CMTD.DAY_ID = PMTD.DAY_ID
+	FULL OUTER JOIN VOL_CVM_PP_GA_CYTD AS CYTD
+		ON  CMTD.DAY_ID = CYTD.DAY_ID
+	FULL OUTER JOIN VOL_CVM_PP_GA_PYTD AS PYTD
+		ON  CMTD.DAY_ID = PYTD.DAY_ID
+) SEGMENTED BY hash(DAY_ID) ALL NODES; 
+
+
+------------------------------------------------------------------------------------------
+-- CREATE TEMP CVM_PP_RFLL
+------------------------------------------------------------------------------------------
+
+CREATE LOCAL TEMPORARY TABLE VOL_CVM_PP_RFLL_CURR ON COMMIT PRESERVE ROWS AS  (
+	SELECT 
+		DATE '${DATE_DATE}' AS DAY_ID
+		,CAST(TO_CHAR(DATE'${DATE_DATE}','DD') AS DECIMAL(38,6)) AS NDAY
+		,SUM(RFLL_AMNT) AS PP_RFLL
+		,SUM(CASE WHEN SIM_TYPE = 'Mass' THEN RFLL_AMNT   END)                    AS PP_RFLL_MS
+		,SUM(CASE WHEN SIM_TYPE NOT IN ( 'Mass' , 'Tourist') THEN RFLL_AMNT  END) AS PP_RFLL_MG
+		,SUM(CASE WHEN SIM_TYPE = 'Tourist' THEN RFLL_AMNT   END)                 AS PP_RFLL_TR 
+		,SUM(CASE WHEN CHANNEL = 'Retail Sales' THEN RFLL_AMNT END)               AS PP_RFLL_RS
+		,SUM(CASE WHEN CHANNEL = 'Direct Sales' THEN RFLL_AMNT END)               AS PP_RFLL_DS
+		,SUM(CASE WHEN CHANNEL = 'Branded' THEN RFLL_AMNT END)                    AS PP_RFLL_BD 
+		,SUM(CASE WHEN CHANNEL = 'Whole Sales' THEN RFLL_AMNT END)                AS PP_RFLL_WS
+		,SUM(CASE WHEN CHANNEL = 'Modern Trade' THEN RFLL_AMNT END)               AS PP_RFLL_MT
+		,SUM(CASE WHEN CHANNEL = 'Key Account' THEN RFLL_AMNT END)                AS PP_RFLL_KA
+		,SUM(CASE WHEN CHANNEL = 'Financial Service' THEN RFLL_AMNT END)          AS PP_RFLL_FS
+		,SUM(CASE WHEN CHANNEL = 'Other' THEN RFLL_AMNT END)                      AS PP_RFLL_OTH
+	FROM ${DB_AGG}.CVM_PP_RFLL_DAIL 
+	WHERE DAY_ID = DATE'${DATE_DATE}'
+	GROUP BY 1,2
+) SEGMENTED BY hash(DAY_ID) ALL NODES; 
+
+
+CREATE LOCAL TEMPORARY TABLE VOL_CVM_PP_RFLL_CMTD ON COMMIT PRESERVE ROWS AS  (
+	SELECT 
+		DATE '${DATE_DATE}' AS DAY_ID
+		,CAST(TO_CHAR(DATE'${DATE_DATE}','DD') AS DECIMAL(38,6)) AS NDAY
+		,SUM(RFLL_AMNT) AS PP_RFLL
+		,SUM(CASE WHEN SIM_TYPE = 'Mass' THEN RFLL_AMNT   END)                    AS PP_RFLL_MS
+		,SUM(CASE WHEN SIM_TYPE NOT IN ( 'Mass' , 'Tourist') THEN RFLL_AMNT  END) AS PP_RFLL_MG
+		,SUM(CASE WHEN SIM_TYPE = 'Tourist' THEN RFLL_AMNT   END)                 AS PP_RFLL_TR
+		,SUM(CASE WHEN CHANNEL = 'Retail Sales' THEN RFLL_AMNT END)               AS PP_RFLL_RS
+		,SUM(CASE WHEN CHANNEL = 'Direct Sales' THEN RFLL_AMNT END)               AS PP_RFLL_DS
+		,SUM(CASE WHEN CHANNEL = 'Branded' THEN RFLL_AMNT END)                    AS PP_RFLL_BD
+		,SUM(CASE WHEN CHANNEL = 'Whole Sales' THEN RFLL_AMNT END)                AS PP_RFLL_WS
+		,SUM(CASE WHEN CHANNEL = 'Modern Trade' THEN RFLL_AMNT END)               AS PP_RFLL_MT
+		,SUM(CASE WHEN CHANNEL = 'Key Account' THEN RFLL_AMNT END)                AS PP_RFLL_KA
+		,SUM(CASE WHEN CHANNEL = 'Financial Service' THEN RFLL_AMNT END)          AS PP_RFLL_FS
+		,SUM(CASE WHEN CHANNEL = 'Other' THEN RFLL_AMNT END)                      AS PP_RFLL_OTH
+	FROM ${DB_AGG}.CVM_PP_RFLL_DAIL
+	WHERE DAY_ID BETWEEN LAST_DAY(ADD_MONTHS(DATE'${DATE_DATE}',-1)) + 1 AND DATE'${DATE_DATE}'
+	GROUP BY 1,2
+) SEGMENTED BY hash(DAY_ID) ALL NODES; 
+
+
+CREATE LOCAL TEMPORARY TABLE VOL_CVM_PP_RFLL_PMTD ON COMMIT PRESERVE ROWS AS  (
+	SELECT 
+		DATE '${DATE_DATE}' AS DAY_ID
+		,CAST(TO_CHAR(ADD_MONTHS(DATE'${DATE_DATE}',-1),'DD')  AS DECIMAL(38,6)) AS NDAY
+		,SUM(RFLL_AMNT) AS PP_RFLL
+		,SUM(CASE WHEN SIM_TYPE = 'Mass' THEN RFLL_AMNT   END)                    AS PP_RFLL_MS
+		,SUM(CASE WHEN SIM_TYPE NOT IN ( 'Mass' , 'Tourist') THEN RFLL_AMNT  END) AS PP_RFLL_MG
+		,SUM(CASE WHEN SIM_TYPE = 'Tourist' THEN RFLL_AMNT   END)                 AS PP_RFLL_TR
+		,SUM(CASE WHEN CHANNEL = 'Retail Sales' THEN RFLL_AMNT END)               AS PP_RFLL_RS
+		,SUM(CASE WHEN CHANNEL = 'Direct Sales' THEN RFLL_AMNT END)               AS PP_RFLL_DS
+		,SUM(CASE WHEN CHANNEL = 'Branded' THEN RFLL_AMNT END)                    AS PP_RFLL_BD
+		,SUM(CASE WHEN CHANNEL = 'Whole Sales' THEN RFLL_AMNT END)                AS PP_RFLL_WS
+		,SUM(CASE WHEN CHANNEL = 'Modern Trade' THEN RFLL_AMNT END)               AS PP_RFLL_MT
+		,SUM(CASE WHEN CHANNEL = 'Key Account' THEN RFLL_AMNT END)                AS PP_RFLL_KA
+		,SUM(CASE WHEN CHANNEL = 'Financial Service' THEN RFLL_AMNT END)          AS PP_RFLL_FS
+		,SUM(CASE WHEN CHANNEL = 'Other' THEN RFLL_AMNT END)                      AS PP_RFLL_OTH
+	FROM ${DB_AGG}.CVM_PP_RFLL_DAIL
+	WHERE DAY_ID BETWEEN LAST_DAY(ADD_MONTHS(DATE'${DATE_DATE}',-2)) + 1 AND ADD_MONTHS(DATE'${DATE_DATE}',-1)
+	GROUP BY 1,2 
+) SEGMENTED BY hash(DAY_ID) ALL NODES; 
+
+
+CREATE LOCAL TEMPORARY TABLE VOL_CVM_PP_RFLL_CYTD ON COMMIT PRESERVE ROWS AS  (
+	SELECT 
+		 DATE '${DATE_DATE}' AS DAY_ID
+		,CAST(DATE'${DATE_DATE}' - CAST(SUBSTR('${DATE_DATE}',1,4)||'-01-01' AS DATE) +1 AS DECIMAL(38,6)) AS NDAY
+		,SUM(RFLL_AMNT) AS PP_RFLL
+		,SUM(CASE WHEN SIM_TYPE = 'Mass' THEN RFLL_AMNT   END)                    AS PP_RFLL_MS
+		,SUM(CASE WHEN SIM_TYPE NOT IN ( 'Mass' , 'Tourist') THEN RFLL_AMNT  END) AS PP_RFLL_MG
+		,SUM(CASE WHEN SIM_TYPE = 'Tourist' THEN RFLL_AMNT   END)                 AS PP_RFLL_TR
+		,SUM(CASE WHEN CHANNEL = 'Retail Sales' THEN RFLL_AMNT END)               AS PP_RFLL_RS
+		,SUM(CASE WHEN CHANNEL = 'Direct Sales' THEN RFLL_AMNT END)               AS PP_RFLL_DS
+		,SUM(CASE WHEN CHANNEL = 'Branded' THEN RFLL_AMNT END)                    AS PP_RFLL_BD
+		,SUM(CASE WHEN CHANNEL = 'Whole Sales' THEN RFLL_AMNT END)                AS PP_RFLL_WS
+		,SUM(CASE WHEN CHANNEL = 'Modern Trade' THEN RFLL_AMNT END)               AS PP_RFLL_MT
+		,SUM(CASE WHEN CHANNEL = 'Key Account' THEN RFLL_AMNT END)                AS PP_RFLL_KA
+		,SUM(CASE WHEN CHANNEL = 'Financial Service' THEN RFLL_AMNT END)          AS PP_RFLL_FS
+		,SUM(CASE WHEN CHANNEL = 'Other' THEN RFLL_AMNT END)                      AS PP_RFLL_OTH
+	FROM ${DB_AGG}.CVM_PP_RFLL_DAIL
+	WHERE DAY_ID BETWEEN CAST(SUBSTR('${DATE_DATE}',1,4)||'-01-01' AS DATE) AND DATE'${DATE_DATE}'
+	GROUP BY 1,2
+) SEGMENTED BY hash(DAY_ID) ALL NODES;
+
+
+CREATE LOCAL TEMPORARY TABLE VOL_CVM_PP_RFLL_PYTD ON COMMIT PRESERVE ROWS AS  (
+	SELECT 
+		DATE '${DATE_DATE}' AS DAY_ID
+		,CAST(ADD_MONTHS(DATE'${DATE_DATE}',-12) - ADD_MONTHS(CAST(SUBSTR('${DATE_DATE}',1,4)||'-01-01' AS DATE),-12) +1  AS DECIMAL(38,6)) AS NDAY
+		,SUM(RFLL_AMNT) AS PP_RFLL
+		,SUM(CASE WHEN SIM_TYPE = 'Mass' THEN RFLL_AMNT   END)                    AS PP_RFLL_MS
+		,SUM(CASE WHEN SIM_TYPE NOT IN ( 'Mass' , 'Tourist') THEN RFLL_AMNT  END) AS PP_RFLL_MG
+		,SUM(CASE WHEN SIM_TYPE = 'Tourist' THEN RFLL_AMNT   END)                 AS PP_RFLL_TR
+		,SUM(CASE WHEN CHANNEL = 'Retail Sales' THEN RFLL_AMNT END)               AS PP_RFLL_RS
+		,SUM(CASE WHEN CHANNEL = 'Direct Sales' THEN RFLL_AMNT END)               AS PP_RFLL_DS
+		,SUM(CASE WHEN CHANNEL = 'Branded' THEN RFLL_AMNT END)                    AS PP_RFLL_BD
+		,SUM(CASE WHEN CHANNEL = 'Whole Sales' THEN RFLL_AMNT END)                AS PP_RFLL_WS
+		,SUM(CASE WHEN CHANNEL = 'Modern Trade' THEN RFLL_AMNT END)               AS PP_RFLL_MT
+		,SUM(CASE WHEN CHANNEL = 'Key Account' THEN RFLL_AMNT END)                AS PP_RFLL_KA
+		,SUM(CASE WHEN CHANNEL = 'Financial Service' THEN RFLL_AMNT END)          AS PP_RFLL_FS
+		,SUM(CASE WHEN CHANNEL = 'Other' THEN RFLL_AMNT END)                      AS PP_RFLL_OTH
+	FROM ${DB_AGG}.CVM_PP_RFLL_DAIL
+	WHERE DAY_ID BETWEEN ADD_MONTHS(CAST(SUBSTR('${DATE_DATE}',1,4)||'-01-01' AS DATE),-12) AND ADD_MONTHS(DATE'${DATE_DATE}',-12)
+	GROUP BY 1,2
+) SEGMENTED BY hash(DAY_ID) ALL NODES;
+
+
+CREATE LOCAL TEMPORARY TABLE VOL_CVM_PP_RFLL ON COMMIT PRESERVE ROWS AS  (
+	SELECT  
+		  
+		   COALESCE(CURR.DAY_ID,CMTD.DAY_ID,PMTD.DAY_ID,CYTD.DAY_ID,PYTD.DAY_ID)             AS DAY_ID
+		  ,IFNULL(CURR.PP_RFLL,0)       AS PP_RFLL                              
+		  ,IFNULL(CURR.PP_RFLL_MS,0)    AS PP_RFLL_MS                            
+		  ,IFNULL(CURR.PP_RFLL_MG,0)    AS PP_RFLL_MG                            
+		  ,IFNULL(CURR.PP_RFLL_TR,0)    AS PP_RFLL_TR                                            
+		  ,IFNULL(CURR.PP_RFLL_RS,0)    AS PP_RFLL_RS                            
+		  ,IFNULL(CURR.PP_RFLL_DS,0)    AS PP_RFLL_DS                            
+		  ,IFNULL(CURR.PP_RFLL_BD,0)    AS PP_RFLL_BD                                                     
+		  ,IFNULL(CURR.PP_RFLL_WS,0)    AS PP_RFLL_WS                            
+		  ,IFNULL(CURR.PP_RFLL_MT,0)    AS PP_RFLL_MT                            
+		  ,IFNULL(CURR.PP_RFLL_KA,0)    AS PP_RFLL_KA   
+		  ,IFNULL(CURR.PP_RFLL_FS,0)    AS PP_RFLL_FS   
+		  ,IFNULL(CURR.PP_RFLL_OTH,0)   AS PP_RFLL_OTH                             
+		  ,IFNULL(CMTD.PP_RFLL,0)       AS PP_RFLL_MTD
+		  ,IFNULL(CMTD.PP_RFLL_MS,0)    AS PP_RFLL_MS_MTD
+		  ,IFNULL(CMTD.PP_RFLL_MG,0)    AS PP_RFLL_MG_MTD
+		  ,IFNULL(CMTD.PP_RFLL_TR,0)    AS PP_RFLL_TR_MTD
+		  ,IFNULL(CMTD.PP_RFLL_RS,0)    AS PP_RFLL_RS_MTD
+		  ,IFNULL(CMTD.PP_RFLL_DS,0)    AS PP_RFLL_DS_MTD
+		  ,IFNULL(CMTD.PP_RFLL_BD,0)    AS PP_RFLL_BD_MTD
+		  ,IFNULL(CMTD.PP_RFLL_WS,0)    AS PP_RFLL_WS_MTD
+		  ,IFNULL(CMTD.PP_RFLL_MT,0)    AS PP_RFLL_MT_MTD
+		  ,IFNULL(CMTD.PP_RFLL_KA,0)    AS PP_RFLL_KA_MTD
+		  ,IFNULL(CMTD.PP_RFLL_FS,0)    AS PP_RFLL_FS_MTD
+		  ,IFNULL(CMTD.PP_RFLL_OTH ,0)  AS PP_RFLL_OTH_MTD
+		  ,CASE WHEN IFNULL(PMTD.PP_RFLL,0) = 0      THEN 0 ELSE ((IFNULL(CMTD.PP_RFLL,0)/CMTD.NDAY)    /(IFNULL(PMTD.PP_RFLL,0)/PMTD.NDAY)) -1       END AS PP_RFLL_MOM
+		  ,CASE WHEN IFNULL(PMTD.PP_RFLL_MS,0) = 0   THEN 0 ELSE ((IFNULL(CMTD.PP_RFLL_MS,0)/CMTD.NDAY) /(IFNULL(PMTD.PP_RFLL_MS,0)/PMTD.NDAY)) -1    END AS PP_RFLL_MS_MOM
+		  ,CASE WHEN IFNULL(PMTD.PP_RFLL_MG,0) = 0   THEN 0 ELSE ((IFNULL(CMTD.PP_RFLL_MG,0)/CMTD.NDAY) /(IFNULL(PMTD.PP_RFLL_MG,0)/PMTD.NDAY)) -1    END AS PP_RFLL_MG_MOM
+		  ,CASE WHEN IFNULL(PMTD.PP_RFLL_TR,0) = 0   THEN 0 ELSE ((IFNULL(CMTD.PP_RFLL_TR,0)/CMTD.NDAY) /(IFNULL(PMTD.PP_RFLL_TR,0)/PMTD.NDAY)) -1    END AS PP_RFLL_TR_MOM                                         
+		  ,CASE WHEN IFNULL(PMTD.PP_RFLL_RS,0) = 0   THEN 0 ELSE ((IFNULL(CMTD.PP_RFLL_RS,0)/CMTD.NDAY) /(IFNULL(PMTD.PP_RFLL_RS,0)/PMTD.NDAY)) -1    END AS PP_RFLL_RS_MOM
+		  ,CASE WHEN IFNULL(PMTD.PP_RFLL_DS,0) = 0   THEN 0 ELSE ((IFNULL(CMTD.PP_RFLL_DS,0)/CMTD.NDAY) /(IFNULL(PMTD.PP_RFLL_DS,0)/PMTD.NDAY)) -1    END AS PP_RFLL_DS_MOM
+		  ,CASE WHEN IFNULL(PMTD.PP_RFLL_BD,0) = 0   THEN 0 ELSE ((IFNULL(CMTD.PP_RFLL_BD,0)/CMTD.NDAY) /(IFNULL(PMTD.PP_RFLL_BD,0)/PMTD.NDAY)) -1    END AS PP_RFLL_BD_MOM                      
+		  ,CASE WHEN IFNULL(PMTD.PP_RFLL_WS,0) = 0   THEN 0 ELSE ((IFNULL(CMTD.PP_RFLL_WS,0)/CMTD.NDAY) /(IFNULL(PMTD.PP_RFLL_WS,0)/PMTD.NDAY)) -1    END AS PP_RFLL_WS_MOM
+		  ,CASE WHEN IFNULL(PMTD.PP_RFLL_MT,0) = 0   THEN 0 ELSE ((IFNULL(CMTD.PP_RFLL_MT,0)/CMTD.NDAY) /(IFNULL(PMTD.PP_RFLL_MT,0)/PMTD.NDAY)) -1    END AS PP_RFLL_MT_MOM
+		  ,CASE WHEN IFNULL(PMTD.PP_RFLL_KA,0) = 0   THEN 0 ELSE ((IFNULL(CMTD.PP_RFLL_KA,0)/CMTD.NDAY) /(IFNULL(PMTD.PP_RFLL_KA,0)/PMTD.NDAY)) -1    END AS PP_RFLL_KA_MOM       
+		  ,CASE WHEN IFNULL(PMTD.PP_RFLL_FS,0) = 0   THEN 0 ELSE ((IFNULL(CMTD.PP_RFLL_FS,0)/CMTD.NDAY) /(IFNULL(PMTD.PP_RFLL_FS,0)/PMTD.NDAY)) -1    END AS PP_RFLL_FS_MOM       
+		  ,CASE WHEN IFNULL(PMTD.PP_RFLL_OTH,0) = 0  THEN 0 ELSE ((IFNULL(CMTD.PP_RFLL_OTH,0)/CMTD.NDAY)/(IFNULL(PMTD.PP_RFLL_OTH,0)/PMTD.NDAY)) -1   END AS PP_RFLL_OTH_MOM
+		  ,CASE WHEN IFNULL(PYTD.PP_RFLL,0) = 0      THEN 0 ELSE ((IFNULL(CYTD.PP_RFLL,0)/CYTD.NDAY)    /(IFNULL(PYTD.PP_RFLL,0)/PYTD.NDAY)) -1       END AS PP_RFLL_YOY      
+		  ,CASE WHEN IFNULL(PYTD.PP_RFLL_MS,0) = 0   THEN 0 ELSE ((IFNULL(CYTD.PP_RFLL_MS,0)/CYTD.NDAY) /(IFNULL(PYTD.PP_RFLL_MS,0)/PYTD.NDAY)) -1    END AS PP_RFLL_MS_YOY   
+		  ,CASE WHEN IFNULL(PYTD.PP_RFLL_MG,0) = 0   THEN 0 ELSE ((IFNULL(CYTD.PP_RFLL_MG,0)/CYTD.NDAY) /(IFNULL(PYTD.PP_RFLL_MG,0)/PYTD.NDAY)) -1    END AS PP_RFLL_MG_YOY   
+		  ,CASE WHEN IFNULL(PYTD.PP_RFLL_TR,0) = 0   THEN 0 ELSE ((IFNULL(CYTD.PP_RFLL_TR,0)/CYTD.NDAY) /(IFNULL(PYTD.PP_RFLL_TR,0)/PYTD.NDAY)) -1    END AS PP_RFLL_TR_YOY                                                  
+		  ,CASE WHEN IFNULL(PYTD.PP_RFLL_RS,0) = 0   THEN 0 ELSE ((IFNULL(CYTD.PP_RFLL_RS,0)/CYTD.NDAY) /(IFNULL(PYTD.PP_RFLL_RS,0)/PYTD.NDAY)) -1    END AS PP_RFLL_RS_YOY   
+		  ,CASE WHEN IFNULL(PYTD.PP_RFLL_DS,0) = 0   THEN 0 ELSE ((IFNULL(CYTD.PP_RFLL_DS,0)/CYTD.NDAY) /(IFNULL(PYTD.PP_RFLL_DS,0)/PYTD.NDAY)) -1    END AS PP_RFLL_DS_YOY   
+		  ,CASE WHEN IFNULL(PYTD.PP_RFLL_BD,0) = 0   THEN 0 ELSE ((IFNULL(CYTD.PP_RFLL_BD,0)/CYTD.NDAY) /(IFNULL(PYTD.PP_RFLL_BD,0)/PYTD.NDAY)) -1    END AS PP_RFLL_BD_YOY                 
+		  ,CASE WHEN IFNULL(PYTD.PP_RFLL_WS,0) = 0   THEN 0 ELSE ((IFNULL(CYTD.PP_RFLL_WS,0)/CYTD.NDAY) /(IFNULL(PYTD.PP_RFLL_WS,0)/PYTD.NDAY)) -1    END AS PP_RFLL_WS_YOY   
+		  ,CASE WHEN IFNULL(PYTD.PP_RFLL_MT,0) = 0   THEN 0 ELSE ((IFNULL(CYTD.PP_RFLL_MT,0)/CYTD.NDAY) /(IFNULL(PYTD.PP_RFLL_MT,0)/PYTD.NDAY)) -1    END AS PP_RFLL_MT_YOY   
+		  ,CASE WHEN IFNULL(PYTD.PP_RFLL_KA,0) = 0   THEN 0 ELSE ((IFNULL(CYTD.PP_RFLL_KA,0)/CYTD.NDAY) /(IFNULL(PYTD.PP_RFLL_KA,0)/PYTD.NDAY)) -1    END AS PP_RFLL_KA_YOY        
+		  ,CASE WHEN IFNULL(PYTD.PP_RFLL_FS,0) = 0   THEN 0 ELSE ((IFNULL(CYTD.PP_RFLL_FS,0)/CYTD.NDAY) /(IFNULL(PYTD.PP_RFLL_FS,0)/PYTD.NDAY)) -1    END AS PP_RFLL_FS_YOY 
+		  ,CASE WHEN IFNULL(PYTD.PP_RFLL_OTH,0) = 0  THEN 0 ELSE ((IFNULL(CYTD.PP_RFLL_OTH,0)/CYTD.NDAY)/(IFNULL(PYTD.PP_RFLL_OTH,0)/PYTD.NDAY)) -1   END AS PP_RFLL_OTH_YOY   
+	FROM VOL_CVM_PP_RFLL_CURR AS CURR
+	FULL OUTER JOIN VOL_CVM_PP_RFLL_CMTD AS CMTD
+		ON CURR.DAY_ID = CMTD.DAY_ID
+	FULL OUTER JOIN VOL_CVM_PP_RFLL_PMTD AS PMTD
+		ON  CMTD.DAY_ID = PMTD.DAY_ID
+	FULL OUTER JOIN VOL_CVM_PP_RFLL_CYTD AS CYTD
+		ON  CMTD.DAY_ID = CYTD.DAY_ID
+	FULL OUTER JOIN VOL_CVM_PP_RFLL_PYTD AS PYTD
+		ON  CMTD.DAY_ID = PYTD.DAY_ID
+) SEGMENTED BY hash(DAY_ID) ALL NODES;
+
+------------------------------------------------------------------------------------------
+-- CREATE TEMP CVM_PP_RFLL
+------------------------------------------------------------------------------------------
+CREATE LOCAL TEMPORARY TABLE VOL_KPI_SUM ON COMMIT PRESERVE ROWS AS (
+	  SELECT
+	   DATE '${DATE_DATE}' AS DAY_ID,
+	   CAST('ALL'                      AS VARCHAR(20))  AS ACCT_TYPE, 
+	   CAST('Rev'                      AS VARCHAR(20))  AS RPT_CAT, 
+	   CAST('Total'                    AS VARCHAR(50))  AS RPT_SUB_CAT,
+	   PP_REVN      AS AMT_VAL ,
+	   PP_REVN_MTD  AS MTD_VAL,
+	   PP_REVN_MOM  AS MOM_PCT,
+	   PP_REVN_YOY  AS YOY_PCT,
+	   CAST(0 AS DECIMAL(38,6)) AS AVG_DAILY
+	  FROM VOL_CVM_PP_ALL  
+) SEGMENTED BY hash(DAY_ID) ALL NODES;
+
+
+INSERT INTO VOL_KPI_SUM
+SELECT 
+  DATE '${DATE_DATE}' AS DAY_ID ,
+  'Prepaid' AS ACCT_TYPE,
+  RPT.RPT_CAT,
+  RPT.RPT_SUB_CAT,
+  CASE                 
+       WHEN RPT.RPT_CAT IN ('Rev')              AND RPT.RPT_SUB_CAT IN ('Prepaid')                       THEN  A.PP_REVN  
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('Total')                         THEN  A.PP_REVN
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('Voice')                         THEN  A.PP_REVN_V
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('Data')                          THEN  A.PP_REVN_D
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('Other Revenue')                 THEN  A.PP_REVN_O
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('IR Usage')                      THEN  A.PP_REVN_I
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('SMS Usage')                     THEN  A.PP_REVN_S
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('MMS Usage')                     THEN  A.PP_REVN_M
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('Content Usage')                 THEN  A.PP_REVN_C
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('Charge Fee')                    THEN  A.PP_REVN_F
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('Expired Balance')               THEN  A.PP_REVN_E
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('Preload Bonus')                 THEN  A.PP_REVN_P
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('Bonus In Main')                 THEN  A.PP_REVN_B
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('Prepaid Tourist SIM Revenue')   THEN  A.PP_REVN_T
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('Other SIM Revenue')             THEN  A.PP_REVN_OS
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('DOB')                           THEN  A.PP_REVN_DOB
+       WHEN RPT.RPT_CAT IN ('RevAOUPre')        AND RPT.RPT_SUB_CAT IN ('Total')                         THEN  A.PP_REVN
+       WHEN RPT.RPT_CAT IN ('RevAOUPre')        AND RPT.RPT_SUB_CAT IN ('Newbie')                        THEN  A.PP_REVN_NB
+       WHEN RPT.RPT_CAT IN ('RevAOUPre')        AND RPT.RPT_SUB_CAT IN ('Existing')                      THEN  A.PP_REVN_EX
+       WHEN RPT.RPT_CAT IN ('RevSegmentPre')    AND RPT.RPT_SUB_CAT IN ('Total')                         THEN  A.PP_REVN
+       WHEN RPT.RPT_CAT IN ('RevSegmentPre')    AND RPT.RPT_SUB_CAT IN ('Mass')                          THEN  A.PP_REVN_MS
+       WHEN RPT.RPT_CAT IN ('RevSegmentPre')    AND RPT.RPT_SUB_CAT IN ('Migrant')                       THEN  A.PP_REVN_MG
+       WHEN RPT.RPT_CAT IN ('RevSegmentPre')    AND RPT.RPT_SUB_CAT IN ('Tourist')                       THEN  A.PP_REVN_TR
+       WHEN RPT.RPT_CAT IN ('GASegmentPre')     AND RPT.RPT_SUB_CAT IN ('Total')                         THEN  G.PP_GROSSADD
+       WHEN RPT.RPT_CAT IN ('GASegmentPre')     AND RPT.RPT_SUB_CAT IN ('Mass')                          THEN  G.PP_GROSSADD_MS
+       WHEN RPT.RPT_CAT IN ('GASegmentPre')     AND RPT.RPT_SUB_CAT IN ('Migrant')                       THEN  G.PP_GROSSADD_MG
+       WHEN RPT.RPT_CAT IN ('GASegmentPre')     AND RPT.RPT_SUB_CAT IN ('Tourist')                       THEN  G.PP_GROSSADD_TR
+       WHEN RPT.RPT_CAT IN ('GAChannelPre')     AND RPT.RPT_SUB_CAT IN ('Total')                         THEN  G.PP_GROSSADD
+       WHEN RPT.RPT_CAT IN ('GAChannelPre')     AND RPT.RPT_SUB_CAT IN ('Retail Sales')                  THEN  G.PP_GROSSADD_RS
+       WHEN RPT.RPT_CAT IN ('GAChannelPre')     AND RPT.RPT_SUB_CAT IN ('Direct Sales')                  THEN  G.PP_GROSSADD_DS
+       WHEN RPT.RPT_CAT IN ('GAChannelPre')     AND RPT.RPT_SUB_CAT IN ('FOFO')                          THEN  G.PP_GROSSADD_FF
+       WHEN RPT.RPT_CAT IN ('GAChannelPre')     AND RPT.RPT_SUB_CAT IN ('dtac Hall')                     THEN  G.PP_GROSSADD_DH
+       WHEN RPT.RPT_CAT IN ('GAChannelPre')     AND RPT.RPT_SUB_CAT IN ('COCO')                          THEN  G.PP_GROSSADD_CC
+       WHEN RPT.RPT_CAT IN ('GAChannelPre')     AND RPT.RPT_SUB_CAT IN ('dtac Express')                  THEN  G.PP_GROSSADD_DE
+       WHEN RPT.RPT_CAT IN ('GAChannelPre')     AND RPT.RPT_SUB_CAT IN ('Whole Sales' )                  THEN  G.PP_GROSSADD_WS
+       WHEN RPT.RPT_CAT IN ('GAChannelPre')     AND RPT.RPT_SUB_CAT IN ('Modern Trade')                  THEN  G.PP_GROSSADD_MT
+       WHEN RPT.RPT_CAT IN ('GAChannelPre')     AND RPT.RPT_SUB_CAT IN ('Key Account')                   THEN  G.PP_GROSSADD_KA
+       WHEN RPT.RPT_CAT IN ('GAChannelPre')     AND RPT.RPT_SUB_CAT IN ('Others')                        THEN  G.PP_GROSSADD_OTH
+       WHEN RPT.RPT_CAT IN ('ChurnSegmentPre')  AND RPT.RPT_SUB_CAT IN ('Total')                         THEN  A.PP_CHURN      
+       WHEN RPT.RPT_CAT IN ('ChurnSegmentPre')  AND RPT.RPT_SUB_CAT IN ('Mass')                          THEN  A.PP_CHURN_MS   
+       WHEN RPT.RPT_CAT IN ('ChurnSegmentPre')  AND RPT.RPT_SUB_CAT IN ('Migrant')                       THEN  A.PP_CHURN_MG   
+       WHEN RPT.RPT_CAT IN ('ChurnSegmentPre')  AND RPT.RPT_SUB_CAT IN ('Tourist')                       THEN  A.PP_CHURN_TR   
+       WHEN RPT.RPT_CAT IN ('ChurnTypePre')     AND RPT.RPT_SUB_CAT IN ('Total')                         THEN  A.PP_CHURN
+       WHEN RPT.RPT_CAT IN ('ChurnTypePre')     AND RPT.RPT_SUB_CAT IN ('Closing')                       THEN  A.PP_CLSE_CHURN  
+       WHEN RPT.RPT_CAT IN ('ChurnTypePre')     AND RPT.RPT_SUB_CAT IN ('Force')                         THEN  A.PP_FRC_CHURN   
+       WHEN RPT.RPT_CAT IN ('ChurnTypePre')     AND RPT.RPT_SUB_CAT IN ('Pre2Post')                      THEN  A.PP_PO2PP     
+       WHEN RPT.RPT_CAT IN ('ChurnTypePre')     AND RPT.RPT_SUB_CAT IN ('Port Out')                      THEN  A.PP_PORT_OUT      
+       WHEN RPT.RPT_CAT IN ('ChurnTypePre')     AND RPT.RPT_SUB_CAT IN ('Silent')                        THEN  A.PP_SLNT90D     
+       WHEN RPT.RPT_CAT IN ('ChurnTypePre')     AND RPT.RPT_SUB_CAT IN ('Rejoiner  (-)')                 THEN  A.PP_REJOINER    
+       WHEN RPT.RPT_CAT IN ('RefillChannelPre') AND RPT.RPT_SUB_CAT IN ('Total')                         THEN  R.PP_RFLL
+       WHEN RPT.RPT_CAT IN ('RefillChannelPre') AND RPT.RPT_SUB_CAT IN ('Retail Sales')                  THEN  R.PP_RFLL_RS
+       WHEN RPT.RPT_CAT IN ('RefillChannelPre') AND RPT.RPT_SUB_CAT IN ('Direct Sales')                  THEN  R.PP_RFLL_DS
+       WHEN RPT.RPT_CAT IN ('RefillChannelPre') AND RPT.RPT_SUB_CAT IN ('Branded')                       THEN  R.PP_RFLL_BD
+       WHEN RPT.RPT_CAT IN ('RefillChannelPre') AND RPT.RPT_SUB_CAT IN ('Whole Sales')                   THEN  R.PP_RFLL_WS
+       WHEN RPT.RPT_CAT IN ('RefillChannelPre') AND RPT.RPT_SUB_CAT IN ('Modern Trade')                  THEN  R.PP_RFLL_MT
+       WHEN RPT.RPT_CAT IN ('RefillChannelPre') AND RPT.RPT_SUB_CAT IN ('Key Account')                   THEN  R.PP_RFLL_KA
+       WHEN RPT.RPT_CAT IN ('RefillChannelPre') AND RPT.RPT_SUB_CAT IN ('Financial Service')             THEN  R.PP_RFLL_FS 
+       WHEN RPT.RPT_CAT IN ('RefillChannelPre') AND RPT.RPT_SUB_CAT IN ('Others')                        THEN  R.PP_RFLL_OTH
+       WHEN RPT.RPT_CAT IN ('RefillSegmentPre') AND RPT.RPT_SUB_CAT IN ('Total')                         THEN  R.PP_RFLL
+       WHEN RPT.RPT_CAT IN ('RefillSegmentPre') AND RPT.RPT_SUB_CAT IN ('Mass')                          THEN  R.PP_RFLL_MS
+       WHEN RPT.RPT_CAT IN ('RefillSegmentPre') AND RPT.RPT_SUB_CAT IN ('Migrant')                       THEN  R.PP_RFLL_MG
+       WHEN RPT.RPT_CAT IN ('RefillSegmentPre') AND RPT.RPT_SUB_CAT IN ('Tourist')                       THEN  R.PP_RFLL_TR
+       WHEN RPT.RPT_CAT IN ('ActiveSegmentPre') AND RPT.RPT_SUB_CAT IN ('Total')                         THEN  A.PP_ACTV_TSUBR
+       WHEN RPT.RPT_CAT IN ('ActiveSegmentPre') AND RPT.RPT_SUB_CAT IN ('Mass')                          THEN  A.PP_ACTV_TSUBR_MS  
+       WHEN RPT.RPT_CAT IN ('ActiveSegmentPre') AND RPT.RPT_SUB_CAT IN ('Migrant')                       THEN  A.PP_ACTV_TSUBR_MG
+       WHEN RPT.RPT_CAT IN ('ActiveSegmentPre') AND RPT.RPT_SUB_CAT IN ('Tourist')                       THEN  A.PP_ACTV_TSUBR_TR
+       WHEN RPT.RPT_CAT IN ('ActiveSubPre')     AND RPT.RPT_SUB_CAT IN ('Active Telenor')                THEN  A.PP_ACTV_TSUBR 
+       WHEN RPT.RPT_CAT IN ('ActiveSubPre')     AND RPT.RPT_SUB_CAT IN ('Active Caller')                 THEN  A.PP_ACTV_CALLER   
+       WHEN RPT.RPT_CAT IN ('ActiveSubPre')     AND RPT.RPT_SUB_CAT IN ('Voice Caller')                  THEN  A.PP_ACTV_CALLER_V 
+       WHEN RPT.RPT_CAT IN ('ActiveSubPre')     AND RPT.RPT_SUB_CAT IN ('Data Caller')                   THEN  A.PP_ACTV_CALLER_D 
+  END AS AMT_VAL,
+  CASE   
+       WHEN RPT.RPT_CAT IN ('Rev')              AND RPT.RPT_SUB_CAT IN ('Prepaid')                       THEN  A.PP_REVN_MTD  
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('Total')                         THEN  A.PP_REVN_MTD  
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('Voice')                         THEN  A.PP_REVN_V_MTD
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('Data')                          THEN  A.PP_REVN_D_MTD
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('Other Revenue')                 THEN  A.PP_REVN_O_MTD
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('IR Usage')                      THEN  A.PP_REVN_I_MTD
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('SMS Usage')                     THEN  A.PP_REVN_S_MTD
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('MMS Usage')                     THEN  A.PP_REVN_M_MTD
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('Content Usage')                 THEN  A.PP_REVN_C_MTD
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('Charge Fee')                    THEN  A.PP_REVN_F_MTD 
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('Expired Balance')               THEN  A.PP_REVN_E_MTD
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('Preload Bonus')                 THEN  A.PP_REVN_P_MTD
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('Bonus In Main')                 THEN  A.PP_REVN_B_MTD
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('Prepaid Tourist SIM Revenue')   THEN  A.PP_REVN_T_MTD
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('Other SIM Revenue')             THEN  A.PP_REVN_OS_MTD
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('DOB')                           THEN  A.PP_REVN_DOB_MTD
+       WHEN RPT.RPT_CAT IN ('RevAOUPre')        AND RPT.RPT_SUB_CAT IN ('Total')                         THEN  A.PP_REVN_MTD
+       WHEN RPT.RPT_CAT IN ('RevAOUPre')        AND RPT.RPT_SUB_CAT IN ('Newbie')                        THEN  A.PP_REVN_NB_MTD
+       WHEN RPT.RPT_CAT IN ('RevAOUPre')        AND RPT.RPT_SUB_CAT IN ('Existing')                      THEN  A.PP_REVN_EX_MTD
+       WHEN RPT.RPT_CAT IN ('RevSegmentPre')    AND RPT.RPT_SUB_CAT IN ('Total')                         THEN  A.PP_REVN_MTD
+       WHEN RPT.RPT_CAT IN ('RevSegmentPre')    AND RPT.RPT_SUB_CAT IN ('Mass')                          THEN  A.PP_REVN_MS_MTD
+       WHEN RPT.RPT_CAT IN ('RevSegmentPre')    AND RPT.RPT_SUB_CAT IN ('Migrant')                       THEN  A.PP_REVN_MG_MTD
+       WHEN RPT.RPT_CAT IN ('RevSegmentPre')    AND RPT.RPT_SUB_CAT IN ('Tourist')                       THEN  A.PP_REVN_TR_MTD
+       WHEN RPT.RPT_CAT IN ('GASegmentPre')     AND RPT.RPT_SUB_CAT IN ('Total')                         THEN  G.PP_GROSSADD_MTD
+       WHEN RPT.RPT_CAT IN ('GASegmentPre')     AND RPT.RPT_SUB_CAT IN ('Mass')                          THEN  G.PP_GROSSADD_MS_MTD
+       WHEN RPT.RPT_CAT IN ('GASegmentPre')     AND RPT.RPT_SUB_CAT IN ('Migrant')                       THEN  G.PP_GROSSADD_MG_MTD
+       WHEN RPT.RPT_CAT IN ('GASegmentPre')     AND RPT.RPT_SUB_CAT IN ('Tourist')                       THEN  G.PP_GROSSADD_TR_MTD
+       WHEN RPT.RPT_CAT IN ('GAChannelPre')     AND RPT.RPT_SUB_CAT IN ('Total')                         THEN  G.PP_GROSSADD_MTD
+       WHEN RPT.RPT_CAT IN ('GAChannelPre')     AND RPT.RPT_SUB_CAT IN ('Retail Sales')                  THEN  G.PP_GROSSADD_RS_MTD
+       WHEN RPT.RPT_CAT IN ('GAChannelPre')     AND RPT.RPT_SUB_CAT IN ('Direct Sales')                  THEN  G.PP_GROSSADD_DS_MTD
+       WHEN RPT.RPT_CAT IN ('GAChannelPre')     AND RPT.RPT_SUB_CAT IN ('FOFO')                          THEN  G.PP_GROSSADD_FF_MTD
+       WHEN RPT.RPT_CAT IN ('GAChannelPre')     AND RPT.RPT_SUB_CAT IN ('dtac Hall')                     THEN  G.PP_GROSSADD_DH_MTD
+       WHEN RPT.RPT_CAT IN ('GAChannelPre')     AND RPT.RPT_SUB_CAT IN ('COCO')                          THEN  G.PP_GROSSADD_CC_MTD
+       WHEN RPT.RPT_CAT IN ('GAChannelPre')     AND RPT.RPT_SUB_CAT IN ('dtac Express')                  THEN  G.PP_GROSSADD_DE_MTD
+       WHEN RPT.RPT_CAT IN ('GAChannelPre')     AND RPT.RPT_SUB_CAT IN ('Whole Sales' )                  THEN  G.PP_GROSSADD_WS_MTD
+       WHEN RPT.RPT_CAT IN ('GAChannelPre')     AND RPT.RPT_SUB_CAT IN ('Modern Trade')                  THEN  G.PP_GROSSADD_MT_MTD
+       WHEN RPT.RPT_CAT IN ('GAChannelPre')     AND RPT.RPT_SUB_CAT IN ('Key Account')                   THEN  G.PP_GROSSADD_KA_MTD
+       WHEN RPT.RPT_CAT IN ('GAChannelPre')     AND RPT.RPT_SUB_CAT IN ('Others')                        THEN  G.PP_GROSSADD_OTH_MTD
+       WHEN RPT.RPT_CAT IN ('ChurnSegmentPre')  AND RPT.RPT_SUB_CAT IN ('Total')                         THEN  A.PP_CHURN_MTD      
+       WHEN RPT.RPT_CAT IN ('ChurnSegmentPre')  AND RPT.RPT_SUB_CAT IN ('Mass')                          THEN  A.PP_CHURN_MS_MTD   
+       WHEN RPT.RPT_CAT IN ('ChurnSegmentPre')  AND RPT.RPT_SUB_CAT IN ('Migrant')                       THEN  A.PP_CHURN_MG_MTD   
+       WHEN RPT.RPT_CAT IN ('ChurnSegmentPre')  AND RPT.RPT_SUB_CAT IN ('Tourist')                       THEN  A.PP_CHURN_TR_MTD   
+       WHEN RPT.RPT_CAT IN ('ChurnTypePre')     AND RPT.RPT_SUB_CAT IN ('Total')                         THEN  A.PP_CHURN_MTD
+       WHEN RPT.RPT_CAT IN ('ChurnTypePre')     AND RPT.RPT_SUB_CAT IN ('Closing')                       THEN  A.PP_CLSE_CHURN_MTD  
+       WHEN RPT.RPT_CAT IN ('ChurnTypePre')     AND RPT.RPT_SUB_CAT IN ('Force')                         THEN  A.PP_FRC_CHURN_MTD   
+       WHEN RPT.RPT_CAT IN ('ChurnTypePre')     AND RPT.RPT_SUB_CAT IN ('Pre2Post')                      THEN  A.PP_PO2PP_MTD 
+       WHEN RPT.RPT_CAT IN ('ChurnTypePre')     AND RPT.RPT_SUB_CAT IN ('Port Out')                      THEN  A.PP_PORT_OUT_MTD      
+       WHEN RPT.RPT_CAT IN ('ChurnTypePre')     AND RPT.RPT_SUB_CAT IN ('Silent')                        THEN  A.PP_SLNT90D_MTD     
+       WHEN RPT.RPT_CAT IN ('ChurnTypePre')     AND RPT.RPT_SUB_CAT IN ('Rejoiner  (-)')                 THEN  A.PP_REJOINER_MTD    
+       WHEN RPT.RPT_CAT IN ('RefillChannelPre') AND RPT.RPT_SUB_CAT IN ('Total')                         THEN  R.PP_RFLL_MTD
+       WHEN RPT.RPT_CAT IN ('RefillChannelPre') AND RPT.RPT_SUB_CAT IN ('Retail Sales')                  THEN  R.PP_RFLL_RS_MTD
+       WHEN RPT.RPT_CAT IN ('RefillChannelPre') AND RPT.RPT_SUB_CAT IN ('Direct Sales')                  THEN  R.PP_RFLL_DS_MTD
+       WHEN RPT.RPT_CAT IN ('RefillChannelPre') AND RPT.RPT_SUB_CAT IN ('Branded')                       THEN  R.PP_RFLL_BD_MTD
+       WHEN RPT.RPT_CAT IN ('RefillChannelPre') AND RPT.RPT_SUB_CAT IN ('Whole Sales')                   THEN  R.PP_RFLL_WS_MTD
+       WHEN RPT.RPT_CAT IN ('RefillChannelPre') AND RPT.RPT_SUB_CAT IN ('Modern Trade')                  THEN  R.PP_RFLL_MT_MTD
+       WHEN RPT.RPT_CAT IN ('RefillChannelPre') AND RPT.RPT_SUB_CAT IN ('Key Account')                   THEN  R.PP_RFLL_KA_MTD
+       WHEN RPT.RPT_CAT IN ('RefillChannelPre') AND RPT.RPT_SUB_CAT IN ('Financial Service')             THEN  R.PP_RFLL_FS_MTD
+       WHEN RPT.RPT_CAT IN ('RefillChannelPre') AND RPT.RPT_SUB_CAT IN ('Others')                        THEN  R.PP_RFLL_OTH_MTD
+       WHEN RPT.RPT_CAT IN ('RefillSegmentPre') AND RPT.RPT_SUB_CAT IN ('Total')                         THEN  R.PP_RFLL_MTD
+       WHEN RPT.RPT_CAT IN ('RefillSegmentPre') AND RPT.RPT_SUB_CAT IN ('Mass')                          THEN  R.PP_RFLL_MS_MTD
+       WHEN RPT.RPT_CAT IN ('RefillSegmentPre') AND RPT.RPT_SUB_CAT IN ('Migrant')                       THEN  R.PP_RFLL_MG_MTD
+       WHEN RPT.RPT_CAT IN ('RefillSegmentPre') AND RPT.RPT_SUB_CAT IN ('Tourist')                       THEN  R.PP_RFLL_TR_MTD
+       ELSE 0
+  END AS MTD_VAL,
+  CASE 
+       WHEN RPT.RPT_CAT IN ('Rev')              AND RPT.RPT_SUB_CAT IN ('Prepaid')                       THEN  A.PP_REVN_MOM  
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('Total')                         THEN  A.PP_REVN_MOM  
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('Voice')                         THEN  A.PP_REVN_V_MOM
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('Data')                          THEN  A.PP_REVN_D_MOM
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('Other Revenue')                 THEN  A.PP_REVN_O_MOM
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('IR Usage')                      THEN  A.PP_REVN_I_MOM
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('SMS Usage')                     THEN  A.PP_REVN_S_MOM
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('MMS Usage')                     THEN  A.PP_REVN_M_MOM
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('Content Usage')                 THEN  A.PP_REVN_C_MOM
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('Charge Fee')                    THEN  A.PP_REVN_F_MOM
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('Expired Balance')               THEN  A.PP_REVN_E_MOM
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('Preload Bonus')                 THEN  A.PP_REVN_P_MOM
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('Bonus In Main')                 THEN  A.PP_REVN_B_MOM
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('Prepaid Tourist SIM Revenue')   THEN  A.PP_REVN_T_MOM
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('Other SIM Revenue')             THEN  A.PP_REVN_OS_MOM
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('DOB')                           THEN  A.PP_REVN_DOB_MOM
+       WHEN RPT.RPT_CAT IN ('RevAOUPre')        AND RPT.RPT_SUB_CAT IN ('Total')                         THEN  A.PP_REVN_MOM
+       WHEN RPT.RPT_CAT IN ('RevAOUPre')        AND RPT.RPT_SUB_CAT IN ('Newbie')                        THEN  A.PP_REVN_NB_MOM
+       WHEN RPT.RPT_CAT IN ('RevAOUPre')        AND RPT.RPT_SUB_CAT IN ('Existing')                      THEN  A.PP_REVN_EX_MOM
+       WHEN RPT.RPT_CAT IN ('RevSegmentPre')    AND RPT.RPT_SUB_CAT IN ('Total')                         THEN  A.PP_REVN_MOM
+       WHEN RPT.RPT_CAT IN ('RevSegmentPre')    AND RPT.RPT_SUB_CAT IN ('Mass')                          THEN  A.PP_REVN_MS_MOM
+       WHEN RPT.RPT_CAT IN ('RevSegmentPre')    AND RPT.RPT_SUB_CAT IN ('Migrant')                       THEN  A.PP_REVN_MG_MOM
+       WHEN RPT.RPT_CAT IN ('RevSegmentPre')    AND RPT.RPT_SUB_CAT IN ('Tourist')                       THEN  A.PP_REVN_TR_MOM
+       WHEN RPT.RPT_CAT IN ('GASegmentPre')     AND RPT.RPT_SUB_CAT IN ('Total')                         THEN  G.PP_GROSSADD_MOM
+       WHEN RPT.RPT_CAT IN ('GASegmentPre')     AND RPT.RPT_SUB_CAT IN ('Mass')                          THEN  G.PP_GROSSADD_MS_MOM
+       WHEN RPT.RPT_CAT IN ('GASegmentPre')     AND RPT.RPT_SUB_CAT IN ('Migrant')                       THEN  G.PP_GROSSADD_MG_MOM
+       WHEN RPT.RPT_CAT IN ('GASegmentPre')     AND RPT.RPT_SUB_CAT IN ('Tourist')                       THEN  G.PP_GROSSADD_TR_MOM
+       WHEN RPT.RPT_CAT IN ('GAChannelPre')     AND RPT.RPT_SUB_CAT IN ('Total')                         THEN  G.PP_GROSSADD_MOM
+       WHEN RPT.RPT_CAT IN ('GAChannelPre')     AND RPT.RPT_SUB_CAT IN ('Retail Sales')                  THEN  G.PP_GROSSADD_RS_MOM
+       WHEN RPT.RPT_CAT IN ('GAChannelPre')     AND RPT.RPT_SUB_CAT IN ('Direct Sales')                  THEN  G.PP_GROSSADD_DS_MOM
+       WHEN RPT.RPT_CAT IN ('GAChannelPre')     AND RPT.RPT_SUB_CAT IN ('FOFO')                          THEN  G.PP_GROSSADD_FF_MOM
+       WHEN RPT.RPT_CAT IN ('GAChannelPre')     AND RPT.RPT_SUB_CAT IN ('dtac Hall')                     THEN  G.PP_GROSSADD_DH_MOM
+       WHEN RPT.RPT_CAT IN ('GAChannelPre')     AND RPT.RPT_SUB_CAT IN ('COCO')                          THEN  G.PP_GROSSADD_CC_MOM
+       WHEN RPT.RPT_CAT IN ('GAChannelPre')     AND RPT.RPT_SUB_CAT IN ('dtac Express')                  THEN  G.PP_GROSSADD_DE_MOM
+       WHEN RPT.RPT_CAT IN ('GAChannelPre')     AND RPT.RPT_SUB_CAT IN ('Whole Sales' )                  THEN  G.PP_GROSSADD_WS_MOM
+       WHEN RPT.RPT_CAT IN ('GAChannelPre')     AND RPT.RPT_SUB_CAT IN ('Modern Trade')                  THEN  G.PP_GROSSADD_MT_MOM
+       WHEN RPT.RPT_CAT IN ('GAChannelPre')     AND RPT.RPT_SUB_CAT IN ('Key Account')                   THEN  G.PP_GROSSADD_KA_MOM
+       WHEN RPT.RPT_CAT IN ('GAChannelPre')     AND RPT.RPT_SUB_CAT IN ('Others')                        THEN  G.PP_GROSSADD_OTH_MOM
+       WHEN RPT.RPT_CAT IN ('ChurnSegmentPre')  AND RPT.RPT_SUB_CAT IN ('Total')                         THEN  A.PP_CHURN_MOM      
+       WHEN RPT.RPT_CAT IN ('ChurnSegmentPre')  AND RPT.RPT_SUB_CAT IN ('Mass')                          THEN  A.PP_CHURN_MS_MOM   
+       WHEN RPT.RPT_CAT IN ('ChurnSegmentPre')  AND RPT.RPT_SUB_CAT IN ('Migrant')                       THEN  A.PP_CHURN_MG_MOM   
+       WHEN RPT.RPT_CAT IN ('ChurnSegmentPre')  AND RPT.RPT_SUB_CAT IN ('Tourist')                       THEN  A.PP_CHURN_TR_MOM   
+       WHEN RPT.RPT_CAT IN ('ChurnTypePre')     AND RPT.RPT_SUB_CAT IN ('Total')                         THEN  A.PP_CHURN_MOM
+       WHEN RPT.RPT_CAT IN ('ChurnTypePre')     AND RPT.RPT_SUB_CAT IN ('Closing')                       THEN  A.PP_CLSE_CHURN_MOM  
+       WHEN RPT.RPT_CAT IN ('ChurnTypePre')     AND RPT.RPT_SUB_CAT IN ('Force')                         THEN  A.PP_FRC_CHURN_MOM   
+       WHEN RPT.RPT_CAT IN ('ChurnTypePre')     AND RPT.RPT_SUB_CAT IN ('Pre2Post')                      THEN  A.PP_PO2PP_MOM        
+       WHEN RPT.RPT_CAT IN ('ChurnTypePre')     AND RPT.RPT_SUB_CAT IN ('Port Out')                      THEN  A.PP_PORT_OUT_MOM
+       WHEN RPT.RPT_CAT IN ('ChurnTypePre')     AND RPT.RPT_SUB_CAT IN ('Silent')                        THEN  A.PP_SLNT90D_MOM  
+       WHEN RPT.RPT_CAT IN ('ChurnTypePre')     AND RPT.RPT_SUB_CAT IN ('Rejoiner  (-)')                 THEN  A.PP_REJOINER_MOM    
+       WHEN RPT.RPT_CAT IN ('RefillChannelPre') AND RPT.RPT_SUB_CAT IN ('Total')                         THEN  R.PP_RFLL_MOM
+       WHEN RPT.RPT_CAT IN ('RefillChannelPre') AND RPT.RPT_SUB_CAT IN ('Retail Sales')                  THEN  R.PP_RFLL_RS_MOM
+       WHEN RPT.RPT_CAT IN ('RefillChannelPre') AND RPT.RPT_SUB_CAT IN ('Direct Sales')                  THEN  R.PP_RFLL_DS_MOM
+       WHEN RPT.RPT_CAT IN ('RefillChannelPre') AND RPT.RPT_SUB_CAT IN ('Branded')                       THEN  R.PP_RFLL_BD_MOM
+       WHEN RPT.RPT_CAT IN ('RefillChannelPre') AND RPT.RPT_SUB_CAT IN ('Whole Sales')                   THEN  R.PP_RFLL_WS_MOM
+       WHEN RPT.RPT_CAT IN ('RefillChannelPre') AND RPT.RPT_SUB_CAT IN ('Modern Trade')                  THEN  R.PP_RFLL_MT_MOM
+       WHEN RPT.RPT_CAT IN ('RefillChannelPre') AND RPT.RPT_SUB_CAT IN ('Key Account')                   THEN  R.PP_RFLL_KA_MOM
+       WHEN RPT.RPT_CAT IN ('RefillChannelPre') AND RPT.RPT_SUB_CAT IN ('Financial Service')             THEN  R.PP_RFLL_FS_MOM
+       WHEN RPT.RPT_CAT IN ('RefillChannelPre') AND RPT.RPT_SUB_CAT IN ('Others')                        THEN  R.PP_RFLL_OTH_MOM
+       WHEN RPT.RPT_CAT IN ('RefillSegmentPre') AND RPT.RPT_SUB_CAT IN ('Total')                         THEN  R.PP_RFLL_MOM
+       WHEN RPT.RPT_CAT IN ('RefillSegmentPre') AND RPT.RPT_SUB_CAT IN ('Mass')                          THEN  R.PP_RFLL_MS_MOM
+       WHEN RPT.RPT_CAT IN ('RefillSegmentPre') AND RPT.RPT_SUB_CAT IN ('Migrant')                       THEN  R.PP_RFLL_MG_MOM
+       WHEN RPT.RPT_CAT IN ('RefillSegmentPre') AND RPT.RPT_SUB_CAT IN ('Tourist')                       THEN  R.PP_RFLL_TR_MOM
+       WHEN RPT.RPT_CAT IN ('ActiveSegmentPre') AND RPT.RPT_SUB_CAT IN ('Total')                         THEN  A.PP_ACTV_TSUBR_MOM   
+       WHEN RPT.RPT_CAT IN ('ActiveSegmentPre') AND RPT.RPT_SUB_CAT IN ('Mass')                          THEN  A.PP_ACTV_TSUBR_MS_MOM   
+       WHEN RPT.RPT_CAT IN ('ActiveSegmentPre') AND RPT.RPT_SUB_CAT IN ('Migrant')                       THEN  A.PP_ACTV_TSUBR_MG_MOM   
+       WHEN RPT.RPT_CAT IN ('ActiveSegmentPre') AND RPT.RPT_SUB_CAT IN ('Tourist')                       THEN  A.PP_ACTV_TSUBR_TR_MOM  
+       WHEN RPT.RPT_CAT IN ('ActiveSubPre')     AND RPT.RPT_SUB_CAT IN ('Active Telenor')                THEN  A.PP_ACTV_TSUBR_MOM 
+       WHEN RPT.RPT_CAT IN ('ActiveSubPre')     AND RPT.RPT_SUB_CAT IN ('Active Caller')                 THEN  A.PP_ACTV_CALLER_MOM   
+       WHEN RPT.RPT_CAT IN ('ActiveSubPre')     AND RPT.RPT_SUB_CAT IN ('Voice Caller')                  THEN  A.PP_ACTV_CALLER_V_MOM 
+       WHEN RPT.RPT_CAT IN ('ActiveSubPre')     AND RPT.RPT_SUB_CAT IN ('Data Caller')                   THEN  A.PP_ACTV_CALLER_D_MOM 
+  END AS MOM_PCT,
+  CASE           
+       WHEN RPT.RPT_CAT IN ('Rev')              AND RPT.RPT_SUB_CAT IN ('Prepaid')                       THEN  A.PP_REVN_YOY  
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('Total')                         THEN  A.PP_REVN_YOY 
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('Voice')                         THEN  A.PP_REVN_V_YOY
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('Data')                          THEN  A.PP_REVN_D_YOY
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('Other Revenue')                 THEN  A.PP_REVN_O_YOY
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('IR Usage')                      THEN  A.PP_REVN_I_YOY
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('SMS Usage')                     THEN  A.PP_REVN_S_YOY
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('MMS Usage')                     THEN  A.PP_REVN_M_YOY
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('Content Usage')                 THEN  A.PP_REVN_C_YOY
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('Charge Fee')                    THEN  A.PP_REVN_F_YOY  
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('Expired Balance')               THEN  A.PP_REVN_E_YOY
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('Preload Bonus')                 THEN  A.PP_REVN_P_YOY
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('Bonus In Main')                 THEN  A.PP_REVN_B_YOY
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('Prepaid Tourist SIM Revenue')   THEN  A.PP_REVN_T_YOY
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('Other SIM Revenue')             THEN  A.PP_REVN_OS_YOY
+       WHEN RPT.RPT_CAT IN ('RevServicePre')    AND RPT.RPT_SUB_CAT IN ('DOB')                           THEN  A.PP_REVN_DOB_YOY
+       WHEN RPT.RPT_CAT IN ('RevAOUPre')        AND RPT.RPT_SUB_CAT IN ('Total')                         THEN  A.PP_REVN_YOY
+       WHEN RPT.RPT_CAT IN ('RevAOUPre')        AND RPT.RPT_SUB_CAT IN ('Newbie')                        THEN  A.PP_REVN_NB_YOY
+       WHEN RPT.RPT_CAT IN ('RevAOUPre')        AND RPT.RPT_SUB_CAT IN ('Existing')                      THEN  A.PP_REVN_EX_YOY
+       WHEN RPT.RPT_CAT IN ('RevSegmentPre')    AND RPT.RPT_SUB_CAT IN ('Total')                         THEN  A.PP_REVN_YOY
+       WHEN RPT.RPT_CAT IN ('RevSegmentPre')    AND RPT.RPT_SUB_CAT IN ('Mass')                          THEN  A.PP_REVN_MS_YOY
+       WHEN RPT.RPT_CAT IN ('RevSegmentPre')    AND RPT.RPT_SUB_CAT IN ('Migrant')                       THEN  A.PP_REVN_MG_YOY
+       WHEN RPT.RPT_CAT IN ('RevSegmentPre')    AND RPT.RPT_SUB_CAT IN ('Tourist')                       THEN  A.PP_REVN_TR_YOY
+       WHEN RPT.RPT_CAT IN ('GASegmentPre')     AND RPT.RPT_SUB_CAT IN ('Total')                         THEN  G.PP_GROSSADD_YOY
+       WHEN RPT.RPT_CAT IN ('GASegmentPre')     AND RPT.RPT_SUB_CAT IN ('Mass')                          THEN  G.PP_GROSSADD_MS_YOY
+       WHEN RPT.RPT_CAT IN ('GASegmentPre')     AND RPT.RPT_SUB_CAT IN ('Migrant')                       THEN  G.PP_GROSSADD_MG_YOY
+       WHEN RPT.RPT_CAT IN ('GASegmentPre')     AND RPT.RPT_SUB_CAT IN ('Tourist')                       THEN  G.PP_GROSSADD_TR_YOY
+       WHEN RPT.RPT_CAT IN ('GAChannelPre')     AND RPT.RPT_SUB_CAT IN ('Total')                         THEN  G.PP_GROSSADD_YOY
+       WHEN RPT.RPT_CAT IN ('GAChannelPre')     AND RPT.RPT_SUB_CAT IN ('Retail Sales')                  THEN  G.PP_GROSSADD_RS_YOY
+       WHEN RPT.RPT_CAT IN ('GAChannelPre')     AND RPT.RPT_SUB_CAT IN ('Direct Sales')                  THEN  G.PP_GROSSADD_DS_YOY
+       WHEN RPT.RPT_CAT IN ('GAChannelPre')     AND RPT.RPT_SUB_CAT IN ('FOFO')                          THEN  G.PP_GROSSADD_FF_YOY
+       WHEN RPT.RPT_CAT IN ('GAChannelPre')     AND RPT.RPT_SUB_CAT IN ('dtac Hall')                     THEN  G.PP_GROSSADD_DH_YOY
+       WHEN RPT.RPT_CAT IN ('GAChannelPre')     AND RPT.RPT_SUB_CAT IN ('COCO')                          THEN  G.PP_GROSSADD_CC_YOY
+       WHEN RPT.RPT_CAT IN ('GAChannelPre')     AND RPT.RPT_SUB_CAT IN ('dtac Express')                  THEN  G.PP_GROSSADD_DE_YOY
+       WHEN RPT.RPT_CAT IN ('GAChannelPre')     AND RPT.RPT_SUB_CAT IN ('Whole Sales' )                  THEN  G.PP_GROSSADD_WS_YOY
+       WHEN RPT.RPT_CAT IN ('GAChannelPre')     AND RPT.RPT_SUB_CAT IN ('Modern Trade')                  THEN  G.PP_GROSSADD_MT_YOY
+       WHEN RPT.RPT_CAT IN ('GAChannelPre')     AND RPT.RPT_SUB_CAT IN ('Key Account')                   THEN  G.PP_GROSSADD_KA_YOY
+       WHEN RPT.RPT_CAT IN ('GAChannelPre')     AND RPT.RPT_SUB_CAT IN ('Others')                        THEN  G.PP_GROSSADD_OTH_YOY
+       WHEN RPT.RPT_CAT IN ('ChurnSegmentPre')  AND RPT.RPT_SUB_CAT IN ('Total')                         THEN  A.PP_CHURN_YOY      
+       WHEN RPT.RPT_CAT IN ('ChurnSegmentPre')  AND RPT.RPT_SUB_CAT IN ('Mass')                          THEN  A.PP_CHURN_MS_YOY   
+       WHEN RPT.RPT_CAT IN ('ChurnSegmentPre')  AND RPT.RPT_SUB_CAT IN ('Migrant')                       THEN  A.PP_CHURN_MG_YOY   
+       WHEN RPT.RPT_CAT IN ('ChurnSegmentPre')  AND RPT.RPT_SUB_CAT IN ('Tourist')                       THEN  A.PP_CHURN_TR_YOY   
+       WHEN RPT.RPT_CAT IN ('ChurnTypePre')     AND RPT.RPT_SUB_CAT IN ('Total')                         THEN  A.PP_CHURN_YOY
+       WHEN RPT.RPT_CAT IN ('ChurnTypePre')     AND RPT.RPT_SUB_CAT IN ('Closing')                       THEN  A.PP_CLSE_CHURN_YOY  
+       WHEN RPT.RPT_CAT IN ('ChurnTypePre')     AND RPT.RPT_SUB_CAT IN ('Force')                         THEN  A.PP_FRC_CHURN_YOY   
+       WHEN RPT.RPT_CAT IN ('ChurnTypePre')     AND RPT.RPT_SUB_CAT IN ('Pre2Post')                      THEN  A.PP_PO2PP_YOY    
+       WHEN RPT.RPT_CAT IN ('ChurnTypePre')     AND RPT.RPT_SUB_CAT IN ('Port Out')                      THEN  A.PP_PORT_OUT_YOY       
+       WHEN RPT.RPT_CAT IN ('ChurnTypePre')     AND RPT.RPT_SUB_CAT IN ('Silent')                        THEN  A.PP_SLNT90D_YOY     
+       WHEN RPT.RPT_CAT IN ('ChurnTypePre')     AND RPT.RPT_SUB_CAT IN ('Rejoiner  (-)')                 THEN  A.PP_REJOINER_YOY    
+       WHEN RPT.RPT_CAT IN ('RefillChannelPre') AND RPT.RPT_SUB_CAT IN ('Total')                         THEN  R.PP_RFLL_YOY
+       WHEN RPT.RPT_CAT IN ('RefillChannelPre') AND RPT.RPT_SUB_CAT IN ('Retail Sales')                  THEN  R.PP_RFLL_RS_YOY
+       WHEN RPT.RPT_CAT IN ('RefillChannelPre') AND RPT.RPT_SUB_CAT IN ('Direct Sales')                  THEN  R.PP_RFLL_DS_YOY
+       WHEN RPT.RPT_CAT IN ('RefillChannelPre') AND RPT.RPT_SUB_CAT IN ('Branded')                       THEN  R.PP_RFLL_BD_YOY
+       WHEN RPT.RPT_CAT IN ('RefillChannelPre') AND RPT.RPT_SUB_CAT IN ('Whole Sales')                   THEN  R.PP_RFLL_WS_YOY
+       WHEN RPT.RPT_CAT IN ('RefillChannelPre') AND RPT.RPT_SUB_CAT IN ('Modern Trade')                  THEN  R.PP_RFLL_MT_YOY
+       WHEN RPT.RPT_CAT IN ('RefillChannelPre') AND RPT.RPT_SUB_CAT IN ('Key Account')                   THEN  R.PP_RFLL_KA_YOY
+       WHEN RPT.RPT_CAT IN ('RefillChannelPre') AND RPT.RPT_SUB_CAT IN ('Financial Service')             THEN  R.PP_RFLL_FS_YOY
+       WHEN RPT.RPT_CAT IN ('RefillChannelPre') AND RPT.RPT_SUB_CAT IN ('Others')                        THEN  R.PP_RFLL_OTH_YOY
+       WHEN RPT.RPT_CAT IN ('RefillSegmentPre') AND RPT.RPT_SUB_CAT IN ('Total')                         THEN  R.PP_RFLL_YOY
+       WHEN RPT.RPT_CAT IN ('RefillSegmentPre') AND RPT.RPT_SUB_CAT IN ('Mass')                          THEN  R.PP_RFLL_MS_YOY
+       WHEN RPT.RPT_CAT IN ('RefillSegmentPre') AND RPT.RPT_SUB_CAT IN ('Migrant')                       THEN  R.PP_RFLL_MG_YOY
+       WHEN RPT.RPT_CAT IN ('RefillSegmentPre') AND RPT.RPT_SUB_CAT IN ('Tourist')                       THEN  R.PP_RFLL_TR_YOY
+       WHEN RPT.RPT_CAT IN ('ActiveSegmentPre') AND RPT.RPT_SUB_CAT IN ('Total')                         THEN  A.PP_ACTV_TSUBR_YOY   
+       WHEN RPT.RPT_CAT IN ('ActiveSegmentPre') AND RPT.RPT_SUB_CAT IN ('Mass')                          THEN  A.PP_ACTV_TSUBR_MS_YOY   
+       WHEN RPT.RPT_CAT IN ('ActiveSegmentPre') AND RPT.RPT_SUB_CAT IN ('Migrant')                       THEN  A.PP_ACTV_TSUBR_MG_YOY   
+       WHEN RPT.RPT_CAT IN ('ActiveSegmentPre') AND RPT.RPT_SUB_CAT IN ('Tourist')                       THEN  A.PP_ACTV_TSUBR_TR_YOY   
+       WHEN RPT.RPT_CAT IN ('ActiveSubPre')     AND RPT.RPT_SUB_CAT IN ('Active Telenor')                THEN  A.PP_ACTV_TSUBR_YOY 
+       WHEN RPT.RPT_CAT IN ('ActiveSubPre')     AND RPT.RPT_SUB_CAT IN ('Active Caller')                 THEN  A.PP_ACTV_CALLER_YOY   
+       WHEN RPT.RPT_CAT IN ('ActiveSubPre')     AND RPT.RPT_SUB_CAT IN ('Voice Caller')                  THEN  A.PP_ACTV_CALLER_V_YOY 
+       WHEN RPT.RPT_CAT IN ('ActiveSubPre')     AND RPT.RPT_SUB_CAT IN ('Data Caller')                   THEN  A.PP_ACTV_CALLER_D_YOY 
+   END AS YOY_PCT,
+   CASE 
+       WHEN RPT.RPT_CAT IN ('ActiveSegmentPre') AND RPT.RPT_SUB_CAT IN ('Total')                         THEN  A.PP_ACTV_TSUBR_MTD   
+       WHEN RPT.RPT_CAT IN ('ActiveSegmentPre') AND RPT.RPT_SUB_CAT IN ('Mass')                          THEN  A.PP_ACTV_TSUBR_MS_MTD   
+       WHEN RPT.RPT_CAT IN ('ActiveSegmentPre') AND RPT.RPT_SUB_CAT IN ('Migrant')                       THEN  A.PP_ACTV_TSUBR_MG_MTD   
+       WHEN RPT.RPT_CAT IN ('ActiveSegmentPre') AND RPT.RPT_SUB_CAT IN ('Tourist')                       THEN  A.PP_ACTV_TSUBR_TR_MTD   
+       WHEN RPT.RPT_CAT IN ('ActiveSubPre')     AND RPT.RPT_SUB_CAT IN ('Active Telenor')                THEN  A.PP_ACTV_TSUBR_MTD 
+       WHEN RPT.RPT_CAT IN ('ActiveSubPre')     AND RPT.RPT_SUB_CAT IN ('Active Caller')                 THEN  A.PP_ACTV_CALLER_MTD   
+       WHEN RPT.RPT_CAT IN ('ActiveSubPre')     AND RPT.RPT_SUB_CAT IN ('Voice Caller')                  THEN  A.PP_ACTV_CALLER_V_MTD 
+       WHEN RPT.RPT_CAT IN ('ActiveSubPre')     AND RPT.RPT_SUB_CAT IN ('Data Caller')                   THEN  A.PP_ACTV_CALLER_D_MTD 
+       ELSE 0
+   END AS AVG_DAILY
+FROM VOL_KPI AS RPT
+CROSS JOIN VOL_CVM_PP_ALL AS A
+CROSS JOIN VOL_CVM_PP_GA AS G
+CROSS JOIN VOL_CVM_PP_RFLL AS R
+;
+
+
+------------------------------------------------------------------------------------------
+-- INSERT TO TARGET
+-----------------------------------------------------------------------------------------
+
+INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
+(
+ 	 DAY_ID
+	,ACCT_TYPE
+	,RPT_CAT
+	,RPT_SUB_CAT
+	,AMT_VAL
+	,MTD_VAL
+	,MOM_PCT
+	,YOY_PCT
+	,AVG_DAILY
+	,REC_START_DT
+	,REC_END_DT
+	,REC_DELETED_FLAG
+	,CTL_ID
+	,INS_PROC_NAME
+	,INS_TXF_BATCHID
+	,UPD_PROC_NAME
+	,UPD_TXF_BATCHID
+    ,BUSINESS_DATE
+)
+SELECT 	 DAY_ID
+	,ACCT_TYPE
+	,RPT_CAT
+	,RPT_SUB_CAT
+	,AMT_VAL
+	,MTD_VAL
+	,MOM_PCT
+	,YOY_PCT
+	,AVG_DAILY
+	,'${DATE_DATE} 00:00:00' AS REC_START_DT
+	,'9999-12-31 23:59:59' AS REC_END_DT
+	,'0' AS REC_DELETED_FLAG
+	,NULL AS CTL_ID
+	,NULL AS INS_PROC_NAME
+	,NULL AS INS_TXF_BATCHID
+	,NULL AS UPD_PROC_NAME
+	,NULL AS UPD_TXF_BATCHID
+    ,DATE '${DATE_DATE}' AS BUSINESS_DATE 
+FROM VOL_KPI_SUM
+;
+

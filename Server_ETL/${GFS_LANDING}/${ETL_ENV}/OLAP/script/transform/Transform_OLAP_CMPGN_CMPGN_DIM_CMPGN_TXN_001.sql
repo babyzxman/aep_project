@@ -1,0 +1,341 @@
+-- ======================================================================================================================
+-- Script Name    : Transform_OLAP_CMPGN_CMPGN_DIM_CMPGN_TXN_001.sql
+-- Project        :
+-- Area           : Campaign
+-- Source table   : 
+-- Target table   : DTPVTA.DIM_CMPGN_TXN
+--  DATABASE VARIABLES AND SUBSTITUTE VALUES
+--      ${DB_RUNNING}  =  VERTICA
+--      ${DB_STAGE}    =  DTPVTT
+--      ${DB_ODS}      =  DTPVTO
+--      ${DB_AGG}      =  DTPVTA
+--      ${DB_TRG}      =  DTPVTC
+--      ${DB_COMMON}   =  DTPVTC
+--      ${DB_BASE}     =  DTPVTB
+--
+-- Author         :
+-- Change History :
+-- Change Date  Changed By             Change Description
+-- -----------  ---------------------  ---------------------------------------------------------------------------------
+-- 04-02-2021   Maytavee J.            Create Version 1.0
+--======================================================================================================================
+
+-------------------------------------------------------------------------------------------------------------------
+-----  Filter data: Last Update Date greater than or equal BusinessDate
+--------------------------------------------------------------------------------------------------------------------
+
+CREATE LOCAL TEMPORARY TABLE IF NOT EXISTS VOL_CONTACT_ID
+ON COMMIT PRESERVE ROWS
+AS
+SELECT  CMPGN_CONTACT_ID 
+FROM    ${DB_TRG}.CMPGN_CONTACT
+--WHERE   CAST(CMPGN_CONTACT_DT AS DATE) = DATE'${DATE_DATE}'
+WHERE   LAST_UPTD_DTTM >= DATE'${DATE_DATE}'
+GROUP BY 1;
+
+
+-----------------------------------------------------------------------------
+---------------------- CMPGN_CONTACT_ID_RESP ----------------
+-----------------------------------------------------------------------------
+INSERT  INTO VOL_CONTACT_ID
+SELECT  CMPGN_CONTACT_ID_RESP AS CMPGN_CONTACT_ID
+FROM    ${DB_AGG}.CMPGN_RESP
+--WHERE   CAST(RESP_DTTM AS DATE ) = DATE'${DATE_DATE}'
+WHERE   LAST_UPTD_DTTM >= DATE'${DATE_DATE}'
+GROUP BY 1;
+
+
+--------------------------------------------------------------------------------------------------------------------
+-------------------------------------------  Profile of contact --------------------------------------------
+--------------------------------------------------------------------------------------------------------------------
+
+
+CREATE LOCAL TEMPORARY TABLE IF NOT EXISTS VOL_CONTACT
+ON COMMIT PRESERVE ROWS
+AS
+SELECT  A.CMPGN_CONTACT_ID
+                ,A.SBSCRPN_ID
+                ,A.PARTY_ID
+                ,A.ACCT_ID
+                ,A.CONTACT_ID
+                ,A.ACCT_NUM
+                ,A.ACCS_METH_VAL
+                ,A.CMPGN_ID
+                ,A.CMPGN_CONTACT_STAT
+                ,A.CMPGN_CONTACT_STAT_RSN
+                ,A.CMPGN_CONTACT_STAT_DTL
+                ,A.CTRL_FLG
+                ,A.EMPWMNT_CMPGN_CONTACT_FLG
+                ,A.PRNT_CMPGN_CONTACT_ID
+                ,CAST(A.CMPGN_CONTACT_DT AS DATE) AS CMPGN_CONTACT_DT
+                ,A.CONTACT_DIRCTN
+                ,A.CONTACT_NCCA_LOGIN_NM      -- Add for NCCA Channel
+                ,A.CONTACT_NCCA_SUB_UNIT_NM   -- Add for NCCA Channel
+		,C.SUBR_TYPE_NM AS TEL_TYPE
+FROM    ${DB_TRG}.CMPGN_CONTACT A
+JOIN    VOL_CONTACT_ID  B
+ON   A.CMPGN_CONTACT_ID=B.CMPGN_CONTACT_ID 
+JOIN ${DB_AGG}.SBSCRPN_LOGIC C
+ON A.ACCT_ID = C.ACCT_ID 
+group by 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19; 
+
+--------------------------------------------------------------------------------------------------------------------
+-----  Offer inforrmation  (Inbound,Outbound)
+--------------------------------------------------------------------------------------------------------------------
+CREATE LOCAL TEMPORARY TABLE IF NOT EXISTS VOL_CONTACT_OFFER
+ON COMMIT PRESERVE ROWS
+AS
+SELECT  A.*
+,B.CMPGN_OFFER_LST_ID
+,CAST(B.CMPGN_OFFER_ID AS INT) AS CMPGN_OFFER_ID
+,B.CMPGN_OFFER_HIST_ID
+FROM    VOL_CONTACT A
+JOIN    ${DB_AGG}.CMPGN_CONTACT_OFFER_REL  B
+ON   A.CMPGN_CONTACT_ID=B.CMPGN_CONTACT_ID
+AND  (UPPER(A.CONTACT_DIRCTN)='OUTBOUND'
+OR A.PRNT_CMPGN_CONTACT_ID IS NULL) ;      -- Include NCCA Inbound
+
+--------------------------------------------------------------------------------------------------------------------
+-----  RESPONSE BONUS RECURRING
+--------------------------------------------------------------------------------------------------------------------
+CREATE LOCAL TEMPORARY TABLE IF NOT EXISTS VOL_RESP_BONUS
+ON COMMIT PRESERVE ROWS
+AS
+SELECT  B.RESP_ID,
+	SUM(C.POP_RESP_FULFIL_AMT_ACTUAL) AS POP_RESP_FULFIL_AMT_ACTUAL,
+	MAX(C.RESP_RSN) AS RESP_RSN,      -- Change from MIN TO MAX
+	MAX(C.RESP_FULFIL) AS RESP_FULFIL,
+	MAX(C.RESP_FULFIL_DTTM) AS RESP_FULFIL_DTTM,
+	MAX(C.RESP_CHNL) AS RESP_CHNL,
+	SUM(C.PRP_RESP_FULFIL_AMT_ACTUAL) AS PRP_RESP_FULFIL_AMT_ACTUAL, -- Add new
+	MAX(C.PRP_RESP_FULFIL_AMT_UOM_CD) AS PRP_RESP_FULFIL_AMT_UOM_CD, -- Add new
+	SUM(C.PRP_RESP_FULFIL_VLDT_ACTUAL) AS PRP_RESP_FULFIL_VLDT_ACTUAL, -- Add new
+	MAX(C.POP_RESP_FULFIL_AMT_UOM_CD) AS POP_RESP_FULFIL_AMT_UOM_CD  -- Add new
+FROM VOL_CONTACT_OFFER A     -- CNRP_REL
+JOIN ${DB_AGG}.CMPGN_RESP AS B     -- TMP_CNRP_HDR
+ON   A.CMPGN_CONTACT_ID = B.CMPGN_CONTACT_ID_RESP
+AND  A.CMPGN_OFFER_ID   = B.CMPGN_OFFER_ID
+JOIN ${DB_AGG}.CMPGN_RESP AS C
+ON B.RESP_ID = C.RESP_ID_REL
+GROUP BY 1 ; 
+
+--------------------------------------------------------------------------------------------------------------------
+-----  Response
+--------------------------------------------------------------------------------------------------------------------
+
+CREATE LOCAL TEMPORARY TABLE IF NOT EXISTS VOL_CONTACT_RESP
+ON COMMIT PRESERVE ROWS
+AS
+SELECT  A.*
+,B.RESP_ID
+,COALESCE(C.RESP_RSN,B.RESP_RSN) AS RESP_RSN
+,COALESCE(C.RESP_FULFIL,B.RESP_FULFIL) AS RESP_FULFIL
+,COALESCE(C.RESP_FULFIL_DTTM,B.RESP_FULFIL_DTTM) AS RESP_FULFIL_DTTM
+,B.PRP_RESP_FULFIL_AMT
+,COALESCE(C.PRP_RESP_FULFIL_AMT_ACTUAL,B.PRP_RESP_FULFIL_AMT_ACTUAL) AS PRP_RESP_FULFIL_AMT_ACTUAL
+,COALESCE(C.PRP_RESP_FULFIL_AMT_UOM_CD,B.PRP_RESP_FULFIL_AMT_UOM_CD) AS PRP_RESP_FULFIL_AMT_UOM_CD -- Add New Column
+,B.PRP_RESP_FULFIL_PCKT
+,B.PRP_RESP_FULFIL_VLDT
+,COALESCE(C.PRP_RESP_FULFIL_VLDT_ACTUAL,B.PRP_RESP_FULFIL_VLDT_ACTUAL) AS PRP_RESP_FULFIL_VLDT_ACTUAL
+,B.POP_RESP_FULFIL_DISC
+,B.POP_RESP_FULFIL_AMT
+,COALESCE(C.POP_RESP_FULFIL_AMT_ACTUAL,B.POP_RESP_FULFIL_AMT_ACTUAL) AS POP_RESP_FULFIL_AMT_ACTUAL
+,COALESCE(C.POP_RESP_FULFIL_AMT_UOM_CD,B.POP_RESP_FULFIL_AMT_UOM_CD) AS POP_RESP_FULFIL_AMT_UOM_CD -- Add New Column
+,B.POP_RESP_FULFIL_PCKT
+,B.RESP_DTTM
+,B.RESP_TYPE
+,COALESCE(C.RESP_CHNL,B.RESP_CHNL) AS RESP_CHNL
+,B.BRNCH_NM
+,B.COMM_MSG
+,B.COMM_FREETXT
+,B.RESP_NCCA_LOGIN_NM            -- Add for NCCA Channel
+,B.RESP_NCCA_SUB_UNIT_NM         -- Add for NCCA Channel
+FROM     VOL_CONTACT_OFFER A
+LEFT OUTER JOIN  ${DB_AGG}.CMPGN_RESP  B  -- CNRP_HDR
+           ON    A.CMPGN_CONTACT_ID=B.CMPGN_CONTACT_ID_RESP
+           AND   A.CMPGN_OFFER_ID=B.CMPGN_OFFER_ID
+           AND   RESP_TYPE <> 'Invalid'
+           AND   B.RESP_ID_REL IS NULL
+LEFT OUTER JOIN VOL_RESP_BONUS C   -- CNRP_RC
+           ON    B.RESP_ID = C.RESP_ID ; 
+
+--------------------------------------------------------------------------------------------------------------------
+-----  Temp table of DIM_CMPGN_TXN
+--------------------------------------------------------------------------------------------------------------------
+
+CREATE LOCAL TEMPORARY TABLE IF NOT EXISTS VOL_DIM_CMPGN_TXN
+ON COMMIT PRESERVE ROWS
+AS
+SELECT  A.CMPGN_CONTACT_ID
+,A.SBSCRPN_ID
+,A.PARTY_ID
+,A.ACCT_ID
+,A.CONTACT_ID
+,A.ACCT_NUM
+,A.ACCS_METH_VAL
+,A.CMPGN_ID
+,A.CMPGN_OFFER_LST_ID
+,A.CMPGN_OFFER_ID
+,A.CMPGN_OFFER_HIST_ID
+,A.CMPGN_CONTACT_STAT
+,COALESCE(A.CMPGN_CONTACT_STAT_RSN,'N/A') AS CMPGN_CONTACT_STAT_RSN
+,A.CMPGN_CONTACT_STAT_DTL
+,A.CTRL_FLG
+,A.EMPWMNT_CMPGN_CONTACT_FLG
+,A.PRNT_CMPGN_CONTACT_ID
+,CAST(A.CMPGN_CONTACT_DT AS DATE) AS CMPGN_CONTACT_DT
+,A.CONTACT_DIRCTN
+,A.RESP_ID
+,A.RESP_RSN
+,A.RESP_FULFIL
+,A.RESP_FULFIL_DTTM
+,A.PRP_RESP_FULFIL_AMT
+,A.PRP_RESP_FULFIL_AMT_ACTUAL
+,A.PRP_RESP_FULFIL_AMT_UOM_CD    -- Add New Column
+,A.PRP_RESP_FULFIL_PCKT
+,A.PRP_RESP_FULFIL_VLDT
+,A.PRP_RESP_FULFIL_VLDT_ACTUAL
+,A.POP_RESP_FULFIL_DISC
+,A.POP_RESP_FULFIL_AMT
+,A.POP_RESP_FULFIL_AMT_ACTUAL
+,A.POP_RESP_FULFIL_AMT_UOM_CD    -- Add New Column
+,A.POP_RESP_FULFIL_PCKT
+,A.TEL_TYPE
+,A.RESP_DTTM
+,A.RESP_TYPE
+,A.RESP_CHNL
+,A.BRNCH_NM
+,A.COMM_MSG
+,A.COMM_FREETXT
+,A.CONTACT_NCCA_LOGIN_NM
+,A.CONTACT_NCCA_SUB_UNIT_NM
+,A.RESP_NCCA_LOGIN_NM
+,A.RESP_NCCA_SUB_UNIT_NM
+FROM    VOL_CONTACT_RESP  A ; 
+
+---------------------------------------------------------------------------------------------
+------------------------  Delete Data (Upsert)  ------------------------------------
+--------------------------------------------------------------------------------------------
+
+DELETE FROM ${DB_AGG}.DIM_CMPGN_TXN
+ WHERE (SBSCRPN_ID,CMPGN_CONTACT_ID, CMPGN_CONTACT_DT,CMPGN_OFFER_ID) IN 
+		(SELECT SBSCRPN_ID,CMPGN_CONTACT_ID, CMPGN_CONTACT_DT,CMPGN_OFFER_ID 
+  		FROM VOL_DIM_CMPGN_TXN
+  		GROUP BY 1,2,3,4) ;
+
+
+INSERT INTO  ${DB_AGG}.DIM_CMPGN_TXN
+(
+CMPGN_CONTACT_ID
+,SBSCRPN_ID
+,PARTY_ID
+,ACCT_ID
+,CONTACT_ID
+,ACCT_NUM
+,ACCS_METH_VAL
+,CMPGN_ID
+,CMPGN_OFFER_LST_ID
+,CMPGN_OFFER_ID
+,CMPGN_OFFER_HIST_ID
+,CMPGN_CONTACT_STAT
+,CMPGN_CONTACT_STAT_RSN
+,CMPGN_CONTACT_STAT_DTL
+,CTRL_FLG
+,EMPWMNT_CMPGN_CONTACT_FLG
+,PRNT_CMPGN_CONTACT_ID
+,CMPGN_CONTACT_DT
+,CONTACT_DIRCTN
+,RESP_ID
+,RESP_RSN
+,RESP_FULFIL
+,RESP_FULFIL_DTTM
+,PRP_RESP_FULFIL_AMT
+,PRP_RESP_FULFIL_AMT_ACTUAL
+,PRP_RESP_FULFIL_AMT_UOM_CD  -- add new column by Wichien S.
+,PRP_RESP_FULFIL_PCKT
+,PRP_RESP_FULFIL_VLDT
+,PRP_RESP_FULFIL_VLDT_ACTUAL
+,POP_RESP_FULFIL_DISC
+,POP_RESP_FULFIL_AMT
+,POP_RESP_FULFIL_AMT_ACTUAL
+,POP_RESP_FULFIL_AMT_UOM_CD  -- add new column by Wichien S.
+,POP_RESP_FULFIL_PCKT
+,TEL_TYPE
+,RESP_DTTM
+,RESP_TYPE
+,RESP_CHNL
+,BRNCH_NM
+,COMM_MSG
+,COMM_FREETXT
+,REC_START_DT
+,REC_END_DT
+,REC_DELETED_FLAG
+,CTL_ID
+,INS_PROC_NAME
+,INS_TXF_BATCHID
+,UPD_PROC_NAME
+,UPD_TXF_BATCHID
+,CONTACT_NCCA_LOGIN_NM
+,CONTACT_NCCA_SUB_UNIT_NM
+,RESP_NCCA_LOGIN_NM
+,RESP_NCCA_SUB_UNIT_NM
+,BUSINESS_DATE
+,PROCESS_NAME
+)
+SELECT  CMPGN_CONTACT_ID
+,SBSCRPN_ID
+,PARTY_ID
+,ACCT_ID
+,CONTACT_ID
+,ACCT_NUM
+,ACCS_METH_VAL
+,CMPGN_ID
+,CMPGN_OFFER_LST_ID
+,CMPGN_OFFER_ID
+,CMPGN_OFFER_HIST_ID
+,CMPGN_CONTACT_STAT
+,CMPGN_CONTACT_STAT_RSN
+,CMPGN_CONTACT_STAT_DTL
+,CTRL_FLG
+,EMPWMNT_CMPGN_CONTACT_FLG
+,PRNT_CMPGN_CONTACT_ID
+,CMPGN_CONTACT_DT
+,CONTACT_DIRCTN
+,RESP_ID
+,RESP_RSN
+,RESP_FULFIL
+,RESP_FULFIL_DTTM
+,PRP_RESP_FULFIL_AMT
+,PRP_RESP_FULFIL_AMT_ACTUAL
+,PRP_RESP_FULFIL_AMT_UOM_CD  -- Add New Column
+,PRP_RESP_FULFIL_PCKT
+,PRP_RESP_FULFIL_VLDT
+,PRP_RESP_FULFIL_VLDT_ACTUAL
+,POP_RESP_FULFIL_DISC
+,POP_RESP_FULFIL_AMT
+,POP_RESP_FULFIL_AMT_ACTUAL
+,POP_RESP_FULFIL_AMT_UOM_CD  -- Add New Column
+,POP_RESP_FULFIL_PCKT
+,TEL_TYPE
+,RESP_DTTM
+,RESP_TYPE
+,RESP_CHNL
+,BRNCH_NM
+,COMM_MSG
+,COMM_FREETXT
+,'${DATE_DATE} 00:00:00'::TIMESTAMP(0) AS REC_START_DT
+,'9999-12-31 23:59:59' AS REC_END_DT
+,'0' AS REC_DELETED_FLAG
+,'43' AS CTL_ID
+,'P_SE_DIM_CMPGN_TXN_D' AS INS_PROC_NAME
+,'3963' AS INS_TXF_BATCHID
+,NULL AS UPD_PROC_NAME
+,NULL AS UPD_TXF_BATCHID
+,CONTACT_NCCA_LOGIN_NM
+,CONTACT_NCCA_SUB_UNIT_NM
+,RESP_NCCA_LOGIN_NM
+,RESP_NCCA_SUB_UNIT_NM
+,'${DATE_DATE}'::date as BUSINESS_DATE
+,'CMPGN_DIM_CMPGN_TXN'  AS PROCESS_NAME
+FROM     VOL_DIM_CMPGN_TXN A
+WHERE    UPPER(CMPGN_CONTACT_STAT) <> 'INVALID LIST';
