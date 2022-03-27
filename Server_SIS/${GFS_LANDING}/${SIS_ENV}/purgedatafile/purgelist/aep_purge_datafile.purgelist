@@ -1,0 +1,14 @@
+#PATH_NAME|FILE_NAME[filepattern, 'REMOVE_ENTIRE_FOLDER']|PERIODS_DAY|EXECUTION_DAY[day, 'DAILY', 'END_OF_MONTH']
+#/AAA/CCC/DDD|*<YYYYMMDD>*.DAT|7|DAILY
+#/AAA/CCC/FFF/<YYYYMMDD>|*<YYYYMMDD>*.*|7|DAILY
+#/AAA/CCC/ZZZ/<YYYYMMDD>|REMOVE_ENTIRE_FOLDER|7|10
+#/AAA/CCC/XCY/<YYYYMM>|REMOVE_ENTIRE_FOLDER|35|5
+/var/log/aepsftp/log_detail/<YYYYMMDD>|REMOVE_ENTIRE_FOLDER|5|DAILY
+/var/log/aepsftp/log_process/<YYYYMMDD>|REMOVE_ENTIRE_FOLDER|40|END_OF_MONTH
+/gfs_landing1/dtac/prod/AEPMigration/log_process_vertica/<YYYYMMDD>|REMOVE_ENTIRE_FOLDER|35|DAILY
+/gfs_landing1/dtac/prod/AEPMigration/log_process_scp/<YYYYMMDD>|REMOVE_ENTIRE_FOLDER|35|DAILY
+/gfs_landing1/dtac/prod/AEPMigration/log_process_hdfs/<YYYYMMDD>|REMOVE_ENTIRE_FOLDER|35|DAILY
+/gfs_landing1/dtac/prod/AEPMigration/log_detail_vertica/<YYYYMMDD>|REMOVE_ENTIRE_FOLDER|7|DAILY
+/gfs_landing1/dtac/prod/AEPMigration/log_detail_scp/<YYYYMMDD>|REMOVE_ENTIRE_FOLDER|7|DAILY
+/gfs_landing1/dtac/prod/AEPMigration/log_detail_hdfs/<YYYYMMDD>|REMOVE_ENTIRE_FOLDER|7|DAILY
+/gfs/landing/USER_DATA/PO_PERFORMANCE/<YYYYMMDD>/|REMOVE_ENTIRE_FOLDER|10|DAILY

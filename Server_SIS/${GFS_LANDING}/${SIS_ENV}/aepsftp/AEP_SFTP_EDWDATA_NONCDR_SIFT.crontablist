@@ -1,0 +1,8 @@
+ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.uat -feed SIFT_ENG_HISTORY_RESPONSES
+ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed SIFT_OFFER_REPORTING_DATA
+ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed SIFT_ENG_HISTORY_CONTACTS
+ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed SIFT_GENERIC_REPORTING_DATA
+ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed SIFT_PROGRAM_MASTER
+ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed SIFT_OFFER_MASTER
+ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed SIFT_TRIGGER_MASTER
+

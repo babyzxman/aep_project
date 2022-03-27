@@ -1,0 +1,17 @@
+ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed INTC_MMS
+ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed INTC_SMS
+ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed INTC_VDO
+ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed INTC_VOICE
+ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed OUSAGE_FREE_DAT
+ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed OUSAGE_FREE_CTL
+ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed USAGE_FREE_DAT
+ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed USAGE_FREE_CTL
+ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed USAGE_5G
+ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed USAGE_5G_CTL
+ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed OUSAGE_5G
+ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed OUSAGE_5G_CTL
+ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed OUSAGE_DATA
+ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed OUSAGE_DATA_CTL
+ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed USAGE_DATA
+ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed USAGE_DATA_CTL
+
