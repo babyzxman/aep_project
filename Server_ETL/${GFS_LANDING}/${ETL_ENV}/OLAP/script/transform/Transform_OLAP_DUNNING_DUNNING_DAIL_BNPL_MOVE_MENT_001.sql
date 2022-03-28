@@ -5,7 +5,7 @@
 #  Team            :  BI
 #  Developer       :  Kosin Y. 
 #  SA              :  
-#  Description     :  
+#  Description     :  Dunning for BNPL
 #  --------------------------------------------------------------------
 #  Purpose         :  SQL Script to load T3 
 #  Target Table    :  DTPVTA.DAIL_BNPL_MOVE_MENT
