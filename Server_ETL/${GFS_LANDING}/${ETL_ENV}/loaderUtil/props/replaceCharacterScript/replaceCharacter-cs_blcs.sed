@@ -1,0 +1,9 @@
+s/\xdc//g
+s/\xfb//g
+s/\xfc//g
+s/\xfd//g
+s/\xfe//g
+s/\xff//g
+s/\xdd//g
+s/\x0d//g
+s/\x0a//g

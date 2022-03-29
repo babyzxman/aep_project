@@ -1,0 +1,177 @@
+/*#######################################################################
+#  Script               :  Transform_OLAP_USAGE_USAGE_DAIL_RBT_DOWNLOAD_001.sql
+#  Project              :  DTAC - AEP
+#  Process name         :  DAIL_RBT_DOWNLOAD
+#  Team                 :  BI
+#  Developer            :  Thanyalak S.
+#  SA                   :  Ugrite H.
+#  Description          :  USAGE_DAIL_RBT_DOWNLOAD
+#  --------------------------------------------------------------------
+#  Purpose              :  SQL Script to load T3
+#  Target Table         :  DTPVTC.DAIL_RBT_DOWNLOAD
+#  ---------------------------------------------------------------------
+#  DATABASE VARIABLES AND SUBSTITUTE VALUES
+#      ${DB_RUNNING}  =  VERTICA
+#      ${DB_STAGE}    =  DTPVTT
+#      ${DB_ODS}      =  DTPVTO
+#      ${DB_AGG}      =  DTPVTA
+#      ${DB_TRG}      =  DTPVTC
+#      ${DB_COMMON}   =  DTPVTC
+#      ${DB_BASE}     =  DTPVTB
+#  ---------------------------------------------------------------------
+#  Change History:
+#  Version   Changed By              Date                    Descriptions
+#  ---------------------------------------------------------------------
+#  1.0     Thanyalak S.            2020-11-23              Initial Version
+#  ---------------------------------------------------------------------
+########################################################################*/
+-- VOL_RBT 18
+DROP TABLE IF EXISTS ${DB_STAGE}.USAGE_DAIL_RBT_DOWNLOAD_T01;
+
+CREATE TABLE ${DB_STAGE}.USAGE_DAIL_RBT_DOWNLOAD_T01 AS (
+SELECT COALESCE(SL.SUBR_ID,-1) AS SUBR_ID
+      ,COALESCE(SL.CURR_SBSCRPN_ID,-1) AS CURR_SBSCRPN_ID
+      ,COALESCE(SL.ACCT_ID,-1) AS ACCT_ID
+      ,RBT.CUSTOMER_NUMBER AS MSISDN
+      ,CAST(RBT.TRANSACTION_DATE_AND_TIME AS DATE) AS TRNS_DATE
+      ,SUM(RBT.CHARGING) AS CHRG_AMNT
+      ,RBT.FREE_TYPE_FLAG AS FREE_TYPE_FLAG_CD
+      ,CASE WHEN RBT.FREE_TYPE_FLAG = 0 THEN 'Charging'
+            WHEN RBT.FREE_TYPE_FLAG = 1 THEN 'Monthly Fee'
+            WHEN RBT.FREE_TYPE_FLAG = 2 THEN 'Raptor'
+            WHEN RBT.FREE_TYPE_FLAG = 3 THEN 'Unlimited'
+            WHEN RBT.FREE_TYPE_FLAG = 4 THEN 'Normal Free'
+            WHEN RBT.FREE_TYPE_FLAG = 5 THEN 'GMM Unlimited'
+            ELSE 'Other' END AS FREE_TYPE_FLAG_NM
+      ,RBT.SONG_CODE AS SONG_CD
+      ,RBT.SONG_NAME AS SONG_NM
+      ,RBT.DOWNLOAD_CHANNEL AS DOWNLOAD_CHNL_NM
+    --CAST(RBT.PACKAGE AS VARCHAR(20)) as PKG_CD,
+    --RBT.UNLIMITED_PACKAGE as UNLM_PKG_CD,
+      ,CAST(NULL AS VARCHAR(10)) AS PKG_CD
+      ,CAST(NULL AS VARCHAR(10)) AS UNLM_PKG_CD
+      ,RBT.TYPE_OF_CONTENT AS TYPE_OF_CONTENT_CD
+      ,CASE WHEN RBT.TYPE_OF_CONTENT = 0 THEN 'Own download'
+            WHEN RBT.TYPE_OF_CONTENT = 1 THEN 'Gift (Send to friend)'
+            ELSE 'Other' END AS TYPE_OF_CONTENT_NM
+      ,RBT.CP AS CP_NM
+      ,RBT.CONTAINER AS CONTAINER_NM
+      ,RBT.SERVICEID
+      ,RBT.B_NUMBER
+      ,'0' AS VRBT_FLAG
+      ,COUNT(*) AS NO_TRNS
+FROM  ${DB_ODS}.DWO_RBT_DOWNLOAD_SONG_DAILY AS RBT
+LEFT  JOIN ${DB_AGG}.SBSCRPN_LOGIC AS SL
+ON    RBT.CUSTOMER_NUMBER = SL.MSISDN
+AND   RBT.TRANSACTION_DATE_AND_TIME BETWEEN SL.SBSCRPN_START_DT AND SL.SBSCRPN_END_DT
+WHERE CAST(RBT.TRANSACTION_DATE_AND_TIME AS DATE) = DATE'${DATE_DATE}'
+GROUP BY 1,2,3,4,5,7,8,9,10,11,12,13,14,15,16,17,18,19,20
+)SEGMENTED BY HASH(SUBR_ID) ALL NODES KSAFE 1
+;
+
+INSERT INTO ${DB_STAGE}.USAGE_DAIL_RBT_DOWNLOAD_T01
+SELECT COALESCE(SL.SUBR_ID,-1) AS SUBR_ID
+      ,COALESCE(SL.CURR_SBSCRPN_ID,-1) AS CURR_SBSCRPN_ID
+      ,COALESCE(SL.ACCT_ID,-1) AS ACCT_ID
+      ,VRBT.CUSTOMER_NUMBER AS MSISDN
+      ,CAST(VRBT.TRANSACTION_DATE_AND_TIME AS DATE) AS TRNS_DATE
+      ,SUM(VRBT.CHARGING) AS CHRG_AMNT
+      ,VRBT.FREE_TYPE_FLAG AS FREE_TYPE_FLAG_CD
+      ,CASE WHEN VRBT.FREE_TYPE_FLAG = 0 THEN 'Charging'
+            WHEN VRBT.FREE_TYPE_FLAG = 1 THEN 'Monthly Fee'
+            WHEN VRBT.FREE_TYPE_FLAG = 2 THEN 'Raptor'
+            WHEN VRBT.FREE_TYPE_FLAG = 3 THEN 'Unlimited'
+            WHEN VRBT.FREE_TYPE_FLAG = 4 THEN 'Normal Free'
+            WHEN VRBT.FREE_TYPE_FLAG = 5 THEN 'GMM Unlimited'
+            ELSE 'Other' END AS FREE_TYPE_FLAG_NM
+      ,VRBT.SONG_CODE AS SONG_CD
+      ,VRBT.SONG_NAME AS SONG_NM
+      ,VRBT.DOWNLOAD_CHANNEL AS DOWNLOAD_CHNL_NM
+      ,VRBT.PACKAGE AS PKG_CD
+      ,VRBT.UNLIMITED_PACKAGE AS UNLM_PKG_CD
+      ,VRBT.TYPE_OF_CONTENT AS TYPE_OF_CONTENT_CD
+      ,CASE WHEN VRBT.TYPE_OF_CONTENT = 0 THEN 'Own download'
+            WHEN VRBT.TYPE_OF_CONTENT = 1 THEN 'Gift (Send to friend)'
+            ELSE 'Other' END AS TYPE_OF_CONTENT_NM
+      ,VRBT.CP AS CP_NM
+      ,VRBT.CONTAINER AS CONTAINER_NM
+      ,NULL AS SERVICEID
+      ,NULL AS B_NUMBER
+      ,'1' AS VRBT_FLAG
+      ,COUNT(*) AS NO_TRNS
+FROM  ${DB_ODS}.DWO_VRBT_DOWNLOAD_SONG_DAILY AS VRBT
+LEFT  JOIN ${DB_AGG}.SBSCRPN_LOGIC AS SL
+ON    VRBT.CUSTOMER_NUMBER = SL.MSISDN
+AND   VRBT.TRANSACTION_DATE_AND_TIME BETWEEN SL.SBSCRPN_START_DT AND SL.SBSCRPN_END_DT
+WHERE CAST(VRBT.TRANSACTION_DATE_AND_TIME AS DATE) = DATE'${DATE_DATE}'
+GROUP BY 1,2,3,4,5,7,8,9,10,11,12,13,14,15,16,17,18,19,20
+;
+
+/* Insert into ready to target */
+INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
+(
+       SUBR_ID
+      ,CURR_SBSCRPN_ID
+      ,ACCT_ID
+      ,MSISDN
+      ,TRNS_DATE
+      ,CHRG_AMNT
+      ,FREE_TYPE_FLAG_CD
+      ,FREE_TYPE_FLAG_NM
+      ,SONG_CD
+      ,SONG_NM
+      ,DOWNLOAD_CHNL_NM
+      ,PKG_CD
+      ,UNLM_PKG_CD
+      ,TYPE_OF_CONTENT_CD
+      ,TYPE_OF_CONTENT_NM
+      ,CP_NM
+      ,CONTAINER_NM
+      ,SERVICEID
+      ,B_NUMBER
+      ,VRBT_FLAG
+      ,NO_TRNS
+      ,REC_START_DT
+      ,REC_END_DT
+      ,REC_DELETED_FLAG
+      ,CTL_ID
+      ,INS_PROC_NAME
+      ,INS_TXF_BATCHID
+      ,UPD_PROC_NAME
+      ,UPD_TXF_BATCHID
+      ,BUSINESS_DATE
+)
+SELECT SUBR_ID
+      ,CURR_SBSCRPN_ID
+      ,ACCT_ID
+      ,MSISDN
+      ,TRNS_DATE
+      ,CHRG_AMNT
+      ,FREE_TYPE_FLAG_CD
+      ,FREE_TYPE_FLAG_NM
+      ,SONG_CD
+      ,SONG_NM
+      ,DOWNLOAD_CHNL_NM
+      ,PKG_CD
+      ,UNLM_PKG_CD
+      ,TYPE_OF_CONTENT_CD
+      ,TYPE_OF_CONTENT_NM
+      ,CP_NM
+      ,CONTAINER_NM
+      ,SERVICEID
+      ,B_NUMBER
+      ,VRBT_FLAG
+      ,NO_TRNS
+      ,CAST('${DATE_DATE} 00:00:00' AS TIMESTAMP) AS REC_START_DT
+      ,CAST('9999-12-31 23:59:59' AS TIMESTAMP) AS REC_END_DT
+      ,0 AS REC_DELETED_FLAG
+      ,NULL AS CTL_ID
+      ,NULL AS INS_PROC_NAME
+      ,NULL AS INS_TXF_BATCHID
+      ,NULL AS UPD_PROC_NAME
+      ,NULL AS UPD_TXF_BATCHID
+      ,'${DATA_DATE}'::DATE AS BUSINESS_DATE
+FROM  ${DB_STAGE}.USAGE_DAIL_RBT_DOWNLOAD_T01;
+
+DROP TABLE IF EXISTS ${DB_STAGE}.USAGE_DAIL_RBT_DOWNLOAD_T01;
+

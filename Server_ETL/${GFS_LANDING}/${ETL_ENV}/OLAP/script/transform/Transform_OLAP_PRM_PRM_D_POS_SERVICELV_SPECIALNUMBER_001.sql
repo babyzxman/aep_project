@@ -1,0 +1,111 @@
+/*******************************************************************************
+  Script     : Transform_OLAP_PRM_PRM_D_POS_SERVICELV_SPECIALNUMBER_001.sql
+  Developer  : Nut
+  Create date: 9-JULY-2020
+  Description:
+*******************************************************************************/
+
+INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
+(
+    CALLPARTYNUMBER    
+    ,SERVICENAME        
+    ,DESCRIPTION        
+    ,CATEGORY           
+    ,GROUPX             
+    ,TYPEX              
+    ,ALLOWPARTIALCHARGE 
+    ,DTACCOST           
+    ,POSTPAIDSHAREMODE  
+    ,TAXPERCENTAGE      
+    ,PROVIDERCODE1      
+    ,PARTNERLEVEL1      
+    ,SHAREVALUE1        
+    ,PROVIDERCODE2      
+    ,PARTNERLEVEL2      
+    ,SHAREVALUE2        
+    ,PROVIDERCODE3      
+    ,PARTNERLEVEL3      
+    ,SHAREVALUE3        
+    ,PROVIDERCODE4      
+    ,PARTNERLEVEL4      
+    ,SHAREVALUE4        
+    ,PROVIDERCODE5      
+    ,PARTNERLEVEL5      
+    ,SHAREVALUE5        
+    ,PROVIDERCODE6      
+    ,PARTNERLEVEL6      
+    ,SHAREVALUE6        
+    ,PROVIDERCODE7      
+    ,PARTNERLEVEL7      
+    ,SHAREVALUE7        
+    ,PROVIDERCODE8      
+    ,PARTNERLEVEL8      
+    ,SHAREVALUE8        
+    ,PROVIDERCODE9      
+    ,PARTNERLEVEL9      
+    ,SHAREVALUE9        
+    ,PROVIDERCODE10     
+    ,PARTNERLEVEL10     
+    ,SHAREVALUE10       
+    ,CREATED_DTTM       
+    ,CREATEDBY          
+    ,LASTCHANGEDATE_TIME
+    ,LASTCHANGEBY       
+    ,EFFECTIVE_DTTM     
+    ,EXPIRED_DTTM       
+    ,CALLPARTYNUMBER66
+    ,EXECUTION_ID
+)
+select 
+     CALLPARTYNUMBER    
+    ,SERVICENAME        
+    ,DESCRIPTION        
+    ,CATEGORY           
+    ,GROUPX             
+    ,TYPEX              
+    ,ALLOWPARTIALCHARGE 
+    ,DTACCOST           
+    ,POSTPAIDSHAREMODE  
+    ,TAXPERCENTAGE      
+    ,PROVIDERCODE1      
+    ,PARTNERLEVEL1      
+    ,SHAREVALUE1        
+    ,PROVIDERCODE2      
+    ,PARTNERLEVEL2      
+    ,SHAREVALUE2        
+    ,PROVIDERCODE3      
+    ,PARTNERLEVEL3      
+    ,SHAREVALUE3        
+    ,PROVIDERCODE4      
+    ,PARTNERLEVEL4      
+    ,SHAREVALUE4        
+    ,PROVIDERCODE5      
+    ,PARTNERLEVEL5      
+    ,SHAREVALUE5        
+    ,PROVIDERCODE6      
+    ,PARTNERLEVEL6      
+    ,SHAREVALUE6        
+    ,PROVIDERCODE7      
+    ,PARTNERLEVEL7      
+    ,SHAREVALUE7        
+    ,PROVIDERCODE8      
+    ,PARTNERLEVEL8      
+    ,SHAREVALUE8        
+    ,PROVIDERCODE9      
+    ,PARTNERLEVEL9      
+    ,SHAREVALUE9        
+    ,PROVIDERCODE10     
+    ,PARTNERLEVEL10     
+    ,SHAREVALUE10       
+    ,CREATED_DTTM       
+    ,CREATEDBY          
+    ,LASTCHANGEDATE_TIME
+    ,LASTCHANGEBY       
+    ,EFFECTIVE_DTTM     
+    ,EXPIRED_DTTM       
+    ,CALLPARTYNUMBER66
+    ,${EXECUTION_ID} as EXECUTION_ID
+FROM ${DB_ODS}.DIM_PRM_POSTPAID_SERVICELV_SPECIALNUMBER AS SP
+WHERE FILE_DATE = '${DATE_ID}'::date
+and CALLPARTYNUMBER is not null;
+

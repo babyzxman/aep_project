@@ -1,0 +1,120 @@
+#!/bin/bash
+##########################################################################################
+# Script Name    : PreValidate_OLAP_IUSAGE_IUSAGE_USG_A_SMS_USAGE_DAILY_POS_001.sh
+# Parameter      :
+# Project        :
+# Area           : IUsage
+# Summary period :
+# Author         : Thanyalak S.
+# Date Created   : 2021-01-24
+##########################################################################################
+. ${HOME}/setpath.sh
+. ${PATH_OLAP_CONFIG}/Ebiz_OLAP_Global_Environment.ksh
+
+if [ $# -ne 2 ]
+then
+  echo "usage: ksh PreValidate_OLAP_IUSAGE_IUSAGE_USG_A_SMS_USAGE_DAILY_POS_001.sh <PROCESS_NAME> <DATA_DATE>"
+fi
+
+PROCESS_NAME=$1
+DATA_DATE=$2
+
+PREV_DATA_DATE=$(date -d "${DATA_DATE} - 1 day" +'%Y%m%d')
+
+## Check Source Ready
+CheckFlag="Y"
+
+##########################################################################################
+# CHECK SOURCE T1-ODS vs. T2 - Postpaid SMS
+#########################################################################################
+
+CHECK_DATE=$(echo "${DATA_DATE}" |awk 'BEGIN {OFS="-"} {print substr($1,1,4), substr($1,5,2), substr($1,7,2)}')
+
+vSQL_VALIDATE="
+select
+ (case when t2.cnt = ods.cnt then concat_ws('|','Y',concat_ws('=','t2_cnt',cast(t2.cnt as string)),concat_ws('=','ods_cnt',cast(ods.cnt as string))) 
+       else concat_ws('|','N',concat_ws('=','t2_cnt',cast(t2.cnt as string)),concat_ws('=','ods_cnt',cast(ods.cnt as string))) end) flag_yn
+from(SELECT 			
+file_date_p data_dt,			
+count(*) cnt			
+FROM dtphto.DWO_CBS_CDR_OSMS dat  -- postpaid			
+WHERE file_date_p = '${CHECK_DATE}'		
+and resultcode=0			
+group by 1			
+) AS ods									
+join
+(
+SELECT data_date_p as data_Dt, count(*) cnt			
+FROM dtphtb.DWB_NTWRK_SMS_USG			
+WHERE data_date_p = '${CHECK_DATE}'		
+AND CHRGD_SUBS_TYP = '1' -- postpaid			
+GROUP BY 1						
+) AS t2
+where t2.data_dt = ods.data_dt;
+"
+err_impala=${PATH_LOG}/${AREA}/err_impala_${PROCESS_NAME}_${DATA_DATE}.err; > $err_impala
+CheckResult=$( impala --quiet -q "${vSQL_VALIDATE}" 2>>$err_impala |tail -2|head -1 |awk '{print $2}' )
+CheckFlag=$(echo $CheckResult |cut -f1 -d'|')
+
+if [ "${CheckFlag}" == "Y" ];
+then
+   echo "[$(date +'%Y-%m-%d %H:%M:%S')]: INFO: Validate source DWO_CBS_CDR_OSMS = DWB_NTWRK_SMS_USG (${DATA_DATE}) ... completed. $CheckResult"
+elif [ "${CheckFlag}" == "N" ];
+then
+   echo "[$(date +'%Y-%m-%d %H:%M:%S')]: ERR: Validate source DWO_CBS_CDR_OSMS != DWB_NTWRK_SMS_USG (${DATA_DATE}). $CheckResult"
+   exit 1
+elif [ -s $err_impala ];
+then
+   echo "[$(date +'%Y-%m-%d %H:%M:%S')]: ERR: Impala execute fail, please find log $err_impala"
+   exit 1
+fi
+
+##########################################################################################
+# CHECK SOURCE T1-ODS.
+##########################################################################################
+#for Table in
+#do
+#  ksh ${PATH_ENGINE}/Ebiz_OLAP_Check_ODS_Source.ksh ${PROCESS_NAME} ${DATA_DATE} ${Table} ${DATA_DATE}
+#  if [ $? -ne 0 ]
+#  then
+#    CheckFlag="N"
+#  fi
+#done
+
+#if [ "${CheckFlag}" == "N" ]
+#then
+#  exit 1
+#fi
+##########################################################################################
+# CHECK SOURCE T2-SCD OR T2-WIPRO.
+##########################################################################################
+for Table in DWB_NTWRK_SMS_USG IUSAGE_USG_T_SUB_ACCT_USAGE_DAILY DWL_PRIMARY_MSISDN_LKP
+do
+  ksh ${PATH_ENGINE}/Ebiz_OLAP_CheckJobs_Status.ksh ${PROCESS_NAME} ${DATA_DATE} ${Table} ${DATA_DATE}
+  if [ $? -ne 0 ]
+  then
+    CheckFlag="N"
+  fi
+done
+
+if [ "${CheckFlag}" == "N" ]
+then
+  exit 1
+fi
+
+##########################################################################################
+# CHECK PREVIOUS DATE RUN COMPLETED.
+##########################################################################################
+#for Table in IUSAGE_USG_A_SMS_USAGE_DAILY_POS
+#do
+#  ksh ${PATH_ENGINE}/Ebiz_OLAP_CheckJobs_Status.ksh ${PROCESS_NAME} ${DATA_DATE} ${Table} ${PREV_DATA_DATE}
+#if [ $? -ne 0 ]
+#then
+#    CheckFlag="N"
+#  fi
+#done
+
+if [ ${CheckFlag} = "N" ]
+then
+  exit 1
+fi

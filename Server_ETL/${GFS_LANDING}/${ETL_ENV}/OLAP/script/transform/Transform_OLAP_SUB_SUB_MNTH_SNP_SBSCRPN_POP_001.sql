@@ -23,8 +23,7 @@
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
 #  1.0	     Nattawut K.           28-09-2020	   Initial Version
-#  2.0       Sunisa N.             20-09-2021      Add column DTAC_ID
-#  3.0       Watcharin Ko.         20-09-2021      Add Columns MOBILE_SUBR_TYPE,FBB_SUBR_TYPE,FBB_SERVICE_STATUS
+#  2.0       Sunisa N.             20-09-2021      Add column DTAC_ID   
 #  ---------------------------------------------------------------------
 ########################################################################*/
 /*-----------------------------------
@@ -193,9 +192,7 @@ MNTH_ID
 ,BUSINESS_DATE
 ,IMEI_14DIGIT
 ,DTAC_ID
-,MOBILE_SUBR_TYPE
-,FBB_SUBR_TYPE
-,FBB_SERVICE_STATUS
+
 )SELECT ${MONTH_ID}
     ,SBSCRPN_ID
     ,ACCT_ID
@@ -358,8 +355,5 @@ MNTH_ID
     ,'${MONTH_LDATE}'::DATE AS BUSINESS_DATE
     ,IMEI_14DIGIT
     ,DTAC_ID
-    ,MOBILE_SUBR_TYPE
-    ,FBB_SUBR_TYPE
-    ,FBB_SERVICE_STATUS
 FROM ${DB_AGG}.SNP_SBSCRPN_POP 
 WHERE DAY_ID = '${MONTH_LDATE}'::DATE ;

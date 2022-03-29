@@ -1,0 +1,123 @@
+/***************************************************************************************
+########################################################################################
+#
+#  Project         :  DTAC - AEP
+#  Process name    :  OPR_SNP_MNTH_ARINV
+#  Team            :  BI
+#  -------------------------------------------------------------------------------------
+#  Purpose         :  SQL Script for load semantic table SNP_MNTH_ARINV
+#  -------------------------------------------------------------------------------------
+#  VARIABLE     : ${BUSINESSDATE} Date Of Source Data
+#  SOURCE TABLE : DTPVTB.DWR_CBS_AR_INVOICE  340,097,674
+#  -------------------------------------------------------------------------------------
+#  TARGET TABLE : DTPVTA_OPR.SNP_MNTH_ARINV
+#  -------------------------------------------------------------------------------------
+#  DATABASE VARIABLES AND SUBSTITUTE VALUES
+#      ${DB_STAGE} =  DTPVTT    	** TO READ FROM T2 TABLE           **
+#      ${DB_BASE}  =  DTPVTB        ** TO READ FROM T2 TABLE           **
+#      ${DB_ODS}   =  DTPVTO    	** FROM ODS WORK DB                **
+#      ${DB_TMP}   =  DTPVTT    	** TO CREATE TEMP TABLE            **
+#      ${DB_OPR}   =  DTPVTA_OPR    ** TO INSERT LOG TABLE T3          **
+#      ${DB_OPR}   =  DTPVTA    	** TO DELETE/INSERT/UPDATE T3      **
+#  -------------------------------------------------------------------------------------
+#  Change History:
+#  Version   Changed By            Date            Descriptions
+#  -------------------------------------------------------------------------------------
+#  1.0       Ploykwan N.          11-11-2020       Initial Version
+# 
+########################################################################################
+****************************************************************************************/
+
+-- CREATE LOCAL TEMPORARY TABLE AGGING_DT ON COMMIT PRESERVE ROWS AS
+-- (
+-- 	SELECT 1 AS X_ID
+-- 	 ,DATE'${DATE_DATE}' AS BUSINESSDATE
+-- );
+-- .IF ERRORCODE <> 0 THEN .QUIT ERRORLEVEL;
+
+-- SELECT  CAST(INVOICE_DATE AS DATE FORMAT 'YYYYMMDD') , COUNT(*)    FROM ${ODSVWDB}.ODS_AR_INVOICE
+-- WHERE BILL_CYCLE_ID= CAST(CAST((SELECT ADD_MONTHS(BUSINESSDATE,-1) FROM AGGING_DT WHERE X_ID = 1) AS DATE FORMAT 'YYYYMM') || '21' AS INT)
+-- AND TRANS_TYPE = 'BLL'
+-- GROUP BY 1;
+-- .IF ACTIVITYCOUNT = 0 THEN .remark 'WARNING: COMPELTED WITH NO DATA, WAIT FOR THE DATA OF CYCLE 6 HAS COMPLETED FIRST.'; .QUIT 8
+
+-- SELECT  CAST(INVOICE_DATE AS DATE FORMAT 'YYYYMMDD') , COUNT(*)    FROM ${ODSVWDB}.ODS_AR_INVOICE
+-- WHERE BILL_CYCLE_ID= CAST(CAST((SELECT ADD_MONTHS(BUSINESSDATE,-1) FROM AGGING_DT WHERE X_ID = 1) AS DATE FORMAT 'YYYYMM') || '22' AS INT)
+-- AND TRANS_TYPE = 'BLL'
+-- GROUP BY 1;
+-- .IF ACTIVITYCOUNT = 0 THEN .remark 'WARNING: COMPELTED WITH NO DATA, WAIT FOR THE DATA OF CYCLE 6 HAS COMPLETED FIRST.'; .QUIT 8
+
+-- SELECT  CAST(INVOICE_DATE AS DATE FORMAT 'YYYYMMDD') , COUNT(*)    FROM ${ODSVWDB}.ODS_AR_INVOICE
+-- WHERE BILL_CYCLE_ID= CAST(CAST((SELECT ADD_MONTHS(BUSINESSDATE,-1) FROM AGGING_DT WHERE X_ID = 1) AS DATE FORMAT 'YYYYMM') || '23' AS INT)
+-- AND TRANS_TYPE = 'BLL'
+-- GROUP BY 1;
+-- .IF ACTIVITYCOUNT = 0 THEN .remark 'WARNING: COMPELTED WITH NO DATA, WAIT FOR THE DATA OF CYCLE 6 HAS COMPLETED FIRST.'; .QUIT 8
+
+-- SELECT  CAST(INVOICE_DATE AS DATE FORMAT 'YYYYMMDD') , COUNT(*)    FROM ${ODSVWDB}.ODS_AR_INVOICE
+-- WHERE BILL_CYCLE_ID= CAST(CAST((SELECT ADD_MONTHS(BUSINESSDATE,-1) FROM AGGING_DT WHERE X_ID = 1) AS DATE FORMAT 'YYYYMM') || '24' AS INT)
+-- AND TRANS_TYPE = 'BLL'
+-- GROUP BY 1;
+-- .IF ACTIVITYCOUNT = 0 THEN .remark 'WARNING: COMPELTED WITH NO DATA, WAIT FOR THE DATA OF CYCLE 6 HAS COMPLETED FIRST.'; .QUIT 8
+
+DELETE FROM ${DB_OPR}.SNP_MNTH_ARINV 
+WHERE MNTH_ID <= TO_CHAR(ADD_MONTHS('${DATE_DATE}', -3) :: DATE, 'YYYYMM');
+
+
+DELETE FROM ${DB_OPR}.SNP_MNTH_ARINV 
+WHERE MNTH_ID = CAST(TRIM(TO_CHAR('${DATE_DATE}' ::DATE, 'YYYYMM') || '') AS INT);
+
+
+
+CREATE LOCAL TEMPORARY TABLE VOL_SNP_MNTH_ARINV ON COMMIT PRESERVE ROWS AS
+(
+SELECT CAST(SUBSTRING(TO_CHAR(ADD_MONTHS('${DATE_DATE}', -1) :: DATE, 'YYYYMM'), 1, 7) AS INT) AS MNTH_ID
+	,AR_INV.COMP_CD AS COMP_CD
+	,AR_INV.TRANS_TYPE AS TRANS_TYPE
+	,AR_INV.ACCT_ID AS ACCT_ID
+	,AR_INV.TAX_AMT AS TAX_AMT
+    ,AR_INV.DUE_DATE AS DUE_DATE
+    ,SUM(AR_INV.OPEN_AMT) AS OPEN_AMT
+FROM ${DB_BASE}.DWR_CBS_AR_INVOICE AS AR_INV
+WHERE TO_CHAR(AR_INV.INVOICE_DATE::DATE, 'yyyymm') || '' <= TO_CHAR('${DATE_DATE}' ::DATE, 'YYYYMM') || ''
+AND BILL_CYCLE_ID <= CAST(TO_CHAR('${DATE_DATE}' ::DATE, 'YYYYMM') || '24' AS INT)
+GROUP BY 1,2,3,4,5,6 
+
+EXCEPT
+
+SELECT CAST(SUBSTRING(TO_CHAR(ADD_MONTHS('${DATE_DATE}', -1) :: DATE, 'YYYYMM'), 1, 7) AS INT) AS MNTH_ID
+	,AR_INV.COMP_CD AS COMP_CD
+	,AR_INV.TRANS_TYPE AS TRANS_TYPE
+	,AR_INV.ACCT_ID AS ACCT_ID
+	,AR_INV.TAX_AMT AS TAX_AMT
+    ,AR_INV.DUE_DATE AS DUE_DATE
+    ,SUM(AR_INV.OPEN_AMT) AS OPEN_AMT
+FROM ${DB_BASE}.DWR_CBS_AR_INVOICE AS AR_INV
+WHERE TO_CHAR(AR_INV.BILL_CYCLE_ID::DATE, 'YYYYMMDD')  >=  TO_CHAR(ADD_MONTHS('${DATE_DATE}', -1)::DATE, 'YYYYMM') || '25'
+AND TO_CHAR(AR_INV.BILL_CYCLE_ID::DATE, 'YYYYMMDD')   <=  TO_CHAR(ADD_MONTHS('${DATE_DATE}', -1)::DATE, 'YYYYMM') || '28'
+AND  TRANS_TYPE = 'BLL'
+GROUP BY 1,2,3,4,5,6 
+);
+
+
+
+INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
+(
+	MNTH_ID
+	,COMP_CD
+	,TRANS_TYPE
+	,ACCT_ID
+	,TAX_AMT
+    ,DUE_DATE
+    ,OPEN_AMT
+	,BUSINESS_DATE
+)
+SELECT MNTH_ID
+	,COMP_CD
+	,TRANS_TYPE
+	,ACCT_ID
+	,TAX_AMT
+    ,DUE_DATE
+    ,OPEN_AMT
+	,'${DATE_DATE}' AS BUSINESS_DATE
+FROM VOL_SNP_MNTH_ARINV
+;

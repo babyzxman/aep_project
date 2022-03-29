@@ -1,0 +1,190 @@
+/* #######################################################################
+#  Script        :  Transform_OLAP_FIN_FIN_DAIL_VAS_REG_001.sql
+#  Project       :  DTAC - AEP
+#  Process name  :  FIN_DAIL_VAS_REG 
+#  Team          :  BI
+#  Developer     :  Puvadee
+#  SA            :  Kosin Yodped
+#  Description   :  Prepaid Subscription Fee
+#  --------------------------------------------------------------------
+#  Purpose       :  SQL Script for load semantic table DAIL_VAS_REG for Amadeus Project (Abacus)
+#  Target Table  :  DTPVTC.DAIL_VAS_REG
+#  ---------------------------------------------------------------------
+#  DATABASE VARIABLES AND SUBSTITUTE VALUES
+#      ${DB_RUNNING}  =  VERTICA
+#      ${DB_STAGE}    =  DTPVTT
+#      ${DB_ODS}      =  DTPVTO
+#      ${DB_AGG}      =  DTPVTA
+#      ${DB_TRG}      =  DTPVTC
+#      ${DB_COMMON}   =  DTPVTC
+#      ${DB_BASE}     =  DTPVTB
+#  ---------------------------------------------------------------------
+#  Change History:
+#  Version   Changed By       Date               Descriptions
+#  ---------------------------------------------------------------------
+#  1.0       Puvade I.        2020-12-09         Initial Version
+#  2.0       Sunisa N.        2021-05-19         Flexy Project : Add column PKG_SNRO_ID,Modify condition FEE_RATE
+#  ---------------------------------------------------------------------
+######################################################################## */ 
+
+DROP TABLE IF EXISTS ${DB_STAGE}.T_DAIL_VAS_REG_FIN_VSRG ;
+
+
+-- Prepaid Charge -- 
+CREATE TABLE ${DB_STAGE}.T_DAIL_VAS_REG_FIN_VSRG AS (
+SELECT 
+     FIN.BUSINESS_DATE
+    ,FIN.CHRG_TMSTMP AS CRTD_DTTM  
+    ,FIN.SBSCRPN_ID
+    ,FIN.PRMRY_ACCT_ID 
+    ,FIN.MSISDN
+    ,FIN.CBS_OFFER_ID 
+    ,FIN.OFFRNG_ID AS OFFER_ID
+    ,COALESCE(CAST(FIN.PKG_SNRO_ID AS INT),0) AS PKG_SNRO_ID
+    ,FIN.CHNL_CD 
+    ,FIN.COMP_CD 
+    ,SUM(FIN.CHRG_AMT) AS CHRG_AMT
+    ,SUM(0.0000) AS BONUS_AMT 
+    ,SUM(FIN.NO_OF_TXN) AS NO_OF_TXN
+FROM ${DB_COMMON}.FINANCE_A_CHARGE_DAILY AS FIN 
+WHERE FIN.BUSINESS_DATE = DATE '${DATE_DATE}'
+    AND FIN.SUBR_TYPE = 'Prepaid' 
+	AND FIN.CHRG_TYPE_DESC <> 'Change Main Package'
+    AND FIN.CHRG_FLAG = 'Y'
+GROUP BY 1,2,3,4,5,6,7,8,9,10
+) ; 
+
+
+-- Prepaid Return -- 
+INSERT INTO ${DB_STAGE}.T_DAIL_VAS_REG_FIN_VSRG
+SELECT 
+    FIN.BUSINESS_DATE
+    ,FIN.RETURN_TMSTMP AS CRTD_DTTM 
+    ,FIN.SBSCRPN_ID
+    ,FIN.PRMRY_ACCT_ID 
+    ,FIN.MSISDN 
+    ,FIN.CBS_OFFER_ID 
+    ,FIN.OFFRNG_ID AS OFFER_ID
+    ,0 AS PKG_SNRO_ID
+    ,NULL AS CHNL_CD 
+    ,FIN.COMP_CD 
+    ,SUM(FIN.RETURN_AMT) AS CHRG_AMT
+    ,SUM(0.0000) AS BONS_AMNT
+    ,SUM(FIN.NO_OF_TXN) AS NO_OF_TXN 
+FROM ${DB_COMMON}.FINANCE_A_RETURN_DAILY AS FIN 
+WHERE FIN.BUSINESS_DATE = DATE '${DATE_DATE}'
+    AND FIN.SUBR_TYPE = 'Prepaid'
+    AND FIN.USG_SRVC_TYPE_CD IN ('1601') 
+GROUP BY 1,2,3,4,5,6,7,8,9,10
+; 
+
+
+
+--INSERT INTO DTPVTC.DAIL_VAS_REG 
+INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
+(
+    MNTH_ID
+    ,CRTD_DTTM
+    ,EVENT_START_DT
+    ,EVENT_END_DT
+    ,SBSCRPN_ID
+    ,ACCT_ID
+    ,ACCS_METH_ID
+    ,ACCS_METH_VAL
+    ,EVENT_ID
+    ,EVENT_RSN_CD
+    ,EVENT_GRP_CD
+    ,EVENT_CLASS_CD
+    ,EVENT_TYPE_CD
+    ,EVENT_CAT_CD
+    ,EVENT_ROLE_CD
+    ,OFFER_ID
+    ,PKG_PROD_ID
+    ,PKG_SNRO_ID
+    ,CHNL_ID
+    ,PRP_RFLL_INSTC_ID
+    ,SERV_TYPE
+    ,AIRTM_CD_PROD_ID
+    ,EVENT_STAT_TYPE_NM
+    ,CO_TYPE_CD
+    ,SBSCRPN_CLASS_CD
+    ,FEE_RATE
+    ,REVN_AMNT
+    ,BONS_AMNT
+    ,CNT_SUBR
+    ,REC_START_DT
+    ,REC_END_DT
+    ,REC_DELETED_FLAG
+    ,CTL_ID
+    ,INS_PROC_NAME
+    ,INS_TXF_BATCHID
+    ,UPD_PROC_NAME
+    ,UPD_TXF_BATCHID
+    ,BUSINESS_DATE
+)
+SELECT 
+    TO_CHAR(FIN.BUSINESS_DATE, 'YYYYMM') AS MNTH_ID
+    ,CAST(FIN.BUSINESS_DATE AS DATE) AS  CRTD_DTTM 
+    ,CAST(FIN.CRTD_DTTM AS DATE) AS EVENT_START_DT
+    ,DATE '9999-12-31' AS EVENT_END_DT
+    ,FIN.SBSCRPN_ID
+    ,FIN.PRMRY_ACCT_ID AS ACCT_ID
+    ,FIN.MSISDN AS ACCS_METH_ID
+    ,FIN.MSISDN AS ACCS_METH_VAL
+    ,NULL AS EVENT_ID
+    ,NULL AS EVENT_RSN_CD
+    ,NULL AS EVENT_GRP_CD
+    ,NULL AS EVENT_CLASS_CD
+    ,NULL AS EVENT_TYPE_CD
+    ,NULL AS EVENT_CAT_CD
+    ,NULL AS EVENT_ROLE_CD
+    ,CASE
+        WHEN SUBSTRING(FIN.OFFER_ID,3,1) = '1' THEN FIN.OFFER_ID
+     END AS OFFER_ID
+    ,CASE
+        WHEN SUBSTRING(FIN.OFFER_ID,3,1) <> '1' THEN FIN.OFFER_ID
+     END AS PKG_PROD_ID
+    ,FIN.PKG_SNRO_ID
+    ,FIN.CHNL_CD AS CHNL_ID
+    ,NULL AS PRP_RFLL_INSTC_ID
+	,IFNULL(ORN.OFFER_RGN_DES ,MPP.SERV_TYPE) AS SERV_TYPE
+    ,NULL AS AIRTM_CD_PROD_ID
+    ,'S' AS EVENT_STAT_TYPE_NM
+    ,FIN.COMP_CD AS CO_TYPE_CD
+    ,IFNULL(SUBR.SUBR_TYPE, 'N') AS SBSCRPN_CLASS_CD
+    --,MPP.FEE_RATE AS FEE_RATE
+    ,CASE WHEN FIN.PKG_SNRO_ID > 0 THEN DIY.PKG_FEE_INCL_VAT
+          ELSE MPP.FEE_RATE
+     END AS FEE_RATE
+    ,FIN.CHRG_AMT AS REVN_AMNT
+    ,FIN.BONUS_AMT AS BONS_AMNT
+    ,FIN.NO_OF_TXN AS CNT_SUBR
+    ,CAST('${DATE_DATE}' || ' 00:00:00' AS TIMESTAMP(6)) AS REC_START_DT  
+    ,'9999-12-31 23:59:59' AS REC_END_DT
+    ,0 AS REC_DELETED_FLAG
+    ,NULL AS CTL_ID    
+    ,NULL AS INS_PROC_NAME
+    ,NULL AS INS_TXF_BATCHID       
+    ,NULL AS UPD_PROC_NAME
+    ,NULL AS UPD_TXF_BATCHID
+    ,DATE '${DATE_DATE}' AS BUSINESS_DATE
+FROM ${DB_STAGE}.T_DAIL_VAS_REG_FIN_VSRG AS FIN
+LEFT JOIN ${DB_BASE}.DWR_CCB_CS_SUBR_PCN AS SUBR 
+	ON FIN.MSISDN = SUBR.SUBR_NUMB
+    AND FIN.PRMRY_ACCT_ID = SUBR.CUST_NUMB
+    AND FIN.CRTD_DTTM BETWEEN SUBR.SWON_DTTM AND IFNULL(SUBR.SWOF_DTTM, CAST('9999-12-31 23:59:59' AS TIMESTAMP(0)))
+LEFT JOIN ${DB_ODS}.DIM_DEF_CBS_OFFER_RANGE AS ORN
+	ON FIN.CBS_OFFER_ID BETWEEN ORN.OFFER_ID_RNG_STRT AND ORN.OFFER_ID_RNG_END  
+	AND FIN.COMP_CD = ORN.COMP_CD
+	AND ORN.FILE_DATE = DATE '${DATE_DATE}'
+LEFT JOIN ${DB_AGG}.MAPP_PACK_PROD AS MPP
+	ON FIN.OFFER_ID = '02'||MPP.PACK_CD
+LEFT JOIN ${DB_AGG}.DIM_PROD_DIY AS DIY
+        ON FIN.OFFER_ID = '02'||DIY.PKG_CD
+    AND FIN.PKG_SNRO_ID = DIY.PKG_SNRO_ID
+
+;
+
+
+
+--DROP TABLE IF EXISTS ${DB_STAGE}.T_DAIL_VAS_REG_FIN_VSRG ;

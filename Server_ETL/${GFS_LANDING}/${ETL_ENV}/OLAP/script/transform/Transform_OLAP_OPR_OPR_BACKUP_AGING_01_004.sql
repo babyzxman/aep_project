@@ -1,0 +1,51 @@
+/*#######################################################################
+#
+#  Project         :  DTAC - AEP
+#  Process name    :  OPR_BACKUP_AGING_01
+#  Team            :  BI
+#  --------------------------------------------------------------------
+#  Purpose         :  SQL Script for load semantic table CS_CUST_AGING
+#  --------------------------------------------------------------------
+#  VARIABLE     : ${DATE_DATE} Date Of Source Data
+#               : ${G_MNTH} Month Of Source Data
+#  SOURCE TABLE : ${DB_AGG}.ODS_CCB_CS_CUST
+#  --------------------------------------------------------------------
+#  TARGET TABLE : ${DB_OPR}.CCB_CS_CUST_AGING_${G_MNTH}
+#  --------------------------------------------------------------------
+#  DATABASE VARIABLES AND SUBSTITUTE VALUES
+#      ${DB_STAGE}    =  DTPVTT
+#      ${DB_ODS}      =  DTPVTO
+#      ${DB_TMP}      =  DTPVTT
+#      ${DB_BASE}     =  DTPVTB
+#      ${DB_OPR}      =  DTPVTA_OPR
+#      ${DB_COMMON}   =  DTPVTC
+#      ${DB_AGG}      =  DTPVTA
+#      ${DB_MN}       =  DTPVTA_MN
+#  ---------------------------------------------------------------------
+#  Change History:
+#  Version   Changed By            Date            Descriptions
+#  ---------------------------------------------------------------------
+#  1.0       Watcharin KO.         15-03-2021      Initial Version
+#
+########################################################################*/
+
+--## Backup Data CCB_CS_CUST ##--
+DROP TABLE IF EXISTS ${DB_OPR}.CCB_CS_CUST_AGING_${G_MNTH};
+
+CREATE TABLE IF NOT EXISTS ${DB_OPR}.CCB_CS_CUST_AGING_${G_MNTH} AS 
+SELECT 
+   EXTRACT(YEAR FROM DATE'${DATE_DATE}')*100 + EXTRACT(MONTH FROM DATE'${DATE_DATE}') AS BACKUP_MNTH_ID
+  ,'N' AS LAST_C7_FLAG
+  ,A.*
+FROM ${DB_AGG}.ODS_CCB_CS_CUST A 
+LIMIT 0;
+
+INSERT INTO ${DB_OPR}.CCB_CS_CUST_AGING_${G_MNTH}
+SELECT 
+   EXTRACT(YEAR FROM DATE'${DATE_DATE}')*100 + EXTRACT(MONTH FROM DATE'${DATE_DATE}') AS BACKUP_MNTH_ID
+  ,'N' AS LAST_C7_FLAG
+  ,A.*
+FROM ${DB_AGG}.ODS_CCB_CS_CUST A;
+
+
+

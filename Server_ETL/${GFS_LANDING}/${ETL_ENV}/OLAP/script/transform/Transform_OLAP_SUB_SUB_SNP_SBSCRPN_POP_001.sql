@@ -8,7 +8,7 @@
 #  Description     :  Subscription Profile Daily
 #  --------------------------------------------------------------------
 #  Purpose         :  SQL Script to load T3 
-#  Target Table    :  ${DB_AGG}.SNP_SBSCRPN_POP
+#  Target Table    :  DTPVTC.SNP_SBSCRPN_POP
 #  ---------------------------------------------------------------------
 #  DATABASE VARIABLES AND SUBSTITUTE VALUES
 #      ${DB_RUNNING}  =  VERTICA
@@ -24,8 +24,6 @@
 #  ---------------------------------------------------------------------
 #  1.0	     Nattawut K.	   28-09-2020	   Initial Version
 #  2.0       Sunisa M.             20-09-2021      Add column DTAC_ID
-#  3.0       Watcharin Ko.         23-09-2021      Add Columns MOBILE_SUBR_TYPE,FBB_SUBR_TYPE,FBB_SERVICE_STATUS
-#                                                  And Change config database
 #  ---------------------------------------------------------------------
 ########################################################################*/
 CREATE LOCAL TEMPORARY TABLE TEMP_SNP_SBSCRPN_POP 
@@ -130,7 +128,7 @@ SELECT DAY_ID AS DAY_ID
     ,SIM_TYPE_NM AS SIM_TYPE_NM
     ,SIM_CARD_STYL_CD AS SIM_CARD_STYL_CD
     ,SIM_CARD_STYL_NM AS SIM_CARD_STYL_NM
-    -- ,${DB_BASE}.secureaccess('AlphaNumeric',IMEI) AS IMEI
+    -- ,DTPVTB.secureaccess('AlphaNumeric',IMEI) AS IMEI
     ,IMEI
     ,IMEI_RNG AS IMEI_RNG
     ,DVC_BRAND AS BRAND
@@ -191,12 +189,12 @@ SELECT DAY_ID AS DAY_ID
     ,FACE_RECOG_REG_DATE AS FACE_RECOG_REG_DATE
     ,FACE_RECOG_REG_BY AS FACE_RECOG_REG_BY
     ,FACE_RECOG_REG_CHNL AS FACE_RECOG_REG_CHNL
-    ,${DB_BASE}.secureaccess('AlphaNumeric',IMEI) AS IMEI_14DIGIT
+    ,DTPVTB.secureaccess('AlphaNumeric',IMEI) AS IMEI_14DIGIT
     ,SUBR.DTAC_ID
 	
-FROM ${DB_COMMON}.SUB_D_PROFILE_SUBSCRIPTION_DAILY AS SUBR
+FROM DTPVTC.SUB_D_PROFILE_SUBSCRIPTION_DAILY AS SUBR
 
-LEFT JOIN ${DB_BASE}.DEF_MAST_AREA  AS AREA
+LEFT JOIN DTPVTB.DEF_MAST_AREA  AS AREA
 ON SUBR.SWTCH_ON_AREA_ID = AREA.AREA_CODE
 
 WHERE DAY_ID = '${DATE_DATE}' ::Date 
@@ -206,20 +204,6 @@ AND ACCT_TYPE_CD = 1 ;
  --Clear Space 
 ----------------------------------------------------------------*/
 SELECT RELEASE_JVM_MEMORY(); 
-
-/* -------------------------------------------------------------
- -- FIBER BROADBAND
-----------------------------------------------------------------*/
-CREATE LOCAL TEMPORARY TABLE TEMP_FBB_PROFL ON COMMIT PRESERVE ROWS AS 
-SELECT DISTINCT
-     SUBR.SBSCRPN_ID
-    ,CASE WHEN FBB.FBB_SERVICE_STATUS_CD = 'A' THEN 'Mobile & FBB' ELSE  'Mobile Only' END AS MOBILE_SUBR_TYPE
-    ,FBB.FBB_SUBR_TYPE
-    ,FBB.FBB_SERVICE_STATUS
-FROM  TEMP_SNP_SBSCRPN_POP AS SUBR
-INNER JOIN ${DB_AGG}.SNP_SBSCRPN_FBB_PROFL AS FBB
-ON SUBR.SBSCRPN_ID = FBB.SBSCRPN_ID
-WHERE FBB.DT = '${DATE_DATE}' ::DATE;
 
 /* -------------------------------------------------------------
  --TEMP READY TO TARGET 
@@ -388,12 +372,9 @@ DAY_ID
 ,BUSINESS_DATE
 ,IMEI_14DIGIT
 ,DTAC_ID
-,MOBILE_SUBR_TYPE
-,FBB_SUBR_TYPE
-,FBB_SERVICE_STATUS
 )
 SELECT DAY_ID
-,SUBR.SBSCRPN_ID
+,SBSCRPN_ID
 ,ACCT_ID
 ,PARTY_ID
 ,ACCS_METH_ID
@@ -492,7 +473,7 @@ SELECT DAY_ID
 ,SIM_TYPE_NM
 ,SIM_CARD_STYL_CD
 ,SIM_CARD_STYL_NM
--- ,${DB_BASE}.secureprotect('AlphaNumeric',SUBSTR(IMEI,1,14)) AS IMEI
+-- ,DTPVTB.secureprotect('AlphaNumeric',SUBSTR(IMEI,1,14)) AS IMEI
 ,IMEI
 ,IMEI_RNG
 ,BRAND
@@ -553,12 +534,6 @@ SELECT DAY_ID
 ,FACE_RECOG_REG_BY
 ,FACE_RECOG_REG_CHNL
 ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
-,${DB_BASE}.secureprotect('AlphaNumeric',SUBSTR(IMEI_14DIGIT,1,14)) AS IMEI_14DIGIT
+,DTPVTB.secureprotect('AlphaNumeric',SUBSTR(IMEI_14DIGIT,1,14)) AS IMEI_14DIGIT
 ,DTAC_ID
-,FBB.MOBILE_SUBR_TYPE
-,FBB.FBB_SUBR_TYPE
-,FBB.FBB_SERVICE_STATUS
-FROM TEMP_SNP_SBSCRPN_POP AS SUBR
-LEFT JOIN TEMP_FBB_PROFL AS FBB
-ON SUBR.SBSCRPN_ID = FBB.SBSCRPN_ID;
-
+FROM TEMP_SNP_SBSCRPN_POP;

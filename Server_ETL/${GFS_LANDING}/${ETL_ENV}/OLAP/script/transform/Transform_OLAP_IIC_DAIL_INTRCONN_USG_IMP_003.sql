@@ -1,0 +1,106 @@
+/*-------------------------------------------------------------
+#######################################################################
+#
+#  Project         :  DTAC - AEP
+#  Process name    :  Transform_OLAP_IIC_DAIL_INTRCONN_USG_IMP_003.sql
+#  Team            :  BI
+#  --------------------------------------------------------------------
+#  Purpose         : SQL Script to load staging for  semantic table  DAIL_INTRCONN_USG_IMP
+#
+#  DATABASE VARIABLES AND SUBSTITUTE VALUES
+#      ${DEVDB}    =  DTDVTT    ** TO READ FROM T2 TABLE              **
+#      ${DB_STAGE} =  DTDVTT    ** STAGING WORK DB                    **
+#      ${TEMPDB}   =  DTDVTT    ** TO CREATE TEMP TABLE               **
+#      ${LOGDB}    =  DTDVTL    ** TO INSERT LOG TABLE                **
+#      ${TGTDB}    =  DTDVTA    ** TO DELETE/INSERT/UPDATE T3         **
+#  ---------------------------------------------------------------------
+#  Change History:
+#  Version   Changed By            Date            Descriptions
+#  ---------------------------------------------------------------------
+#  1.0  Owat            22-09-2020    Initial Version
+#  2.0  Sasipin         14-09-2021    Revise Data Type
+########################################################################
+-------------------------------------------------------------*/
+
+--incoming SMS
+INSERT INTO ${DB_STAGE}.DAIL_INTRCONN_USG_IMP
+(
+DATA_DATE,
+NTWK_ACTY_START_DT,
+NTWK_ACTY_INTRCONN_TYPE_CD,
+NTWK_ACTY_DIRCTN_CD,
+A_OPTR_CD,
+B_OPTR_CD,
+POI_OPTR_CD,
+ACCT_ID,
+SBSCRPN_ID,
+POI_AREA_CD,
+CALL_TYPE,
+CALL_PATH_TYPE,
+AIRTM_TYPE_CD,
+SRVC_TYPE_CD,
+CALLD_FROM_GEOG_AREA_ID,
+CALLD_TO_GEOG_AREA_ID,
+IC_OPTR_CD,
+CO_TYPE_CD,
+NTWK_ACTY_CMPLTN_CLASS_CD,
+NCALL,
+MMS_VOL,
+NDURN_SEC,
+NDURN_MIN,
+IC_AMNT
+)
+SELECT
+	DATA_DATE
+	,NAIU.NTWK_ACTY_START_DT
+	,NAIU.NTWK_ACTY_INTRCONN_TYPE_CD
+	,NAIU.NTWK_ACTY_DIRCTN_CD
+	,NAIU.TRNST_INTRCONN_NTWK_CD AS A_OPTR_CD
+	,NAIU.TRMNG_VMSC_NTWK_CD AS B_OPTR_CD
+	,POI_OPTR_CD
+	,CAST(ACCT_ID AS INTEGER)
+	,CAST(SBSCRPN_ID AS STRING)
+	,-1 AS POI_AREA_CD
+	,NAIU.NET_ACTY_PATH_TYPE_CD AS CALL_TYPE
+	,1 AS CALL_PATH_TYPE
+	,NAIU.AIRTM_TYPE_CD
+	,NAIU.SRVC_TYPE_CD
+	,-1 AS CALLD_FROM_GEOG_AREA_ID
+	,-1 AS CALLD_TO_GEOG_AREA_ID
+	,IC_OPTR_CD
+	,NAIU.CO_PARTY_ID AS CO_TYPE_CD
+	,CAST(NAIU.NTWK_ACTY_CMPLTN_CLASS_CD AS INTEGER) AS NTWK_ACTY_CMPLTN_CLASS_CD
+	,CAST(SUM(NO_OF_EVENTS) AS INTEGER) AS NCALL
+	,CAST(SUM(NAIU.NTWK_ACTY_RAW_QTY) AS INTEGER) AS MMS_VOL
+	,CAST(SUM(NAIU.NET_ACTY_DUR_TM) AS INTEGER) AS NDURN_SEC
+	,CAST(SUM(NAIU.NET_ACTY_DUR_TM/60) AS DECIMAL(38,4)) AS NDURN_MIN
+	,SUM(NAIU.NTWK_ACTY_ACTL_AMT) AS IC_AMNT
+FROM
+(
+	SELECT 
+		NAIU.* 
+		,N_INTC_OPTR.NTWK_CD AS POI_OPTR_CD 
+		,N_INTC_OPTR.NTWK_SRC_CD AS INTC_OPTR_NTWK_SRC_CD
+		,CASE
+			WHEN N_INTC_OPTR.INTRCONN_AGRMT_IND = 'Y' --1) MMS IC POI
+			AND N_INTC_OPTR.NTWK_SRC_CD NOT IN ('0015','0016','0017') /* 0015 = TTT BROADBAND, 0016 = TGS, 0017 = DTN */
+			THEN N_INTC_OPTR.NTWK_CD
+
+			WHEN N_INTC_OPTR.INTRCONN_AGRMT_IND = 'N' --2) MMS NON IC
+			OR N_INTC_OPTR.NTWK_SRC_CD IN ('0015','0016','0017') /* 0015 = TTT BROADBAND, 0016 = TGS, 0017 = DTN */
+			THEN NULL
+	-----------------------------------------------SMS END--------------------------------------------------
+			END AS IC_OPTR_CD
+	FROM DTPHTC.IC_USAGE_DAILY NAIU
+	LEFT OUTER JOIN DTPV2HTB.NTWK AS N_INTC_OPTR
+		ON N_INTC_OPTR.NTWK_OPR_ID = NAIU.INTRCONN_PARTY_ID
+	WHERE CAST(NAIU.DATA_DATE AS TIMESTAMP) = CAST('${DATE_DATE}' AS TIMESTAMP)
+		AND NAIU.NTWK_ACTY_DIRCTN_CD = 1
+		AND NAIU.SRVC_TYPE_CD = 1
+		AND N_INTC_OPTR.NTWK_SRC_CD NOT IN('0099', '0041','0048' ) /* 0041 = DTN(DOMESTIC) 0099 = DTAC 0048= DTNFIXED*/
+) AS NAIU
+LEFT JOIN DTPV2HTB.NTWK AS N
+ON NAIU.IC_OPTR_CD = N.NTWK_CD
+GROUP BY
+1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19 ;
+

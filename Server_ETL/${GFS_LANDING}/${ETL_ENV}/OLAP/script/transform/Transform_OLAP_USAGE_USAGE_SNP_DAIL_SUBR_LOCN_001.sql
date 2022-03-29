@@ -1,0 +1,284 @@
+/*#######################################################################
+#  Script               :  Transform_OLAP_USAGE_USAGE_SNP_DAIL_SUBR_LOCN_001.sql
+#  Project              :  DTAC - AEP
+#  Process name         :  SNP_DAIL_SUBR_LOCN
+#  Team                 :  BI
+#  Developer            :  Thanyalak S.
+#  SA                   :  Ugrite H.
+#  Description          :  USAGE_SNP_DAIL_SUBR_LOCN
+#  --------------------------------------------------------------------
+#  Purpose              :  SQL Script to load T3
+#  Target Table         :  DTPVTC.SNP_DAIL_SUBR_LOCN
+#  ---------------------------------------------------------------------
+#  DATABASE VARIABLES AND SUBSTITUTE VALUES
+#      ${DB_RUNNING}  =  VAETICA
+#      ${DB_STAGE}    =  DTPVTT
+#      ${DB_ODS}      =  DTPVTO
+#      ${DB_AGG}      =  DTPVTA
+#      ${DB_TRG}      =  DTPVTC
+#      ${DB_COMMON}   =  DTPVTC
+#      ${DB_BASE}     =  DTPVTB
+#  ---------------------------------------------------------------------
+#  Change History:
+#  Version   Changed By              Date                    Descriptions
+#  ---------------------------------------------------------------------
+#  1.0     Gun T.           2021-02-22               Prepare profile active as of BD_DATE.
+#                                                    And customer swith off in 14 months.
+#  ---------------------------------------------------------------------
+########################################################################*/
+
+-- VOL_SBSCRPN1 49
+DROP TABLE IF EXISTS ${DB_STAGE}.USAGE_SNP_DAIL_SUBR_LOCN_T01;
+
+CREATE TABLE ${DB_STAGE}.USAGE_SNP_DAIL_SUBR_LOCN_T01 AS (
+SELECT
+     B.SUBR_ID
+    ,A.SBSCRPN_ID                AS CURR_SBSCRPN_ID
+    ,COALESCE(CAST(SPCL.FRST_RFLL_DATE AS TIMESTAMP),A.SWON_DTTM) AS SWTCH_ON_DT
+    ,B.SWON_RSN_CD               AS SWTCH_ON_RSN_CD
+    -- ,A.SUBR_STTS                 AS SBSCRPN_STAT_TYPE_CD
+    ,CSH.SBSCRPN_STAT_CD         AS SBSCRPN_STAT_TYPE_CD
+    ,COALESCE(A.SUBR_TYPE , 'N') AS SBSCRPN_CLASS_CD
+    ,A.CUST_NUMB                 AS ACCT_ID
+    ,A.SUBR_NUMB                 AS MSISDN
+    ,(CASE WHEN A.TELP_TYPE = 'P' THEN 0 ELSE 1 END)              AS ACCT_TYPE_CD -- Prepaid/Postpaid
+    ,'20'                        AS COMP_CD
+    ,A.SWOF_RESN_CODE            AS SWTCH_OFF_RSN_CD
+    ,A.DEAL_NUMB                 AS DLR_CD
+    ,A.SWON_BY                   AS SWON_BY
+    ,A.SWON_AREA_CODE            AS SWON_AREA_CODE
+FROM DTPVTB.DWR_CCB_CS_SUBR_PCN  AS A
+INNER JOIN DTPVTA.SBSCRPN_LOGIC  AS B
+    ON A.SBSCRPN_ID = B.CURR_SBSCRPN_ID
+LEFT JOIN DTPVTA.DIM_SPCL_SIM    AS SPCL
+    ON A.SBSCRPN_ID = SPCL.SBSCRPN_ID
+INNER JOIN DTPVTB.DWR_CCB_STATUS_HIST AS CSH
+  ON A.SBSCRPN_ID = CSH.SBSCRPN_ID
+  AND '${DATE_DATE} 23:59:59'::TIMESTAMP BETWEEN CSH.RCRD_STRT_DT AND CSH.RCRD_END_DT
+WHERE A.SWON_DTTM <= '${DATE_DATE} 23:59:59'::TIMESTAMP
+    AND ((SPCL.SBSCRPN_ID IS NOT NULL AND SPCL.FRST_RFLL_DATE IS NOT NULL)
+	  OR  SPCL.SBSCRPN_ID IS NULL )
+);
+
+--- 77-78
+-- DELETE FROM ${DB_STAGE}.USAGE_SNP_DAIL_SUBR_LOCN_T01 
+-- WHERE CURR_SBSCRPN_ID IN (SELECT SBSCRPN_ID FROM DTPVTA.DIM_SPCL_SIM WHERE FRST_RFLL_DATE IS NULL);
+
+-- VOL_SBSCRPN 80
+DROP TABLE IF EXISTS ${DB_STAGE}.USAGE_SNP_DAIL_SUBR_LOCN_T02;
+
+CREATE TABLE ${DB_STAGE}.USAGE_SNP_DAIL_SUBR_LOCN_T02
+AS(
+SELECT
+     A.SUBR_ID
+    ,A.CURR_SBSCRPN_ID
+    ,A.SWTCH_ON_DT
+    ,A.SWTCH_ON_RSN_CD
+    ,A.SBSCRPN_STAT_TYPE_CD
+    ,A.SBSCRPN_CLASS_CD
+    ,A.ACCT_ID
+    ,A.MSISDN
+    ,A.ACCT_TYPE_CD
+    ,A.COMP_CD
+    ,A.SWTCH_OFF_RSN_CD
+    ,F.CLSSFCN_TYP_CD AS ACCT_CLASS_CD
+    ,S2.SPCL_TYPE_CD  AS SIM_SPCL_TYPE_CD
+    ,A.DLR_CD
+    ,A.SWON_BY
+    ,A.SWON_AREA_CODE
+FROM ${DB_STAGE}.USAGE_SNP_DAIL_SUBR_LOCN_T01 AS A --  21M rows.
+LEFT JOIN DTPVTB.DWR_ACCT_CLASS_HIST          AS F -- 312M rows.
+ ON  A.ACCT_ID = F.ACCT_ID
+ AND F.RCRD_STRT_DT <= '${DATE_DATE} 23:59:59'::TIMESTAMP
+ AND F.RCRD_END_DT  >= '${DATE_DATE} 23:59:59'::TIMESTAMP
+INNER JOIN DTPVTB.DWR_MSISDN_SIM_SPECIAL_TYPE_HIST AS S2 -- 521M rows.
+   ON A.MSISDN = S2.MSISDN
+WHERE S2.RCRD_STRT_DT <= '${DATE_DATE} 23:59:59'::TIMESTAMP
+  AND S2.RCRD_END_DT  >= '${DATE_DATE} 23:59:59'::TIMESTAMP
+)
+SEGMENTED BY HASH(CURR_SBSCRPN_ID) ALL NODES;
+
+-- GET SWOF_DATE.
+DROP TABLE IF EXISTS ${DB_STAGE}.USAGE_SNP_DAIL_SUBR_LOCN_SWOF;
+
+CREATE TABLE ${DB_STAGE}.USAGE_SNP_DAIL_SUBR_LOCN_SWOF
+AS(
+    SELECT  A.CURR_SBSCRPN_ID
+           ,MAX(CSH.RCRD_STRT_DT) AS SWTCH_OFF_DT
+    FROM ${DB_STAGE}.USAGE_SNP_DAIL_SUBR_LOCN_T02     AS A
+    INNER JOIN DTPVTB.DWR_CCB_STATUS_HIST AS CSH
+       ON A.CURR_SBSCRPN_ID = CSH.SBSCRPN_ID
+    WHERE CSH.SBSCRPN_STAT_CD = 'O'
+      AND CSH.RCRD_STRT_DT <= TIMESTAMP '${DATE_DATE} 23:59:59'
+      AND A.SBSCRPN_STAT_TYPE_CD IN ('O', 'C')
+    GROUP BY 1
+)
+SEGMENTED BY HASH(CURR_SBSCRPN_ID) ALL NODES;
+
+-- VOL_SBSCRPN_LOGIC 131
+DROP TABLE IF EXISTS ${DB_STAGE}.USAGE_SNP_DAIL_SUBR_LOCN_T04;
+
+CREATE TABLE ${DB_STAGE}.USAGE_SNP_DAIL_SUBR_LOCN_T04 AS (
+ SELECT 
+    A.SUBR_ID
+   ,MAX(CAST(COALESCE(SWOF.SWTCH_OFF_DT,'9999-12-31 23:59:59') AS CHAR(19)) ||'|'||
+        CAST(A.SWTCH_ON_DT     AS CHAR(19)) ||'|'||
+        CAST(A.CURR_SBSCRPN_ID AS CHAR(20)) ||'|'||
+        CAST(A.ACCT_TYPE_CD    AS CHAR(2))  ||'|'||
+        A.SBSCRPN_STAT_TYPE_CD              ||'|'||
+        A.COMP_CD                           ||'|'||
+        A.ACCT_CLASS_CD                     ||'|'||
+        A.SWTCH_ON_RSN_CD                   ||'|'||
+        A.SBSCRPN_CLASS_CD                  ||'|'||
+        COALESCE(A.SIM_SPCL_TYPE_CD,'')     ||'|'||
+        COALESCE((CASE WHEN SWOF.SWTCH_OFF_DT IS NOT NULL THEN A.SWTCH_OFF_RSN_CD END),'')     ||'|'||
+        A.DLR_CD                            ||'|'||
+        CAST(A.ACCT_ID AS VARCHAR(15))      ||'|'||
+        A.MSISDN                            ||'|'||
+        A.SWON_BY                           ||'|'||
+        CAST(A.SWON_AREA_CODE AS VARCHAR(5))
+        )                                           AS DUMMY
+FROM ${DB_STAGE}.USAGE_SNP_DAIL_SUBR_LOCN_T02       AS A 
+LEFT JOIN ${DB_STAGE}.USAGE_SNP_DAIL_SUBR_LOCN_SWOF AS SWOF
+   ON A.CURR_SBSCRPN_ID = SWOF.CURR_SBSCRPN_ID
+WHERE SWOF.SWTCH_OFF_DT IS NULL 
+    OR CAST(SWOF.SWTCH_OFF_DT AS DATE) >= ADD_MONTHS('${DATE_DATE}'::DATE,-14)
+GROUP BY 1
+);
+
+-- Profile as of currently.
+--
+DROP TABLE IF EXISTS ${DB_STAGE}.USAGE_SNP_DAIL_SUBR_LOCN_T05;
+
+CREATE TABLE ${DB_STAGE}.USAGE_SNP_DAIL_SUBR_LOCN_T05
+AS(
+ SELECT
+     SUBR_ID
+    ,CAST(SPLIT_PART(DUMMY,'|',1)  AS TIMESTAMP)     AS SWTCH_OFF_DT
+    ,CAST(SPLIT_PART(DUMMY,'|',2)  AS TIMESTAMP)     AS SWTCH_ON_DT
+    ,CAST(SPLIT_PART(DUMMY,'|',3)  AS INTEGER)       AS CURR_SBSCRPN_ID
+    ,CAST(SPLIT_PART(DUMMY,'|',4)  AS INTEGER)       AS ACCT_TYPE_CD
+    ,CAST(SPLIT_PART(DUMMY,'|',5)  AS CHAR(1))       AS SBSCRPN_STAT_TYPE_CD
+    ,CAST(SPLIT_PART(DUMMY,'|',6)  AS CHAR(2))       AS COMP_CD
+    ,CAST(SPLIT_PART(DUMMY,'|',7)  AS CHAR(1))       AS ACCT_CLASS_CD
+    ,CAST(SPLIT_PART(DUMMY,'|',8)  AS INTEGER)       AS SWTCH_ON_RSN_CD
+    ,CAST(SPLIT_PART(DUMMY,'|',9)  AS CHAR(1))       AS SBSCRPN_CLASS_CD
+    ,CAST(SPLIT_PART(DUMMY,'|',10) AS VARCHAR(5))    AS SIM_SPCL_TYPE_CD
+    ,CAST(SPLIT_PART(DUMMY,'|',11) AS VARCHAR(8))    AS SWTCH_OFF_RSN_CD
+    ,CAST(SPLIT_PART(DUMMY,'|',12) AS VARCHAR(8))    AS DLR_CD
+    ,CAST(SPLIT_PART(DUMMY,'|',13) AS INTEGER)       AS ACCT_ID
+    ,CAST(SPLIT_PART(DUMMY,'|',14) AS VARCHAR(20))   AS MSISDN
+    ,CAST(SPLIT_PART(DUMMY,'|',15) AS VARCHAR(12))   AS SWON_BY
+    ,CAST(SPLIT_PART(DUMMY,'|',16) AS VARCHAR(5))    AS SWON_AREA_CODE
+ FROM ${DB_STAGE}.USAGE_SNP_DAIL_SUBR_LOCN_T04
+)
+SEGMENTED BY HASH(SUBR_ID) ALL NODES;
+
+-- VOL_MRGT_TRINET 168
+DROP TABLE IF EXISTS ${DB_STAGE}.USAGE_SNP_DAIL_SUBR_LOCN_T06;
+
+CREATE TABLE ${DB_STAGE}.USAGE_SNP_DAIL_SUBR_LOCN_T06
+AS(
+ SELECT SBSCRPN_ID, PREV_DTAC_SWON_DT FROM DTPVTC.SUB_D_PREV_DTAC_SWON
+)
+SEGMENTED BY HASH(SBSCRPN_ID) ALL NODES;
+
+-- VOL_MAIN_PKG 191
+DROP TABLE IF EXISTS ${DB_STAGE}.USAGE_SNP_DAIL_SUBR_LOCN_T07;
+
+CREATE TABLE ${DB_STAGE}.USAGE_SNP_DAIL_SUBR_LOCN_T07 AS (
+SELECT
+    A.CURR_SBSCRPN_ID,
+    MAX(CAST(B.PACK_STRT_DTTM AS CHAR(19))||'|02'||B.PACK_CODE ) AS XDUMMY
+FROM ${DB_STAGE}.USAGE_SNP_DAIL_SUBR_LOCN_T05 AS A
+INNER JOIN DTPVTB.DWR_CCB_CS_SPKD_PCN         AS B
+   ON A.CURR_SBSCRPN_ID = B.SBSCRPN_ID
+WHERE B.PACK_TYPE = '10'
+  AND B.PACK_STRT_DTTM < COALESCE(B.PACK_END_DTTM , '9999-12-31 23:59:59'::TIMESTAMP)
+  and B.PACK_STRT_DTTM <= '${DATE_DATE} 23:59:59'::TIMESTAMP
+  AND COALESCE(B.SWOF_DTTM,B.PACK_END_DTTM,'9999-12-31 23:59:59'::TIMESTAMP) >= '${DATE_DATE} 23:59:59'::TIMESTAMP
+GROUP BY 1
+)
+SEGMENTED BY HASH(CURR_SBSCRPN_ID) ALL NODES;
+
+-- VOL_SBSCRPN_LOGIC_02 207
+DROP TABLE IF EXISTS ${DB_STAGE}.USAGE_SNP_DAIL_SUBR_LOCN_PROFILE CASCADE; -- Profile. T09
+
+CREATE TABLE ${DB_STAGE}.USAGE_SNP_DAIL_SUBR_LOCN_PROFILE -- Profile
+AS(
+SELECT 
+      A.SUBR_ID
+     ,A.CURR_SBSCRPN_ID
+     ,A.ACCT_TYPE_CD
+     ,A.SWTCH_ON_DT
+     ,A.SWTCH_ON_RSN_CD
+     ,A.SWTCH_OFF_DT
+     ,A.SWTCH_OFF_RSN_CD
+     ,A.SBSCRPN_STAT_TYPE_CD                           AS CCB_STAT_CD
+     ,A.COMP_CD
+     ,A.ACCT_CLASS_CD
+     ,B.PREV_DTAC_SWON_DT
+     ,CAST(SPLIT_PART(XDUMMY,'|',2) AS VARCHAR(30))    AS CURR_PKG_ID
+     ,A.SBSCRPN_CLASS_CD
+     ,A.SIM_SPCL_TYPE_CD
+     ,A.SWON_BY                                        AS SWTCH_ON_BY_PARTY_ID
+     ,MSSR.SWTCH_ON_RSN_GRP                            AS SBSCRPN_STAT_RSN_ANLS_NM
+     ,A.DLR_CD
+     ,A.ACCT_ID
+     ,A.MSISDN
+     ,A.SWON_AREA_CODE
+FROM ${DB_STAGE}.USAGE_SNP_DAIL_SUBR_LOCN_T05      AS A  -- VOL_SBSCRPN_LOGIC
+LEFT JOIN ${DB_STAGE}.USAGE_SNP_DAIL_SUBR_LOCN_T06 AS B  -- VOL_MRGT_TRINET
+  ON A.CURR_SBSCRPN_ID = B.SBSCRPN_ID
+LEFT JOIN ${DB_STAGE}.USAGE_SNP_DAIL_SUBR_LOCN_T07 AS D  -- VOL_MAIN_PKG
+  ON A.CURR_SBSCRPN_ID = D.CURR_SBSCRPN_ID
+LEFT JOIN DTPVTA.DIM_SWTCH_ON_RSN AS MSSR
+  ON A.SWTCH_ON_RSN_CD = MSSR.SWTCH_ON_RSN_CD
+WHERE (
+   A.SBSCRPN_STAT_TYPE_CD IN ('A','S','O')
+   OR (A.SBSCRPN_STAT_TYPE_CD = 'C' AND (CAST(A.SWTCH_OFF_DT AS DATE) >= DATE '${DATE_DATE}' - 30 ))
+      )
+)
+SEGMENTED BY HASH(CURR_SBSCRPN_ID) ALL NODES;
+
+-- Tunning by create projection order by subr_id.
+DROP PROJECTION IF EXISTS ${DB_STAGE}.USAGE_SNP_DAIL_SUBR_LOCN_PROFILE_P2;
+
+CREATE PROJECTION ${DB_STAGE}.USAGE_SNP_DAIL_SUBR_LOCN_PROFILE_P2 
+(  subr_id
+  ,sbscrpn_stat_rsn_anls_nm
+  ,swtch_on_by_party_id
+  ,swtch_on_dt
+  ,swtch_on_rsn_cd
+  ,swtch_off_dt
+  ,swtch_off_rsn_cd
+  ,ccb_stat_cd
+  ,acct_type_cd
+  ,acct_class_cd
+  ,comp_cd
+  ,prev_dtac_swon_dt
+  ,curr_pkg_id
+  ,sbscrpn_class_cd
+  ,sim_spcl_type_cd
+ ) AS 
+ SELECT 
+    subr_id
+   ,sbscrpn_stat_rsn_anls_nm
+   ,swtch_on_by_party_id
+   ,swtch_on_dt
+   ,swtch_on_rsn_cd
+   ,swtch_off_dt
+   ,swtch_off_rsn_cd
+   ,ccb_stat_cd
+   ,acct_type_cd
+   ,acct_class_cd
+   ,comp_cd
+   ,prev_dtac_swon_dt
+   ,curr_pkg_id
+   ,sbscrpn_class_cd
+   ,sim_spcl_type_cd
+ FROM ${DB_STAGE}.USAGE_SNP_DAIL_SUBR_LOCN_PROFILE ORDER BY subr_id
+ SEGMENTED by hash(subr_id) ALL NODES;
+
+ SELECT REFRESH('${DB_STAGE}.USAGE_SNP_DAIL_SUBR_LOCN_PROFILE');
+

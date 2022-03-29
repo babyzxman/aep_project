@@ -1,0 +1,149 @@
+/*#######################################################################
+#  Script          :  Transform_OLAP_SUB_SUB_DIM_PKG_SPLMNTRY_DEL_001.sql
+#  Project         :  DTAC - AEP
+#  Process name    :  SUB_DIM_PKG_SPLMNTRY_DEL
+#  Team            :  BI
+#  Developer       :  Nattawut K.
+#  SA              :  Jenjira Leacha
+#  Description     :  Subscription Profile Daily
+#  --------------------------------------------------------------------
+#  Purpose         :  SQL Script to load T3 
+#  Target Table    :  DTPVTC.SUB_DIM_PKG_SPLMNTRY
+#  ---------------------------------------------------------------------
+#  DATABASE VARIABLES AND SUBSTITUTE VALUES
+#      ${DB_RUNNING}  =  VERTICA
+#      ${DB_STAGE}    =  DTPVTT
+#      ${DB_ODS}      =  DTPVTO
+#      ${DB_AGG}      =  DTPVTA
+#      ${DB_TRG}      =  DTPVTC
+#      ${DB_COMMON}   =  DTPVTC
+#      ${DB_BASE}     =  DTPVTB
+#  ---------------------------------------------------------------------
+#  Change History:
+#  Version   Changed By            Date            Descriptions
+#  ---------------------------------------------------------------------
+#  1.0		Nattawut K.	           17-12-2020	   Initial Version
+#  ---------------------------------------------------------------------
+*/
+
+/*
+CREATE LOCAL TEMPORARY TABLE TEMP_CCB_CS_SPKD_PCN ON COMMIT PRESERVE ROWS AS
+select *
+
+FROM ${DB_BASE}.DWR_CCB_CS_SPKD_PCN SPKD_PCN
+
+WHERE (cast(SPKD_PCN.PACK_END_DTTM as date) <= '${DATE_DATE}'::DATE
+OR cast(SPKD_PCN.LAST_CHNG_DTTM as date) <= '${DATE_DATE}'::DATE
+OR CAST(SPKD_PCN.SWOF_DTTM AS DATE) <= '${DATE_DATE}'::DATE)
+AND SPKD_PCN.PACK_STRT_DTTM > COALESCE(SPKD_PCN.SWOF_DTTM,SPKD_PCN.PACK_END_DTTM,'9999-12-31 23:59:59')
+AND SPKD_PCN.PACK_TYPE <> 10 ;
+
+
+CREATE LOCAL TEMPORARY TABLE TEMP_DEL ON COMMIT PRESERVE ROWS AS
+SELECT  T_SPKD.* 
+FROM TEMP_CCB_CS_SPKD_PCN T_SPKD
+INNER JOIN ${DB_AGG}.DIM_PKG_SPLMNTRY PKG_SPL
+ON T_SPKD.SEQN = PKG_SPL.SEQN 
+AND T_SPKD.SBSCRPN_ID = PKG_SPL.SBSCRPN_ID
+AND CAST(PKG_SPL.PKG_START_DT AS DATE) = '${DATE_DATE}'::DATE ;
+
+/* ------------------------------------------------------
+  Delete
+--------------------------------------------------------*/ 
+
+DELETE FROM ${DB_AGG}.DIM_PKG_SPLMNTRY 
+WHERE EXISTS 
+(SELECT NULL FROM TEMP_DEL AS DEL
+WHERE DIM_PKG_SPLMNTRY.SEQN = DEL.SEQN
+AND DIM_PKG_SPLMNTRY.SBSCRPN_ID = DEL.SBSCRPN_ID);
+*/
+
+/* ------------------------------------------------------
+  Delete PACK_SATRT_DT > PACK_END_DT
+--------------------------------------------------------*/ 
+
+DELETE FROM ${DB_AGG}.DIM_PKG_SPLMNTRY 
+WHERE PKG_START_DT > PKG_END_DT;
+
+DELETE FROM ${DB_AGG}.DIM_PKG_MAIN 
+WHERE PKG_START_DT > PKG_END_DT;
+
+
+/* ------------------------------------------------------
+  UPDATE EXPR_FLAG
+--------------------------------------------------------*/ 
+DROP TABLE IF EXISTS ${DB_STAGE}.UPD_DIM_PKG_SPLMNTRY_EXPR_FLAG;
+CREATE TABLE ${DB_STAGE}.UPD_DIM_PKG_SPLMNTRY_EXPR_FLAG AS ( 
+SELECT SPKD_PCN.SBSCRPN_ID
+	,SPKD_PCN.SEQN
+	,SPKD_PCN.PKG_CD
+	,SPKD_PCN.PKG_START_DT 
+	,SPKD_PCN.PKG_END_DT 
+	,SC_USER_LAST_NM.USER_CHNL
+	,'Y' AS EXPR_FLAG
+	
+FROM ${DB_AGG}.DIM_PKG_SPLMNTRY AS SPKD_PCN
+ 
+LEFT JOIN ${DB_BASE}.DWR_CCB_SC_USER SC_USER_LAST_NM
+ON SPKD_PCN.LAST_CHNGD_BY = SC_USER_LAST_NM.USER_CODE
+
+WHERE EXPR_FLAG = 'N'
+AND  CAST('${DATE_DATE} 23:59:59' AS TIMESTAMP) > COALESCE(PKG_END_DT,'9999-12-31 23:59:59'));
+
+
+UPDATE /*+DIRECT*/ ${DB_AGG}.DIM_PKG_SPLMNTRY SPKD_PCN  
+ SET EXPR_FLAG = SUSP.EXPR_FLAG
+ 	,TRMTN_CHNL_CD = SUSP.USER_CHNL
+from ${DB_STAGE}.UPD_DIM_PKG_SPLMNTRY_EXPR_FLAG  AS SUSP  
+where SPKD_PCN.SEQN = SUSP.SEQN
+AND SPKD_PCN.SBSCRPN_ID = SUSP.SBSCRPN_ID
+AND   SPKD_PCN.PKG_START_DT = SUSP.PKG_START_DT
+AND   SPKD_PCN.PKG_CD = SUSP.PKG_CD;
+
+/* ------------------------------------------------------
+  UPDATE SUSPEND_FLAG
+--------------------------------------------------------*/ 
+DROP TABLE IF EXISTS ${DB_STAGE}.UPD_DIM_PKG_SPLMNTRY_SUSP_FLAG;
+CREATE TABLE ${DB_STAGE}.UPD_DIM_PKG_SPLMNTRY_SUSP_FLAG AS ( 
+SELECT SPKD_PCN.SBSCRPN_ID
+	,SPKD_PCN.SEQN
+	,SPKD_PCN.PKG_CD
+	,SPKD_PCN.PKG_START_DT 
+	,SPKD_PCN.PKG_END_DT 
+	,SUSP.CURCYCLESTARTTIME 
+     ,SUSP.CURCYCLEENDTIME  
+     ,CASE WHEN SUSP.STATUS IN ('0') THEN 'Active'
+        WHEN SUSP.STATUS IN ('1') THEN 'Suspend'
+        WHEN SUSP.STATUS IN ('2') THEN 'Expire'
+        END AS SUSPEND_FLAG
+     ,SUSP.SUSPENDDATE  
+     ,SUSP.UNSUSPENDDATE
+
+	
+FROM ${DB_AGG}.DIM_PKG_SPLMNTRY AS SPKD_PCN
+ 
+INNER JOIN ${DB_BASE}.DWR_CBS_EVENTSTORE_SUSP_HIST AS SUSP
+ON SPKD_PCN.SEQN = SUSP.SPKD_SEQN
+AND SPKD_PCN.SBSCRPN_ID = SUSP.SBSCRPN_ID
+AND CAST(SUSP.RCRD_END_DT AS DATE) = '9999-12-31'
+AND CAST(SUSP.RCRD_STRT_DT AS DATE) ='${DATE_DATE}'::DATE 
+
+WHERE  ( ( COALESCE(SPKD_PCN.SUSPEND_DT,DATE '9999-12-31') <>  COALESCE(SUSP.SUSPENDDATE ,DATE '9999-12-31') )
+    OR ( COALESCE(SPKD_PCN.UNSUSPEND_DT,DATE '9999-12-31') <> COALESCE(SUSP.UNSUSPENDDATE ,DATE '9999-12-31') )
+    OR SUSPEND_FLAG <> CASE WHEN SUSP.STATUS IN ('0') THEN 'Active'
+        WHEN SUSP.STATUS IN ('1') THEN 'Suspend'
+        WHEN SUSP.STATUS IN ('2') THEN 'Expire'
+        END   ));
+
+
+UPDATE /*+DIRECT*/ ${DB_AGG}.DIM_PKG_SPLMNTRY SPKD_PCN  
+ SET CYCLE_START_DTTM= SUSP.CURCYCLESTARTTIME 
+     ,CYCLE_END_DTTM = SUSP.CURCYCLEENDTIME  
+     ,SUSPEND_FLAG = SUSP.SUSPEND_FLAG
+     ,SUSPEND_DT = SUSP.SUSPENDDATE  
+     ,UNSUSPEND_DT = SUSP.UNSUSPENDDATE
+from ${DB_STAGE}.UPD_DIM_PKG_SPLMNTRY_SUSP_FLAG  AS SUSP  
+where SPKD_PCN.SEQN = SUSP.SEQN
+AND SPKD_PCN.SBSCRPN_ID = SUSP.SBSCRPN_ID
+AND   SPKD_PCN.PKG_START_DT = SUSP.PKG_START_DT
+AND   SPKD_PCN.PKG_CD = SUSP.PKG_CD;

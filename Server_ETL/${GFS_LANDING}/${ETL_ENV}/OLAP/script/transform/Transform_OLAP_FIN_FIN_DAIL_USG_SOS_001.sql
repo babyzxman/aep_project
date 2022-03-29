@@ -1,0 +1,149 @@
+/*#######################################################################
+#  Script        :  Transform_OLAP_FIN_FIN_DAIL_USG_SOS_001.sql
+#  Project       :  DTAC - AEP
+#  Process name  :  FIN_DAIL_USG_SOS
+#  Team          :  BI
+#  Developer     :  Puvadee.I 
+#  SA            :  Kosin Yodped  
+#  Description   :  Summary Usage by Loan Pocket 
+#  --------------------------------------------------------------------
+#  Purpose       :  SQL Script to load T3 
+#  Target Table  :  DTPVTA.DAIL_USG_SOS
+#  ---------------------------------------------------------------------
+#  DATABASE VARIABLES AND SUBSTITUTE VALUES
+#      ${DB_RUNNING}  =  VERTICA
+#      ${DB_STAGE}    =  DTPVTT
+#      ${DB_ODS}      =  DTPVTO
+#      ${DB_AGG}      =  DTPVTA
+#      ${DB_TRG}      =  DTPVTC
+#      ${DB_COMMON}   =  DTPVTC
+#      ${DB_BASE}     =  DTPVTB
+#  ---------------------------------------------------------------------
+#  Change History:
+#  Version   Changed By       Date               Descriptions
+#  ---------------------------------------------------------------------
+#  1.0       Puvadee.I        2020-10-20         Initial Version
+#  ---------------------------------------------------------------------
+########################################################################*/
+
+
+INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME} 
+(
+	 DAY_ID
+	,USAGE_DATE
+	,SUBR_NUMB
+	,SBSCRPN_ID
+	,USAG_TYPE
+	,USAG_AMNT
+	,REC_START_DT
+	,REC_END_DT
+	,REC_DELETED_FLAG
+	,CTL_ID
+	,INS_PROC_NAME
+	,INS_TXF_BATCHID
+	,UPD_PROC_NAME
+	,UPD_TXF_BATCHID
+	,BUSINESS_DATE
+)
+SELECT
+	A.DATA_DT AS DAY_ID
+	,CAST(A.NTWK_ACTY_START_DT AS DATE) AS USAGE_DATE
+	,A.CHRGD_ACCS_METH_ID  AS SUBR_NUMB
+	,A.CHRGD_SBSCRPN_ID AS SBSCRPN_ID
+	,'USAGE' AS USAG_TYPE	
+	,SUM(A.SUB_ACCT_CHRG_AMT) AS USAG_AMNT
+	,CAST('${DATE_DATE}' || ' 00:00:00' AS TIMESTAMP(6))  AS REC_START_DT
+	,CAST('9999-12-31 23:59:59' AS TIMESTAMP(6))  AS REC_END_DT
+	,'0'  AS REC_DELETED_FLAG
+	,NULL AS CTL_ID
+	,NULL AS INS_PROC_NAME
+	,NULL AS INS_TXF_BATCHID
+	,NULL  AS UPD_PROC_NAME
+	,NULL  AS UPD_TXF_BATCHID
+	,'${DATE_DATE}'::DATE AS BUSINESS_DATE 
+FROM ${DB_COMMON} .USG_A_POCKET_USAGE_DAILY AS A 
+WHERE A.DATA_DT = DATE '${DATE_DATE}'
+AND A.POCK_CD = '2200'
+GROUP BY 1,2,3,4,5 ; 
+
+
+INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME} 
+(
+	 DAY_ID
+	,USAGE_DATE
+	,SUBR_NUMB
+	,SBSCRPN_ID
+	,USAG_TYPE
+	,USAG_AMNT
+	,REC_START_DT
+	,REC_END_DT
+	,REC_DELETED_FLAG
+	,CTL_ID
+	,INS_PROC_NAME
+	,INS_TXF_BATCHID
+	,UPD_PROC_NAME
+	,UPD_TXF_BATCHID
+	,BUSINESS_DATE
+)
+SELECT 
+	A.DAY_ID
+	,CAST(A.CHRG_DT AS DATE) AS USAGE_DATE
+	,A.MSISDN AS SUBR_NUMB
+	,A.SBSCRPN_ID AS SBSCRPN_ID
+	,'CHRG' AS USAG_TYPE	
+	,SUM(A.CHRG_AMT) AS USAG_AMNT
+	,CAST('${DATE_DATE}' || ' 00:00:00' AS TIMESTAMP(6))  AS REC_START_DT
+	,CAST('9999-12-31 23:59:59' AS TIMESTAMP(6))  AS REC_END_DT
+	,'0'  AS REC_DELETED_FLAG
+	,NULL AS CTL_ID
+	,NULL AS INS_PROC_NAME
+	,NULL AS INS_TXF_BATCHID
+	,NULL  AS UPD_PROC_NAME
+	,NULL  AS UPD_TXF_BATCHID
+	,'${DATE_DATE}'::DATE AS BUSINESS_DATE 
+FROM ${DB_COMMON}.FINANCE_A_CHARGE_POCKET_DAILY AS A 
+WHERE A.POCKT_CD  = 2200
+AND A.FEE_TYPE = 'Consume'
+AND A.BUSINESS_DATE = DATE '${DATE_DATE}'
+GROUP BY 1,2,3,4,5 ; 
+
+
+INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME} 
+(
+	 DAY_ID
+	,USAGE_DATE
+	,SUBR_NUMB
+	,SBSCRPN_ID
+	,USAG_TYPE
+	,USAG_AMNT
+	,REC_START_DT
+	,REC_END_DT
+	,REC_DELETED_FLAG
+	,CTL_ID
+	,INS_PROC_NAME
+	,INS_TXF_BATCHID
+	,UPD_PROC_NAME
+	,UPD_TXF_BATCHID
+	,BUSINESS_DATE
+)
+SELECT 
+	A.DAY_ID
+	,CAST(A.ADJ_DT AS DATE) AS USAGE_DATE
+	,A.MSISDN AS SUBR_NUMB
+	,A.SBSCRPN_ID AS SBSCRPN_ID
+	,'CHRG' AS USAG_TYPE	
+	,SUM(A.ADJ_AMT) AS USAG_AMNT
+	,CAST('${DATE_DATE}' || ' 00:00:00' AS TIMESTAMP(6))  AS REC_START_DT
+	,CAST('9999-12-31 23:59:59' AS TIMESTAMP(6))  AS REC_END_DT
+	,'0'  AS REC_DELETED_FLAG
+	,NULL AS CTL_ID
+	,NULL AS INS_PROC_NAME
+	,NULL AS INS_TXF_BATCHID
+	,NULL  AS UPD_PROC_NAME
+	,NULL  AS UPD_TXF_BATCHID
+	,'${DATE_DATE}'::DATE AS BUSINESS_DATE 
+FROM ${DB_COMMON}.FINANCE_A_ADJUSTMENT_POCKET_DAILY AS A 
+WHERE A.POCKT_CD  = 2200 
+AND A.ADJ_TYPE_DESC = 'Balance Lost From Subr Expire' 
+AND A.BUSINESS_DATE = DATE '${DATE_DATE}'
+GROUP BY 1,2,3,4,5 ; 
