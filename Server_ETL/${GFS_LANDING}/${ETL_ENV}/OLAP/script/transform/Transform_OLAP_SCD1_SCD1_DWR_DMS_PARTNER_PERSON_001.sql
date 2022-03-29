@@ -1,0 +1,130 @@
+/***********************************************************************
+#######################################################################
+#
+#  Project         :  DTAC - AEP
+#  Process name    :  DWR_DMS_PARTNER_PERSON.sql
+#  Team            :  BI
+#  --------------------------------------------------------------------
+#  Purpose         :  SQL Script to load T3 To To maintain transaction partner person.
+#
+#  DATABASE VARIABLES AND SUBSTITUTE VALUES
+#      ${DEVDB}    =  DTDVTT    ** TO READ FROM T2 TABLE              **
+#      ${STGDB}    =  DTDVTT    ** STAGING WORK DB                    **
+#      ${TEMPDB}   =  DTDVTT    ** TO CREATE TEMP TABLE               **
+#      ${LOGDB}    =  DTDVTL    ** TO INSERT LOG TABLE                **
+#      ${TGTDB}    =  DTDVTA    ** TO DELETE/INSERT/UPDATE T3         **
+#  ---------------------------------------------------------------------
+#  Change History:
+#  Version   Changed By            Date            Descriptions
+#  ---------------------------------------------------------------------
+#  1.0		Kanokwan R.	           28-07-2020	   Initial Version
+
+########################################################################
+***********************************************************************/
+
+/* -------------------------------------------------------------
+ --TRUNCATE => DWR_DMS_PARTNER_PERSON_T1
+----------------------------------------------------------------*/
+TRUNCATE TABLE ${DB_STAGE}.${RTG_TABLE_NAME} ;
+/* -------------------------------------------------------------
+ --Insert/Update => DWR_DMS_PARTNER_PERSON_T1
+----------------------------------------------------------------*/
+INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
+(
+PARTNER_PERSON_ID
+,PARTNER_ID
+,PARTNER_PRIMARY
+,OWNER_ID
+,FIRST_NAME
+,LAST_NAME
+,PHONE_NO
+,EMAIL_ID
+,FAX_NO
+,CONTACT_PERSON_NAME
+,CONTACT_PERSON_FAX
+,CONTACT_PERSON_MOBILE
+,CONTACT_PERSON_MOBILE_SMS
+,CONTACT_PERSON_EMAIL_ID
+,SALES_ROLE
+,EMPLY_TYPE
+,USER_LAN
+,PERSNL_ID
+,HHD_IMEI_NO
+,GROUP_NAME
+,DIVSN_NAME
+,DEPRTMNT_NAME
+,UNIT_NAME
+,RANKNG
+,SALES_TYPE
+,PROCS_STATUS
+,TFIRST_NAME
+,TLAST_NAME
+,PARTNER_CODE
+,MIDDLE_NAME
+,DATE_OF_BIRTH
+,WEDDING_DATE
+,PARTNER_TITLE
+,PARTNER_TYPE_ID
+,PARTNER_SUBTYPE_ID
+,REMARK
+,CREATED_BY
+,CREATED_DATE
+,MODIFIED_BY
+,MODIFIED_DATE
+,FILE_NAME
+,FILE_DATE
+,BUSINESS_DATE
+--,EXECUTION_ID
+--,PROCESS_NAME 
+--,DW_LAST_UPDATE_TIME
+)
+SELECT 
+PP.PARTNER_PERSON_ID AS  PARTNER_PERSON_ID
+,PP.PARTNER_ID AS  PARTNER_ID
+,PP.PARTNER_PRIMARY AS  PARTNER_PRIMARY
+,PP.OWNER_ID AS  OWNER_ID
+,PP.FIRST_NAME AS  FIRST_NAME
+,PP.LAST_NAME AS  LAST_NAME
+,PP.PHONE_NO AS  PHONE_NO
+,PP.EMAIL_ID AS  EMAIL_ID
+,PP.FAX_NO AS  FAX_NO
+,PP.CONTACT_PERSON_NAME AS  CONTACT_PERSON_NAME
+,PP.CONTACT_PERSON_FAX AS  CONTACT_PERSON_FAX
+,PP.CONTACT_PERSON_MOBILE AS  CONTACT_PERSON_MOBILE
+,PP.CONTACT_PERSON_MOBILE_SMS AS  CONTACT_PERSON_MOBILE_SMS
+,PP.CONTACT_PERSON_EMAIL_ID AS  CONTACT_PERSON_EMAIL_ID
+,PP.SALES_ROLE AS  SALES_ROLE
+,PP.EMPLY_TYPE AS  EMPLY_TYPE
+,PP.USER_LAN AS  USER_LAN
+,PP.PERSNL_ID AS  PERSNL_ID
+,PP.HHD_IMEI_NO AS  HHD_IMEI_NO
+,PP.GROUP_NAME AS  GROUP_NAME
+,PP.DIVSN_NAME AS  DIVSN_NAME
+,PP.DEPRTMNT_NAME AS  DEPRTMNT_NAME
+,PP.UNIT_NAME AS  UNIT_NAME
+,PP.RANKNG AS  RANKNG
+,PP.SALES_TYPE AS  SALES_TYPE
+,PP.PROCS_STATUS AS  PROCS_STATUS
+,PP.TFIRST_NAME AS  TFIRST_NAME
+,PP.TLAST_NAME AS  TLAST_NAME
+,PP.PARTNER_CODE AS  PARTNER_CODE
+,PP.MIDDLE_NAME AS  MIDDLE_NAME
+,PP.DATE_OF_BIRTH AS  DATE_OF_BIRTH
+,PP.WEDDING_DATE AS  WEDDING_DATE
+,PP.PARTNER_TITLE AS  PARTNER_TITLE
+,PP.PARTNER_TYPE_ID AS  PARTNER_TYPE_ID
+,PP.PARTNER_SUBTYPE_ID AS  PARTNER_SUBTYPE_ID
+,PP.REMARK AS  REMARK
+,PP.CREATED_BY AS  CREATED_BY
+,PP.CREATED_DATE AS  CREATED_DATE
+,PP.MODIFIED_BY AS  MODIFIED_BY
+,PP.MODIFIED_DATE AS  MODIFIED_DATE
+,PP.FILE_NAME AS FILE_NAME
+,PP.FILE_DATE AS FILE_DATE
+,'${DATE_DATE}'::DATE AS BUSINESS_DATE
+--,${EXECUTION_ID} AS EXECUTION_ID
+--,NULL AS PROCESS_NAME /*waiting for config*/
+--,NULL AS DW_LAST_UPDATE_TIME /*waiting for config*/
+
+FROM ${DB_ODS}.DIM_DMS_PARTNER_PERSON AS PP
+WHERE FILE_DATE = '${DATE_DATE}'::date;

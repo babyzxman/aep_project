@@ -1,0 +1,187 @@
+/***********************************************************************
+#######################################################################
+#
+#  Project         :  DTAC - AEP
+#  Process name    :  OPR_SBSCRBR_APAC_ERR
+#  Team            :  BI
+#  --------------------------------------------------------------------
+#  Purpose         :  SQL Script for load semantic table SBSCRBR_APAC_ERR
+#  --------------------------------------------------------------------
+#  VARIABLE     : ${DATE_DATE} Date Of Source Data
+#  SOURCE TABLE : DTPVTB.DWR_CBS_AR_BATCH_PAYMENT             106837  
+#  SOURCE TABLE : DTPVTB.DWR_CBS_AR_DIC_BANK_INFO             40078
+#  SOURCE TABLE : DTPVTB.DWR_CBS_AR_TS_I18N_RESOURCE          41153 
+#  SOURCE TABLE : DTPVTB.DWR_CBS_AR_DIC_PAYMENT_METHOD        54
+#  SOURCE TABLE : DTPVTB.DWR_CBS_AR_DIC_CHANNEL               264
+#  SOURCE TABLE : DTPVTB.DWR_CBS_ACCOUNT                      224,437,373
+#  SOURCE TABLE : DTPVTA.DIM_CO_TYPE                          2
+#  SOURCE TABLE : DTPVTA.ODS_CCB_CS_CUST                      445319
+#  --------------------------------------------------------------------
+#  TARGET TABLE : DTPVTA_OPR.SBSCRBR_APAC_ERR
+#  --------------------------------------------------------------------
+#  DATABASE VARIABLES AND SUBSTITUTE VALUES
+#      ${DB_STAGE} =  DTPVTT     ** TO READ FROM T2 TABLE              **
+#      ${DB_BASE}  =  DTPVTB     ** TO READ FROM T2 TABLE              **
+#      ${DB_ODS}   =  DTPVTO     ** FROM ODS WORK DB                   **
+#      ${DB_TMP}   =  DTPVTT     ** TO CREATE TEMP TABLE               **
+#      ${DB_OPR}   =  DTPVTA_OPR ** TO INSERT LOG TABLE                **
+#      ${DB_OPR}   =  DTPVTC     ** In Development Phase               **
+#      ${DB_AGG}   =  DTPVTA     **                                    **
+#  ---------------------------------------------------------------------
+#  Change History:
+#  Version   Changed By            Date            Descriptions
+#  ---------------------------------------------------------------------
+#  1.0       Ploykwan N.        19-10-2020       Initial Version
+#
+########################################################################
+***********************************************************************/
+-- DELETE FROM  ${TGTVWDB}.SBSCRBR_APAC_ERR 
+-- WHERE TRNS_DATE = DATE '${BUSINESSDATE}';
+
+INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
+(
+       BATCH_NO
+      ,BATCH_SERIE_ID
+      ,COMP_CODE
+      ,BANK_CODE
+      ,BANK_NAME
+      ,BANK_BRANCH_CODE
+      ,BANK_BRANCH_NAME
+      ,SUBR_NUMB
+      ,CUST_NUMB
+      ,TRNS_TYPE_DESC_HEDR
+      ,CHNL_CD
+      ,CHNL_NM
+      ,TRNS_DATE
+      ,CUST_ACCT_NUMB
+      ,FRST_NAME
+      ,LAST_NAME
+      ,CUST_TITTL
+      ,TRNS_VLUE
+      ,BUSINESS_DATE
+)
+SELECT    
+  B.BATCH_NO AS BATCH_NO 
+  ,B.BATCH_SERIE_ID AS BATCH_SERIE_ID
+  ,B.COMP_CD AS COMP_CODE 
+  ,B.BANK_CODE AS BANK_CODE
+  ,DIC_BANK.BANK_TH_NM AS BANK_NAME
+  ,B.BANK_BRANCH_CODE AS BANK_BRANCH_CODE
+  ,DIC_BRNC.BANK_TH_NM AS BANK_BRANCH_NAME
+  ,B.SUBR_NUMB
+  ,ACCT.ACCOUNTCODE AS CUST_NUMB
+  ,DIC_PMT_METH.TRNS_TYPE_DESC_HEDR
+  ,C.CHNL_SRC_KEY AS CHNL_CD
+  ,C.CHNL_NM
+  ,CAST(B.ENTRY_DATE AS DATE) AS TRNS_DATE
+  ,CASE WHEN DIC_PMT_METH.PAYMENT_METHOD_TYPE='C' THEN B.CREDIT_CARD_NO
+        WHEN DIC_PMT_METH.PAYMENT_METHOD_TYPE='B' THEN B.ACCT_NO
+        ELSE NULL
+   END AS CUST_ACCT_NUMB
+  ,IFNULL(DTPVTB.SECUREACCESS('Unicode', CUST.FRST_NAME),'') AS FRST_NAME
+  ,IFNULL(DTPVTB.SECUREACCESS('Unicode', CUST.LAST_NAME),'') AS LAST_NAME
+  ,IFNULL(CUST.TITL,'') AS CUST_TITTL
+  ,CAST( (B.PAYMENT_AMT / 10000.0000) AS DECIMAL(38,4)) AS TRNS_VLUE
+  ,'${DATE_DATE}'   AS BUSINESS_DATE 
+FROM
+(
+  SELECT BATCH_NO, BATCH_SERIE_ID, COMP_CD, BANK_CODE, BANK_BRANCH_CODE, ENTRY_DATE, CREDIT_CARD_NO, ACCT_NO, PAYMENT_METHOD_ID,
+      CHANNEL_ID, PAYMENT_AMT, ACCT_ID,
+      CASE WHEN PRI_IDENTITY = '0' THEN NULL ELSE  DTPVTB.SECUREACCESS('AlphaNumeric', PRI_IDENTITY) END AS SUBR_NUMB
+  FROM ${DB_BASE}.DWR_CBS_AR_BATCH_PAYMENT
+  WHERE STATUS IN ('91','92')
+  AND CAST(ENTRY_DATE AS DATE) = DATE '${DATE_DATE}'
+  AND CHANNEL_ID IN ( 'CSH', 'TRF', '2014', '2015', '2016' )
+) B -- 1
+
+LEFT JOIN 
+(
+  SELECT DISTINCT AR_DIC_BANK_INFO.BANK_CODE,
+    AR_DIC_BANK_INFO.COMP_CD,
+          TS_i18n_resource.NAME_RESOURCE  AS BANK_TH_NM
+  FROM ${DB_BASE}.DWR_CBS_AR_DIC_BANK_INFO  AR_DIC_BANK_INFO  
+  LEFT JOIN ${DB_BASE}.DWR_CBS_AR_TS_I18N_RESOURCE TS_i18n_resource  
+    ON AR_DIC_BANK_INFO.BANK_CODE = TS_i18n_resource.RESOURCEKEY
+    AND TS_i18n_resource.TABLENAME = 'DIC_BANK_INFO' 
+    AND TS_i18n_resource.NAME_LANG = '4'
+  WHERE AR_DIC_BANK_INFO.PARENT_BANK_CODE  IS  NULL 
+) DIC_BANK
+ON B.BANK_CODE = DIC_BANK.BANK_CODE
+AND B.COMP_CD = DIC_BANK.COMP_CD   --- 1
+
+LEFT JOIN 
+(
+  SELECT DISTINCT AR_DIC_BANK_INFO.BANK_NAME_CODE,
+      AR_DIC_BANK_INFO.COMP_CD,
+      AR_DIC_BANK_INFO.PARENT_BANK_CODE,
+      TS_i18n_resource.NAME_RESOURCE  AS BANK_TH_NM
+  FROM ${DB_BASE}.DWR_CBS_AR_DIC_BANK_INFO  AR_DIC_BANK_INFO
+  LEFT JOIN ${DB_BASE}.DWR_CBS_AR_TS_I18N_RESOURCE TS_i18n_resource
+    ON AR_DIC_BANK_INFO.BANK_CODE = TS_i18n_resource.RESOURCEKEY
+    AND TS_i18n_resource.TABLENAME = 'DIC_BANK_INFO' 
+    AND TS_i18n_resource.NAME_LANG = '4'
+  WHERE AR_DIC_BANK_INFO.PARENT_BANK_CODE  IS  NOT NULL 
+) DIC_BRNC
+ON B.BANK_CODE = DIC_BRNC.PARENT_BANK_CODE
+AND B.BANK_BRANCH_CODE = DIC_BRNC.BANK_NAME_CODE
+AND B.COMP_CD = DIC_BRNC.COMP_CD   -- 1
+
+LEFT JOIN 
+(
+ SELECT 
+    COMP_CD, PAYMENT_METHOD_ID,  PAYMENT_METHOD_TYPE,
+    CASE WHEN PAYMENT_METHOD_TYPE ='C' THEN 'credit card'
+       WHEN PAYMENT_METHOD_TYPE ='D' THEN 'debit card'
+       WHEN PAYMENT_METHOD_TYPE ='E' THEN 'cheque'
+       WHEN PAYMENT_METHOD_TYPE ='A' THEN 'cash (Default)'
+       WHEN PAYMENT_METHOD_TYPE ='V' THEN 'voucher'
+       WHEN PAYMENT_METHOD_TYPE ='W' THEN 'Top-up'
+        WHEN PAYMENT_METHOD_TYPE ='B' THEN 'Bank transfer'
+       WHEN PAYMENT_METHOD_TYPE ='F' THEN 'Coupoun'
+        WHEN PAYMENT_METHOD_TYPE ='P' THEN 'Postal order'
+       WHEN PAYMENT_METHOD_TYPE ='J' THEN 'Payment After Adjustment'
+  END||','|| DESCRIPTION AS TRNS_TYPE_DESC_HEDR
+ FROM ${DB_BASE}.DWR_CBS_AR_DIC_PAYMENT_METHOD
+ WHERE PAYMENT_METHOD_TYPE = 'B'
+) DIC_PMT_METH 
+  ON B.PAYMENT_METHOD_ID = DIC_PMT_METH.PAYMENT_METHOD_ID
+  AND B.COMP_CD = DIC_PMT_METH.COMP_CD -- 1
+  
+LEFT JOIN (
+  SELECT * FROM (
+            SELECT  ROW_NUMBER() over(
+            PARTITION by IM_AR_DIC_CHANNEL.CHANNEL_ID 
+            ORDER BY IM_AR_DIC_CHANNEL.ENTRY_DATE DESC) RN
+                ,IM_AR_DIC_CHANNEL.CHANNEL_ID  AS CHNL_SRC_KEY
+                ,IM_AR_DIC_CHANNEL.CHANNEL_NAME AS  CHNL_NM
+                ,IM_AR_DIC_CHANNEL.DESCRIPTION
+                ,IM_AR_DIC_CHANNEL.ENTRY_DATE
+               -- ,CO_TYPE_SRC_CD  AS COMP_CD
+            FROM ${DB_BASE}.DWR_CBS_AR_DIC_CHANNEL  IM_AR_DIC_CHANNEL 
+            --LEFT JOIN ${DB_AGG}.DIM_CO_TYPE CO_TYPE 
+            --ON  IM_AR_DIC_CHANNEL.COMP_CD = CO_TYPE.CO_TYPE_CD
+            WHERE CHANNEL_ID IN ( 'CSH', 'TRF', '2014', '2015', '2016' ) 
+            ) X WHERE X.RN = 1
+    ) C
+ON  B.CHANNEL_ID = C.CHNL_SRC_KEY
+
+LEFT JOIN (
+SELECT *
+     FROM (
+      SELECT ROW_NUMBER() over(PARTITION by COMP_CD, ACCOUNTKEY) RN, 
+          COMP_CD, ACCOUNTKEY, ACCOUNTCODE,
+               CAST(ACCOUNTCODE  AS INT ) NEW_ACCOUNTCODE
+        FROM ${DB_BASE}.DWR_CBS_ACCOUNT
+    ) X WHERE X.RN = 1
+   ) ACCT
+ON ACCT.ACCOUNTKEY  =  B.ACCT_ID 
+AND ACCT.COMP_CD = B.COMP_CD -- 1
+
+LEFT JOIN
+(
+  SELECT
+    CUST_NUMB,FRST_NAME,LAST_NAME,TITL
+  FROM ${DB_AGG}.ODS_CCB_CS_CUST
+) AS CUST
+ON CUST.CUST_NUMB = ACCT.NEW_ACCOUNTCODE
+where DIC_PMT_METH.PAYMENT_METHOD_TYPE = 'B';  -- 1

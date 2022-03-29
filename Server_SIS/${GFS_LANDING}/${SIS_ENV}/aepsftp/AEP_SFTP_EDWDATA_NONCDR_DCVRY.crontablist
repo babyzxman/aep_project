@@ -1,0 +1,6 @@
+#This feed have soruce avalible around 03-09 am.
+ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed DCVRY_INVENTORYSTOCK
+ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed DCVRY_MARGIN_ANALYSIS
+ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed DCVRY_EVOUCHER_DISCOUNT
+ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed DCVRY_SELL_IN
+ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed DCVRY_SELL_OUT

@@ -1,0 +1,77 @@
+-- ======================================================================================================================
+-- Script Name    : Transform_OLAP_BILL_BILL_A_WRITEOFF_INVOICE_LINE_001.sql
+-- Project        : OLAP - BILLING
+-- Area           : BILLING
+-- Source table   : 
+--                : DTPVTO.DWO_CBS_AR_WRITEOFF_LOG 
+--                : DTPVTB.DWR_CBS_AR_LOG_TRX 
+--                : DTPVTO.DWO_CBS_AR_LOG_TRX_DETAIL 
+--                : DTPVTB.DEF_EDW_INVOICE 
+-- Target table   : DTPVTC.OB_MNTH_INV_HIST
+-- Author         : Naruebej H.
+-- Change History :
+-- Change Date  Changed By             Change Description
+-- -----------  ---------------------  ---------------------------------------------------------------------------------
+-- 19/08/2014 : Create Version 1.0
+--======================================================================================================================
+
+CREATE LOCAL TEMPORARY TABLE TMP_WRITEOFF_INVOICE_LINE
+ON COMMIT PRESERVE ROWS
+AS
+SELECT CAST(WROF.WRITEOFF_TRANS_ID AS INT) AS WROF_TXN_ID
+      ,WROF.WRITEOFF_DATE AS WROF_TXN_DTTM
+      ,CASE WHEN EDW_INV.INV_ID IS NOT NULL THEN EDW_INV.INV_ID
+            ELSE ARLT_DTL.COMP_CD||'_'||TRIM(ARLT_DTL.INVOICE_NO) END AS INV_ID
+      ,ARLT_DTL.INVOICE_DETAIL_ID AS INV_LN_NUM
+      ,ARLT_DTL.INVOICE_SERVICE_TYPE AS INV_USG_SRVC_TYPE_CD
+      ,WROF.COMP_CD
+      ,SUM(ZEROIFNULL(ARLT_DTL.TRX_AMT)/10000.0000) *-1 AS INV_WROF_AMT
+      ,SUM(ZEROIFNULL(ARLT_DTL.TAX_AMT)/10000.0000) *-1 AS INV_WROF_TAX_AMT
+FROM ${DB_ODS}.DWO_CBS_AR_WRITEOFF_LOG AS WROF 
+LEFT JOIN ${DB_BASE}.DWR_CBS_AR_LOG_TRX AS ARLT
+  ON WROF.WRITEOFF_TRANS_ID = ARLT.TRANS_ID
+ AND WROF.COMP_CD = ARLT.COMP_CD
+
+LEFT JOIN ${DB_ODS}.DWO_CBS_AR_LOG_TRX_DETAIL AS ARLT_DTL
+  ON ARLT.LOG_ID = ARLT_DTL.LOG_ID
+ AND ARLT.COMP_CD = ARLT_DTL.COMP_CD
+ AND ARLT_DTL.FILE_DATE = '${NEXT_DATE_DATE}'::DATE
+ 
+LEFT JOIN ${DB_BASE}.DEF_EDW_INVOICE AS EDW_INV 
+ON ARLT_DTL.INVOICE_NO = EDW_INV.INV_ID
+
+WHERE WROF.FILE_DATE = '${NEXT_DATE_DATE}'::DATE
+GROUP BY 1,2,3,4,5,6;
+
+
+--INSERT INTO DTPVTC.DAIL_WRITEOFF_INVOICE_LINE
+INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
+(
+  WROF_TXN_ID,
+  WROF_TXN_DTTM,
+  INV_ID,
+  INV_LN_NUM,
+  INV_USG_SRVC_TYPE_CD,
+  INV_WROF_AMT,
+  INV_WROF_TAX_AMT,
+  COMP_CD,
+  BUSINESS_DATE,
+  EXECUTION_ID,
+  PROCESS_NAME,
+  DW_LAST_UPDATE_TIME
+)
+SELECT  
+    WROF_TXN_ID,
+    WROF_TXN_DTTM,
+    INV_ID,
+    INV_LN_NUM,
+    INV_USG_SRVC_TYPE_CD,
+    INV_WROF_AMT,
+    INV_WROF_TAX_AMT,
+    COMP_CD,
+    CAST('${DATE_DATE}' AS DATE) AS BUSINESS_DATE,
+    ${EXECUTION_ID} AS EXECUTION_ID ,
+    '${JOB_NAME}' AS PROCESS_NAME ,
+    CURRENT_TIMESTAMP AS DW_LAST_UPDATE_TIME
+FROM TMP_WRITEOFF_INVOICE_LINE ;
+

@@ -1,0 +1,293 @@
+/***********************************************************************
+#######################################################################
+#
+#  Project         :  DTAC - AEP
+#  Process name    :  OPR_CUST_RFD_PMT_INFO
+#  Team            :  BI
+#  --------------------------------------------------------------------
+#  Purpose         :  SQL Script for load semantic table TELP_INFO
+#  VARIABLE     : ${DATE_DATE} Date Of Source Data
+#  SOURCE TABLE : DTPVTB.DWR_CBS_AR_REFUND                    1441323
+#  SOURCE TABLE : DTPVTB.DWR_CBS_AR_LOG_TRX                   776806961
+#  SOURCE TABLE : DTPVTB.DWR_CBS_ACCOUNT                 
+#  SOURCE TABLE : DTPVTB.DWR_CBS_AR_CUST_PRINT_SRC            259782552
+#  SOURCE TABLE : DTPVTB.DWR_CBS_AR_DIC_PAYMENT_METHOD        54
+#  SOURCE TABLE : DTPVTB.DWR_CBS_BLL_T_BME_ORGANIZATION  
+#  SOURCE TABLE : DTPVTB.DWR_CBS_BLL_TS_AUTHFIELD       
+#  SOURCE TABLE : DTPVTB.DWR_CBS_AR_DIC_REASON_CODE           621
+#  SOURCE TABLE : DTPVTB.DEF_EVENT_STAT_TYPE                  82
+#  SOURCE TABLE : DTPVTA.ODS_CCB_CS_CUST                      308140805
+#  SOURCE TABLE : DTPVTA.DIM_CO_TYPE                          2
+#  --------------------------------------------------------------------
+#  TARGET TABLE : DTPVTA_OPR.CUST_RFD_PMT_INFO                1290498
+#  --------------------------------------------------------------------
+#  DATABASE VARIABLES AND SUBSTITUTE VALUES
+#      ${DB_STAGE} =  DTPVTT    	** TO READ FROM T2 TABLE         **
+#      ${DB_ODS}   =  DTPVTO    	** FROM ODS WORK DB              **
+#      ${DB_TMP}   =  DTPVTT    	** TO CREATE TEMP TABLE          **
+#      ${DB_BASE}  =  DTPVTB      ** BAST TABLE                    **
+#      ${DB_OPR}   =  DTPVTA_OPR  ** TO INSERT LOG TABLE T3        **
+#      ${DB_OPR}   =  DTPVTC    	** TO DEV T3                     **
+#      ${DB_AGG}   =  DTPVTA
+#  ---------------------------------------------------------------------
+#  Change History:
+#  Version   Changed By            Date            Descriptions
+#  ---------------------------------------------------------------------
+#  1.0       Ploykwan N.          2020-10-11      Initial Version
+#  2.0       Watcharin KO.        2021-07-30      Add DISTINCT in temp ACCT_TMP 
+########################################################################
+***********************************************************************/
+
+-- DELETE FROM ${DB_OPR}.CUST_RFD_PMT_INFO
+-- WHERE ENTRY_DATE = DATE '${DATE_DATE}';
+
+
+CREATE LOCAL TEMPORARY TABLE ACCT_TMP ON COMMIT PRESERVE ROWS AS
+(
+  SELECT ACCT.COMP_CD, ACCT.ACCOUNTKEY, ACCT.NEW_ACCOUNTCODE 
+  FROM
+  (
+    SELECT DISTINCT LOG_TRX.NEW_ACCT_ID,
+          LOG_TRX.COMP_CD
+    FROM
+    (
+      SELECT COMP_CD, REFUND_TRANS_ID
+      FROM ${DB_BASE}.DWR_CBS_AR_REFUND
+      WHERE
+            ( 
+              REQUEST_DATE = DATE '${DATE_DATE}'
+             OR 
+             (ENTRY_DATE = DATE '${DATE_DATE}' AND REQUEST_REASON_CODE = '080008' )
+            ) -- 9  2021-01-08 
+
+    ) AR_REFUND
+
+    LEFT JOIN 
+    ( 
+      SELECT 
+        CAST(ACCT_ID AS BIGINT)  NEW_ACCT_ID,
+        COMP_CD,
+        TRANS_ID
+      FROM ${DB_BASE}.DWR_CBS_AR_LOG_TRX
+      WHERE TRANS_TYPE = 'RFD'  -- 1,335,219
+     ) AS  LOG_TRX
+      ON  LOG_TRX.TRANS_ID = AR_REFUND.REFUND_TRANS_ID    
+      AND LOG_TRX.COMP_CD  = AR_REFUND.COMP_CD 	-- 9
+
+  ) LOG_TRX
+
+  INNER JOIN 
+  (
+    SELECT X.COMP_CD, X.ACCOUNTKEY, X.NEW_ACCOUNTCODE
+    FROM (
+          SELECT ROW_NUMBER() OVER(PARTITION BY COMP_CD, ACCOUNTKEY) RN, 
+                COMP_CD, ACCOUNTKEY, CAST(ACCOUNTCODE  AS INT ) NEW_ACCOUNTCODE
+          FROM ${DB_BASE}.DWR_CBS_ACCOUNT 
+         ) X
+    WHERE X.RN = 1  -- 91,532,544
+  ) ACCT
+  ON ACCT.ACCOUNTKEY  =  LOG_TRX.NEW_ACCT_ID 
+  AND ACCT.COMP_CD = LOG_TRX.COMP_CD  -- 9
+
+ );
+ 
+
+CREATE LOCAL TEMPORARY TABLE CUST_TMP ON COMMIT PRESERVE ROWS AS
+(
+  SELECT 
+    CUST.CUST_NUMB,
+    CUST.TITL,
+    CUST.FRST_NAME,
+    CUST.LAST_NAME
+  FROM ACCT_TMP ACCT
+  INNER JOIN
+  (
+      SELECT CUST_NUMB, TITL, FRST_NAME, LAST_NAME
+      FROM ${DB_AGG}.ODS_CCB_CS_CUST
+  ) AS CUST
+  ON CUST.CUST_NUMB = ACCT.NEW_ACCOUNTCODE  -- 9
+);
+
+
+INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
+(
+COMP_CD
+,ENTRY_DATE                       
+,RFD_DATE                      
+,RFD_CHM_DATE                  
+,RFD_DOC_NUMB                  
+,RCPT_DOC_NUMB                 
+,RFD_RSN_CD                    
+,RFD_RSN_NM                    
+,CUST_NUMB                     
+,CUST_NAME                     
+,RFD_USER          
+,RFD_TYPE 
+,RFD_METH_CD                   
+,RFD_METH_NM                   
+,RFD_BRNCH_CD                  
+,RFD_BRNCH_NM                  
+,RFD_LOCN_TYPE_CD              
+,RFD_LOCN_TYPE_NM              
+,RFD_LOCN_CD                   
+,RFD_LOCN_NM                   
+,RCPT_AMT                      
+,RCPT_TAX_AMT                  
+,VAT_RATE                      
+,RFD_TTL_AMT 
+,BUSINESS_DATE
+)
+SELECT 
+	AR_REFUND.COMP_CD AS COMP_CD
+	,AR_REFUND.ENTRY_DATE
+	,AR_REFUND.RFD_DATE
+	,NULL AS RFD_CHM_DATE
+	,CUST_PRINT.PAYMENT_RECEIPT_NO  AS RFD_DOC_NUMB 
+	,CUST_PRINT.RECEIPT_NO AS RCPT_DOC_NUMB
+	,ESR.EVENT_STAT_RSN_SRC_CD_VAL AS RFD_RSN_CD
+	,ESR.EVENT_STAT_RSN_NM AS RFD_RSN_NM
+	,ACCT.NEW_ACCOUNTCODE AS CUST_NUMB
+	,IFNULL(CUST.TITL,'')||IFNULL(DTPVTB.SECUREACCESS('Unicode', CUST.FRST_NAME),'')||' '||IFNULL(DTPVTB.SECUREACCESS('Unicode', CUST.LAST_NAME),'') AS CUST_NAME
+	,AR_REFUND.OPER_ID AS RFD_USER
+	,AR_REFUND.REFUND_METHOD_CODE AS RFD_TYPE
+	,PMT.PAYMENT_METHOD_ID AS RFD_METH_CD
+	,PMT.DESCRIPTION  AS RFD_METH_NM
+	,LOCN.BRNC_CD AS RFD_BRNCH_CD
+	,LOCN.BRNC_NM AS RFD_BRNCH_NM
+	,'' AS RFD_LOCN_TYPE_CD
+	,'' AS RFD_LOCN_TYPE_NM
+	,LOCN.LOCN_CD AS RFD_LOCN_CD
+	,LOCN.LOCN_NM AS RFD_LOCN_NM
+	,CUST_PRINT.RCPT_AMT
+	,CUST_PRINT.RCPT_TAX_AMT
+    ,CASE WHEN CUST_PRINT.RCPT_TAX_AMT > 0  THEN 7
+          WHEN CUST_PRINT.RCPT_AMT >= 1 AND CUST_PRINT.RCPT_TAX_AMT = 0  THEN 0
+          WHEN CUST_PRINT.RCPT_AMT < 1  AND CUST_PRINT.RCPT_TAX_AMT = 0  THEN 999
+     END AS VAT_RATE
+	,AR_REFUND.REQUEST_AMT/10000.0000 AS RFD_TTL_AMT
+	,'${DATE_DATE}'  AS BUSINESS_DATE
+ 
+FROM
+(
+  SELECT 
+      COMP_CD
+     ,OPER_ID
+	   ,REFUND_METHOD_CODE
+     ,REQUEST_AMT
+     ,REFUND_TRANS_ID
+     ,PAYMENT_METHOD_ID
+     ,REQUEST_REASON_CODE
+	   ,TO_DATE((CASE WHEN REQUEST_REASON_CODE = '080008' 
+                    THEN ENTRY_DATE
+                    ELSE REQUEST_DATE 
+               END)::VARCHAR, 'YYYY-MM-DD') AS ENTRY_DATE
+	   ,TO_DATE((CASE WHEN REQUEST_REASON_CODE = '080008' 
+                    THEN ENTRY_DATE 
+                    ELSE REQUEST_DATE 
+               END)::VARCHAR, 'YYYY-MM-DD') AS RFD_DATE
+     ,'CBS_ARREQ_'|| STATUS AS STATUS_CONCAT
+
+  FROM  ${DB_BASE}.DWR_CBS_AR_REFUND
+  WHERE
+       (REQUEST_DATE = DATE '${DATE_DATE}'
+          OR
+       (ENTRY_DATE = DATE '${DATE_DATE}' AND REQUEST_REASON_CODE = '080008')
+       )
+
+) AR_REFUND  -- 9
+
+LEFT JOIN 
+  ( 
+    SELECT
+      COMP_CD,
+      TRANS_ID,
+      TRANS_TYPE,
+      LOG_ID,
+      DEPT_ID,
+      CAST(ACCT_ID AS BIGINT)  NEW_ACCT_ID
+    FROM ${DB_BASE}.DWR_CBS_AR_LOG_TRX
+    WHERE TRANS_TYPE = 'RFD'
+  ) LOG_TRX
+  ON  LOG_TRX.TRANS_ID = AR_REFUND.REFUND_TRANS_ID    
+  AND LOG_TRX.COMP_CD  = AR_REFUND.COMP_CD  -- 9
+
+LEFT JOIN    
+  ( SELECT COMP_CD,
+           RECEIPT_NO,
+           TO_NUMBER(INNER_SERIAL_NO)  AS NEW_INNER_SERIAL_NO, 
+		ABS( (TRX_AMT/10000.0000)*(-1) )  AS RCPT_AMT ,
+		ABS( (TAX_AMT/10000.0000)*(-1) )  AS RCPT_TAX_AMT, 
+		CASE  WHEN  (INSTR(EXT_ATTR, CHR(34) || 'PAYMENT_RECEIPT_NO' || CHR(34),1, 1)) > 0
+	        THEN  SUBSTR(EXT_ATTR, INSTR(EXT_ATTR,CHR(34) || 'PAYMENT_RECEIPT_NO' || CHR(34),
+                1, 1)  + 22 , INSTR(EXT_ATTR, ',', INSTR(EXT_ATTR, CHR(34) || 'PAYMENT_RECEIPT_NO' || CHR(34),
+                1, 1), 1) - INSTR(EXT_ATTR, CHR(34) || 'PAYMENT_RECEIPT_NO' || CHR(34),
+                1, 1) - 23)
+          ELSE NULL
+	  END  AS PAYMENT_RECEIPT_NO
+		
+    FROM ${DB_BASE}.DWR_CBS_AR_CUST_PRINT_SRC
+    WHERE PRINT_TYPE_ID = '1' 
+      AND DOCUMENT_TYPE = '14'
+  )  CUST_PRINT
+ON	LOG_TRX.LOG_ID = CUST_PRINT.NEW_INNER_SERIAL_NO  
+AND	LOG_TRX.COMP_CD = CUST_PRINT.COMP_CD   -- 9
+	
+LEFT JOIN ACCT_TMP ACCT
+   ON ACCT.ACCOUNTKEY  =  LOG_TRX.NEW_ACCT_ID 
+   AND ACCT.COMP_CD = LOG_TRX.COMP_CD  -- 9
+      
+ LEFT JOIN ${DB_BASE}.DWR_CBS_AR_DIC_PAYMENT_METHOD    PMT
+   ON  AR_REFUND.PAYMENT_METHOD_ID = PMT.PAYMENT_METHOD_ID 
+   AND AR_REFUND.COMP_CD = PMT.COMP_CD  -- 9
+
+LEFT JOIN  
+  (
+    SELECT DISTINCT
+      BME_ORG.COMP_CD
+     ,BME_ORG.ORGID 
+     ,AUTHF.FIELDVALUE AS BRNC_CD
+     ,CASE  WHEN AUTHF.FIELDVALUE = '000A' THEN 'Bangkok' 
+            WHEN AUTHF.FIELDVALUE = '000B' THEN 'South' 
+    	      WHEN AUTHF.FIELDVALUE = '000C' THEN 'North' 
+            WHEN AUTHF.FIELDVALUE = '000D' THEN 'East' 
+    	      WHEN AUTHF.FIELDVALUE = '000E' THEN 'North East' 
+      END BRNC_NM 
+     ,BME_ORG.orgName LOCN_CD
+     ,BME_ORG.orgDesc LOCN_NM
+     ,CO_TYPE.CO_TYPE_SRC_CD
+    FROM ${DB_BASE}.DWR_CBS_BLL_T_BME_ORGANIZATION  BME_ORG
+
+    LEFT JOIN ${DB_BASE}.DWR_CBS_BLL_TS_AUTHFIELD  AUTHF
+    ON  AUTHF.TABLEKEY =   BME_ORG.ORGID
+    AND AUTHF.COMP_CD = BME_ORG.COMP_CD
+    AND FIELDNAME = 'GL_REGION_CODE'
+
+    LEFT JOIN ${DB_AGG}.DIM_CO_TYPE CO_TYPE
+    ON BME_ORG.COMP_CD = CO_TYPE.CO_TYPE_CD
+
+  ) LOCN
+  ON	  LOG_TRX.DEPT_ID = LOCN.LOCN_CD
+  AND  LOG_TRX.COMP_CD  = LOCN.COMP_CD  -- 9
+
+LEFT JOIN 
+  (
+    SELECT COMP_CD
+     , REASON_CODE AS EVENT_STAT_RSN_SRC_CD_VAL 
+     , DESCRIPTION    AS EVENT_STAT_RSN_NM
+    FROM ${DB_BASE}.DWR_CBS_AR_DIC_REASON_CODE
+  )  ESR 
+  ON  AR_REFUND.REQUEST_REASON_CODE = ESR.EVENT_STAT_RSN_SRC_CD_VAL
+  AND AR_REFUND.COMP_CD  = ESR.COMP_CD  -- 9
+
+LEFT JOIN 
+  (
+    SELECT EVENT_STAT_TYPE_CD
+    FROM ${DB_BASE}.DEF_EVENT_STAT_TYPE
+    WHERE EVENT_STAT_TYPE_CD  LIKE 'CBS_ARREQ%'
+  ) EST
+  ON AR_REFUND.STATUS_CONCAT = EST.EVENT_STAT_TYPE_CD  -- 9
+
+LEFT JOIN CUST_TMP AS CUST
+  ON CUST.CUST_NUMB = ACCT.NEW_ACCOUNTCODE  -- 9
+;
+

@@ -1,0 +1,280 @@
+/*#######################################################################
+#  Script        :  Transform_OLAP_DASH_DASH_PERF_PO_CHANG_MAIN_DAIL_001.sql
+#  Project       :  DTAC - AEP
+#  Process name  :  DASH_CVM_PERF_PO_CHANG_MAIN_DAIL
+#  Team          :  BI
+#  Developer     :  NARUEBEJ H.
+#  SA            :  Tang
+#  Description   :  PERFORMANCE POSTPAID Information Low DAILY
+#  --------------------------------------------------------------------
+#  Purpose       :  SQL Script to load T3-DASH
+#  Target Table  :  ${DB_AGG_DASH}.PERF_PO_CHANG_MAIN_DAIL
+#  ---------------------------------------------------------------------
+#  DATABASE VARIABLES AND SUBSTITUTE VALUES
+#      ${DB_RUNNING}  =  VERTICA
+#      ${DB_STAGE}    =  DTPVTT
+#      ${DB_ODS}      =  DTPVTO
+#      ${DB_AGG}      =  DTPVTA
+#      ${DB_TRG}      =  DTPVTC
+#      ${DB_COMMON}   =  DTPVTC
+#      ${DB_BASE}     =  DTPVTB
+#      ${DB_AGG_DASH}     =  DTPVTA_DASH
+#  ---------------------------------------------------------------------
+#  Change History:
+#  Version   Changed By       Date               Descriptions
+#  ---------------------------------------------------------------------
+#  1.0       NARUEBEJ H.          2021-08-26         Initial Version
+#  ---------------------------------------------------------------------
+#            NARUEBEJ H.          20211202 - EXCLUDE AGENT_CD = VDTECHM219 
+########################################################################*/
+
+------------------------------------------------------------------------------------------
+--## Running Date
+------------------------------------------------------------------------------------------
+--CREATE VOLATILE TABLE VOL_TEMP_DATE AS
+CREATE LOCAL TEMP TABLE VOL_TEMP_DATE  ON COMMIT PRESERVE ROWS AS
+(
+	SELECT
+		TS::DATE AS RUN_DATE
+		,CAST(TO_CHAR(TS::DATE, 'YYYYMM') AS INT) AS MNTH_ID
+		--,CAST(TO_CHAR((ADD_MONTHS(TS::DATE,-1)), 'YYYYMM') AS INT) AS PREV_MNTH_1
+		--,CAST(TO_CHAR((ADD_MONTHS(TS::DATE,-2)), 'YYYYMM') AS INT) AS PREV_MNTH_2
+		--,CAST(TO_CHAR((ADD_MONTHS(TS::DATE,1)), 'YYYYMM') AS INT) AS NEXT_MNTH
+
+	FROM (
+	    --## NORMAL
+		SELECT CAST(((date'${DATE_DATE}') - (extract (day from date'${DATE_DATE}')))+1 AS TIMESTAMP) AS TM -- Change -mm here
+		UNION
+		SELECT CAST(((date'${DATE_DATE}')) AS TIMESTAMP)  AS TM -- Change +mm here
+
+		--## RERUN
+		--SELECT CAST(date '2021-04-01' AS TIMESTAMP) AS TM -- Change -mm here
+		--UNION
+		--SELECT CAST(date '2021-04-23' AS TIMESTAMP)  AS TM -- Change +mm here
+
+	) AS T
+	TIMESERIES TS AS '1 DAY' OVER (ORDER BY TM)
+
+
+)
+;
+
+
+SELECT * FROM VOL_TEMP_DATE ORDER BY RUN_DATE;
+
+
+--========================================================================================
+--## MAIN ETL
+--========================================================================================
+
+------------------------------------------------------------------------------------------
+--## [STEP 1.1] SOURCE : CHECK PROCESS
+------------------------------------------------------------------------------------------
+------------------------------------------------------------------------------------------
+-- PROFILE
+------------------------------------------------------------------------------------------
+
+CREATE LOCAL TEMP TABLE TEMP_CLSTR_MAST  ON COMMIT PRESERVE ROWS AS
+(
+
+--##20210223
+ SELECT
+ PP_CLSTR_NM
+,PP_ZONE_CD
+,CASE
+        WHEN PROVINCE_CD = -2 then 'BMA-East'
+        WHEN PROVINCE_CD = -6 then 'NE-1'
+        WHEN PROVINCE_CD = -8 then 'BMA-East'
+        WHEN PROVINCE_CD = -9 then 'BMA-West'
+        WHEN PROVINCE_CD = -11 then 'NE-2'
+  ELSE PP_ZONE_EN END AS PP_ZONE_EN
+,PP_REGION_EN
+,PO_CLSTR_CD
+,PO_CLSTR_NM
+,PO_ZONE_CD
+,CASE
+        WHEN PROVINCE_CD = -2 then 'BMA-East'
+        WHEN PROVINCE_CD = -6 then 'NE-1'
+        WHEN PROVINCE_CD = -8 then 'BMA-East'
+        WHEN PROVINCE_CD = -9 then 'BMA-West'
+        WHEN PROVINCE_CD = -11 then 'NE-2'
+  ELSE PO_ZONE_EN END AS PO_ZONE_EN
+,PO_REGION_EN
+,PROVINCE_CD
+,PROVINCE_EN
+,PROVINCE_TH
+,AMPHUR_CD
+,AMPHUR_EN
+,AMPHUR_TH
+,TUMBON_CD
+,TUMBON_EN
+,TUMBON_TH
+FROM ${DB_AGG}.CLSTR_MAST
+GROUP BY 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18
+)
+;
+
+
+--CORP M2M
+CREATE LOCAL TEMP TABLE TEMP_CORP_M2M  ON COMMIT PRESERVE ROWS AS
+(
+
+  SELECT SUBR_ID
+  FROM ${DB_AGG}.SNP_DAIL_SUBR_PROFL AS A
+  INNER JOIN ${DB_AGG}.DIM_OFFER AS B
+  ON A.CURR_OFFER_ID = B.OFFER_ID
+  INNER JOIN ${DB_AGG}.ODS_DEF_MAST_SRVC_TYPE  AS C
+  ON B.PKG_CD = C.PACK_CD
+  WHERE DT = date'${DATE_DATE}'
+  --AND C.SRVC_TYPE = 'M2M'
+  AND C.SUB_SRVC_TYPE = 'M2M'
+  AND ACCT_TYPE_CD = 1
+ -- AND ACCT_CLASS_CD = 'C'
+  GROUP BY 1
+
+)
+;
+
+
+
+--TEMP RETETION TRANSACTIONS
+CREATE LOCAL TEMP TABLE TEMP_RET_TRX  ON COMMIT PRESERVE ROWS AS
+(
+
+SELECT A.DAY_ID
+,A.SUBR_ID
+FROM ${DB_AGG}.DAIL_POP_PKG_UPSLL AS A
+INNER JOIN DTPVTT_PO.RET_OMR_POP AS E
+ON A.MSISDN = E.SUBR_NUMB
+AND A.ACCT_ID = E.CUST_NUMB
+AND CAST(A.CURR_PKG_APPL_DTTM AS DATE) = CAST(E.RET_DTTM AS DATE)
+AND A.AGENT_CD = E.CRTD_BY
+AND (A.CURR_PKG_GRP_CD = E.RET_OFFER_CD1
+    OR A.CURR_PKG_GRP_CD = E.RET_OFFER_CD2
+    OR A.CURR_PKG_GRP_CD = E.RET_OFFER_CD3
+    OR A.CURR_PKG_GRP_CD = E.RET_OFFER_CD4
+	OR A.CURR_PKG_GRP_CD = E.RET_OFFER_CD5)
+AND (RET_TYPE_DESC IN ('MNP Port Out', '151 Request pin') OR RET_TYPE_DESC LIKE 'Switch Off/%MNP')
+AND TRIM(UPPER(E.RET_STTS)) IN ('RETAIN')
+WHERE  A.UPSL_PKG_TYPE = 'Main'
+AND A.MEASURE_FLAG = 'Y'
+and a.day_id IN (SELECT RUN_DATE FROM VOL_TEMP_DATE)
+GROUP BY 1,2
+
+)
+;
+
+------------------------------------------------------------------------------------------
+-- CHANGE MAIN
+------------------------------------------------------------------------------------------
+DELETE FROM ${DB_AGG_DASH}.PERF_PO_CHANG_MAIN_DAIL
+WHERE DAY_ID IN (SELECT RUN_DATE FROM VOL_TEMP_DATE);
+
+
+INSERT INTO ${DB_AGG_DASH}.PERF_PO_CHANG_MAIN_DAIL
+
+SELECT
+ A.DAY_ID
+, CASE  WHEN A.ACCT_CLASS_CD = 'C' THEN 'Corporate'
+	    WHEN A.ACCT_CLASS_CD = 'S' THEN 'SME'
+	ELSE 'Individual' END AS ACCT_CLASS_NM
+
+, CASE WHEN B.SUBR_ID IS NOT NULL THEN 'Y' ELSE 'N' END AS M2M_FLG
+
+, COALESCE(D.PP_ZONE_EN  ,'unknown') AS REGION_EN
+
+--## 20210223
+--REVISE CHANNEL GROUP
+--,UPSL_CHNL_TYPE
+,CASE WHEN UPSL_CHNL_TYPE IN ('Call Center','dtac Hall','dtac Center(COCO)','dtac Center(FOFO)','Digital')
+     THEN UPSL_CHNL_TYPE ELSE 'Others' END UPSL_CHNL_TYPE
+
+,CASE
+  WHEN CHG_MAIN_REASON = 'Promo-End' THEN 'Promo-End'
+  WHEN DVC_ACTIVE_FLG = 'DVC_BUNDLE' THEN 'Device'
+  WHEN NICE_NUMBER_fLG = 'NICE_BUNDLE' THEN 'Nice number'
+  WHEN RETENTION_FLG = 'Y' THEN 'Retention'
+  WHEN IN_BASKET_FLG = 'Y' THEN 'IN-Basket'
+ELSE 'Out-Basket' END AS CHNG_MAIN_GROUP
+
+,CASE WHEN DVC_ACTIVE_FLG = 'DVC_BUNDLE' THEN 'Y' ELSE 'N' END AS DVC_FLG
+,CASE WHEN RETENTION_FLG = 'Y' THEN 'Y' ELSE 'N' END AS RETENTION_FLG
+
+
+--## 20210223
+--ADD NEW COLUMN
+,CASE
+  WHEN DVC_END3M_FLG = 'Y' THEN 'Device block end 3M'
+  --## RETENTION_FLG FOR DEVICE BLOCK END3M => USE A.SHELF_RECOMMEND = 'Downsell-Retention' OR E.RET_STTS = 'Retain'
+  WHEN A.SHELF_RECOMMEND = 'Downsell-Retention' OR E.SUBR_ID IS NOT NULL THEN 'Non Device block end 3M - Retention'
+ELSE 'Non Device block end 3M - Non Retention' END AS CHNG_MAIN_REASON
+
+,CASE WHEN IN_BASKET_FLG = 'Y' THEN 'Y' ELSE 'N' END AS IN_BASKET_FLG
+
+--A2F
+,SUM(CASE WHEN A2F_DISCT_INDICATOR = 'Upsell' AND F2F_DISCT_INDICATOR = 'Upsell' THEN 1 ELSE 0 END) AS A2F_UPSELL_NSUBR
+,SUM(CASE WHEN A2F_DISCT_INDICATOR = 'Downsell' THEN 1 ELSE 0 END) AS A2F_DOWNSELL_NSUBR
+,SUM(CASE WHEN ((A2F_DISCT_INDICATOR = 'Upsell' AND F2F_DISCT_INDICATOR <> 'Upsell') OR A2F_DISCT_INDICATOR = 'Equal')   THEN 1 ELSE 0 END) AS A2F_MAINTAIN_NSUBR
+
+,SUM(CASE WHEN A2F_DISCT_INDICATOR = 'Upsell' AND F2F_DISCT_INDICATOR = 'Upsell' THEN INCNTV_DOM_AVG3_2_FEE_DISCT ELSE 0 END) AS A2F_UPSELL_REVN
+,SUM(CASE WHEN A2F_DISCT_INDICATOR = 'Downsell' THEN INCNTV_DOM_AVG3_2_FEE_DISCT ELSE 0 END) AS A2F_DOWNSELL_REVN
+,SUM(CASE WHEN ((A2F_DISCT_INDICATOR = 'Upsell' AND F2F_DISCT_INDICATOR <> 'Upsell') OR A2F_DISCT_INDICATOR = 'Equal')   THEN INCNTV_DOM_AVG3_2_FEE_DISCT ELSE 0 END) AS A2F_MAINTAIN_REVN
+
+--F2F
+,SUM(CASE WHEN F2F_DISCT_INDICATOR = 'Upsell'   THEN 1 ELSE 0 END) AS F2F_UPSELL_NSUBR
+,SUM(CASE WHEN F2F_DISCT_INDICATOR = 'Downsell' THEN 1 ELSE 0 END) AS F2F_DOWNSELL_NSUBR
+,SUM(CASE WHEN F2F_DISCT_INDICATOR = 'Equal' THEN 1 ELSE 0 END)    AS F2F_MAINTAIN_NSUBR
+
+,SUM(CASE WHEN F2F_DISCT_INDICATOR = 'Upsell'   THEN INCNTV_FEE_2_FEE_DISCT ELSE 0 END) AS F2F_UPSELL_REVN
+,SUM(CASE WHEN F2F_DISCT_INDICATOR = 'Downsell' THEN INCNTV_FEE_2_FEE_DISCT ELSE 0 END) AS F2F_DOWNSELL_REVN
+,SUM(CASE WHEN F2F_DISCT_INDICATOR = 'Equal' THEN INCNTV_FEE_2_FEE_DISCT ELSE 0 END)    AS F2F_MAINTAIN_REVN
+
+,'${DATE_DATE}'::DATE AS BUSINESS_DATE
+,${EXECUTION_ID} AS EXECUTION_ID
+,'${PROCESS_NAME}' PROCESS_NAME
+,CURRENT_TIMESTAMP(0) AS DW_LAST_UPDATE_TIME
+
+FROM ${DB_AGG}.DAIL_POP_PKG_UPSLL AS A
+
+LEFT JOIN TEMP_CORP_M2M AS B
+ON A.SUBR_ID = B.SUBR_ID
+
+LEFT JOIN ${DB_AGG}.SNP_DAIL_SUBR_LOCN AS C
+ON A.SUBR_ID = C.SUBR_ID
+AND A.DAY_ID = C.DT
+
+LEFT JOIN TEMP_CLSTR_MAST AS D
+ON
+  CASE
+    WHEN CAST(TRIM(C.L4W_PROVNC_CD) AS INT) > 0 THEN C.L4W_PROVNC_CD
+    WHEN C.SWON_LOCN_PRTNR_ID IS NOT NULL THEN C.SWON_PROVNC_CD
+    WHEN COALESCE(C.SIM_PROVNC_CD,'-1') <> '-1' THEN C.SIM_PROVNC_CD
+    ELSE COALESCE(C.L4W_PROVNC_CD ,'-1')
+  END = D.PROVINCE_CD
+AND
+  CASE
+     WHEN CAST(TRIM(C.L4W_AMPHUR_CD) AS INT) > 0 THEN C.L4W_AMPHUR_CD
+     WHEN C.SWON_LOCN_PRTNR_ID IS NOT NULL THEN C.SWON_AMPHUR_CD
+     WHEN COALESCE(C.SIM_AMPHUR_CD,'-1') <> '-1' THEN C.SIM_AMPHUR_CD
+     ELSE COALESCE(C.L4W_AMPHUR_CD,'-1')
+  END = D.AMPHUR_CD
+AND
+  CASE
+     WHEN CAST(TRIM(C.L4W_TMBN_CD) AS INT) > 0 THEN C.L4W_TMBN_CD
+     WHEN C.SWON_LOCN_PRTNR_ID IS NOT NULL THEN C.SWON_TMBN_CD
+     WHEN COALESCE(C.SIM_TMBN_CD,'-1') <> '-1' THEN C.SIM_TMBN_CD
+     ELSE COALESCE(C.L4W_TMBN_CD,'-1')
+  END = D.TUMBON_CD
+
+LEFT JOIN TEMP_RET_TRX AS E
+ON A.DAY_ID = E.DAY_ID
+AND A.SUBR_ID = E.SUBR_ID
+
+WHERE A.DAY_ID IN (SELECT RUN_DATE FROM VOL_TEMP_DATE)
+AND A.UPSL_PKG_TYPE = 'Main'
+AND A.MEASURE_FLAG = 'Y'
+--## 20211202 - EXCLUDE AGENT_CD = VDTECHM219 
+AND COALESCE(AGENT_CD,'N/A') <> 'VDTECHM219'
+GROUP BY 1,2,3,4,5,6,7,8,9,10
+;
+

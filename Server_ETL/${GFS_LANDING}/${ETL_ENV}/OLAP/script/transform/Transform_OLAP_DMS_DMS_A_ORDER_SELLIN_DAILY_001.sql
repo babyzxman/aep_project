@@ -1,0 +1,153 @@
+/*#######################################################################
+#  Script          :  Transform_OLAP_DMS_DMS_A_ORDER_SELLIN_DAILY_001.sql
+#  Project         :  DTAC - AEP
+#  Process name    :  DMS_A_ORDER_SELLIN_DAILY
+#  Team            :  BI
+#  Developer       :  Kanokwan R.	
+#  SA              :  Jenjira Leacha
+#  Description     :  
+#  --------------------------------------------------------------------
+#  Purpose         :  SQL SCRIPT TO LOAD T3 
+#  Target Table    :  DTPVTC.DMS_A_ORDER_SELLIN_DAILY
+#  ---------------------------------------------------------------------
+#  DATABASE VARIABLES AND SUBSTITUTE VALUES
+#      ${DB_RUNNING}  =  VERTICA
+#      ${DB_STAGE}    =  DTPVTT
+#      ${DB_ODS}      =  DTPVTO
+#      ${DB_AGG}      =  DTPVTA
+#      ${DB_TRG}      =  DTPVTC
+#      ${DB_COMMON}   =  DTPVTC
+#      ${DB_BASE}     =  DTPVTB
+#  ---------------------------------------------------------------------
+#  Change History:
+#  Version   Changed By            Date            Descriptions
+#  ---------------------------------------------------------------------
+#  1.0		Kanokwan R.	           04-08-2020	   Initial Version
+#  ---------------------------------------------------------------------
+########################################################################*/
+
+CREATE LOCAL TEMPORARY TABLE TEMP_DMS_A_ORDER_SELLIN_DAILY ON COMMIT PRESERVE ROWS AS 
+SELECT '${DATE_DATE}'::DATE AS DAY_ID
+       ,HD.ORDER_SL_NO AS ORD_ID
+       ,HD.ORDER_DATE AS SELL_IN_DT
+       ,HD.CREATED_DATE AS CREATED_DATE
+       ,HD.ORDER_DATE AS ORDER_DATE
+       ,HD.ORDER_TYPE_ID AS ORDER_TYPE_ID
+       --,HD.PARTNER_ID AS FROM_PRTNR_ID
+       ,HD.FROM_PARTNER AS FROM_PRTNR_ID
+       ,FROM_PI.PARTNER_CODE AS FROM_PARTNER_CODE
+       ,FROM_T.PARTNER_TYPE_DESC AS FROM_PRTNR_TYPE
+       ,HD.TO_PARTNER AS PARTNER_ID
+       ,PI.PARTNER_CODE AS PARTNER_CODE
+       ,T.PARTNER_TYPE_DESC AS PRTNR_ID_PRTNR_TYPE
+       ,HD.ORDER_NO AS ORDER_NO
+       ,HD.LOGCL_LOCTN_ID AS DIRECT_LOCATION_ID
+       ,ZEROIFNULL(CASE WHEN TY.ORDER_TYPE IN ('SAL_RETRN','PURCHS_RETRN','STOCK_RETRN','INVNTRY_RETRN') THEN(-1) * HD.ORDER_VALUE
+                        ELSE HD.ORDER_VALUE
+                   END) AS ORDER_VALUE
+       ,IT.ORDER_ITEM_ID AS ORDER_ITEM_ID
+       ,trim(IT.PRODUCT_CODE) AS PROD_SKU_ID
+       ,ZEROIFNULL (CASE WHEN TY.ORDER_TYPE IN ('SAL_RETRN','PURCHS_RETRN','STOCK_RETRN','INVNTRY_RETRN') THEN (-1) * IT.ORDER_QTY
+                         ELSE IT.ORDER_QTY
+                    END) AS ORDER_QTY
+       ,ZEROIFNULL (IT.UNIT_PRICE) AS UNIT_PRICE
+       ,ZEROIFNULL (IT.DISCOUNT) AS DISCOUNT
+       ,TY.ORDER_TYPE_DESC AS ORD_TYPE_NM
+       ,TY.ORDER_TYPE AS ORDER_TYPE
+       ,SUM (CASE WHEN TY.ORDER_TYPE IN ('INVNTRY_RETRN', 'PURCHS_RETRN', 'SAL_RETRN', 'STOCK_RETRN') THEN IT.ORDER_QTY * -1
+                  ELSE IT.ORDER_QTY
+             END) AS NO_OF_TXN
+       ,SUM (CASE WHEN TY.ORDER_TYPE IN ('INVNTRY_RETRN', 'PURCHS_RETRN', 'SAL_RETRN', 'STOCK_RETRN') THEN ((IT.ORDER_QTY * IT.UNIT_PRICE) * (100 - COALESCE(IT.DISCOUNT,0)) /100) *-1
+                  ELSE (IT.ORDER_QTY * IT.UNIT_PRICE) * (100 - COALESCE(IT.DISCOUNT,0)) /100
+             END)  AS TOT_TXN_AMT
+
+FROM ${DB_ODS}.DWO_DMS_ORDER_HEADER HD
+
+INNER JOIN ${DB_ODS}.DWO_DMS_ORDER_ITEM IT
+ON HD.ORDER_SL_NO = IT.ORDER_SL_NO 
+AND IT.file_date = '${DATE_DATE}'::date
+
+LEFT JOIN ${DB_ODS}.DIM_DMS_ORDER_TYPE TY
+ON HD.ORDER_TYPE_ID = TY.ORDER_TYPE_ID
+AND TY.STATUS = 'Active'
+AND TY.file_date = '${DATE_DATE}'::date
+
+LEFT JOIN ${DB_BASE}.DWR_DMS_PARTNER_PROFILE FROM_PI
+ON HD.FROM_PARTNER = FROM_PI.PARTNER_ID
+
+LEFT JOIN ${DB_ODS}.DIM_DMS_PARTNER_TYPE FROM_T
+ON FROM_PI.PARTNER_TYPE_ID = FROM_T.PARTNER_TYPE_ID 
+AND FROM_T.FILE_DATE = '${DATE_DATE}'::DATE
+
+LEFT JOIN ${DB_BASE}.DWR_DMS_PARTNER_PROFILE PI
+ON HD.TO_PARTNER= PI.PARTNER_ID
+
+LEFT JOIN ${DB_ODS}.DIM_DMS_PARTNER_TYPE T
+ON PI.PARTNER_TYPE_ID = T.PARTNER_TYPE_ID 
+AND T.FILE_DATE = '${DATE_DATE}'::DATE
+
+WHERE HD.file_date = '${DATE_DATE}'::date
+
+GROUP BY 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22
+;
+
+/* -------------------------------------------------------------
+ --Insert/Update => DMS_A_ORDER_SELLIN_DAILY_DMS
+----------------------------------------------------------------*/
+INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME} 
+( 
+DAY_ID
+,ORD_ID
+,SELL_IN_DT
+,CREATED_DATE
+,ORDER_DATE
+,ORDER_TYPE_ID
+,FROM_PRTNR_ID
+,FROM_PARTNER_CODE
+,FROM_PRTNR_TYPE
+,PARTNER_ID
+,PARTNER_CODE
+,PRTNR_ID_PRTNR_TYPE
+,ORDER_NO
+,DIRECT_LOCATION_ID
+,ORDER_VALUE
+,ORDER_ITEM_ID
+,PROD_SKU_ID
+,ORDER_QTY
+,UNIT_PRICE
+,DISCOUNT
+,ORD_TYPE_NM
+,ORDER_TYPE
+,NO_OF_TXN
+,TOT_TXN_AMT
+,BUSINESS_DATE
+
+)
+SELECT 
+DAY_ID
+,ORD_ID
+,SELL_IN_DT
+,CREATED_DATE
+,ORDER_DATE
+,ORDER_TYPE_ID
+,FROM_PRTNR_ID
+,FROM_PARTNER_CODE
+,FROM_PRTNR_TYPE
+,PARTNER_ID
+,PARTNER_CODE
+,PRTNR_ID_PRTNR_TYPE
+,ORDER_NO
+,DIRECT_LOCATION_ID
+,ORDER_VALUE
+,ORDER_ITEM_ID
+,PROD_SKU_ID
+,ORDER_QTY
+,cast(UNIT_PRICE AS numeric(10,4))
+,DISCOUNT
+,ORD_TYPE_NM
+,ORDER_TYPE
+,NO_OF_TXN
+,TOT_TXN_AMT
+,'${DATE_DATE}'::DATE AS BUSINESS_DATE
+
+FROM TEMP_DMS_A_ORDER_SELLIN_DAILY ;

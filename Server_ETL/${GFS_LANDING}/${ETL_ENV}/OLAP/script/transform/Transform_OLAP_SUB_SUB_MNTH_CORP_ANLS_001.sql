@@ -1,0 +1,588 @@
+/*#######################################################################
+#
+#  Project         :  DTAC - AEP
+#  Process name    :  SUB_MNTH_CORP_ANLS.sql
+#  Team            :  BI
+#
+#  --------------------------------------------------------------------
+#  Purpose         :  SQL Script to load T3 
+#  Target Table    :  DTPVTA.MNTH_CORP_ANLS
+#  ---------------------------------------------------------------------
+#  DATABASE VARIABLES AND SUBSTITUTE VALUES
+#      ${DB_RUNNING}  =  VERTICA
+#      ${DB_STAGE}    =  DTPVTT
+#      ${DB_ODS}      =  DTPVTO
+#      ${DB_AGG}      =  DTPVTA
+#      ${DB_TRG}      =  DTPVTC
+#      ${DB_COMMON}   =  DTPVTC
+#      ${DB_BASE}     =  DTPVTB
+#  ---------------------------------------------------------------------
+#  Change History:
+#  Version   Changed By            Date            Descriptions
+#  ---------------------------------------------------------------------
+#  1.0        Kanokwan R.        04-03-2021       Initial Version
+#  2.0        Sunisa N.          19-05-2021       Flexy Project : Modify condition for support DIY package
+#  ---------------------------------------------------------------------
+########################################################################*/
+
+------------------------------------------------------------------------------------------
+-- Subscriber Level
+------------------------------------------------------------------------------------------
+CREATE LOCAL TEMPORARY TABLE VOL_CORP_SUBR ON COMMIT PRESERVE ROWS AS 
+SELECT SSP.MNTH_ID                  
+      ,SL.SUBR_ID      
+      ,SSP.SBSCRPN_ID                       
+      ,SSP.COMP_CD                       
+      ,SSP.ACCT_ID                       
+      ,SSP.MSISDN                                    
+      ,CCP.CORP_GRP_CD                 
+      ,MCG.ORG_NM   
+      ,MCG.CORP_SGMT_SRC_CD      
+      ,MCG.CORP_SGMT_NM          
+      ,MCG.SLMN_CD               
+      ,MCG.SLMN_NM   
+      ,MCG.SLTM_NM        
+      ,CCP.IDFCN_NUM               
+      ,CAST(COALESCE(SSP.PREV_DTAC_SWON_DT, SSP.SWON_DT) AS DATE) AS SWON_DT
+      ,DATE '${MONTH_LDATE}' - CAST(COALESCE(SSP.PREV_DTAC_SWON_DT, SSP.SWON_DT) AS DATE) +1 AS AOU_DAY  
+      ,CASE WHEN SSP.SWON_DT  BETWEEN DATE '${MONTH_FDATE}' AND DATE '${MONTH_LDATE}'
+                  AND (SSP.SWON_ANLS_GRP_NM = 'SALE' OR SSP.SWON_ANLS_NM = 'Port in switch on' OR SSP.SWON_RSN_NM LIKE '%Prepaid to Postpaid%') 
+            THEN 1 ELSE 0 
+       END AS GA_FLG
+      ,CASE WHEN  SSP.SWOF_DT BETWEEN DATE '${MONTH_FDATE}' AND DATE '${MONTH_LDATE}' 
+            AND ((SSP.SWOF_RSN_ANLS_NM LIKE '%Closing%') OR (SSP.SWOF_RSN_ANLS_NM LIKE '%Forced Churn%') OR (SSP.SWOF_RSN_ANLS_NM LIKE '%Post to Prepaid%'))
+            THEN 1 ELSE 0 
+       END AS CHURN_FLG
+      ,SSP.SBSCRPN_STAT_CD    
+      ,SSP.CURR_PKGP_CD
+      ,SSP.CURR_PKG_CD                   
+      ,SSP.CURR_PKG_NM                   
+      ,CAST(SSP.CURR_PKG_START_DT AS DATE) AS CURR_PKG_START_DT
+      ,CAST(SSP.CURR_PKG_END_DT   AS DATE) AS CURR_PKG_END_DT
+      ,SSP.NEXT_PKG_CD                   
+      ,SSP.NEXT_PKG_NM                   
+      ,CAST(SSP.NEXT_PKG_START_DT AS DATE) AS NEXT_PKG_START_DT
+      ,CAST(SSP.NEXT_PKG_END_DT   AS DATE) AS NEXT_PKG_END_DT
+      ,CASE WHEN CAST(SSP.CURR_PKG_END_DT AS DATE)  BETWEEN  DATE'${MONTH_LDATE}'+1  AND DATE '${MONTH_LDATE}' +90   
+            THEN 1 ELSE  0
+        END  AS  MAIN_PKG_EXPR_IN_3M
+	  ,SSP.CURR_PKG_ID
+
+FROM ${DB_AGG}.MNTH_SNP_SBSCRPN_POP AS SSP  
+
+INNER JOIN ${DB_AGG}.MNTH_SNP_ACCOUNT_POP AS SAP  
+ON  SSP.ACCT_ID  = SAP.ACCT_ID
+AND SSP.MNTH_ID = SAP.MNTH_ID
+
+INNER JOIN ${DB_AGG}.SBSCRPN_LOGIC AS SL 
+ON  SSP.SBSCRPN_ID = SL.CURR_SBSCRPN_ID
+
+INNER JOIN ${DB_AGG}.CORP_CUST_PROF  AS  CCP  
+ON  SSP.SBSCRPN_ID = CCP.SBSCRPN_ID
+
+INNER JOIN ${DB_AGG}.MAST_CORP_GRP AS MCG  
+ON  CCP.CORP_GRP_CD = MCG.CORP_GRP_CD
+  
+WHERE SSP.MNTH_ID = '${MONTH_ID}'
+AND COALESCE(SSP.SBSCRPN_CLASS_CD,'') NOT IN ('V', 'S') /*V-VIP,S-Staff*/
+AND ( SSP.SBSCRPN_STAT_CD IN ('A', 'S') OR CAST(SSP.SWOF_DT AS DATE) BETWEEN DATE '${MONTH_FDATE}' AND DATE '${MONTH_LDATE}')
+AND MCG.CORP_SGMT_SRC_CD IN ( '1000' , '2000' , '3000') /*1000-Enterprise,2000-SME,3000-SME-Tele*/
+; 
+
+------------------------------------------------------------------------------------------
+-- Subscriber Level
+------------------------------------------------------------------------------------------
+CREATE LOCAL TEMPORARY TABLE VOL_CORP_SUBR1 ON COMMIT PRESERVE ROWS AS 
+SELECT SUBR.MNTH_ID                  
+      ,'Postpaid' AS ACCT_TYPE_NM 
+      ,SUBR.SUBR_ID      
+      ,SUBR.SBSCRPN_ID                       
+      ,SUBR.COMP_CD                       
+      ,SUBR.ACCT_ID                       
+      ,SUBR.MSISDN                                    
+      ,SUBR.CORP_GRP_CD                 
+      ,SUBR.ORG_NM  AS CORP_NM
+      ,SUBR.CORP_SGMT_SRC_CD      
+      ,SUBR.CORP_SGMT_NM          
+      ,SUBR.SLMN_CD               
+      ,SUBR.SLMN_NM   
+      ,CCS.SLMN_CODE AS SLMN_CD_REG
+      ,SLMN.SLMN_NAME AS SLMN_NM_REG
+      ,SUBR.SLTM_NM      
+      ,CCC.TITL
+      ,CCC.FRST_NAME
+      ,CCC.LAST_NAME	
+      ,SUBR.IDFCN_NUM AS BRN_NUM               
+      ,SUBR.SWON_DT AS SWON_DT
+      ,SUBR.AOU_DAY AS AOU_DAY  
+      ,SUBR.GA_FLG AS GA_FLG
+      ,SUBR.CHURN_FLG AS CHURN_FLG
+      ,SUBR.SBSCRPN_STAT_CD    
+      ,SUBR.CURR_PKGP_CD
+      ,SUBR.CURR_PKG_CD                   
+      ,SUBR.CURR_PKG_NM                   
+      ,SUBR.CURR_PKG_START_DT AS CURR_PKG_START_DT
+      ,SUBR.CURR_PKG_END_DT   AS CURR_PKG_END_DT
+      ,SUBR.NEXT_PKG_CD                   
+      ,SUBR.NEXT_PKG_NM                   
+      ,SUBR.NEXT_PKG_START_DT AS NEXT_PKG_START_DT
+      ,SUBR.NEXT_PKG_END_DT   AS NEXT_PKG_END_DT
+      ,SUBR.MAIN_PKG_EXPR_IN_3M AS  MAIN_PKG_EXPR_IN_3M
+      ,MPK.FEE_RATE AS MAIN_PKG_FEE  
+      ,CAST(CCS.LEAS_STRT_DATE AS DATE) AS LEAS_START_DT
+      ,CAST(COALESCE(CCS.LEAS_ACEX_DATE, CCS.LEAS_EXPR_DATE) AS DATE)  AS LEAS_END_DT
+      ,CASE WHEN CAST(COALESCE(CCS.LEAS_ACEX_DATE, CCS.LEAS_EXPR_DATE) AS DATE)  BETWEEN  DATE'${MONTH_LDATE}'+1  AND DATE '${MONTH_LDATE}' +90   
+            THEN 1  ELSE  0
+       END AS LEAS_EXPR_IN_3M
+
+FROM VOL_CORP_SUBR AS SUBR
+
+LEFT JOIN ${DB_AGG}.MAPP_PACK AS MPK 
+ON  SUBR.CURR_PKG_ID = MPK.OFFER_ID
+
+LEFT JOIN ${DB_BASE}.DWR_CCB_CS_CUST AS CCC 
+ON  SUBR.ACCT_ID = CCC.CUST_NUMB
+
+LEFT JOIN ${DB_BASE}.DWR_CCB_CS_SUBR_PCN AS CCS 
+ON SUBR.ACCT_ID = CCS.CUST_NUMB
+AND SUBR.MSISDN  = CCS.SUBR_NUMB
+
+LEFT JOIN ${DB_ODS}.DIM_CCB_RD_SLMN AS SLMN 
+ON  CCS.SLMN_CODE =  SLMN.SLMN_CODE
+AND SLMN.FILE_DATE = '${DATE_DATE}'::DATE
+; 
+
+------------------------------------------------------------------------------------------
+-- Bundle Package 
+------------------------------------------------------------------------------------------
+CREATE LOCAL TEMPORARY TABLE VOL_DIM_PROD ON COMMIT PRESERVE ROWS AS 
+SELECT  PKG_CD 
+       ,PKG_SNRO_ID
+       ,MAX(PKG_FEE_EXCL_VAT) AS PKG_FEE_EXCL_VAT  
+	   
+--FROM  ${DB_AGG}.DIM_PROD DIM 
+FROM  ${DB_AGG}.DIM_PROD_DIY DIM
+GROUP BY 1,2 ; 
+
+------------------------------------------------------------------------------------------
+-- Bundle Package 
+------------------------------------------------------------------------------------------
+CREATE LOCAL TEMPORARY TABLE VOL_CORP_TOPPING_FEE ON COMMIT PRESERVE ROWS AS 
+SELECT SL.SUBR_ID
+      ,SUM(DIM.PKG_FEE_EXCL_VAT) AS ADDL_PKG_FEE
+	  
+FROM ${DB_AGG}.DIM_PKG_SPLMNTRY AS DPS 
+
+INNER JOIN ${DB_AGG}.SBSCRPN_LOGIC AS SL
+ON DPS.SBSCRPN_ID = SL.CURR_SBSCRPN_ID
+
+INNER JOIN VOL_CORP_SUBR1 AS CORP
+ON DPS.SBSCRPN_ID = CORP.SBSCRPN_ID
+
+INNER JOIN VOL_DIM_PROD AS DIM
+ON DPS.PKG_CD = DIM.PKG_CD
+AND DPS.PKG_SNRO_ID = DIM.PKG_SNRO_ID
+
+WHERE COALESCE(DPS.PKG_NM,'') NOT LIKE '%Mobile phone Installment%'
+AND DPS.PKG_CLASS_CD IN ( '20' )    /* Additional Package */
+AND DATE '${MONTH_LDATE}' BETWEEN CAST(DPS.PKG_START_DT AS DATE) AND CAST(DPS.PKG_END_DT AS DATE)
+GROUP BY 1
+;
+
+------------------------------------------------------------------------------------------
+-- Overdue 30D
+------------------------------------------------------------------------------------------
+CREATE LOCAL TEMPORARY TABLE VOL_CORP ON COMMIT PRESERVE ROWS AS 
+SELECT ACCT_ID 
+FROM VOL_CORP_SUBR1 
+GROUP BY 1;
+
+------------------------------------------------------------------------------------------
+-- Overdue 30D
+------------------------------------------------------------------------------------------
+CREATE LOCAL TEMPORARY TABLE VOL_CORP_INVOICE_OVERDUE ON COMMIT PRESERVE ROWS AS 
+SELECT INV.ACCT_ID
+      ,(SUM(INV.INV_AMNT) - SUM(INV.PAID_AMNT))/1.07 AS OVERDUE30D_AMT
+  
+FROM ${DB_AGG}.INV_INFO AS  INV 
+
+INNER JOIN VOL_CORP AS CORP
+ON INV.ACCT_ID = CORP.ACCT_ID
+  
+WHERE 1=1 
+AND ZEROIFNULL(INV.PAID_AMNT) - ZEROIFNULL(INV.INV_AMNT) <= 0
+AND DATE'${MONTH_LDATE}' - INV_DUE_DATE > 30  /* OVERDUE 30D */
+GROUP BY 1
+;
+
+------------------------------------------------------------------------------------------
+-- Invoice Header- Total Charge
+------------------------------------------------------------------------------------------
+CREATE LOCAL TEMPORARY TABLE VOL_CORP_INVOICE ON COMMIT PRESERVE ROWS AS 
+SELECT INV.INV_ID
+      ,INV.INV_MNTH
+      ,INV.ACCT_ID
+      ,SUM(INV.INV_AMNT) AS INV_AMNT
+      ,SUM(INV.INV_AMNT_EXC_VAT) AS INV_AMNT_EXC_VAT
+
+FROM ${DB_AGG}.INV_INFO AS INV
+
+INNER JOIN VOL_CORP AS CORP
+ON INV.ACCT_ID = CORP.ACCT_ID
+
+WHERE INV.INV_MNTH BETWEEN CAST(TO_CHAR(ADD_MONTHS(DATE '${MONTH_LDATE}',-2),'YYYYMM') AS INTEGER)  AND  CAST(TO_CHAR(DATE '${MONTH_LDATE}','YYYYMM') AS INTEGER)  /* Last 3 Month */   
+AND INV.INV_RSN_TYPE = 'BLL'
+GROUP BY 1, 2, 3
+;
+
+------------------------------------------------------------------------------------------
+-- VOL_SME_INV_MOM
+------------------------------------------------------------------------------------------
+CREATE LOCAL TEMPORARY TABLE VOL_SME_INV_MOM ON COMMIT PRESERVE ROWS AS 
+SELECT  X.ACCT_ID
+       ,COUNT(DISTINCT X.INV_MNTH) AS NO_MNTH
+       ,SUM(CASE WHEN X.INV_MNTH = CAST(TO_CHAR(DATE '${MONTH_LDATE}','YYYYMM') AS INTEGER) THEN  INV_AMNT_EXC_VAT ELSE 0 END ) AS CURR_INV_AMT   /* Invoice Amount of  BD Month */
+       ,SUM(CASE WHEN X.INV_MNTH = CAST(TO_CHAR(ADD_MONTHS(DATE '${MONTH_LDATE}',-1),'YYYYMM') AS INTEGER) THEN  INV_AMNT_EXC_VAT ELSE 0 END ) AS PREV_INV_AMT     /* Invoice Amount of  BD Month -1*/
+       ,SUM(X.INV_AMNT_EXC_VAT) / COUNT(DISTINCT X.INV_MNTH) AS INV_AMT_AVG3M
+	   
+FROM VOL_CORP_INVOICE  X
+GROUP BY 1
+;
+
+------------------------------------------------------------------------------------------
+-- Invoice - Detail
+------------------------------------------------------------------------------------------
+CREATE LOCAL TEMPORARY TABLE VOL_CORP_INVOICE_DETL ON COMMIT PRESERVE ROWS AS 
+SELECT BLL.ROOT_SBSCRPN_ID AS SUBR_ID
+      ,SUM(BLL.AFTR_DISC_AMT) AS TOTAL_CHRG_AMNT
+      ,SUM(CASE WHEN COALESCE(BLL.USAGE_TYPE,'') NOT IN ('U') AND BLL.CHRG_PROD_ID IS NULL     
+                AND ( COALESCE(MPR.PROD_RNG_NM,'') NOT LIKE '%Leasing & Device rental%' AND COALESCE(MPR.PROD_RNG_NM,'') NOT LIKE '%BB BES%' ) 
+                THEN AFTR_DISC_AMT ELSE 0 
+           END) AS CURR_MAIN_FEE_AMT
+      ,SUM(CASE WHEN COALESCE(BLL.USAGE_TYPE,'') NOT IN ('U') AND BLL.CHRG_PROD_ID IS NOT NULL 
+                AND ( COALESCE(MPR.PROD_RNG_NM,'') NOT LIKE '%Leasing & Device rental%' AND COALESCE(MPR.PROD_RNG_NM,'') NOT LIKE '%BB BES%' ) 
+                THEN AFTR_DISC_AMT ELSE 0 
+           END) AS CURR_ADDL_FEE_AMT
+      ,SUM(CASE WHEN BLL.USAGE_TYPE IN ('U') THEN BLL.AFTR_DISC_AMT ELSE 0 END) AS CURR_USG_EXCESS_AMT
+      ,SUM(CASE WHEN ( MPR.PROD_RNG_NM LIKE '%BB BES%' OR MPR.PROD_RNG_NM LIKE '%Leasing & Device rental%' ) 
+                AND COALESCE(DIM.PROD_NM,'') NOT LIKE '%Mobile phone Installment%' THEN BLL.AFTR_DISC_AMT ELSE 0 
+		   END) AS CURR_DVC_BNDL_AMT
+      ,SUM(CASE WHEN ( MPR.PROD_RNG_NM LIKE '%BB BES%' OR MPR.PROD_RNG_NM LIKE '%Leasing & Device rental%' ) 
+                AND COALESCE(DIM.PROD_NM,'') LIKE '%Mobile phone Installment%' THEN BLL.AFTR_DISC_AMT ELSE 0 
+		   END) AS CURR_DVC_LEAS_AMT
+			
+FROM ${DB_AGG}.MNTH_BILL_CHRG_DETL AS BLL
+
+INNER JOIN VOL_CORP_INVOICE AS CORP
+ON BLL.BILL_STMT_ID = CORP.INV_ID
+
+LEFT JOIN ${DB_AGG}.MAPP_PROD_RNG AS MPR --view
+ON BLL.PROD_RANGE_ID = MPR.PROD_ID
+
+LEFT JOIN ${DB_AGG}.DIM_CALL_TYPE AS DCT
+ON BLL.USG_SRVC_PROD_ID = DCT.USG_SRVC_PROD_ID
+
+LEFT JOIN ${DB_AGG}.DIM_PROD  DIM
+ON BLL.CHRG_PROD_ID = DIM.PROD_ID
+  
+WHERE  BLL.INV_MNTH = '${MONTH_ID}'  /* BD Month  */
+GROUP BY 1
+;
+
+------------------------------------------------------------------------------------------
+-- Invoice -Detail AVG3
+------------------------------------------------------------------------------------------
+CREATE LOCAL TEMPORARY TABLE VOL_BF_CORP_INVOICE_AVG3 ON COMMIT PRESERVE ROWS AS 
+SELECT BLL.ROOT_SBSCRPN_ID AS SUBR_ID
+      ,COUNT(DISTINCT BLL.INV_MNTH) AS MNTH_CNTX
+      ,SUM(BLL.AFTR_DISC_AMT) AS TOTAL_CHRG_AMNT
+      ,SUM(CASE WHEN COALESCE(BLL.USAGE_TYPE,'') NOT IN ('U') AND BLL.CHRG_PROD_ID IS NULL     
+                AND ( COALESCE(MPR.PROD_RNG_NM,'') NOT LIKE '%Leasing & Device rental%' AND COALESCE(MPR.PROD_RNG_NM,'') NOT LIKE '%BB BES%' ) 
+                THEN BLL.AFTR_DISC_AMT ELSE 0 
+            END) AS MAIN_FEE_AMNT
+      ,SUM(CASE WHEN COALESCE(BLL.USAGE_TYPE,'') NOT IN ('U') AND BLL.CHRG_PROD_ID IS NOT NULL 
+                AND ( COALESCE(MPR.PROD_RNG_NM,'') NOT LIKE '%Leasing & Device rental%' AND COALESCE(MPR.PROD_RNG_NM,'') NOT LIKE '%BB BES%' ) 
+                THEN BLL.AFTR_DISC_AMT ELSE 0 
+            END) AS ADDI_FEE_AMNT
+      ,SUM(CASE WHEN BLL.USAGE_TYPE IN ('U') THEN BLL.AFTR_DISC_AMT ELSE 0 END) AS USG_EXCESS_AMNT
+      ,SUM(CASE WHEN ( MPR.PROD_RNG_NM LIKE '%BB BES%' OR MPR.PROD_RNG_NM LIKE '%Leasing & Device rental%' ) 
+                AND COALESCE(DIM.PROD_NM,'') NOT LIKE '%Mobile phone Installment%'     
+                THEN BLL.AFTR_DISC_AMT ELSE 0 END) AS DVC_BUNDLE_AMNT
+      ,SUM(CASE WHEN ( MPR.PROD_RNG_NM LIKE '%BB BES%' OR MPR.PROD_RNG_NM LIKE '%Leasing & Device rental%' ) 
+                AND COALESCE(DIM.PROD_NM,'') LIKE '%Mobile phone Installment%' 
+                THEN BLL.AFTR_DISC_AMT ELSE 0 END) AS DVC_LEAS_AMNT
+
+FROM ${DB_AGG}.MNTH_BILL_CHRG_DETL AS BLL
+
+INNER JOIN VOL_CORP_INVOICE AS CORP 
+ON BLL.BILL_STMT_ID =  CORP.INV_ID
+
+LEFT JOIN ${DB_AGG}.MAPP_PROD_RNG AS MPR
+ON BLL.PROD_RANGE_ID = MPR.PROD_ID
+
+LEFT JOIN ${DB_AGG}.DIM_CALL_TYPE DCT
+ON BLL.USG_SRVC_PROD_ID = DCT.USG_SRVC_PROD_ID
+
+LEFT JOIN ${DB_AGG}.DIM_PROD  DIM
+ON BLL.CHRG_PROD_ID = DIM.PROD_ID
+  
+WHERE BLL.INV_MNTH BETWEEN CAST(TO_CHAR(ADD_MONTHS(DATE '${MONTH_LDATE}',-2),'YYYYMM') AS INTEGER)  AND '${MONTH_ID}'   /*  Last 3 Month   */
+GROUP BY 1
+;
+
+------------------------------------------------------------------------------------------
+-- Invoice -Detail AVG3
+------------------------------------------------------------------------------------------
+CREATE LOCAL TEMPORARY TABLE VOL_CORP_INVOICE_AVG3 ON COMMIT PRESERVE ROWS AS 
+SELECT BLL.SUBR_ID
+      ,BLL.MNTH_CNTX
+      ,BLL.TOTAL_CHRG_AMNT
+      ,BLL.MAIN_FEE_AMNT
+      ,BLL.ADDI_FEE_AMNT
+      ,BLL.USG_EXCESS_AMNT
+      ,BLL.DVC_BUNDLE_AMNT
+      ,BLL.DVC_LEAS_AMNT
+      ,BLL.TOTAL_CHRG_AMNT/ BLL.MNTH_CNTX AS TOTAL_CHRG_AMNT_AVG3M    
+      ,BLL.MAIN_FEE_AMNT/ BLL.MNTH_CNTX AS MAIN_FEE_AMNT_AVG3M           
+      ,BLL.ADDI_FEE_AMNT/ BLL.MNTH_CNTX AS ADDL_FEE_AMNT_AVG3M           
+      ,BLL.USG_EXCESS_AMNT/ BLL.MNTH_CNTX AS USG_EXCESS_AMNT_AVG3M         
+      ,BLL.DVC_BUNDLE_AMNT/ BLL.MNTH_CNTX AS DVC_BUNDLE_AMNT_AVG3M         
+      ,BLL.DVC_LEAS_AMNT/ BLL.MNTH_CNTX AS DVC_LEAS_AMNT_AVG3M 
+
+FROM VOL_BF_CORP_INVOICE_AVG3 AS BLL
+GROUP BY 1,2,3,4,5,6,7,8 ;
+
+------------------------------------------------------------------------------------------
+-- Usage Avg. 3M
+------------------------------------------------------------------------------------------
+CREATE LOCAL TEMPORARY TABLE VOL_BF_CORP_USAGE ON COMMIT PRESERVE ROWS AS 
+SELECT USG.SUBR_ID
+,COUNT(DISTINCT CAST(to_char(USG.DT::DATE,'YYYYMM') || '' AS INT)) AS MNTH_CNT
+,SUM(CASE WHEN DCT.CALL_TYPE_GRP = 'Voice' THEN CAST(USG.SUM_OF_MOU AS DECIMAL(21,2)) ELSE 0 END)     AS USG_VC_DOM_MOU
+,SUM(CASE WHEN DCT.CALL_TYPE_GRP = 'DATA'  THEN CAST(USG.SUM_OF_ACTL_VOL AS DECIMAL(21,2)) ELSE 0 END)/(1024*1024) AS USG_DATA_DOM_MB
+,SUM(CASE WHEN DCT.CALL_TYPE_GRP = 'SMS'   THEN CAST(USG.NO_OF_EVENTS AS DECIMAL(21,2)) ELSE 0 END)     AS USG_SMS_DOM_CNT
+,SUM(CASE WHEN DCT.CALL_TYPE_GRP = 'MMS'   THEN CAST(USG.NO_OF_EVENTS AS DECIMAL(21,2)) ELSE 0 END)     AS USG_MMS_DOM_CNT
+
+FROM ${DB_AGG}.FCT_USG_MNTH AS USG
+
+INNER JOIN VOL_CORP_SUBR1 AS CORP
+ON USG.SUBR_ID =  CORP.SUBR_ID
+
+INNER JOIN ${DB_AGG}.DIM_CALL_TYPE DCT
+ON USG.USG_SRVC_PROD_ID = DCT.USG_SRVC_PROD_ID
+
+WHERE UPPER(USG.INCMNG_OUTGNG_IND) = 'OUTGOING'
+AND COALESCE(UPPER(USG.USG_TYPE),'') NOT IN ('BONUS USAGE') 
+AND USG.SRC = 'BILLED'
+AND USG.SUBR_TYPE = 'Postpaid'
+AND DCT.CALL_NATION = 'Domestic'
+AND USG.DT  BETWEEN ADD_MONTHS(DATE '${MONTH_LDATE}',-2) AND DATE '${MONTH_LDATE}'   /* Usage Last 3 Month */
+GROUP BY 1
+;
+------------------------------------------------------------------------------------------
+-- Usage Avg. 3M
+------------------------------------------------------------------------------------------
+CREATE LOCAL TEMPORARY TABLE VOL_CORP_USAGE ON COMMIT PRESERVE ROWS AS 
+SELECT USG.SUBR_ID
+      ,USG.MNTH_CNT
+      ,USG.USG_VC_DOM_MOU
+      ,USG.USG_DATA_DOM_MB
+      ,USG.USG_SMS_DOM_CNT
+      ,USG.USG_MMS_DOM_CNT
+      ,USG.USG_VC_DOM_MOU/MNTH_CNT  AS VC_DOM_MOU_AVG3M
+      ,USG.USG_DATA_DOM_MB/MNTH_CNT AS DATA_DOM_MB_AVG3M
+      ,USG.USG_SMS_DOM_CNT/MNTH_CNT AS SMS_DOM_CNT_AVG3M
+      ,USG.USG_MMS_DOM_CNT/MNTH_CNT AS MMS_DOM_CNT_AVG3M
+
+FROM VOL_BF_CORP_USAGE AS USG
+GROUP BY 1,2,3,4,5,6
+;
+
+------------------------------------------------------------------------------------------
+-- Usage Avg. 3M
+------------------------------------------------------------------------------------------
+CREATE LOCAL TEMPORARY TABLE VOL_CORP_HNDST ON COMMIT PRESERVE ROWS AS 
+SELECT HST.SBSCRPN_ID
+  ,HST.EQUIP_BRAND_NM AS DVC_BNDL_BRND
+  ,HST.HNDST_MODEL_NM AS DVC_BNDL_MODL
+  
+FROM ${DB_AGG}.CORP_CUST_PROF_SB_HNDST AS HST
+
+INNER JOIN VOL_CORP_SUBR1 AS CORP
+ON HST.SBSCRPN_ID = CORP.SBSCRPN_ID
+;
+
+
+---------------------------------------------------------------------------------
+--- Merge All column   MNTH_CORP_ANLS
+---------------------------------------------------------------------------------
+DELETE FROM ${DB_AGG}.MNTH_CORP_ANLS
+WHERE MNTH_ID = '${MONTH_ID}' ;
+
+/* -------------------------------------------------------------
+ --Insert to Target Table => MNTH_CORP_ANLS
+----------------------------------------------------------------*/
+INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
+( MNTH_ID
+ ,ACCT_TYPE_NM
+ ,SUBR_ID
+ ,SBSCRPN_ID
+ ,COMP_CD
+ ,ACCT_ID
+ ,MSISDN
+ ,CORP_GRP_CD
+ ,CORP_NM
+ ,CORP_SGMT_CD
+ ,CORP_SGMT_NM
+ ,SLMN_CD
+ ,SLMN_NM
+ ,SLMN_CD_REG
+ ,SLMN_NM_REG     
+ ,SLTM_NM
+ ,TITL
+ ,FRST_NAME
+ ,LAST_NAME
+ ,BRN_NUM
+ ,SWON_DT
+ ,AOU_DAY
+ ,GA_FLG
+ ,CHURN_FLG
+ ,SBSCRPN_STAT_CD
+ ,CURR_PKGP_CD
+ ,CURR_PKG_CD
+ ,CURR_PKG_NM
+ ,CURR_PKG_START_DT
+ ,CURR_PKG_END_DT
+ ,NEXT_PKG_CD
+ ,NEXT_PKG_NM
+ ,NEXT_PKG_START_DT
+ ,NEXT_PKG_END_DT
+ ,MAIN_PKG_EXPR_IN_3M
+ ,MAIN_PKG_FEE
+ ,ADDL_PKG_FEE
+ ,LEAS_START_DT
+ ,LEAS_END_DT
+ ,LEAS_EXPR_IN_3M
+ ,OVERDUE30D_AMT
+ ,CURR_INV_AMT
+ ,PREV_INV_AMT
+ ,INV_AMT_AVG3M
+ ,CURR_MAIN_FEE_AMT
+ ,CURR_ADDL_FEE_AMT
+ ,CURR_USG_EXCESS_AMT
+ ,CURR_DVC_BNDL_AMT
+ ,CURR_DVC_LEAS_AMT
+ ,MAIN_FEE_AMNT_AVG3M
+ ,ADDL_FEE_AMNT_AVG3M
+ ,USG_EXCESS_AMNT_AVG3M
+ ,DVC_BUNDLE_AMNT_AVG3M
+ ,DVC_LEAS_AMNT_AVG3M
+ ,VC_DOM_MOU_AVG3M
+ ,DATA_DOM_MB_AVG3M
+ ,SMS_DOM_CNT_AVG3M
+ ,MMS_DOM_CNT_AVG3M
+ ,DVC_BNDL_BRND
+ ,DVC_BNDL_MODL
+ ,REC_START_DT    
+ ,REC_END_DT      
+ ,REC_DELETED_FLAG
+ ,CTL_ID          
+ ,INS_PROC_NAME   
+ ,INS_TXF_BATCHID 
+ ,UPD_PROC_NAME   
+ ,UPD_TXF_BATCHID 
+ ,BUSINESS_DATE
+)
+SELECT A.MNTH_ID AS MNTH_ID
+      ,A.ACCT_TYPE_NM AS ACCT_TYPE_NM
+      ,A.SUBR_ID AS SUBR_ID
+      ,A.SBSCRPN_ID AS SBSCRPN_ID
+      ,A.COMP_CD AS COMP_CD
+      ,A.ACCT_ID AS ACCT_ID
+      ,A.MSISDN AS MSISDN
+      ,CAST(A.CORP_GRP_CD AS varchar(30)) AS CORP_GRP_CD
+      ,A.CORP_NM AS CORP_NM
+      ,CAST(A.CORP_SGMT_SRC_CD AS varchar(10)) AS CORP_SGMT_CD
+      ,A.CORP_SGMT_NM AS CORP_SGMT_NM
+      ,A.SLMN_CD AS SLMN_CD
+      ,A.SLMN_NM AS SLMN_NM
+      ,A.SLMN_CD_REG AS SLMN_CD_REG
+      ,A.SLMN_NM_REG AS SLMN_NM_REG     
+      ,A.SLTM_NM AS SLTM_NM
+      ,A.TITL AS TITL
+      ,A.FRST_NAME AS FRST_NAME
+      ,A.LAST_NAME AS LAST_NUME  
+      ,A.BRN_NUM AS BRN_NUM
+      ,A.SWON_DT AS SWON_DT
+      ,A.AOU_DAY AS AOU_DAY
+      ,A.GA_FLG	AS GA_FLG
+      ,A.CHURN_FLG AS CHURN_FLG
+      ,A.SBSCRPN_STAT_CD AS SBSCRPN_STAT_CD
+      ,A.CURR_PKGP_CD AS CURR_PKGP_CD
+      ,A.CURR_PKG_CD AS CURR_PKG_CD
+      ,A.CURR_PKG_NM AS CURR_PKG_NM
+      ,A.CURR_PKG_START_DT	AS CURR_PKG_START_DT
+      ,A.CURR_PKG_END_DT	AS CURR_PKG_END_DT
+      ,A.NEXT_PKG_CD AS NEXT_PKG_CD
+      ,A.NEXT_PKG_NM AS NEXT_PKG_NM
+      ,A.NEXT_PKG_START_DT	AS NEXT_PKG_START_DT
+      ,A.NEXT_PKG_END_DT	AS NEXT_PKG_END_DT
+      ,A.MAIN_PKG_EXPR_IN_3M AS MAIN_PKG_EXPR_IN_3M
+      ,COALESCE(A.MAIN_PKG_FEE,0) AS MAIN_PKG_FEE
+      ,COALESCE(C.ADDL_PKG_FEE,0) AS ADDL_PKG_FEE
+      ,A.LEAS_START_DT	AS LEAS_START_DT
+      ,A.LEAS_END_DT	AS LEAS_END_DT
+      ,A.LEAS_EXPR_IN_3M AS LEAS_EXPR_IN_3M
+      ,COALESCE(E.OVERDUE30D_AMT,0)	AS OVERDUE30D_AMT
+      ,COALESCE(F.CURR_INV_AMT,0) 	AS CURR_INV_AMT
+      ,COALESCE(F.PREV_INV_AMT,0)	AS PREV_INV_AMT
+      ,COALESCE(F.INV_AMT_AVG3M,0)	AS INV_AMT_AVG3M
+      ,COALESCE(G.CURR_MAIN_FEE_AMT,0)	AS CURR_MAIN_FEE_AMT
+      ,COALESCE(G.CURR_ADDL_FEE_AMT,0)	AS CURR_ADDL_FEE_AMT
+      ,COALESCE(G.CURR_USG_EXCESS_AMT,0)	AS CURR_USG_EXCESS_AMT
+      ,COALESCE(G.CURR_DVC_BNDL_AMT,0) 	AS CURR_DVC_BNDL_AMT
+      ,COALESCE(G.CURR_DVC_LEAS_AMT,0)	AS CURR_DVC_LEAS_AMT
+      ,COALESCE(H.MAIN_FEE_AMNT_AVG3M,0)  	AS MAIN_FEE_AMNT_AVG3M
+      ,COALESCE(H.ADDL_FEE_AMNT_AVG3M,0) 	AS ADDL_FEE_AMNT_AVG3M
+      ,COALESCE(H.USG_EXCESS_AMNT_AVG3M,0)	AS USG_EXCESS_AMNT_AVG3M
+      ,COALESCE(H.DVC_BUNDLE_AMNT_AVG3M,0)	AS DVC_BUNDLE_AMNT_AVG3M
+      ,COALESCE(H.DVC_LEAS_AMNT_AVG3M,0) 	AS DVC_LEAS_AMNT_AVG3M
+      ,COALESCE(I.VC_DOM_MOU_AVG3M,0) 	AS VC_DOM_MOU_AVG3M
+      ,COALESCE(I.DATA_DOM_MB_AVG3M,0)	AS DATA_DOM_MB_AVG3M
+      ,COALESCE(I.SMS_DOM_CNT_AVG3M,0)	AS SMS_DOM_CNT_AVG3M
+      ,COALESCE(I.MMS_DOM_CNT_AVG3M,0)	AS MMS_DOM_CNT_AVG3M
+      ,J.DVC_BNDL_BRND	AS DVC_BNDL_BRND
+      ,J.DVC_BNDL_MODL	AS DVC_BNDL_MODL
+	  ,CAST('${DATE_DATE}'||' '||'00:00:00' AS TIMESTAMP(6)) AS REC_START_DT
+      ,'9999-12-31 23:59:59' AS REC_END_DT
+      ,0    AS REC_DELETED_FLAG
+      ,0    AS CTL_ID
+      ,NULL AS INS_PROC_NAME
+      ,NULL AS INS_TXF_BATCHID
+      ,NULL AS UPD_PROC_NAME
+      ,NULL AS UPD_TXF_BATCHID
+      ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
+	  
+FROM VOL_CORP_SUBR1  A
+
+LEFT JOIN VOL_CORP_TOPPING_FEE  C
+ON A.SUBR_ID = C.SUBR_ID
+
+LEFT JOIN VOL_CORP_INVOICE_OVERDUE  E
+ON A.ACCT_ID = E.ACCT_ID
+
+LEFT JOIN VOL_SME_INV_MOM  F
+ON A.ACCT_ID = F.ACCT_ID
+
+LEFT JOIN VOL_CORP_INVOICE_DETL  G
+ON A.SUBR_ID = G.SUBR_ID
+
+LEFT JOIN VOL_CORP_INVOICE_AVG3 H
+ON A.SUBR_ID = H.SUBR_ID
+
+LEFT JOIN VOL_CORP_USAGE I
+ON A.SUBR_ID = I.SUBR_ID 
+
+LEFT JOIN VOL_CORP_HNDST J
+ON A.SBSCRPN_ID = J.SBSCRPN_ID
+;

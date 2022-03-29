@@ -22,7 +22,8 @@
 #  Change History:
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
-#  1.0		Nattawut K.	           28-09-2020	   Initial Version
+#  1.0	     Nattawut K.           28-09-2020	   Initial Version
+#  2.0       Sunisa N.             20-09-2021      Add column DTAC_ID
 #  ---------------------------------------------------------------------
 ########################################################################*/
 CREATE LOCAL TEMPORARY TABLE TEMP_SNP_SBSCRPN_PRP 
@@ -190,6 +191,7 @@ SELECT DAY_ID AS DAY_ID
 ,SBSCRPN_EMAIL AS SBSCRPN_EMAIL
 ,SBSCRPN_EMAIL_STAT AS SBSCRPN_EMAIL_STAT
 ,DTPVTB.secureaccess('AlphaNumeric',IMEI) AS IMEI_14DIGIT
+,SUBR.DTAC_ID
 
 FROM DTPVTC.SUB_D_PROFILE_SUBSCRIPTION_DAILY AS SUBR
 
@@ -372,6 +374,7 @@ DAY_ID
 ,SBSCRPN_EMAIL_STAT
 ,BUSINESS_DATE
 ,IMEI_14DIGIT
+,DTAC_ID
 )SELECT DAY_ID
 ,SBSCRPN_ID
 ,ACCT_ID
@@ -535,5 +538,6 @@ DAY_ID
 ,SBSCRPN_EMAIL_STAT
 ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
 ,DTPVTB.secureprotect('AlphaNumeric',SUBSTR(IMEI_14DIGIT,1,14)) AS IMEI_14DIGIT
+,DTAC_ID
 
 FROM TEMP_SNP_SBSCRPN_PRP ;

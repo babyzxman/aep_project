@@ -1,0 +1,637 @@
+#!/bin/ksh
+##################################################################################################
+#
+# DESCRIPTION		: Export_DAILY_GA_MT.sh
+# AUTHOR	        : Nattawut K.
+# CREATED DATE		: 2021-05-18
+# FILE_NAME			: DAILY_GA_MT_VERTICA.txt
+#-------------------------------------------------------------------------------------------------
+##################################################################################################
+
+
+############ Get Varible Parameter ##########
+. ~${LOGNAME}/EDW.cfg
+
+############ Get Configuration file ##########
+
+##### Get Configuration file #####
+. ${TDENV}/EDW/CONF/TD/Global_Configuration.inc
+. ${TDENV}/EDW/CONF/TD/Database_Component.inc
+
+TOTAL_ROWS=0
+
+#PROGNAME=`basename $0`
+
+Usage()
+{
+        echo "usage: ${PROGNAME} [Process Name][Database Name] [Table Name] [Export File] [Log File] [Business Date] [Split Rows]"
+}
+
+if [ $# -ge 6 ];
+then
+        PROCESS_NAME=$1
+        DB=$2
+        TABLE_NAME=$3
+        EXPORT_FILE=$4
+        LOG_FILE_EXPORT=$5
+        BUSINESSDATE=$6
+        SplitRows=$7
+else
+        Usage
+        return 9
+fi
+
+PathName=$(dirname "${EXPORT_FILE}")
+
+LogTemp="${OutboundLogPath}/LOG_${PROCESS_NAME}.temp"
+FileTempA="${OutboundLogPath}/File_${PROCESS_NAME}.temp"
+
+
+
+#LOGFILE="${ProcessLogPath}/${PROCESS_NAME}.log"
+#LOGFILEOutbound="${OutboundLogPath}/${PROCESS_NAME}.log"
+
+
+Output_path="/gfs_landing1/OUTPUT/USERDATA/SALEPREF"
+
+rm -f ${LogTemp} ${FileTempA}
+
+
+
+BD_MNTH=`echo ${BUSINESS_DATE} | cut -c6-7`
+BD_YEAR=`echo ${BUSINESS_DATE} | cut -c1-4`
+BD_DAY=`echo ${BUSINESS_DATE} | cut -c9-10`
+
+
+#### EXPORT file register_yyyymmdd.txt #### 
+FileName="DAILY_GA_MT_VERTICA.txt"
+#FullFileName="${Output_path}/${FileName}"
+FullFileName=`echo "${EXPORT_FILE}"`
+OutLogPath="${Output_path}/LOG/"
+iFullLogName="${OutLogPath}DAILY_GA_MT_VERTICA.log"
+
+if [ ! -d ${OutLogPath} ]
+ then      
+ 
+ iecho "INF: Making directory: ${OutLogPath}"   | tee -a ${LOGFILE}
+
+mkdir ${OutLogPath} 
+
+fi
+
+SCRIPT="
+CREATE LOCAL TEMPORARY TABLE TEMP_MAST_SIM_TYPE
+(
+SPCL_TYPE_CD VARCHAR(5),
+SIM_TYPE_GRP VARCHAR(50),
+SIM_TYPE_SUB VARCHAR(50)
+) ON COMMIT PRESERVE ROWS SEGMENTED BY HASH(SPCL_TYPE_CD) ALL NODES;
+
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('12','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('13','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('18','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('21','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('27','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('32','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('42','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('45','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('51','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('53','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('55','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('68','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('71','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('76','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('77','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('80','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('81','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('82','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('92','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('A01','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('A03','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('A06','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('A12','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('A13','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('A14','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('A15','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('A19','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('A29','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('A34','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('A39','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('A41','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('A42','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('A47','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('A48','Mass','Go Plern');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('A49','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('A50','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('A52','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('A53','Mass','Go Plern');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('A54','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('A55','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('A57','Migrant','Myanmar');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('A58','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('A60','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('A65','Mass','Go Plern');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('A66','Mass Muffin','Muffin Thai');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('A67','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('A68','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('A73','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('A74','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('A8','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('A82','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('A91','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('A92','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('A98','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('A99','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B01','Mass','Simple');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B04','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B05','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B06','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B1','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B11','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B13','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B18','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B19','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B2','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B20','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B23','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B33','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B34','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B37','Migrant','Cambodia');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B38','Migrant','Cambodia');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B39','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B43','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B45','Mass','Social Hero');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B46','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B47','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B48','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B49','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B53','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B54','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B55','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B63','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B64','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B65','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B66','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B68','Mass Other','4G SIM');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B69','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B7','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B75','Mass Muffin','Muffin Cambodia');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B77','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B78','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B79','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B83','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B84','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B85','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B86','Mass Teen','Virus Van');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B88','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B90','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B91','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B92','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B95','Mass Free','Gift sim');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B96','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B97','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B98','Mass','Go Plern');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B99','Mass','Super 4G');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('C0','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('C05','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('C7','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D0','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D01','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D02','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D03','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D06','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D08','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D21','Migrant','Myanmar');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D22','Migrant','Myanmar');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D23','Migrant','Myanmar');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D24','Mass','Go Plern');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D25','Mass Free','Gift sim');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D26','Mass Free','Finland');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D28','Mass Free','Finland');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D29','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D3','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D32','Mass Other','NoLimit Sim');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D33','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D34','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D38','Mass Free','Device Bundle Wiko');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D45','Migrant','Myanmar ');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D46','Migrant','Myanmar ');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D47','Migrant','Cambodia');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D48','Migrant','Cambodia');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D49','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D50','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D51','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D52','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D53','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D54','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D55','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D56','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D58','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D59','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D60','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D62','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D63','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D64','Mass Free','Device Bundle OYA');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D65','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D66','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D67','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D68','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D69','Mass Free','Gift sim');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D75','Migrant','Myanmar');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D76','Mass Free','Finland');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D77','Mass Other','Golden Dog');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D78','Mass Other','Golden Dog');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D79','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D8','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D80','Mass','Net Zing');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D81','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D82','Mass Teen','Sud Teen');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D83','Mass Muffin','Muffin Thai');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D84','Mass','Net zing');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D86','Migrant','Cambodia');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E0','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E01','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E02','Mass Free','Device Bundle RTR');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E03','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E06','Mass Free','Finland');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E11','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E2','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E3','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E4','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E5','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('FF','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('G2','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('G5','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('G8','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('G9','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('HH','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('I3','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('II','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('J0','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('J2','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('J3','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('J5','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('J6','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('J7','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('K3','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('K4','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('K5','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('K7','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('K8','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('K9','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('KK','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('L0','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('L5','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('L6','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('L7','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('M2','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('N0','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('N1','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('N3','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('N5','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('N6','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('N7','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('N8','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('N9','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('O4','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('O5','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('Q0','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('R2','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('R3','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('S3','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('S4','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('S6','Migrant','Cambodia');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('S9','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('T7','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('U8','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('W3','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('W8','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('X4','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('Y1','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('Y2','Mass Muffin ','Muffin Myanmar');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('Y7','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('Y8','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('Z0','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('35','Migrant','Migrant');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E21','Mass Free','Device Bundle Wiko');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D97','Mass Teen','Gamer Sim');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E05','Mass','HappyNet');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E22','Mass','HappyCall');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D94','Mass Free','Device Bundle Beyond');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('A75','Tourist','Tourist Local ');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('A76','Tourist','Tourist Local ');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('A77','Tourist','Tourist Local ');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('A78','Tourist','Tourist Local ');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('A97','Tourist','Tourist Local ');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B02','Tourist','Tourist Local ');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B21','Tourist','Tourist Local ');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B51','Tourist','Tourist Local');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B57','Tourist','Tourist FOC');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B71','Tourist','Tourist Local');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B72','Tourist','Tourist Export ');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B94','Tourist','Toursit Local');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D04','Tourist','Tourist FOC');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D07','Tourist','Tourist Export');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D18','Tourist','Tourist Local');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D19','Tourist','Tourist Export');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D20','Tourist','Tourist Export');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D31','Go Inter','Sim Go Inter'); 
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D35','Go Inter','Sim Go Inter');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D36','Tourist','Tourist Local');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D39','Tourist','Tourist Local');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D40','Tourist','Tourist Export');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D41','Tourist','Tourist Export');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D57','Tourist','Tourist Local');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D61','Tourist','Tourist Local');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E07','Tourist','Tourist Local');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E08','Tourist','Tourist Local');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E09','Tourist','Tourist Export');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E10','Tourist','Tourist Local');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E12','Tourist','Tourist Export');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E13','Tourist','Tourist FOC');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E15','Tourist','Tourist Export');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E25','Tourist','Tourist');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E26','Tourist','Tourist');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E27','Tourist','Tourist');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E28','Go Inter','Sim Go Inter');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E29','Go Inter','Sim Go Inter');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E14','Tourist','Tourist FOC');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E16','Tourist','DataToGo');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E17','Tourist','Tourist Export');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E47','Go Inter','Sim Go Inter');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E48','Go Inter','Sim Go Inter'); 
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E49','Go Inter','Sim Go Inter');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E50','Go Inter','Sim Go Inter'); 
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E51','Go Inter','Sim Go Inter');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E23','Tourist','Tourist Export');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D42','Tourist','Tourist Export');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D43','Tourist','Tourist Export');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B58','Tourist','Tourist FOC');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E18 ','Tourist','Tourist Local');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E19','Tourist','Tourist Local');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E20','Tourist','Tourist Local');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D71','Tourist','Tourist Local');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D70','Tourist','Tourist Local');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D72','Tourist','Tourist Local');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E67','Tourist','Tourist Local');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E71','Tourist','Tourist Export');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E72','Tourist','Tourist FOC');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D73','Tourist','Tourist Local');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E68','Tourist','Tourist Local');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E69','Tourist','Tourist Local');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E70','Tourist','Tourist Local');
+--- Add 20191115 ---
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('74','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B09','Migrant','Myanmar');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B35','Tourist','Tourist Local');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B36','Tourist','Tourist Local');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('B80','Tourist','Tourist Local');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D27','Tourist','Tourist Local');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D74','Mass Free','Device Bundle Wiko');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D85','Mass Other','Super 4G');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E24','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E32','Tourist','Tourist Export');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E33','Tourist','Tourist Export');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E59','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E61','Mass Other','Mass Other');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('R0','Mass Other','Mass Other');
+--- Add 20200403
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E83','Mass Long Validity','Long Validity90 (10Mbps Net+Call)');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E84','Mass Long Validity','Long Validity180 (10Mbps Net+Call)');
+--- Add 18/12/2019
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E86','Mass Other','3BB');
+--- Add 20200115---
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('D98','Mass Other','Ready Sim');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E90','Mass Other','Ready Sim');
+--- Add 20200403---
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E73','Mass Long Validity','Long Validity365 (10Mbps Net+Call)');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E79','Mass Other','Long Validity90 (4Mbps)');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E81','Mass Other','Long Validity180 (4Mbps)');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E80','Mass Other','Long Validity90 (10Mbps)');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E82','Mass Other','Long Validity180 (10Mbps)');
+--- Add 20200608---
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E92','Mass Other','University90D');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E94','Mass Other','University30D');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('F05','Mass Long Validity','Long Validity90 (10Mbps Net+Onnet call)');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('F06','Mass Long Validity','Long Validity180 (10Mbps Net+Onnet call)');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('F09','Mass Finland','Finland');
+--- Add 20200714---
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('F07','Mass Free','Partner_NonBank');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('F08','Mass Free','Partner_Bank');
+--- Add 20200804---
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('F11','Mass Long Validity','Long Validity90 (10MbpsULM)');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('F12','Mass Long Validity','Long Validity180 (10MbpsULM)');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('F13','Mass Long Validity','Long Validity365(10Mbps+Onnet Call1890)');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E95','Mass Other','Thong Fah');
+--- Add 20200922---
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E96','Migrant Promptsuk_CM120','Promptsuk_CM120');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E97','Migrant Promptsuk_MM120','Promptsuk_MM120');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E98','Mass Promptsuk_TH120','Promptsuk_TH120');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('E99','Mass Promptsuk_TH200','Promptsuk_TH200');
+--- Add 20201008---
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('F03','Mass Long Validity','WS_Long Validity90');
+--- Add 20201110---
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('F01','Mass Long Validity','WS_LV4Mbps+Any365');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('F02','Mass Long Validity','WS_LV60GB+Any365');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('F19','Mass Teen','Gamer Sim');
+--- Add 20210106---
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('F21','Mass Other','Nova Partner');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('F22','Mass Other','Happy Combo_7D');
+--- Add 20210121---
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('F26','Mass Free','Promsuk_150');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('F23','Mass Long Validity','LV90(4MbpsULM)');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('F24','Mass Long Validity','LV180(4MbpsULM)');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('F25','Mass Long Validity','LV365(4Mbps+Onnet)');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('F10','Migrant','Chinese');
+--- Add 20210224---
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('F28','Mass Other','Ready1M(4Mbps+Any)');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('F29','Mass Other','Ready1M(10Mbps+Any)');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('F30','Mass Long Validity','LV365(8Mbps+Any)');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('F27','Mass Promptsuk_HiShield','Promptsuk_HiShield');
+--- Add 20210429---
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('F31','Mass Other','Happy Combo_3D');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('F32','Mass Other','Happy Combo_30D');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('F14','Mass Promptsuk_CM150','Promptsuk_CM150');
+INSERT INTO TEMP_MAST_SIM_TYPE VALUES ('F15','Mass Promptsuk_MM150','Promptsuk_MM150');
+
+CREATE LOCAL TEMPORARY TABLE TEMP_DATE ON COMMIT PRESERVE ROWS AS 
+(
+SELECT 
+ADD_MONTHS(CURRENT_DATE -1 - (extract (day from current_date-1) -1),-3) AS A,
+CURRENT_DATE -1 AS B
+)SEGMENTED BY HASH(A)ALL NODES;
+
+CREATE LOCAL TEMPORARY TABLE TEMP_MT_GA ON COMMIT PRESERVE ROWS AS (
+SELECT
+  CAST(TO_CHAR(A.DAY_ID , 'YYYYMM') AS INT) AS MNTH_ID
+  ,A.DAY_ID
+  ,CASE WHEN C.MAP_PRTNR_CHNL_TYPE = 'Retail'  THEN 'Retail Sales'
+          WHEN C.MAP_PRTNR_CHNL_TYPE = 'Consumer Direct Sales' AND C.MAP_PRTNR_CHNL_SUB_TYPE = 'Direct sales' THEN 'Direct Sales'
+          WHEN C.MAP_PRTNR_CHNL_TYPE = 'Branded' AND C.MAP_RTR_TYPE = 'dtac center FOFO' THEN 'FOFO'
+          WHEN C.MAP_PRTNR_CHNL_TYPE = 'Branded' AND C.MAP_RTR_TYPE = 'dtac hall' THEN 'dtac Hall'
+          WHEN C.MAP_PRTNR_CHNL_TYPE = 'Branded' AND C.MAP_RTR_TYPE = 'dtac center COCO' THEN 'COCO'
+          WHEN C.MAP_PRTNR_CHNL_TYPE = 'Branded' AND C.MAP_RTR_TYPE = 'dtac express' THEN 'dtac Express'
+          WHEN C.MAP_PRTNR_CHNL_TYPE = 'Partner' AND C.MAP_PRTNR_CHNL_SUB_TYPE = 'Wholesales & Alternative' THEN 'Whole Sales'
+          WHEN C.MAP_PRTNR_CHNL_TYPE = 'Partner' AND C.MAP_PRTNR_CHNL_SUB_TYPE = 'Moderntrade'  THEN 'Modern Trade'
+          WHEN C.MAP_PRTNR_CHNL_TYPE = 'Partner' AND C.MAP_PRTNR_CHNL_SUB_TYPE = 'Telco Chain Stores  & IT Chain Stores' THEN 'Key Account'
+     ELSE 'Other'   
+    END AS DIST_CHNL
+  ,F.ZONE_EN
+  ,F.CLSTR_NM
+  ,F.PROVINCE_EN
+  ,F.AMPHUR_EN
+  ,F.TUMBON_EN
+  ,A.SUBR_ID
+  ,DTR_INFO.PRTNR_CD AS DTR_CD
+  ,DTR_INFO.PRTNR_NM AS DTR_NM
+  ,RTR_INFO.PRTNR_CD AS RTR_CD
+  ,RTR_INFO.PRTNR_NM AS RTR_NM
+  ,E.SIM_SPCL_TYPE_CD
+  ,E.SIM_SPCL_TYPE_NM
+FROM  ${DB_AGG}.CLSTR_DAIL_NET_ADD AS A
+LEFT JOIN ${DB_AGG}.MAST_DMS_PRTNR_HRCY AS B
+ON B.PRTNR_ID = A.RTR_ID
+LEFT JOIN ${DB_AGG}.MAST_DMS_PRTNR_INFO AS DTR_INFO 
+ON DTR_INFO.PRTNR_ID = B.DTR_ID 
+LEFT JOIN ${DB_AGG}.MAST_DMS_PRTNR_INFO AS RTR_INFO 
+ON RTR_INFO.PRTNR_ID = B.RTR_ID
+LEFT JOIN ${DB_AGG}.CLSTR_DMS_PRTNR_MAPP_CHANNEL AS C
+ON A.RTR_ID = C.PRTNR_ID  
+LEFT JOIN ${DB_AGG}.DIM_SUBR_PROFL AS D
+ON  A.SUBR_ID = D.SUBR_ID 
+LEFT JOIN ${DB_AGG}.DIM_SIM_SPCL_TYPE AS E
+ON  D.SIM_SPCL_TYPE_CD = E.SIM_SPCL_TYPE_CD
+LEFT JOIN ${DB_AGG}.CLSTR_MAST_POPP AS F
+ON A.AMPHUR_CD= F.AMPHUR_CD
+AND A.TMBN_CD= F.TUMBON_CD
+AND A.PROVNC_CD= F.PROVINCE_CD 
+AND A.ACCT_TYPE_CD= F.ACCT_TYPE_CD
+WHERE A.DAY_ID BETWEEN (SELECT A FROM TEMP_DATE) AND (SELECT B FROM TEMP_DATE)
+AND A.ACCT_TYPE_CD = 0
+AND (A.ACTVN > 0 OR A.PORT_IN > 0)
+AND (C.MAP_PRTNR_CHNL_TYPE = 'Partner' AND C.MAP_PRTNR_CHNL_SUB_TYPE = 'Moderntrade') 
+GROUP BY  1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
+)SEGMENTED BY HASH(SUBR_ID)ALL NODES;
+
+CREATE LOCAL TEMPORARY TABLE MT_GA_TARGET ON COMMIT PRESERVE ROWS AS (
+SELECT
+A.MNTH_ID,
+CAST(TO_CHAR(A.DAY_ID , 'DD') AS INT) AS DT,
+A.DIST_CHNL,
+A.ZONE_EN,
+A.CLSTR_NM,
+A.PROVINCE_EN,
+A.AMPHUR_EN,
+A.TUMBON_EN,
+A.DTR_CD,
+A.DTR_NM,
+A.RTR_CD,
+A.RTR_NM,
+ CASE WHEN B.SIM_TYPE_GRP IS NOT NULL THEN B.SIM_TYPE_GRP 
+  ELSE
+ 			(CASE WHEN UPPER(A.SIM_SPCL_TYPE_NM) LIKE '%TOUR%' OR UPPER(A.SIM_SPCL_TYPE_NM) LIKE '%FOREIGN%' THEN 'Tourist' 
+  		    WHEN UPPER(A.SIM_SPCL_TYPE_NM) LIKE '%MM%' OR UPPER(A.SIM_SPCL_TYPE_NM) LIKE '%BURMESE%' OR UPPER(A.SIM_SPCL_TYPE_NM) LIKE '%LAO%' OR UPPER(A.SIM_SPCL_TYPE_NM) LIKE '%CM%' OR UPPER(A.SIM_SPCL_TYPE_NM) LIKE '%KHMER%'THEN 'Migrant' 
+  			WHEN UPPER(A.SIM_SPCL_TYPE_NM) LIKE '%GO INTER%' THEN 'Go Inter'
+            ELSE B.SIM_TYPE_GRP END)
+ END AS SIM_GRP,
+ CASE WHEN B.SIM_TYPE_SUB IS NOT NULL THEN B.SIM_TYPE_SUB 
+  ELSE
+ 			(CASE WHEN UPPER(A.SIM_SPCL_TYPE_NM) LIKE '%TOUR%' OR UPPER(A.SIM_SPCL_TYPE_NM) LIKE '%FOREIGN%' THEN 'Tourist' 
+  		    WHEN UPPER(A.SIM_SPCL_TYPE_NM) LIKE '%MM%' OR UPPER(A.SIM_SPCL_TYPE_NM) LIKE '%BURMESE%' OR UPPER(A.SIM_SPCL_TYPE_NM) LIKE '%LAO%' OR UPPER(A.SIM_SPCL_TYPE_NM) LIKE '%CM%' OR UPPER(A.SIM_SPCL_TYPE_NM) LIKE '%KHMER%'THEN 'Migrant' 
+  			WHEN UPPER(A.SIM_SPCL_TYPE_NM) LIKE '%GO INTER%' THEN 'Go Inter'
+            ELSE B.SIM_TYPE_SUB END)
+ END AS SIM_SUB,
+A.SIM_SPCL_TYPE_NM,
+COUNT(DISTINCT SUBR_ID) AS GA
+FROM TEMP_MT_GA AS A
+LEFT JOIN TEMP_MAST_SIM_TYPE AS B
+ON A.SIM_SPCL_TYPE_CD = B.SPCL_TYPE_CD
+GROUP BY 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15);
+
+DROP TABLE IF EXISTS  ${STGDB}.MT_GA_TARGET;
+
+CREATE TABLE ${STGDB}.MT_GA_TARGET AS SELECT *  FROM MT_GA_TARGET;
+"
+. ${MasterBteq} -db "${DB}" -md "command" -cm "${SCRIPT}" -ef "${LOG_FILE_EXPORT}" -lf "${LOG_FILE_EXPORT}"
+
+if [ $? -ne 0 ]
+then
+    iecho "ERR: See Log File (${LOG_FILE_EXPORT})" | tee -a ${LOGFILE}
+    return 9
+fi
+
+
+ExpQry=`echo "
+
+
+--Header
+SELECT 'MNTH_ID',
+'DT',
+'DIST_CHNL',
+'ZONE_EN',
+'CLSTR_NM',
+'PROVINCE_EN',
+'AMPHUR_EN',
+'TUMBON_EN',
+'DTR_CD',
+'DTR_NM',
+'RTR_CD',
+'RTR_NM',
+'SIM_GRP',
+'SIM_SUB',
+'SIM_SPCL_TYPE_NM',
+'GA'
+;
+
+--Data
+--- EXPORT ---
+SELECT
+MNTH_ID,
+DT,
+DIST_CHNL,
+ZONE_EN,
+CLSTR_NM,
+PROVINCE_EN,
+AMPHUR_EN,
+TUMBON_EN,
+DTR_CD,
+DTR_NM,
+RTR_CD,
+RTR_NM,
+SIM_GRP,
+SIM_SUB,
+SIM_SPCL_TYPE_NM,
+GA
+FROM ${STGDB}.MT_GA_TARGET
+;
+
+"`
+
+rm -f ${FullFileName}
+
+# ======================================================== #
+# Call FastExport Mode for Export data from Teradata table #
+# ======================================================== #
+#-- Export File --#
+. ${MasterFxp} -tb "${TABLE_NAME}" -db "${DB}" -md "command" -cm "${ExpQry}" -ef "${FullFileName}" -lf "${LOG_FILE_EXPORT}"
+
+
+RETURN_CODE=$?
+TOTAL_ROWS=${ACTIVITY_COUNT}
+#TOTAL_ROWS_INSERT=${ACTIVITY_COUNT}
+#iecho "RETURN CODE = ${RETURN_CODE}"
+#iecho "TOTAL ROWS = ${ACTIVITY_COUNT}"
+
+if [ ${RETURN_CODE} -ne 0 ]
+then
+	 iecho "ERR: Export file Fail" | tee -a ${LOGFILE}
+	 iecho "ERR: See Log File (${LOG_FILE_EXPORT})" | tee -a ${LOGFILE}
+	 return 9;
+ fi
+
+
+if [ ${TOTAL_ROWS} -eq 0 ]
+then
+    iecho "Remark: There are no data in selection. ::" | tee -a ${LOGFILE}
+#	return 4;
+fi

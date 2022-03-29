@@ -1,0 +1,428 @@
+--- ======================================================================================================================
+-- Script Name    : Transform_OLAP_SUB_SUB_CHNL_001.sql
+-- Project        :
+-- Area           : Profile
+-- Source table   : DTPVTO.DIM_CCB_CS_BLSC
+--                : DTPVTO.DIM_CCB_CS_COMU_CHNL
+--                : DTPVTO.DIM_CBS_AR_DIC_CHANNEL 
+--                : DTPVTO.DIM_DMS_CHANNEL_SUBTYPE
+--                : DTPVTO.DIM_CBS_CODE_DICT   
+--                : DTPVTO.DIM_BANKGW_CBS_BANK_CODE  
+--                : DTPVTO.DIM_DEF_CBS_LOGID
+--                : DTPVTO.DIM_BANKGW_PMNT_CHNL
+--                : DTPVTO.DWO_ER_RECTIFY
+--                : DTPVTO.DWO_ER_TRANSACTION  
+--                : DTPVTO.DIM_ER_PMNT_CHNL
+--                : DTPVTO.DIM_CMT_OFFERATTRIBUTE 
+--                : DTPVTO.DIM_CMT_ATTRIBUTEDEF  
+--                : DTPVTO.DIM_CMT_CAMPAIGNTREATMENT       
+--                : DTPVTO.DIM_CCB_SC_USER_CHNL
+-- Target table   : DTPVTA.CHNL
+--
+-- VARIABLE {DB_RUNNING} -> VERTICA
+-- VARIABLE {DB_STAGE}   -> DTPVTT
+-- VARIABLE {DB_ODS}     -> DTPVTO
+-- VARIABLE {DB_AGG}     -> DTPVTA
+-- VARIABLE {DB_TRG}     -> DTPVTC
+-- VARIABLE {DB_COMMON}  -> DTPVTC
+-- VARIABLE {DB_BASE}    -> DTPVTB
+--
+-- Author         : Sunisa N.
+-- Change History :
+-- Change Date  Changed By             Change Description
+-- -----------  ---------------------  ---------------------------------------------------------------------------------
+-- 11-02-2021   Sunisa N.              Create Version 1.0
+-- ======================================================================================================================
+
+CREATE LOCAL TEMPORARY TABLE TEMP_CHNL 
+(
+      CHNL_ID VARCHAR(255),
+      CHNL_SRC_KEY VARCHAR(255),
+      CHNL_TYPE_CD INT,
+      CHNL_GRP_CD INT,
+      CHNL_NM VARCHAR(60),
+      CHNL_DESC VARCHAR(150),
+      CHNL_CPCT_QTY INT,
+      CPCT_UOM_CD INT,
+      IVR_SHORT_TXT VARCHAR(20),
+      COMM_TYPE CHAR(1),
+      CHNL_START_DTTM TIMESTAMP(0),
+      REC_START_DT TIMESTAMP(0),
+      REC_END_DT TIMESTAMP(0)
+) ON COMMIT PRESERVE ROWS;
+
+-------------------------------------------------------------------
+--Source Blacklist : P_TL_CSBC_CHNL_D      
+-------------------------------------------------------------------
+INSERT INTO TEMP_CHNL  
+SELECT 'CSBLST'||TRIM(SRCE) AS CHNL_ID
+      ,NULL  AS CHNL_SRC_KEY
+      ,18  AS CHNL_TYPE_CD	
+      ,6   AS CHNL_GRP_CD 
+      ,SRCE AS CHNL_NM
+      ,BLSC_DESC AS CHNL_DESC
+      ,NULL AS CHNL_CPCT_QTY
+      ,NULL AS CPCT_UOM_CD
+      ,NULL AS IVR_SHORT_TXT
+      ,NULL AS COMM_TYPE
+      ,NULL AS CHNL_START_DTTM
+      ,CRTD_DTTM AS REC_START_DT
+      ,CAST('9999-12-31 23:59:59' AS TIMESTAMP(0)) AS  REC_END_DT
+FROM  ${DB_ODS}.DIM_CCB_CS_BLSC
+WHERE FILE_DATE = DATE '${DATE_DATE}';
+        
+-------------------------------------------------------------------
+--Contact Management : P_TL_CSCUCL_CHNL_D
+-------------------------------------------------------------------
+INSERT INTO TEMP_CHNL 
+SELECT 'CSCUCL'|| TRIM(CHNL_CODE) AS CHNL_ID
+      ,CHNL_CODE AS  CHNL_SRC_KEY
+      ,NULL AS CHNL_TYPE_CD
+      ,2    AS  CHNL_GRP_CD
+      ,CHNL_DESC AS CHNL_NM
+      ,CHNL_DESC AS CHNL_DESC
+      ,NULL AS  CHNL_CPCT_QTY
+      ,NULL AS  CPCT_UOM_CD
+      ,NULL AS  IVR_SHORT_TXT
+      ,COMU_TYPE  AS COMM_TYPE
+      ,NULL AS CHNL_START_DTTM
+      ,CRTD_DTTM  AS REC_START_DT
+      ,CAST('9999-12-31 23:59:59' AS TIMESTAMP(0)) AS  REC_END_DT
+FROM  ${DB_ODS}.DIM_CCB_CS_COMU_CHNL
+WHERE FILE_DATE = DATE '${DATE_DATE}';
+
+-------------------------------------------------------------------
+--CBS Payment Channel : P_TL_IMARDCCL_CHNL_D
+-------------------------------------------------------------------
+INSERT INTO TEMP_CHNL
+SELECT	
+       'CBS'||TRIM(CHANNEL_ID) AS CHNL_ID
+      ,CHANNEL_ID AS CHNL_SRC_KEY
+      ,NULL AS CHNL_TYPE_CD
+      ,103 AS CHNL_GRP_CD  	
+      ,CHANNEL_NAME AS CHNL_NM
+      ,DESCRIPTION AS CHNL_DESC
+      ,NULL AS CHNL_CPCT_QTY
+      ,NULL AS CPCT_UOM_CD
+      ,NULL AS IVR_SHORT_TXT
+      ,NULL AS COMM_TYPE
+      ,ENTRY_DATE AS CHNL_START_DTTM
+      ,FILE_DATE AS REC_START_DT
+      ,CAST('9999-12-31 23:59:59' AS TIMESTAMP(0)) AS  REC_END_DT
+FROM  ${DB_ODS}.DIM_CBS_AR_DIC_CHANNEL     
+WHERE FILE_DATE = DATE '${DATE_DATE}';
+
+-------------------------------------------------------------------
+--DMS Channel : P_TL_IMCLSE_CHNL_D
+-------------------------------------------------------------------
+INSERT INTO TEMP_CHNL
+SELECT
+      'DMS_' || TRIM(CAST(CHANNEL_SUBTYPE_ID AS VARCHAR(38))) AS CHNL_ID
+      ,CHANNEL_SUBTYPE_ID AS CHNL_SRC_KEY
+      ,65 AS CHNL_TYPE_CD  --DMS Channel Type
+      ,CASE WHEN CAST(CHANNEL_TYPE_ID AS INTEGER)  =10 THEN -1   --Retail Channel
+            WHEN CAST(CHANNEL_TYPE_ID AS INTEGER)  =11 THEN -2	 --Partner Channel
+            WHEN CAST(CHANNEL_TYPE_ID AS INTEGER)  =12 THEN -3	 --Direct Channel
+            WHEN CAST(CHANNEL_TYPE_ID AS INTEGER)  =13 THEN -4	 --Branded Channel
+            WHEN CAST(CHANNEL_TYPE_ID AS INTEGER)  =14 THEN -5	 --Other Channel
+       END AS CHNL_GRP_CD
+      ,CHANNEL_SUBTYPE_NAME AS CHNL_NM
+      ,CHANNEL_SUBTYPE_DESC AS CHNL_DESC
+      ,NULL AS CHNL_CPCT_QTY
+      ,NULL AS CPCT_UOM_CD
+      ,NULL AS IVR_SHORT_TXT
+      ,NULL AS COMM_TYPE
+      ,NULL AS CHNL_START_DTTM
+      ,FILE_DATE AS REC_START_DT
+      ,CAST('9999-12-31 23:59:59' AS TIMESTAMP(0)) AS  REC_END_DT
+FROM  ${DB_ODS}.DIM_DMS_CHANNEL_SUBTYPE
+WHERE FILE_DATE = DATE '${DATE_DATE}'
+AND   STATUS = 'Y';
+
+-------------------------------------------------------------------
+-- Prepaid Refill Channel : P_TL_IMCSCEDT_CHNL_D
+-------------------------------------------------------------------
+INSERT INTO TEMP_CHNL
+SELECT	
+       CBS_CODE_DICT.ID AS CHNL_ID
+      ,CBS_CODE_DICT.ID AS CHNL_SRC_KEY
+      ,NULL AS CHNL_TYPE_CD
+      ,100 AS CHNL_GRP_CD 
+      ,CAST(TRIM(CBS_CODE_DICT.NAME_LANG1) AS CHAR(60)) AS CHNL_NM
+      ,NULL AS CHNL_DESC
+      ,NULL AS CHNL_CPCT_QTY
+      ,NULL AS CPCT_UOM_CD
+      ,NULL AS IVR_SHORT_TXT
+      ,NULL AS COMM_TYPE
+      ,NULL AS CHNL_START_DTTM
+      ,CBS_CODE_DICT.FILE_DATE AS REC_START_DT
+      ,CAST('9999-12-31 23:59:59' AS TIMESTAMP(0)) AS  REC_END_DT
+FROM  ${DB_ODS}.DIM_CBS_CODE_DICT  CBS_CODE_DICT 
+LEFT  JOIN ${DB_ODS}.DIM_BANKGW_CBS_BANK_CODE CBS_BANK_CODE
+ON    CBS_CODE_DICT.ID = CBS_BANK_CODE.CBS_BANK_CODE
+AND   CBS_CODE_DICT.FILE_DATE = CBS_BANK_CODE.FILE_DATE
+WHERE CBS_CODE_DICT.FILE_DATE = DATE '${DATE_DATE}'
+AND  (CBS_CODE_DICT.NAME_LANG1 NOT LIKE 'E-Channel %' 
+  OR (CBS_CODE_DICT.NAME_LANG1 LIKE 'E-Channel %' AND CBS_BANK_CODE.CBS_BANK_CODE IS NULL));
+
+-------------------------------------------------------------------
+--Campaign and Rectify : P_TL_IMCSLD_CHNL_D
+-------------------------------------------------------------------
+INSERT INTO TEMP_CHNL
+SELECT	
+       TRIM(APPLICATION_CD) AS CHNL_ID
+      ,TRIM(APPLICATION_CD) AS CHNL_SRC_KEY
+      ,NULL AS CHNL_TYPE_CD
+      ,101 AS CHNL_GRP_CD    
+      ,CAST(TRIM(SYSTEM_NAME) AS CHAR(60)) AS CHNL_NM
+      ,CAST(TRIM(CBS_SYSTEM_NAME) AS CHAR(150)) AS CHNL_DESC
+      ,NULL AS CHNL_CPCT_QTY
+      ,NULL AS CPCT_UOM_CD
+      ,NULL AS IVR_SHORT_TXT
+      ,NULL AS COMM_TYPE
+      ,NULL AS CHNL_START_DTTM
+      ,FILE_DATE AS REC_START_DT
+      ,CAST('9999-12-31 23:59:59' AS TIMESTAMP(0)) AS  REC_END_DT
+FROM  ${DB_ODS}.DIM_DEF_CBS_LOGID    
+WHERE FILE_DATE = DATE '${DATE_DATE}';
+
+-------------------------------------------------------------------
+--E-Channel Refill : P_TL_IMGWPTCL_CHNL_D
+-------------------------------------------------------------------
+INSERT INTO TEMP_CHNL
+SELECT	
+       PMNT_ID AS CHNL_ID
+      ,PMNT_ID AS CHNL_SRC_KEY
+      ,NULL AS CHNL_TYPE_CD
+      ,102 AS CHNL_GRP_CD 
+      ,CAST(TRIM(PMNT_NAME) AS CHAR(60)) AS CHNL_NM
+      ,CAST(TRIM(PMNT_DESC) AS CHAR(150)) AS CHNL_DESC
+      ,NULL AS CHNL_CPCT_QTY
+      ,NULL AS CPCT_UOM_CD
+      ,NULL AS IVR_SHORT_TXT
+      ,NULL AS COMM_TYPE
+      ,NULL AS CHNL_START_DTTM
+      ,FILE_DATE AS REC_START_DT
+      ,CAST('9999-12-31 23:59:59' AS TIMESTAMP(0)) AS  REC_END_DT
+FROM  ${DB_ODS}.DIM_BANKGW_PMNT_CHNL    
+WHERE FILE_DATE = DATE '${DATE_DATE}';
+
+-------------------------------------------------------------------
+--Rectify Proserm Happy Online Channel  : P_TL_IMHPERRY_CHNL_D
+-------------------------------------------------------------------
+INSERT INTO TEMP_CHNL
+SELECT	DISTINCT
+       ('RCTF'||'_'||TRIM(ORIG_CCUNAME))  AS CHNL_ID
+      ,ORIG_CCUNAME AS CHNL_SRC_KEY
+      ,NULL AS CHNL_TYPE_CD    
+      ,NULL AS CHNL_GRP_CD     
+      ,ORIG_CCUNAME AS CHNL_NM
+      ,ORIG_CCUNAME AS CHNL_DESC
+      ,NULL AS CHNL_CPCT_QTY
+      ,NULL AS CPCT_UOM_CD
+      ,NULL AS IVR_SHORT_TXT
+      ,NULL AS COMM_TYPE
+      ,NULL AS CHNL_START_DTTM
+      ,FILE_DATE AS REC_START_DT
+      ,CAST('9999-12-31 23:59:59' AS TIMESTAMP(0)) AS  REC_END_DT
+FROM  ${DB_ODS}.DWO_ER_RECTIFY  
+WHERE FILE_DATE = DATE '${DATE_DATE}'
+AND   ORIG_CCUNAME IS NOT NULL;
+
+-------------------------------------------------------------------
+--E-Refill Channel : P_TL_IMHPERTX_CHNL_D
+-------------------------------------------------------------------
+INSERT INTO TEMP_CHNL
+SELECT DISTINCT
+       ('ERF_CH_'||TRIM(COALESCE(STV.TRX_CHANNEL, HOL.TRX_CHANNEL))) AS CHNL_ID
+      ,COALESCE(STV.TRX_CHANNEL, HOL.TRX_CHANNEL) AS CHNL_SRC_KEY
+      ,63 AS CHNL_TYPE_CD   
+      ,10 AS CHNL_GRP_CD    
+      ,COALESCE(STV.TRX_CHANNEL, HOL.TRX_CHANNEL) AS CHNL_NM
+      ,COALESCE(STV.TRX_CHANNEL, HOL.TRX_CHANNEL) AS CHNL_DESC
+      ,NULL AS CHNL_CPCT_QTY
+      ,NULL AS CPCT_UOM_CD
+      ,NULL AS IVR_SHORT_TXT
+      ,NULL AS COMM_TYPE
+      ,NULL AS CHNL_START_DTTM
+      ,HOL.FILE_DATE AS REC_START_DT
+      ,CAST('9999-12-31 23:59:59' AS TIMESTAMP(0)) AS  REC_END_DT
+FROM  ${DB_ODS}.DWO_ER_TRANSACTION AS HOL
+LEFT  JOIN ${DB_ODS}.DWO_ER_RECTIFY AS STV
+ON    HOL.TRANSID = STV.TRANSID
+AND   HOL.FILE_DATE = STV.FILE_DATE
+AND   STV.TRX_TYPE = 'withdraw_rectify'
+WHERE HOL.FILE_DATE = DATE '${DATE_DATE}'
+AND   COALESCE(STV.STATUS_PROCESS, HOL.STATUS_PROCESS) = '1';
+
+-------------------------------------------------------------------
+--E-Refill Payment Channel : P_TL_IMHPPTCL_CHNL_D
+-------------------------------------------------------------------
+INSERT INTO TEMP_CHNL
+SELECT	
+      ('ERF_PAY_'||TRIM(HP_PMNT_CHNL.APPL_CODE)||'_'||TRIM(HP_PMNT_CHNL.PYMT_CHNL))  AS CHNL_ID
+      ,TRIM(CAST(HP_PMNT_CHNL.APPL_CODE AS VARCHAR(3)))||'_'||TRIM(HP_PMNT_CHNL.PYMT_CHNL) AS CHNL_SRC_KEY
+      ,64 AS CHNL_TYPE_CD 
+      ,11 AS CHNL_GRP_CD    
+      ,HP_PMNT_CHNL.CHNL_DESC AS CHNL_NM
+      ,HP_PMNT_CHNL.CHNL_DESC_THAI AS CHNL_DESC
+      ,NULL AS CHNL_CPCT_QTY
+      ,NULL AS CPCT_UOM_CD
+      ,NULL AS IVR_SHORT_TXT
+      ,NULL AS COMM_TYPE
+      ,NULL AS CHNL_START_DTTM
+      ,HP_PMNT_CHNL.FILE_DATE AS REC_START_DT
+      ,CAST('9999-12-31 23:59:59' AS TIMESTAMP(0)) AS  REC_END_DT
+FROM  ${DB_ODS}.DIM_ER_PMNT_CHNL HP_PMNT_CHNL 
+WHERE HP_PMNT_CHNL.FILE_DATE = DATE '${DATE_DATE}'
+AND   TRIM(HP_PMNT_CHNL.APPL_CODE) NOT IN ('910', '920')  -- Add condition by STV
+;
+
+-------------------------------------------------------------------
+--Campaign Channel : P_TL_ORAE_CHNL_D
+-------------------------------------------------------------------
+INSERT INTO TEMP_CHNL
+SELECT DISTINCT
+       'CMPGN-' || TRIM(OFFER.STRINGVALUE) || '-' || 
+       TRIM(CASE WHEN DTL_EXPECTED_DETAIL.ATTRIBUTEID IS NOT NULL 
+                THEN COALESCE(DTL_EXPECTED_DETAIL.STRINGVALUE,'N/A') 
+			 ELSE 'N/A' 
+	   END)  AS CHNL_ID 
+      ,TRIM(OFFER.STRINGVALUE ) || '-' || TRIM(CASE WHEN DTL_EXPECTED_DETAIL.ATTRIBUTEID IS NOT NULL THEN COALESCE(DTL_EXPECTED_DETAIL.STRINGVALUE,'N/A') ELSE 'N/A' END ) AS CHNL_SRC_KEY
+      ,CASE WHEN TRIM(OFFER.STRINGVALUE)  = 'Push Notification' THEN -2	
+            WHEN TRIM(OFFER.STRINGVALUE)  = 'Flash SMS'         THEN -1	
+            WHEN TRIM(OFFER.STRINGVALUE)  = 'LBS'               THEN 0	
+            WHEN TRIM(OFFER.STRINGVALUE)  = 'Call Inbound'      THEN 38	
+            WHEN TRIM(OFFER.STRINGVALUE)  = 'Call Outbound'     THEN 39	
+            WHEN TRIM(OFFER.STRINGVALUE)  = 'Email'             THEN 44	
+            WHEN TRIM(OFFER.STRINGVALUE)  = 'IVR'               THEN 45	
+            WHEN TRIM(OFFER.STRINGVALUE)  = 'IVR-IS'            THEN 47	
+            WHEN TRIM(OFFER.STRINGVALUE)  = 'MMS'               THEN 48	
+            WHEN TRIM(OFFER.STRINGVALUE)  = 'SMS'               THEN 50	
+            WHEN TRIM(OFFER.STRINGVALUE)  = 'SMS-Gateway'       THEN 51	
+            WHEN TRIM(OFFER.STRINGVALUE)  = 'USSD'              THEN 52	
+            WHEN TRIM(OFFER.STRINGVALUE)  = 'WAP Push'          THEN 53	
+            WHEN TRIM(OFFER.STRINGVALUE)  = 'iSMS'              THEN 55	
+	   END AS CHNL_TYPE_CD
+	  ,NULL AS CHNL_GRP_CD    
+      ,TRIM(CASE WHEN DTL_EXPECTED_DETAIL.ATTRIBUTEID IS NOT NULL THEN COALESCE(DTL_EXPECTED_DETAIL.STRINGVALUE,'N/A') ELSE 'N/A' END ) AS CHNL_NM
+      ,NULL AS CHNL_DESC
+      ,NULL AS CHNL_CPCT_QTY
+      ,NULL AS CPCT_UOM_CD
+      ,NULL AS IVR_SHORT_TXT
+      ,NULL AS COMM_TYPE
+      ,NULL AS CHNL_START_DTTM
+      ,OFFER.FILE_DATE AS REC_START_DT
+      ,CAST('9999-12-31 23:59:59' AS TIMESTAMP(0)) AS  REC_END_DT
+FROM  ${DB_ODS}.DIM_CMT_OFFERATTRIBUTE OFFER 
+INNER JOIN ${DB_ODS}.DIM_CMT_ATTRIBUTEDEF AS AD 
+ON    OFFER.ATTRIBUTEID = AD.ATTRIBUTEID 
+AND   OFFER.FILE_DATE = AD.FILE_DATE 
+INNER JOIN ${DB_ODS}.DIM_CMT_CAMPAIGNTREATMENT TRMNT
+ON    OFFER.OFFERID = TRMNT.OFFERID
+AND   OFFER.FILE_DATE = TRMNT.FILE_DATE 
+--INNER JOIN   PDTVREDW.CELL_OFFER_TRMNT AS TRMNT 
+--        ON      SKOF.EDW_KEY = TRMNT.CMPGN_OFFER_ID         
+LEFT JOIN ( SELECT OFFERID, 
+                   DTL.ATTRIBUTEID, 
+                   DTL.STRINGVALUE 
+            FROM  ${DB_ODS}.DIM_CMT_OFFERATTRIBUTE AS DTL 
+            INNER JOIN ${DB_ODS}.DIM_CMT_ATTRIBUTEDEF AS OATTR 
+            ON    DTL.ATTRIBUTEID = OATTR.ATTRIBUTEID 
+            AND   DTL.FILE_DATE = OATTR.FILE_DATE 
+            AND   UPPER(OATTR.NAME) = 'EXPECTEDRESPDETAIL' 
+            WHERE DTL.FILE_DATE = DATE '${DATE_DATE}'
+          ) DTL_EXPECTED_DETAIL 
+ON    OFFER.OFFERID = DTL_EXPECTED_DETAIL.OFFERID 
+AND   UPPER(AD.NAME) = 'EXPECTEDRESPCHANNEL' 
+WHERE UPPER(AD.NAME) IN ('CHANNEL','EXPECTEDRESPCHANNEL') 
+AND   OFFER.STRINGVALUE  IS NOT NULL 
+AND   OFFER.FILE_DATE = DATE '${DATE_DATE}';
+
+-------------------------------------------------------------------
+-- CCB User Channel : P_TL_SCURCL_CHNL_D
+-------------------------------------------------------------------
+INSERT INTO TEMP_CHNL
+SELECT 'SCURCL-'||TRIM(USER_CHNL) AS CHNL_ID
+      ,USER_CHNL AS CHNL_SRC_KEY
+      ,CASE WHEN TRIM(CHNL_TYPE) IN ('01') THEN	23	--System
+            WHEN TRIM(CHNL_TYPE) IN ('02') THEN	24	--Self Service
+            WHEN TRIM(CHNL_TYPE) IN ('03') THEN	25	--Agent
+            WHEN TRIM(CHNL_TYPE) IN ('04') THEN	26	--Other
+       END AS CHNL_TYPE_CD
+      ,4   AS CHNL_GRP_CD
+      ,USER_CHNL_DESC AS CHNL_NM
+      ,NULL AS CHNL_DESC
+      ,NULL AS CHNL_CPCT_QTY
+      ,NULL AS CPCT_UOM_CD
+      ,NULL AS IVR_SHORT_TXT
+      ,NULL AS COMM_TYPE
+      ,NULL AS CHNL_START_DTTM
+      ,CRTD_DTTM AS REC_START_DT
+      ,CASE WHEN ACTV_FLAG = '0' THEN LAST_CHNG_DTTM
+            ELSE CAST('9999-12-31 23:59:59' AS TIMESTAMP(0))
+       END AS REC_END_DT
+FROM   ${DB_ODS}.DIM_CCB_SC_USER_CHNL
+WHERE  FILE_DATE = DATE '${DATE_DATE}' ;
+
+---------------------------------------------------------------------------------------------------------
+-- INSERT TO TEMP OUTPUT TABLE
+---------------------------------------------------------------------------------------------------------
+INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
+(
+       CHNL_ID
+      ,CHNL_SRC_KEY
+      ,CHNL_TYPE_CD
+      ,CHNL_GRP_CD
+      ,CHNL_NM
+      ,CHNL_DESC
+      ,CHNL_CPCT_QTY
+      ,CPCT_UOM_CD
+      ,IVR_SHORT_TXT
+      ,COMM_TYPE
+      ,EDW_CHNL_ID
+      ,REC_START_DT
+      ,REC_END_DT
+      ,REC_DELETED_FLAG
+      ,CTL_ID
+      ,INS_PROC_NAME
+      ,INS_TXF_BATCHID
+      ,UPD_PROC_NAME
+      ,UPD_TXF_BATCHID
+      ,BUSINESS_DATE
+)
+SELECT 
+       SRC.CHNL_ID
+      ,SRC.CHNL_SRC_KEY
+      ,SRC.CHNL_TYPE_CD
+      ,SRC.CHNL_GRP_CD
+      ,SRC.CHNL_NM
+      ,SRC.CHNL_DESC
+      ,SRC.CHNL_CPCT_QTY
+      ,SRC.CPCT_UOM_CD
+      ,SRC.IVR_SHORT_TXT
+      ,SRC.COMM_TYPE
+      ,TGT.EDW_CHNL_ID
+      ,SRC.REC_START_DT
+      ,SRC.REC_END_DT
+      ,0 AS REC_DELETED_FLAG
+      ,'0' AS CTL_ID
+      ,COALESCE(TGT.INS_PROC_NAME,'${PROCESS_NAME}') AS INS_PROC_NAME
+      ,COALESCE(TGT.INS_TXF_BATCHID,${EXECUTION_ID}) AS INS_TXF_BATCHID
+      ,CASE WHEN TGT.CHNL_ID IS NOT NULL THEN '${PROCESS_NAME}' END AS UPD_PROC_NAME
+      ,CASE WHEN TGT.CHNL_ID IS NOT NULL THEN ${EXECUTION_ID} END AS UPD_TXF_BATCHID
+      ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
+FROM  TEMP_CHNL AS SRC
+LEFT  JOIN ${DB_AGG}.CHNL AS TGT
+ON    SRC.CHNL_ID =  TGT.CHNL_ID 
+WHERE COALESCE(SRC.CHNL_SRC_KEY,'')    <> COALESCE(TGT.CHNL_SRC_KEY,'')
+   OR COALESCE(SRC.CHNL_TYPE_CD,-99)   <> COALESCE(TGT.CHNL_TYPE_CD,-99)     
+   OR COALESCE(SRC.CHNL_GRP_CD,-99)    <> COALESCE(TGT.CHNL_GRP_CD,-99)     
+   OR COALESCE(SRC.CHNL_NM,'')         <> COALESCE(TGT.CHNL_NM,'')         
+   OR COALESCE(SRC.CHNL_DESC,'')       <> COALESCE(TGT.CHNL_DESC,'')       
+   OR COALESCE(SRC.CHNL_CPCT_QTY,-99)  <> COALESCE(TGT.CHNL_CPCT_QTY,-99)   
+   OR COALESCE(SRC.CPCT_UOM_CD,-99)    <> COALESCE(TGT.CPCT_UOM_CD,-99)    
+   OR COALESCE(SRC.IVR_SHORT_TXT,'')   <> COALESCE(TGT.IVR_SHORT_TXT,'')   
+   OR COALESCE(SRC.COMM_TYPE,'')       <> COALESCE(TGT.COMM_TYPE,'')       
+;
+ 

@@ -22,7 +22,8 @@
 #  Change History:
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
-#  1.0		Nattawut K.	           28-09-2020	   Initial Version
+#  1.0	     Nattawut K.           28-09-2020	   Initial Version
+#  2.0       Sunisa N.             20-09-2021      Add column DTAC_ID       
 #  ---------------------------------------------------------------------
 ########################################################################*/
 /*-----------------------------------
@@ -192,6 +193,7 @@ MNTH_ID
 ,EDW_DLR_PARTY_ID
 ,BUSINESS_DATE
 ,IMEI_14DIGIT
+,DTAC_ID
 )
 SELECT ${MONTH_ID}
     ,SBSCRPN_ID
@@ -356,5 +358,6 @@ SELECT ${MONTH_ID}
     ,NULL AS EDW_DLR_PARTY_ID
     ,'${MONTH_LDATE}'::DATE AS BUSINESS_DATE
     ,IMEI_14DIGIT
+    ,DTAC_ID
 FROM ${DB_AGG}.SNP_SBSCRPN_PRP
 WHERE DAY_ID = '${MONTH_LDATE}'::DATE

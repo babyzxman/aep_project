@@ -1,0 +1,130 @@
+/*#######################################################################
+#
+#  Project         :  DTAC - AEP
+#  Process name    :  Transform_OLAP_SUB_SUB_DAIL_RECURRING_PACK_INCENTIVE_001.sql
+#  Team            :  BI
+#
+#  --------------------------------------------------------------------
+#  Purpose         :
+#  Target Table    :  DTPVTA.DAIL_RECURRING_PACK_INCENTIVE
+#  ---------------------------------------------------------------------
+#  DATABASE VARIABLES AND SUBSTITUTE VALUES
+#      ${DB_RUNNING}  =  VERTICA
+#      ${DB_STAGE}    =  DTPVTT
+#      ${DB_ODS}      =  DTPVTO
+#      ${DB_AGG}      =  DTPVTA
+#      ${DB_TRG}      =  DTPVTC
+#      ${DB_COMMON}   =  DTPVTC
+#      ${DB_BASE}     =  DTPVTB
+#  ---------------------------------------------------------------------
+#  Change History:
+#  Version   Changed By            Date            Descriptions
+#  ---------------------------------------------------------------------
+#  1.0       Wasin P.         	14-02-2022         Initial Version
+########################################################################*/
+
+
+
+
+
+
+CREATE LOCAL TEMP TABLE TEMP_DWR_CCB_CS_SPKD_PCN  ON COMMIT PRESERVE ROWS AS 
+(
+	SELECT PCN.*
+	FROM ${DB_BASE}.DWR_CCB_CS_SPKD_PCN AS PCN
+	JOIN ${DB_AGG}.RECURRING_PACK_CONF AS CONF
+	ON CONF.PACK_CD = PCN.PACK_CODE
+	WHERE PACK_STRT_DTTM::DATE = '${DATE_DATE}'::DATE /* CRTD_DTTM::DATE = '${DATE_DATE}'::DATE, Change to PACK_STRT_DTTM By BA */
+	AND PACK_STRT_DTTM <= COALESCE(PACK_END_DTTM,'9999-12-31 23:59:59')
+);
+
+
+
+
+INSERT INTO  ${DB_STAGE}.${RTG_TABLE_NAME}(
+SEQN
+,SBSCRPN_CHNL_DESC
+,AGNT_NM
+,USER_CD
+,USER_LOCN_CD
+,USER_LOCN_NM
+,SBSCRPN_CHNL
+,ACCT_ID
+,MSISDN
+,SBSCRPN_ID
+,ACCT_TYPE_CD
+,ACCT_TYPE_NM
+,SBSCRPN_STTS
+,SWOF_DT
+,PACK_CD
+,PACK_NM
+,PAKC_FEE
+,PACK_APLY_DT
+,PACK_STRT_DT
+,PACK_EXPR_DT
+,PACK_STTS
+,BUSINESS_DATE
+)
+	SELECT
+	SPKD.SEQN,
+	SC_USER_CHNL.USER_CHNL_DESC AS SBSCRPN_CHNL_DESC, 
+	SC_USER.USER_NAME AS AGNT_NM,
+	SC_USER.USER_CODE AS USER_CD,
+	SC_USER.LOCN_CODE AS USER_LOCN_CD,
+	LCN.LOCN_NAME AS USER_LOCN_NM,
+	CASE  WHEN SC_USER_CHNL.USER_CHNL_DESC ILIKE ( '%Call Center%' )
+			or SC_USER_CHNL.USER_CHNL_DESC ILIKE ( '%dtac Center%' )
+			or SC_USER_CHNL.USER_CHNL_DESC ILIKE ( '%dtac Hall%')
+			or SC_USER_CHNL.USER_CHNL_DESC ILIKE ( '%Service Hall%')
+			or UPPER(SC_USER.USER_CODE) IN ('SIRINARB' , 'CMPROEND', 'SUMITRAA', 'JITTIMAM') /* Promo-End */ THEN 'OMR'
+			ELSE 'Others' END AS SBSCRPN_CHNL,
+	SPKD.CUST_NUMB AS ACCT_ID,
+	SPKD.SUBR_NUMB AS MSISDN,
+	SPKD.SBSCRPN_ID,
+	SSP.ACCT_TYPE_CD,
+	CASE WHEN SSP.ACCT_TYPE_CD = 0 THEN 'Prepaid'
+		WHEN SSP.ACCT_TYPE_CD = 1 THEN 'Postpaid' END ACCT_TYPE_NM,
+	SSP.SBSCRPN_STAT_NM AS SBSCRPN_STTS,
+	SSP.SWTCH_OFF_DT AS SWOF_DT,
+	SPKD.PACK_CODE AS PACK_CD,
+	mpp.PACK_NM,
+	mpp.FEE_RATE AS PAKC_FEE,
+	SPKD.CRTD_DTTM AS PACK_APLY_DT,
+	SPKD.PACK_STRT_DTTM AS PACK_STRT_DT, 
+	SPKD.PACK_END_DTTM AS PACK_EXPR_DT,
+	CASE WHEN '${DATE_DATE}'::DATE <= COALESCE(SPKD.PACK_END_DTTM, SSP.SWTCH_OFF_DT,'9999-12-31 23:59:59')::DATE THEN 'Active' ELSE 'Inactive' end AS PACK_STTS,
+	'${DATE_DATE}'::DATE AS BUSINESS_DATE
+	FROM TEMP_DWR_CCB_CS_SPKD_PCN AS SPKD
+	JOIN ${DB_COMMON}.SUB_D_PROFILE_SUBSCRIPTION_DAILY AS SSP
+		ON SSP.SBSCRPN_ID = SPKD.SBSCRPN_ID
+		AND SSP.DAY_ID     = '${DATE_DATE}'::DATE
+	LEFT JOIN ${DB_BASE}.DWR_CCB_SC_USER AS SC_USER
+		ON SPKD.CRTD_BY = SC_USER.USER_CODE
+	LEFT JOIN ${DB_ODS}.DIM_CCB_SC_USER_CHNL AS SC_USER_CHNL
+		ON    SC_USER.USER_CHNL = SC_USER_CHNL.USER_CHNL
+	LEFT JOIN ${DB_BASE}.DWR_CCB_PY_LOCN AS LCN
+		ON    LCN.LOCN_CODE  = SC_USER.LOCN_CODE
+	LEFT JOIN ${DB_AGG}.MAPP_PACK AS MPP
+		ON    MPP.PACK_CD    =  SPKD.PACK_CODE
+		AND   MPP.EXPR_DATE >= '${DATE_DATE}'::DATE
+        WHERE SSP.ACCT_CLASS_CD = 'I' -- ONLY Individul 2022-03-08 
+	GROUP BY 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20
+;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

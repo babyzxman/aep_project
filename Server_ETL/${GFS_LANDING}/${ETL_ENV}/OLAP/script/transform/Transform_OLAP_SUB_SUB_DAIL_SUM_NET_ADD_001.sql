@@ -1,0 +1,473 @@
+/*#######################################################################
+#
+#  Project         :  DTAC - AEP
+#  Process name    :  SUB_DAIL_SUM_NET_ADD.sql
+#  Team            :  BI
+#
+#  --------------------------------------------------------------------
+#  Purpose         :  SQL Script to load T3 
+#  Target Table    :  DTPVTA.DAIL_SUM_NET_ADD
+#  ---------------------------------------------------------------------
+#  DATABASE VARIABLES AND SUBSTITUTE VALUES
+#      ${DB_RUNNING}  =  VERTICA
+#      ${DB_STAGE}    =  DTPVTT
+#      ${DB_ODS}      =  DTPVTO
+#      ${DB_AGG}      =  DTPVTA
+#      ${DB_TRG}      =  DTPVTC
+#      ${DB_COMMON}   =  DTPVTC
+#      ${DB_BASE}     =  DTPVTB
+#  ---------------------------------------------------------------------
+#  Change History:
+#  Version   Changed By           Date             Descriptions
+#  ---------------------------------------------------------------------
+#  1.0        Kanokwan R.         04-02-2021       Initial Version
+#  ---------------------------------------------------------------------
+#  2.0                                             Add  WHEN PRTNR_INFO.MAP_PRTNR_CHNL_TYPE = 'Consumer Direct Sales' AND PRTNR_INFO.MAP_RTR_TYPE = 'Van' AND PRTNR_INFO.MAP_RTR_SUB_TYPE = 'Van' THEN 'f) Postpaid VAN'  
+#  3.0        Sunisa N.           22-11-2021       IC Market Data Source , FB : Add column GA_USG1D_SUBR  
+########################################################################*/
+
+/* -------------------------------------------------------------
+ --TEMPORARY TABLE => VOL_TOPPING_REVN
+----------------------------------------------------------------*/
+CREATE LOCAL TEMPORARY TABLE VOL_TOPPING_REVN ON COMMIT PRESERVE ROWS AS
+SELECT  NET_ADD.DAY_ID
+       ,NET_ADD.SUBR_ID
+       ,NET_ADD.SBSCRPN_ID 
+       ,SUM(COALESCE(PPUS.CPK_PASS,0) + COALESCE(PPUS.VCPK_VLUM,0) + COALESCE(PPUS.MNTH_RECR,0))/CAST(1.07 AS DECIMAL(20,4)) AS  REVN_AMNT
+       ,CASE WHEN SUM(COALESCE(PPUS.CPK_PASS,0) + COALESCE(PPUS.VCPK_VLUM,0) + COALESCE(PPUS.MNTH_RECR,0))/CAST(1.07 AS DECIMAL(20,4)) BETWEEN 50  AND 99  THEN '01) >=50 - 99B'
+             WHEN SUM(COALESCE(PPUS.CPK_PASS,0) + COALESCE(PPUS.VCPK_VLUM,0) + COALESCE(PPUS.MNTH_RECR,0))/CAST(1.07 AS DECIMAL(20,4)) BETWEEN 100 AND 149 THEN '02) >=100 - 149B'
+             WHEN SUM(COALESCE(PPUS.CPK_PASS,0) + COALESCE(PPUS.VCPK_VLUM,0) + COALESCE(PPUS.MNTH_RECR,0))/CAST(1.07 AS DECIMAL(20,4)) BETWEEN 150 AND 299 THEN '03) >=150 - 299B'
+             WHEN SUM(COALESCE(PPUS.CPK_PASS,0) + COALESCE(PPUS.VCPK_VLUM,0) + COALESCE(PPUS.MNTH_RECR,0))/CAST(1.07 AS DECIMAL(20,4)) BETWEEN 300 AND 599 THEN '04) >=300 - 599B'
+             WHEN SUM(COALESCE(PPUS.CPK_PASS,0) + COALESCE(PPUS.VCPK_VLUM,0) + COALESCE(PPUS.MNTH_RECR,0))/CAST(1.07 AS DECIMAL(20,4)) >= 600 THEN '05) >=600B'
+        END REVN_RNG
+	  
+FROM ${DB_AGG}.CLSTR_DAIL_NET_ADD AS NET_ADD
+
+INNER JOIN ${DB_AGG}.SBSCRPN_LOGIC AS SL
+ON NET_ADD.SBSCRPN_ID = SL.CURR_SBSCRPN_ID 
+
+INNER JOIN ${DB_AGG}.DAIL_OB_PP_PPUS AS PPUS
+ON SL.ACCT_ID = PPUS.ACCT_ID 
+AND SL.MSISDN  = PPUS.ACCS_METH_VAL 
+AND NET_ADD.DAY_ID = PPUS.PERD_DT
+
+WHERE NET_ADD.DAY_ID BETWEEN DATE'${DATE_DATE}'- 10 AND DATE '${DATE_DATE}'
+AND NET_ADD.ACCT_TYPE_CD = 0  
+AND (COALESCE(NET_ADD.ACTVN,0) = 1 OR COALESCE(NET_ADD.PORT_IN ,0) = 1)
+GROUP BY 1,2,3
+;
+
+-- SELECT COUNT(*) FROM VOL_TOPPING_REVN 
+
+/* -------------------------------------------------------------
+ --TEMPORARY TABLE => VOL_TOURIST_REVN
+----------------------------------------------------------------*/
+CREATE LOCAL TEMPORARY TABLE VOL_TOURIST_REVN ON COMMIT PRESERVE ROWS AS
+SELECT  NET_ADD.DAY_ID
+       ,NET_ADD.SUBR_ID
+       ,NET_ADD.SBSCRPN_ID 
+       ,COALESCE(TOUR_REVN.TOURIST_SIM_SVC_REVN_AMT,0) AS  REVN_AMNT
+       ,CASE WHEN COALESCE(TOUR_REVN.TOURIST_SIM_SVC_REVN_AMT,0) BETWEEN 50  AND 99  THEN '01) >=50 - 99B'
+             WHEN COALESCE(TOUR_REVN.TOURIST_SIM_SVC_REVN_AMT,0) BETWEEN 100 AND 149 THEN '02) >=100 - 149B'
+             WHEN COALESCE(TOUR_REVN.TOURIST_SIM_SVC_REVN_AMT,0) BETWEEN 150 AND 299 THEN '03) >=150 - 299B'
+             WHEN COALESCE(TOUR_REVN.TOURIST_SIM_SVC_REVN_AMT,0) BETWEEN 300 AND 599 THEN '04) >=300 - 599B'
+             WHEN COALESCE(TOUR_REVN.TOURIST_SIM_SVC_REVN_AMT,0) >= 600 THEN '05) >=600B'
+        END REVN_RNG
+	  
+FROM ${DB_AGG}.CLSTR_DAIL_NET_ADD AS NET_ADD
+
+INNER JOIN ${DB_AGG}.CLSTR_DAIL_SUBR_PP_REVN AS TOUR_REVN
+ON NET_ADD.SUBR_ID = TOUR_REVN.SUBR_ID
+AND NET_ADD.DAY_ID  = TOUR_REVN.DAY_ID
+
+WHERE NET_ADD.DAY_ID BETWEEN DATE'${DATE_DATE}'- 10 AND DATE '${DATE_DATE}'
+AND NET_ADD.ACCT_TYPE_CD = 0  
+AND (NET_ADD.ACTVN = 1 OR NET_ADD.PORT_IN = 1)
+-- (COALESCE(NET_ADD.ACTVN,0) = 1 OR COALESCE(NET_ADD.PORT_IN,0) = 1)
+;
+
+-- SELECT COUNT(*) FROM VOL_TOURIST_REVN 
+
+/* -------------------------------------------------------------
+ --TEMPORARY TABLE => VOL_SUM_NET_ADD_TMP1
+----------------------------------------------------------------*/
+CREATE LOCAL TEMPORARY TABLE VOL_SUM_NET_ADD_TMP1 ON COMMIT PRESERVE ROWS AS
+SELECT 
+      NET_ADD.DAY_ID 
+     ,NET_ADD.SUBR_ID
+     ,NET_ADD.SBSCRPN_ID
+     ,NET_ADD.COMP_CD 
+     ,NET_ADD.ACCT_TYPE_CD
+     ,NET_ADD.ACCT_CLASS_CD
+     ,NET_ADD.CORP_M2M       
+     ,NET_ADD.CORP_GRP_CD
+     ,NET_ADD.SGMT_CD
+     ,NET_ADD.OFFER_ID
+     ,NET_ADD.AOU_SEG
+     ,NET_ADD.TOURIST_SIM_CODE
+     ,NET_ADD.PROVNC_CD
+     ,NET_ADD.AMPHUR_CD
+     ,NET_ADD.TMBN_CD
+     ,CASE WHEN NET_ADD.ACCT_TYPE_CD = 0
+           THEN CASE WHEN PRTNR_INFO.MAP_PRTNR_CHNL_TYPE = 'Retail'  THEN 'a) Retail Sales'
+                     WHEN PRTNR_INFO.MAP_PRTNR_CHNL_TYPE = 'Consumer Direct Sales' AND PRTNR_INFO.MAP_PRTNR_CHNL_SUB_TYPE = 'Direct sales' THEN 'b) Direct Sales'
+                     WHEN PRTNR_INFO.MAP_PRTNR_CHNL_TYPE = 'Branded' AND PRTNR_INFO.MAP_RTR_TYPE = 'dtac center FOFO' THEN 'c) FOFO'
+                     WHEN PRTNR_INFO.MAP_PRTNR_CHNL_TYPE = 'Branded' AND PRTNR_INFO.MAP_RTR_TYPE = 'dtac hall'  THEN 'd) dtac Hall'
+                     WHEN PRTNR_INFO.MAP_PRTNR_CHNL_TYPE = 'Branded' AND PRTNR_INFO.MAP_RTR_TYPE = 'dtac center COCO' THEN 'e) COCO'
+                     WHEN PRTNR_INFO.MAP_PRTNR_CHNL_TYPE = 'Branded' AND PRTNR_INFO.MAP_RTR_TYPE = 'dtac express' THEN 'f) dtac Express'
+                     WHEN PRTNR_INFO.MAP_PRTNR_CHNL_TYPE = 'Partner' AND PRTNR_INFO.MAP_PRTNR_CHNL_SUB_TYPE = 'Wholesales & Alternative' THEN 'g) Whole Sales'
+                     WHEN PRTNR_INFO.MAP_PRTNR_CHNL_TYPE = 'Partner' AND PRTNR_INFO.MAP_PRTNR_CHNL_SUB_TYPE = 'Moderntrade'  THEN 'h) Modern Trade'
+                     WHEN PRTNR_INFO.MAP_PRTNR_CHNL_TYPE = 'Partner' AND PRTNR_INFO.MAP_PRTNR_CHNL_SUB_TYPE = 'Telco Chain Stores  & IT Chain Stores' THEN 'i) Key Account'
+                     ELSE 'j) Others'
+               END
+           WHEN NET_ADD.ACCT_TYPE_CD = 1 
+           THEN CASE WHEN NET_ADD.CHNL = 'Call center' THEN 'l) Call center'
+                     --Add by "Q104249 SIM Digital Journey - Recognize online GA"
+                     WHEN NET_ADD.CHNL = 'OnlineMedia' 
+                       OR NET_ADD.CHNL = 'OnlineStore' THEN 'm) Digital'
+                     WHEN NET_ADD.CHNL = 'Online' THEN 'm) Digital'
+                     WHEN NET_ADD.CHNL = 'SelfService' THEN 'n) SelfService'
+                     WHEN PRTNR_INFO.MAP_PRTNR_CHNL_TYPE = 'Branded' AND PRTNR_INFO.MAP_RTR_TYPE = 'dtac center FOFO'  THEN 'a) FOFO'
+                     WHEN PRTNR_INFO.MAP_PRTNR_CHNL_TYPE = 'Branded' AND PRTNR_INFO.MAP_RTR_TYPE = 'dtac hall' AND MAP_RTR_SUB_TYPE <> 'Postpaid VAN' THEN 'b) dtac Hall'
+                     WHEN PRTNR_INFO.MAP_PRTNR_CHNL_TYPE = 'Branded' AND PRTNR_INFO.MAP_RTR_TYPE = 'dtac center COCO' THEN 'c) COCO'
+                     WHEN PRTNR_INFO.MAP_PRTNR_CHNL_TYPE = 'Branded' AND PRTNR_INFO.MAP_RTR_TYPE = 'dtac express' THEN 'd) dtac Express'
+                     WHEN PRTNR_INFO.MAP_PRTNR_CHNL_TYPE = 'Retail'  AND PRTNR_INFO.MAP_RTR_SUB_TYPE = 'Blue Shop' THEN 'e) Blue Shop'
+                     WHEN PRTNR_INFO.MAP_PRTNR_CHNL_TYPE = 'Branded' AND PRTNR_INFO.MAP_RTR_TYPE = 'dtac hall' AND PRTNR_INFO.MAP_RTR_SUB_TYPE = 'Postpaid VAN' THEN 'f) Postpaid VAN'
+                     WHEN PRTNR_INFO.MAP_PRTNR_CHNL_TYPE = 'Consumer Direct Sales' AND PRTNR_INFO.MAP_RTR_TYPE = 'Van' AND PRTNR_INFO.MAP_RTR_SUB_TYPE = 'Van' THEN 'f) Postpaid VAN'
+					 WHEN PRTNR_INFO.MAP_PRTNR_CHNL_TYPE = 'Consumer Direct Sales' AND PRTNR_INFO.MAP_PRTNR_CHNL_SUB_TYPE = 'Event' THEN 'g) Key Account'
+                     WHEN PRTNR_INFO.MAP_PRTNR_CHNL_TYPE = 'Partner' AND PRTNR_INFO.MAP_PRTNR_CHNL_SUB_TYPE = 'Telco Chain Stores  & IT Chain Stores' THEN 'g) Key Account'
+                     WHEN PRTNR_INFO.MAP_PRTNR_CHNL_TYPE = 'Partner' AND PRTNR_INFO.MAP_PRTNR_CHNL_SUB_TYPE = 'Moderntrade'  THEN 'h) Modern Trade'
+                     WHEN PRTNR_INFO.MAP_PRTNR_CHNL_TYPE = 'SME' THEN 'i) SME'
+                     -- Q104371 : Add New Condition
+                     WHEN NET_ADD.SGMT_CD = 3000 THEN 'i) SME'
+                     WHEN NET_ADD.SGMT_CD = 1000 AND NET_ADD.CORP_M2M = 0 THEN 'j) Corp'
+                     WHEN NET_ADD.SGMT_CD = 1000 AND NET_ADD.CORP_M2M = 1 THEN 'k) Corp M2M'
+                     ELSE 'o) Others' 
+                END  
+      END AS GA_CHNL
+     , NET_ADD.B2B_CHNL_ID AS B2B_CHNL_ID 
+     ,COALESCE(NET_ADD.DVC_BUNDLED,'1) SIM Only') AS DVC_BUNDLED
+     ,NET_ADD.ACTVN
+     ,NET_ADD.PORT_IN
+     ,NET_ADD.PP2PO
+     ,NET_ADD.PO2PP
+     ,NET_ADD.CLSE_CHURN
+     ,NET_ADD.FRC_CHURN
+     ,NET_ADD.PORT_OUT
+     ,NET_ADD.ADJ_SALE          
+     ,NET_ADD.ADJ_CHURN    
+     ,NET_ADD.TRINET_PORT_IN
+     ,NET_ADD.TRINET_PORT_OUT
+     ,NET_ADD.INACT_SUB_PRE    
+     ,NET_ADD.REACT_PRE
+     ,NET_ADD.INACT_OUT_PRE
+	 
+FROM ${DB_AGG}.CLSTR_DAIL_NET_ADD AS NET_ADD
+
+LEFT JOIN ${DB_AGG}.CLSTR_DMS_PRTNR_MAPP_CHANNEL AS PRTNR_INFO
+ON NET_ADD.RTR_ID  = PRTNR_INFO.PRTNR_ID
+
+WHERE NET_ADD.DAY_ID BETWEEN DATE'${DATE_DATE}'- 10 AND DATE '${DATE_DATE}'
+--PRIMARY INDEX(DAY_ID,PROVNC_CD ,AMPHUR_CD ,TMBN_CD )
+;
+
+/* -------------------------------------------------------------
+ --TEMPORARY TABLE => VOL_SUM_NET_ADD_TMP2
+----------------------------------------------------------------*/
+CREATE LOCAL TEMPORARY TABLE VOL_SUM_NET_ADD_TMP2 ON COMMIT PRESERVE ROWS AS
+SELECT NET_ADD.*
+      ,DSST.SIM_SPCL_TYPE_CD AS ACCS_METH_SPCL_TYPE_CD
+      ,CASE WHEN UPPER(DSST.SIM_SPCL_TYPE_NM) LIKE '%TOUR%'
+                       OR UPPER(DSST.SIM_SPCL_TYPE_NM) LIKE '%FOREIGN%'
+                       OR UPPER(DSST.SIM_SPCL_TYPE_NM) LIKE '%HOLIDAY%'
+                       OR UPPER(DSST.SIM_SPCL_TYPE_NM) LIKE '%TOURGUIDE%'  
+            THEN 'Tourist SIM'
+            WHEN DSST.SIM_SPCL_TYPE_NM LIKE '%MM%' OR DSST.SIM_SPCL_TYPE_NM LIKE '%CM%'
+              OR UPPER(DSST.SIM_SPCL_TYPE_NM) LIKE '%MYANMAR%'
+	  		 OR UPPER(DSST.SIM_SPCL_TYPE_NM) LIKE '%BURMESE%'
+	  		 OR UPPER(DSST.SIM_SPCL_TYPE_NM) LIKE '%LAO%'
+	  		 OR UPPER(DSST.SIM_SPCL_TYPE_NM) LIKE '%CAMBODIA%'
+              OR UPPER(DSST.SIM_SPCL_TYPE_NM) LIKE '%KHMER%' 
+              OR DSST.SIM_SPCL_TYPE_CD IN ('D21', 'D22', 'D23')
+            THEN 'Migrant SIM'
+            ELSE 'Mass SIM'
+       END AS SIM_TYPE 
+      ,CASE WHEN (NET_ADD.DAY_ID - COALESCE(CAST(DSP.FIRST_SWTCH_ON_DT AS DATE),NET_ADD.DAY_ID))+1  <= 90     THEN '01) 0-3 M'
+            WHEN (NET_ADD.DAY_ID - COALESCE(CAST(DSP.FIRST_SWTCH_ON_DT AS DATE),NET_ADD.DAY_ID))+1  <= 180    THEN '02) 3-6 M'
+            WHEN (NET_ADD.DAY_ID - COALESCE(CAST(DSP.FIRST_SWTCH_ON_DT AS DATE),NET_ADD.DAY_ID))+1  <= 1*365  THEN '03) 6-12 M'
+            WHEN (NET_ADD.DAY_ID - COALESCE(CAST(DSP.FIRST_SWTCH_ON_DT AS DATE),NET_ADD.DAY_ID))+1  <= 3*365  THEN '04) 1-3 Y'
+            WHEN (NET_ADD.DAY_ID - COALESCE(CAST(DSP.FIRST_SWTCH_ON_DT AS DATE),NET_ADD.DAY_ID))+1  <= 5*365  THEN '05) 3-5 Y'
+            WHEN (NET_ADD.DAY_ID - COALESCE(CAST(DSP.FIRST_SWTCH_ON_DT AS DATE),NET_ADD.DAY_ID))+1  <= 10*365 THEN '06) 5-10 Y'
+            ELSE '07) >10 Y'
+       END AS AOU_BAND    
+
+FROM VOL_SUM_NET_ADD_TMP1  AS NET_ADD
+
+LEFT JOIN ${DB_AGG}.DIM_SUBR_PROFL AS DSP
+ON NET_ADD.SUBR_ID = DSP.SUBR_ID
+
+LEFT JOIN ${DB_AGG}.DIM_SIM_SPCL_TYPE AS DSST
+ON DSP.SIM_SPCL_TYPE_CD = DSST.SIM_SPCL_TYPE_CD ;
+   
+/*================ VOL_SUM_NET_ADD_TMP3 ==============*/
+DROP TABLE IF EXISTS VOL_SUM_NET_ADD_TMP3 ;
+
+/* -------------------------------------------------------------
+ --TEMPORARY TABLE => VOL_SUM_NET_ADD_TMP3
+----------------------------------------------------------------*/
+CREATE LOCAL TEMPORARY TABLE VOL_SUM_NET_ADD_TMP3 ON COMMIT PRESERVE ROWS AS
+SELECT NET_ADD.*
+       ,DSA.ARC_TYPE AS ARC_TYPE
+       ,CASE WHEN SIM_TYPE IN ('Tourist SIM') THEN TOUR_REVN.REVN_RNG 
+             ELSE TOPP_REVN.REVN_RNG END AS AP_PRICE_RNG
+       ,TOUR_REVN.REVN_AMNT  AS   TOUR_REVN_AMNT 
+       ,TOPP_REVN.REVN_AMNT  AS   TOPP_REVN_AMNT 
+      
+FROM VOL_SUM_NET_ADD_TMP2  AS NET_ADD  
+   
+LEFT JOIN ${DB_AGG}.DIM_SUBR_ARC AS DSA
+ON NET_ADD.SUBR_ID = DSA.SUBR_ID 
+AND NET_ADD.DAY_ID  = DSA.SWTCH_ON_DT
+AND NET_ADD.ACCT_TYPE_CD = 0 /*Postpaid*/
+
+LEFT JOIN VOL_TOPPING_REVN AS TOPP_REVN
+ON NET_ADD.SUBR_ID = TOPP_REVN.SUBR_ID
+AND NET_ADD.SBSCRPN_ID = TOPP_REVN.SBSCRPN_ID
+AND NET_ADD.DAY_ID  = TOPP_REVN.DAY_ID
+  
+LEFT JOIN VOL_TOURIST_REVN AS TOUR_REVN
+ON NET_ADD.SUBR_ID = TOUR_REVN.SUBR_ID
+AND NET_ADD.SBSCRPN_ID = TOUR_REVN.SBSCRPN_ID
+AND NET_ADD.DAY_ID  = TOUR_REVN.DAY_ID
+;
+ 
+/*================ VOL_SUM_NET_ADD_TMP4 ==============*/
+DROP TABLE IF EXISTS VOL_SUM_NET_ADD_TMP4 ; 
+
+/* -------------------------------------------------------------
+ --TEMPORARY TABLE => VOL_SUM_NET_ADD_TMP4
+----------------------------------------------------------------*/
+CREATE LOCAL TEMPORARY TABLE VOL_SUM_NET_ADD_TMP4 ON COMMIT PRESERVE ROWS AS
+SELECT NET_ADD.*
+      ,DSGT.USER_TYPE AS USER_TYPE   
+	   
+FROM VOL_SUM_NET_ADD_TMP3  AS NET_ADD 
+      
+LEFT JOIN ${DB_AGG}.DIM_SUBR_GA_TYPE AS DSGT
+ON  NET_ADD.SUBR_ID= DSGT.SUBR_ID
+AND NET_ADD.SBSCRPN_ID = DSGT.SBSCRPN_ID
+;
+
+/*================ VOL_SUM_NET_ADD_TMP5 ==============*/
+DROP TABLE IF EXISTS VOL_SUM_NET_ADD_TMP5 ; 
+
+/* -------------------------------------------------------------
+ --TEMPORARY TABLE => VOL_SUM_NET_ADD_TMP5
+----------------------------------------------------------------*/
+CREATE LOCAL TEMPORARY TABLE VOL_SUM_NET_ADD_TMP5 ON COMMIT PRESERVE ROWS AS
+SELECT 
+      NET_ADD.DAY_ID 
+     ,NET_ADD.COMP_CD 
+     ,NET_ADD.ACCT_TYPE_CD
+     ,NET_ADD.ACCT_CLASS_CD
+     ,NET_ADD.CORP_M2M       
+     ,NET_ADD.CORP_GRP_CD
+     ,NET_ADD.SGMT_CD
+     ,NET_ADD.OFFER_ID
+     ,NET_ADD.AOU_SEG
+     ,NET_ADD.TOURIST_SIM_CODE
+     ,NET_ADD.ACCS_METH_SPCL_TYPE_CD
+     ,NET_ADD.SIM_TYPE
+     ,NET_ADD.PROVNC_CD
+     ,NET_ADD.AMPHUR_CD
+     ,NET_ADD.TMBN_CD
+     ,NET_ADD.AOU_BAND
+     ,NET_ADD.GA_CHNL
+     ,NET_ADD.ARC_TYPE
+     ,NET_ADD.DVC_BUNDLED
+     ,NET_ADD.USER_TYPE
+     ,NET_ADD.B2B_CHNL_ID
+     ,NET_ADD.AP_PRICE_RNG     
+     ,SUM(NET_ADD.ACTVN) 		AS ACTVN
+     ,SUM(NET_ADD.PORT_IN) 		AS PORT_IN
+     ,SUM(NET_ADD.PP2PO) 		AS PP2PO
+     ,SUM(NET_ADD.PO2PP) 		AS PO2PP
+     ,SUM(NET_ADD.CLSE_CHURN) 		AS CLSE_CHURN 
+     ,SUM(NET_ADD.FRC_CHURN) 		AS FRC_CHURN
+     ,SUM(NET_ADD.PORT_OUT) 		AS PORT_OUT
+     ,SUM(NET_ADD.ADJ_SALE) 		AS ADJ_SALE          
+     ,SUM(NET_ADD.ADJ_CHURN) 		AS ADJ_CHURN      
+     ,SUM(NET_ADD.TRINET_PORT_IN) 	AS TRINET_PORT_IN
+     ,SUM(NET_ADD.TRINET_PORT_OUT) 	AS TRINET_PORT_OUT
+     ,SUM(NET_ADD.INACT_SUB_PRE) 	AS INACT_SUB_PRE      
+     ,SUM(NET_ADD.REACT_PRE)		AS REACT_PRE
+     ,SUM(NET_ADD.INACT_OUT_PRE) 	AS INACT_OUT_PRE 
+     ,SUM(CASE WHEN NET_ADD.ACCT_TYPE_CD = 0 THEN COALESCE(NET_ADD.ACTVN,0) + COALESCE(NET_ADD.PORT_IN,0)  + COALESCE(NET_ADD.PO2PP,0) 
+               WHEN NET_ADD.ACCT_TYPE_CD = 1 THEN COALESCE(NET_ADD.ACTVN,0) + COALESCE(NET_ADD.PORT_IN,0)  + COALESCE(NET_ADD.PP2PO,0) 
+               ELSE 0
+          END) AS GA_SUBR_INCLD_PO2PP
+     ,SUM(CASE WHEN NET_ADD.ACCT_TYPE_CD = 0 THEN COALESCE(NET_ADD.ACTVN,0) + COALESCE(NET_ADD.PORT_IN,0) 
+               WHEN NET_ADD.ACCT_TYPE_CD = 1 THEN COALESCE(NET_ADD.ACTVN,0) + COALESCE(NET_ADD.PORT_IN,0)  + COALESCE(NET_ADD.PP2PO,0) 
+               ELSE 0
+          END) AS GA_SUBR
+     ,SUM(CASE WHEN NET_ADD.ACCT_TYPE_CD = 0 
+               THEN COALESCE(NET_ADD.INACT_SUB_PRE,0) + COALESCE(NET_ADD.PORT_OUT,0) 
+                    + COALESCE(NET_ADD.PP2PO,0) - COALESCE(NET_ADD.REACT_PRE,0)
+                    + COALESCE(NET_ADD.CLSE_CHURN,0) + COALESCE(NET_ADD.FRC_CHURN,0) 
+                    - COALESCE(NET_ADD.INACT_OUT_PRE,0) 
+               WHEN NET_ADD.ACCT_TYPE_CD = 1 
+               THEN COALESCE(NET_ADD.PORT_OUT,0) + COALESCE(NET_ADD.PO2PP,0) 
+                    + COALESCE(NET_ADD.CLSE_CHURN,0) + COALESCE(NET_ADD.FRC_CHURN,0)
+          END) AS CHURN
+    ,SUM(CASE WHEN SIM_TYPE IN ('Tourist SIM') AND TOUR_REVN_AMNT >= 50 THEN 1 
+              WHEN TOPP_REVN_AMNT>= 50 THEN 1 
+              ELSE 0
+          END) AS AP_SUBR
+    ,SUM(CASE WHEN ACTY.OUTG_ACTV_FLG ='Y'
+              THEN CASE WHEN NET_ADD.ACCT_TYPE_CD = 0 AND COALESCE(NET_ADD.ACTVN,0) + COALESCE(NET_ADD.PORT_IN,0)  + COALESCE(NET_ADD.PO2PP,0) > 0 THEN 1 
+                        WHEN NET_ADD.ACCT_TYPE_CD = 1 AND COALESCE(NET_ADD.ACTVN,0) + COALESCE(NET_ADD.PORT_IN,0)  + COALESCE(NET_ADD.PP2PO,0) > 0 THEN 1
+                        ELSE 0 
+                   END 
+              ELSE 0
+         END) AS GA_USG1D_SUBR_INCLD_PO2PP
+    ,SUM(CASE WHEN ACTY.OUTG_ACTV_FLG ='Y'
+              THEN CASE WHEN NET_ADD.ACCT_TYPE_CD = 0 AND COALESCE(NET_ADD.ACTVN,0) + COALESCE(NET_ADD.PORT_IN,0) > 0 THEN 1
+                        WHEN NET_ADD.ACCT_TYPE_CD = 1 AND COALESCE(NET_ADD.ACTVN,0) + COALESCE(NET_ADD.PORT_IN,0)  + COALESCE(NET_ADD.PP2PO,0) > 0 THEN 1
+                        ELSE 0
+                   END
+              ELSE 0
+         END) AS GA_USG1D_SUBR
+
+FROM  VOL_SUM_NET_ADD_TMP4  AS NET_ADD
+LEFT  JOIN ${DB_AGG}.SNP_DAIL_ACTY AS ACTY
+ON    NET_ADD.SUBR_ID = ACTY.SUBR_ID
+AND   NET_ADD.DAY_ID  = ACTY.DT
+
+GROUP BY 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22;    
+
+/*================ Insert Target ==============*/
+
+DELETE FROM ${DB_AGG}.DAIL_SUM_NET_ADD
+WHERE  DAY_ID BETWEEN DATE'${DATE_DATE}'- 10 AND DATE '${DATE_DATE}' ;
+
+/* -------------------------------------------------------------
+ --INSERT TABLE => DAIL_SUM_NET_ADD
+----------------------------------------------------------------*/
+INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
+(
+     DAY_ID
+    ,COMP_CD
+    ,ACCT_TYPE_CD
+    ,ACCT_CLASS_CD
+    ,CORP_M2M
+    ,CORP_GRP_CD
+    ,SGMT_CD
+    ,OFFER_ID
+    ,AOU_SEG
+    ,TOURIST_SIM_CODE
+    ,ACCS_METH_SPCL_TYPE_CD
+    ,SIM_TYPE
+    ,PROVNC_CD
+    ,AMPHUR_CD
+    ,TMBN_CD
+    ,AOU_BAND
+    ,GA_CHNL
+    ,ARC_TYPE
+    ,DVC_BUNDLED
+    ,USER_TYPE
+    ,AP_PRICE_RNG
+    ,B2B_CHNL_ID -- New column for Q109592 B2B Dashboard
+    ,AP_SUBR	
+    ,GA_SUBR_INCLD_PO2PP
+    ,GA_SUBR
+    ,CHURN
+    ,ACTVN
+    ,PORT_IN
+    ,PP2PO
+    ,PO2PP
+    ,CLSE_CHURN
+    ,FRC_CHURN
+    ,PORT_OUT
+    ,ADJ_SALE
+    ,ADJ_CHURN
+    ,TRINET_PORT_IN
+    ,TRINET_PORT_OUT
+    ,INACT_SUB_PRE
+    ,REACT_PRE
+    ,INACT_OUT_PRE
+    ,GA_USG1D_SUBR_INCLD_PO2PP
+    ,GA_USG1D_SUBR
+    ,REC_START_DT
+    ,REC_END_DT
+    ,REC_DELETED_FLAG
+    ,CTL_ID
+    ,INS_PROC_NAME
+    ,INS_TXF_BATCHID
+    ,UPD_PROC_NAME
+    ,UPD_TXF_BATCHID
+    ,BUSINESS_DATE
+)
+SELECT TMP5.DAY_ID	            AS DAY_ID
+       ,TMP5.COMP_CD	            AS COMP_CD
+       ,TMP5.ACCT_TYPE_CD	    AS ACCT_TYPE_CD
+       ,TMP5.ACCT_CLASS_CD	    AS ACCT_CLASS_CD
+       ,TMP5.CORP_M2M	            AS CORP_M2M
+       ,TMP5.CORP_GRP_CD	    AS CORP_GRP_CD
+       ,TMP5.SGMT_CD	            AS SGMT_CD
+       ,TMP5.OFFER_ID	            AS OFFER_ID
+       ,TMP5.AOU_SEG	            AS AOU_SEG
+       ,TMP5.TOURIST_SIM_CODE	    AS TOURIST_SIM_CODE
+       ,TMP5.ACCS_METH_SPCL_TYPE_CD AS ACCS_METH_SPCL_TYPE_CD
+       ,TMP5.SIM_TYPE	            AS SIM_TYPE
+       ,TMP5.PROVNC_CD	            AS PROVNC_CD
+       ,TMP5.AMPHUR_CD	            AS AMPHUR_CD
+       ,TMP5.TMBN_CD	            AS TMBN_CD
+       ,TMP5.AOU_BAND	            AS AOU_BAND
+       ,TMP5.GA_CHNL	            AS GA_CHNL
+       ,TMP5.ARC_TYPE	            AS ARC_TYPE
+       ,TMP5.DVC_BUNDLED	    AS DVC_BUNDLED
+       ,TMP5.USER_TYPE	            AS USER_TYPE
+       ,TMP5.AP_PRICE_RNG	    AS AP_PRICE_RNG
+       ,TMP5.B2B_CHNL_ID	    AS B2B_CHNL_ID   -- New column for Q109592 B2B Dashboard
+       ,COALESCE(AP_SUBR,0)         AS AP_SUBR
+       ,COALESCE(GA_SUBR_INCLD_PO2PP,0) AS GA_SUBR_INCLD_PO2PP
+       ,COALESCE(GA_SUBR,0)         AS GA_SUBR
+       ,COALESCE(CHURN,0)           AS CHURN
+       ,COALESCE(ACTVN,0)           AS ACTVN
+       ,COALESCE(PORT_IN,0)         AS PORT_IN
+       ,COALESCE(PP2PO,0)           AS PP2PO
+       ,COALESCE(PO2PP,0)           AS PO2PP
+       ,COALESCE(CLSE_CHURN,0)      AS CLSE_CHURN
+       ,COALESCE(FRC_CHURN,0)       AS FRC_CHURN
+       ,COALESCE(PORT_OUT,0)        AS PORT_OUT
+       ,COALESCE(ADJ_SALE,0)        AS ADJ_SALE
+       ,COALESCE(ADJ_CHURN,0)       AS ADJ_CHURN
+       ,COALESCE(TRINET_PORT_IN,0)  AS TRINET_PORT_IN
+       ,COALESCE(TRINET_PORT_OUT,0) AS TRINET_PORT_OUT
+       ,COALESCE(INACT_SUB_PRE,0)   AS INACT_SUB_PRE
+       ,COALESCE(REACT_PRE,0)       AS REACT_PRE
+       ,COALESCE(INACT_OUT_PRE,0)   AS INACT_OUT_PRE
+       ,COALESCE(GA_USG1D_SUBR_INCLD_PO2PP,0) AS GA_USG1D_SUBR_INCLD_PO2PP
+       ,COALESCE(GA_USG1D_SUBR,0)   AS GA_USG1D_SUBR
+       ,CAST('${DATE_DATE}'||' '||'00:00:00' AS TIMESTAMP(6)) AS REC_START_DT
+       ,'9999-12-31 23:59:59' AS REC_END_DT
+       ,0    AS REC_DELETED_FLAG
+       ,0    AS CTL_ID
+       ,NULL AS INS_PROC_NAME
+       ,NULL AS INS_TXF_BATCHID
+       ,NULL AS UPD_PROC_NAME
+       ,NULL AS UPD_TXF_BATCHID
+       ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
+	   
+FROM VOL_SUM_NET_ADD_TMP5 TMP5 ;
+
+/*=================== Check Data ================*/
+/*SELECT * FROM VOL_SUM_NET_ADD_TMP5 limit 100
+
+SELECT COUNT(*) FROM VOL_SUM_NET_ADD_TMP5; 
+SELECT COUNT(*) FROM ${DB_AGG}.DIM_SUBR_ARC;
+SELECT DAY_ID,COUNT(*) FROM ${DB_AGG}.DAIL_SUM_NET_ADD WHERE DAY_ID >= '2020-12-11' GROUP by 1 order by 1 ;
+SELECT COUNT(*)
+FROM ${DB_AGG}.CLSTR_DAIL_NET_ADD AS NET_ADD
+WHERE NET_ADD.DAY_ID BETWEEN DATE'${DATE_DATE}'- 10 AND DATE '${DATE_DATE}' */
+/*================================================= */

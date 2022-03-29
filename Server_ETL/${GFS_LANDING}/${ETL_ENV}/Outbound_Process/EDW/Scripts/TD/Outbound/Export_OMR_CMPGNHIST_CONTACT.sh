@@ -1,0 +1,640 @@
+#!/bin/ksh
+##################################################################################################
+# SCRIPT NAME      :
+# DESCRIPTION      : Run Outbound for Campaign
+# AUTHOR           : Khachornpop W.
+# CREATED DATE     : 2015-11-18
+##################################################################################################
+# CHANGED REVISION
+#   2018-03-21       Piyanat K.    :     Modify condition Split file 1 million line per file for convert character set to UTF-8
+##################################################################################################
+
+
+#-- Get Varible Parameter --#
+. ~${LOGNAME}/EDW.cfg
+
+#-- Get Configuration file --#
+. ${TDENV}/EDW/CONF/TD/Global_Configuration.inc
+
+
+TOTAL_ROWS=0
+
+Usage()
+{
+  echo "usage: ${PROGNAME} [ProcessName] [DatabaseName] [TableName] [ExportFile] [LogFile] [BusinessDate]"
+}
+
+if [ $# -eq 6 ]
+then
+  PROCESS_NAME=$1
+  DB=$2
+  TABLE_NAME=$3
+  EXPORT_FILE_NAME=$4
+  LOG_FILE_EXPORT=$5
+  BUSINESSDATE=$6
+else
+  Usage
+  return 9
+fi
+
+#-- Get Configuration file --#
+. ${TDENV}/EDW/CONF/TD/Database_Component.inc
+
+
+# ======================================================================== #
+# Query for get data from database							      										 #
+# ======================================================================== #
+
+SCRIPT="
+CREATE LOCAL TEMP TABLE VOL_CMPGN_CONTACT ON COMMIT PRESERVE ROWS  AS (
+    SELECT CONT.CMPGN_CONTACT_ID,
+           COALESCE(CONT.PRNT_CMPGN_CONTACT_ID::VARCHAR(80),'') PRNT_CMPGN_CONTACT_ID,
+           CONT.SBSCRPN_ID,
+           --CONT.PARTY_ID,
+           CONT.ACCT_ID,
+           CONT.CONTACT_ID,
+           CONT.ACCT_NUM,
+           CONT.ACCS_METH_VAL,
+           CONT.CMPGN_ID,
+           --CONT.CMPGN_CONTACT_STAT,
+           --CONT.CMPGN_CONTACT_STAT_RSN,
+           --CONT.CMPGN_CONTACT_STAT_DTL,
+           --CONT.CTRL_FLG,
+           --CONT.EMPWMNT_CMPGN_CONTACT_FLG,
+           CONT.CMPGN_CONTACT_DT,
+           CONT.CONTACT_DIRCTN,
+           --CONT.CMPGN_CONTACT_CRTD_DTTM,
+           --CONT.CMPGN_CONTACT_CRTD_BY,
+           --CONT.CMPGN_CONTACT_UPTD_DTTM,
+           --CONT.CMPGN_CONTACT_UPTD_BY,
+           UPPER(CONT.CONTACT_DIRCTN) AS DIRCTN
+    FROM ${TGTVDB}.CMPGN_CONTACT CONT
+    WHERE  --CONT.LAST_UPTD_DTTM >= CAST('2015-11-14 00:00:00' AS TIMESTAMP(0)) --Ignore update record
+        CONT.CMPGN_CONTACT_DT_PPI  = DATE'${BUSINESSDATE}'  -- EDW Enhancement Project 2012-09-21
+    )   ;
+     
+    --12,476,385
+-- .IF ERRORCODE <> 0 THEN .QUIT ERRORLEVEL
+
+    --CREATE LOCAL TEMP TABLE VOL_CMPGN_CONTACT_OFFER_REL ON COMMIT PRESERVE ROWS  AS (
+    --    SELECT CONTOFF.CMPGN_CONTACT_ID,
+    --           CONTOFF.CMPGN_OFFER_LST_ID,
+    --           CONTOFF.CMPGN_OFFER_ID,
+    --           CONTOFF.CMPGN_OFFER_HIST_ID
+    --           --CONTOFF.DSPLY_NUM,
+    --           --CONTOFF.CMPGN_OFFER_CRTD_DTTM,
+    --           --CONTOFF.CMPGN_OFFER_CRTD_BY,
+    --           --CONTOFF.CMPGN_OFFER_UPTD_DTTM,
+    --           --CONTOFF.CMPGN_OFFER_UPTD_BY
+    --    FROM  ${TGTVDB}.CMPGN_CONTACT_OFFER_REL CONTOFF
+    --    --WHERE  CAST(CONTOFF.CMPGN_OFFER_CRTD_DTTM AS DATE) >= (CURRENT_DATE - 45)
+    --)   ;
+    -- 
+
+    --CREATE LOCAL TEMP TABLE VOL_OFFER_INFO ON COMMIT PRESERVE ROWS  AS  (
+    --SELECT CMPGN_OFFER_ID
+    --FROM   ${TGTVDB}.CMPGN_OFFER
+    --WHERE  CAST(CMPGN_OFFER_END_DT AS DATE) >= (CURRENT_DATE - 31)
+    --)  
+    --  ; 
+
+    CREATE LOCAL TEMP TABLE VOL_CONT_OFFER ON COMMIT PRESERVE ROWS  AS  (
+        SELECT CONT.CMPGN_CONTACT_ID,
+               CONT.SBSCRPN_ID,
+               --CONT.PARTY_ID,
+               CONT.ACCT_ID,
+               CONT.CONTACT_ID,
+               CONT.ACCT_NUM,
+               CONT.ACCS_METH_VAL,
+               CONT.CMPGN_ID,
+               --CONT.CMPGN_CONTACT_STAT,
+               --CONT.CMPGN_CONTACT_STAT_RSN,
+               --CONT.CMPGN_CONTACT_STAT_DTL,
+               --CONT.CTRL_FLG,
+               --CONT.EMPWMNT_CMPGN_CONTACT_FLG,
+               CONT.CMPGN_CONTACT_DT,
+               CONT.CONTACT_DIRCTN,
+               --CONT.CMPGN_CONTACT_CRTD_DTTM,
+               --CONT.CMPGN_CONTACT_CRTD_BY,
+               --CONT.CMPGN_CONTACT_UPTD_DTTM,
+               --CONT.CMPGN_CONTACT_UPTD_BY,
+               CONTOFF.CMPGN_OFFER_LST_ID,
+               CONTOFF.CMPGN_OFFER_ID,
+               CONTOFF.CMPGN_OFFER_HIST_ID
+               --CONTOFF.DSPLY_NUM,
+               --CONTOFF.CMPGN_OFFER_CRTD_DTTM,
+               --CONTOFF.CMPGN_OFFER_CRTD_BY,
+               --CONTOFF.CMPGN_OFFER_UPTD_DTTM,
+               --CONTOFF.CMPGN_OFFER_UPTD_BY
+        FROM VOL_CMPGN_CONTACT CONT
+        INNER JOIN ${TGTVDB}.CMPGN_CONTACT_OFFER_REL CONTOFF
+            ON CONT.CMPGN_CONTACT_ID = CONTOFF.CMPGN_CONTACT_ID
+        INNER JOIN ${TGTVDB}.CMPGN_OFFER OFFER
+            ON CONTOFF.CMPGN_OFFER_ID = OFFER.CMPGN_OFFER_ID
+        WHERE CONT.DIRCTN = 'OUTBOUND' -- changed
+        OR CONT.PRNT_CMPGN_CONTACT_ID IS NULL -- Include NCCA Inbound
+    )  
+    ; 
+-- .IF ERRORCODE <> 0 THEN .QUIT ERRORLEVEL
+
+    INSERT INTO VOL_CONT_OFFER
+    SELECT CONT.CMPGN_CONTACT_ID,
+           CONT.SBSCRPN_ID,
+           --CONT.PARTY_ID,
+           CONT.ACCT_ID,
+           CONT.CONTACT_ID,
+           CONT.ACCT_NUM,
+           CONT.ACCS_METH_VAL,
+           CONT.CMPGN_ID,
+           --CONT.CMPGN_CONTACT_STAT,
+           --CONT.CMPGN_CONTACT_STAT_RSN,
+           --CONT.CMPGN_CONTACT_STAT_DTL,
+           --CONT.CTRL_FLG,
+           --CONT.EMPWMNT_CMPGN_CONTACT_FLG,
+           CONT.CMPGN_CONTACT_DT,
+           CONT.CONTACT_DIRCTN,
+           --CONT.CMPGN_CONTACT_CRTD_DTTM,
+           --CONT.CMPGN_CONTACT_CRTD_BY,
+           --CONT.CMPGN_CONTACT_UPTD_DTTM,
+           --CONT.CMPGN_CONTACT_UPTD_BY,
+           CONTOFF.CMPGN_OFFER_LST_ID,
+           CONTOFF.CMPGN_OFFER_ID,
+           CONTOFF.CMPGN_OFFER_HIST_ID
+           --CONTOFF.DSPLY_NUM,
+           --CONTOFF.CMPGN_OFFER_CRTD_DTTM,
+           --CONTOFF.CMPGN_OFFER_CRTD_BY,
+           --CONTOFF.CMPGN_OFFER_UPTD_DTTM,
+           --CONTOFF.CMPGN_OFFER_UPTD_BY
+    FROM VOL_CMPGN_CONTACT CONT
+    INNER JOIN ${TGTVDB}.CMPGN_CONTACT_OFFER_REL CONTOFF
+        ON CONT.PRNT_CMPGN_CONTACT_ID = CONTOFF.CMPGN_CONTACT_ID
+    INNER JOIN ${TGTVDB}.CMPGN_OFFER OFFER
+        ON CONTOFF.CMPGN_OFFER_ID = OFFER.CMPGN_OFFER_ID
+    WHERE CONT.DIRCTN =  'INBOUND'
+    AND CONT.PRNT_CMPGN_CONTACT_ID IS NOT NULL;
+-- .IF ERRORCODE <> 0 THEN .QUIT ERRORLEVEL
+
+
+    --CREATE LOCAL TEMP TABLE VOL_CONT_OFFER2 ON COMMIT PRESERVE ROWS  AS  (
+    --SELECT CONTOFF.*
+    --       --OFFLST.CMPGN_OFFER_LST_NM,
+    --       --OFFLST.CMPGN_OFFER_LST_RTRD_FLG,
+    --       --OFFLST.CMPGN_OFFER_LST_CRTD_DTTM,
+    --       --OFFLST.CMPGN_OFFER_LST_CRTD_BY,
+    --       --OFFLST.CMPGN_OFFER_LST_UPTD_DTTM,
+    --       --OFFLST.CMPGN_OFFER_LST_UPTD_BY
+    --FROM   VOL_CONT_OFFER CONTOFF
+    --LEFT JOIN
+    --       ${TGTVDB}.CMPGN_OFFER_LST OFFLST
+    --ON     CONTOFF.CMPGN_OFFER_LST_ID = OFFLST.CMPGN_OFFER_LST_ID
+    --)  
+    --;
+    -- 
+
+    CREATE LOCAL TEMP TABLE VOL_MAST_ATTRIB ON COMMIT PRESERVE ROWS  AS  (
+        SELECT CMPGN.CMPGN_OFFER_ID,
+               MAX(CASE WHEN UPPER(DEF.ATTRIB_NM) = 'EXPIRATIONDURATION' THEN ATTR.NUM_VAL END) AS OFFER_ATTRIB_VAL1,
+               MAX(CASE WHEN UPPER(DEF.ATTRIB_NM) = 'PACKAGECODE' THEN ATTR.STRING_VAL END) AS OFFER_ATTRIB_VAL2,
+               MAX(CASE WHEN UPPER(DEF.ATTRIB_NM) = 'PACKAGENAME' THEN ATTR.STRING_VAL END) AS OFFER_ATTRIB_VAL3,
+               MAX(CASE WHEN UPPER(DEF.ATTRIB_NM) = 'BUSINESSCODE' THEN ATTR.STRING_VAL END) AS OFFER_ATTRIB_VAL4,
+               MAX(CASE WHEN UPPER(DEF.ATTRIB_NM) = 'OFFERMESSAGE01' THEN ATTR.STRING_VAL END) AS OFFER_ATTRIB_VAL5,
+               MAX(CASE WHEN UPPER(DEF.ATTRIB_NM) = 'OFFERMESSAGE02' THEN ATTR.STRING_VAL END) AS OFFER_ATTRIB_VAL6,
+               MAX(CASE WHEN UPPER(DEF.ATTRIB_NM) = 'OFFERMESSAGE03' THEN ATTR.STRING_VAL END) AS OFFER_ATTRIB_VAL7,
+               MAX(CASE WHEN UPPER(DEF.ATTRIB_NM) = 'MESSAGESENDER' THEN ATTR.STRING_VAL END) AS OFFER_ATTRIB_VAL8,
+               MAX(CASE WHEN UPPER(DEF.ATTRIB_NM) = 'SHAREPOINTLINK' THEN ATTR.STRING_VAL END) AS OFFER_ATTRIB_VAL9,
+               MAX(CASE WHEN UPPER(DEF.ATTRIB_NM) = 'CONTENTCATEGORY' THEN ATTR.STRING_VAL END) AS OFFER_ATTRIB_VAL10,
+               MAX(CASE WHEN UPPER(DEF.ATTRIB_NM) = 'OFFERTYPE' THEN ATTR.STRING_VAL END) AS OFFER_ATTRIB_VAL11 ,
+               MAX(CASE WHEN UPPER(DEF.ATTRIB_NM) = 'SPECIALTYPEFLAG' THEN ATTR.STRING_VAL END) AS OFFER_ATTRIB_VAL12,
+               MAX(CASE WHEN UPPER(DEF.ATTRIB_NM) = 'XOXOXO' THEN ATTR.STRING_VAL END) AS OFFER_ATTRIB_VAL13,
+               MAX(CASE WHEN UPPER(DEF.ATTRIB_NM) = 'XOXOXO' THEN ATTR.STRING_VAL END) AS OFFER_ATTRIB_VAL14,
+               MAX(CASE WHEN UPPER(DEF.ATTRIB_NM) = 'XOXOXO' THEN ATTR.STRING_VAL END) AS OFFER_ATTRIB_VAL15,
+               MAX(CASE WHEN UPPER(DEF.ATTRIB_NM) = 'XOXOXO' THEN ATTR.STRING_VAL END) AS OFFER_ATTRIB_VAL16,
+               MAX(CASE WHEN UPPER(DEF.ATTRIB_NM) = 'XOXOXO' THEN ATTR.STRING_VAL END) AS OFFER_ATTRIB_VAL17,
+               MAX(CASE WHEN UPPER(DEF.ATTRIB_NM) = 'XOXOXO' THEN ATTR.STRING_VAL END) AS OFFER_ATTRIB_VAL18,
+               MAX(CASE WHEN UPPER(DEF.ATTRIB_NM) = 'XOXOXO' THEN ATTR.STRING_VAL END) AS OFFER_ATTRIB_VAL19,
+               MAX(CASE WHEN UPPER(DEF.ATTRIB_NM) = 'XOXOXO' THEN ATTR.STRING_VAL END) AS OFFER_ATTRIB_VAL20
+
+        FROM (SELECT CMPGN_OFFER_ID
+                FROM   VOL_CONT_OFFER
+                GROUP BY 1 ) CMPGN
+        LEFT JOIN ${TGTVDB}.CMPGN_OFFER_ATTRIB ATTR
+            ON CMPGN.CMPGN_OFFER_ID = ATTR.CMPGN_OFFER_ID
+        LEFT JOIN ${TGTVDB}.ATTRIB_DEF DEF
+            ON ATTR.ATTRIB_ID = DEF.ATTRIB_ID
+        GROUP BY 1
+    )  
+    ;
+     
+-- .IF ERRORCODE <> 0 THEN .QUIT ERRORLEVEL
+
+    CREATE LOCAL TEMP TABLE VOL_MAST_ATTRIB_HIST ON COMMIT PRESERVE ROWS  AS  (
+        SELECT CMPGN.CMPGN_OFFER_HIST_ID,
+               MAX(CASE WHEN UPPER(DEF.ATTRIB_NM) = 'OTHERTEXT01' THEN ATTR.STRING_VAL END) AS PARA_VAL1,
+               MAX(CASE WHEN UPPER(DEF.ATTRIB_NM) = 'OTHERTEXT02' THEN ATTR.STRING_VAL END) AS PARA_VAL2,
+               MAX(CASE WHEN UPPER(DEF.ATTRIB_NM) = 'OTHERTEXT03' THEN ATTR.STRING_VAL END) AS PARA_VAL3,
+               MAX(CASE WHEN UPPER(DEF.ATTRIB_NM) = 'TIMEPERIOD' THEN ATTR.STRING_VAL END) AS PARA_VAL4,
+               MAX(CASE WHEN UPPER(DEF.ATTRIB_NM) = 'REFILLAMOUNT' THEN ATTR.STRING_VAL END) AS PARA_VAL5,
+               MAX(CASE WHEN UPPER(DEF.ATTRIB_NM) = 'USAGEAMOUNT' THEN ATTR.STRING_VAL END) AS PARA_VAL6,
+               MAX(CASE WHEN UPPER(DEF.ATTRIB_NM) = 'OTHERTEXT04' THEN ATTR.STRING_VAL END) AS PARA_VAL7,
+               MAX(CASE WHEN UPPER(DEF.ATTRIB_NM) = 'FULFILLMENTCOST' THEN ATTR.STRING_VAL END) AS PARA_VAL8,
+               MAX(CASE WHEN UPPER(DEF.ATTRIB_NM) = 'OTHERTEXT05' THEN ATTR.STRING_VAL END) AS PARA_VAL9,
+               MAX(CASE WHEN UPPER(DEF.ATTRIB_NM) = 'OTHERTEXT06' THEN ATTR.STRING_VAL END) AS PARA_VAL10
+        FROM   (SELECT CMPGN_OFFER_HIST_ID
+                FROM   VOL_CONT_OFFER
+                WHERE  CMPGN_OFFER_HIST_ID IS NOT NULL
+                GROUP BY 1 ) CMPGN
+        INNER JOIN ${TGTVDB}.CMPGN_OFFER_HIST OFFHIST
+            ON CMPGN.CMPGN_OFFER_HIST_ID  =  OFFHIST.CMPGN_OFFER_HIST_ID
+        LEFT JOIN ${TGTVDB}.CMPGN_OFFER_HIST_ATTRIB ATTR
+            ON CMPGN.CMPGN_OFFER_HIST_ID = ATTR.CMPGN_OFFER_HIST_ID
+        LEFT JOIN ${TGTVDB}.ATTRIB_DEF DEF
+            ON ATTR.ATTRIB_ID = DEF.ATTRIB_ID
+    GROUP BY 1
+    )  
+      ; 
+-- .IF ERRORCODE <> 0 THEN .QUIT ERRORLEVEL
+
+    CREATE LOCAL TEMP TABLE VOL_CONT_OFFER3 ON COMMIT PRESERVE ROWS  AS  (
+    SELECT CMPGN.*,
+           CAST(NULL AS VARCHAR(30)) AS OFFER_ATTRIB_NM1,
+           CAST(NULL AS VARCHAR(30)) AS OFFER_ATTRIB_NM2,
+           CAST(NULL AS VARCHAR(30)) AS OFFER_ATTRIB_NM3,
+           CAST(NULL AS VARCHAR(30)) AS OFFER_ATTRIB_NM4,
+           CAST(NULL AS VARCHAR(30)) AS OFFER_ATTRIB_NM5,
+           CAST(NULL AS VARCHAR(30)) AS OFFER_ATTRIB_NM6,
+           CAST(NULL AS VARCHAR(30)) AS OFFER_ATTRIB_NM7,
+           CAST(NULL AS VARCHAR(30)) AS OFFER_ATTRIB_NM8,
+           CAST(NULL AS VARCHAR(30)) AS OFFER_ATTRIB_NM9,
+           CAST(NULL AS VARCHAR(30)) AS OFFER_ATTRIB_NM10,
+           CAST(NULL AS VARCHAR(30)) AS OFFER_ATTRIB_NM11,
+           CAST(NULL AS VARCHAR(30)) AS OFFER_ATTRIB_NM12,
+           CAST(NULL AS VARCHAR(30)) AS OFFER_ATTRIB_NM13,
+           CAST(NULL AS VARCHAR(30)) AS OFFER_ATTRIB_NM14,
+           CAST(NULL AS VARCHAR(30)) AS OFFER_ATTRIB_NM15,
+           CAST(NULL AS VARCHAR(30)) AS OFFER_ATTRIB_NM16,
+           CAST(NULL AS VARCHAR(30)) AS OFFER_ATTRIB_NM17,
+           CAST(NULL AS VARCHAR(30)) AS OFFER_ATTRIB_NM18,
+           CAST(NULL AS VARCHAR(30)) AS OFFER_ATTRIB_NM19,
+           CAST(NULL AS VARCHAR(30)) AS OFFER_ATTRIB_NM20,
+           CAST(NULL AS VARCHAR(30)) AS PARA_NM1,
+           CAST(NULL AS VARCHAR(30)) AS PARA_NM2,
+           CAST(NULL AS VARCHAR(30)) AS PARA_NM3,
+           CAST(NULL AS VARCHAR(30)) AS PARA_NM4,
+           CAST(NULL AS VARCHAR(30)) AS PARA_NM5,
+           CAST(NULL AS VARCHAR(30)) AS PARA_NM6,
+           CAST(NULL AS VARCHAR(30)) AS PARA_NM7,
+           CAST(NULL AS VARCHAR(30)) AS PARA_NM8,
+           CAST(NULL AS VARCHAR(30)) AS PARA_NM9,
+           CAST(NULL AS VARCHAR(30)) AS PARA_NM10
+    FROM   VOL_CONT_OFFER CMPGN
+    LEFT JOIN
+           VOL_MAST_ATTRIB ATTR
+    ON     CMPGN.CMPGN_OFFER_ID = ATTR.CMPGN_OFFER_ID
+    LEFT JOIN
+           VOL_MAST_ATTRIB_HIST ATTRH
+    ON     CMPGN.CMPGN_OFFER_HIST_ID = ATTRH.CMPGN_OFFER_HIST_ID
+    )  
+    ;
+     
+     
+-- .IF ERRORCODE <> 0 THEN .QUIT ERRORLEVEL
+
+    INSERT INTO VOL_CONT_OFFER3
+    SELECT CMPGN.*,
+            'ExpirationDuration',
+            'PackageCode',
+            'PackageName',
+            'BusinessCode',
+            'OfferMessage01',
+            'OfferMessage02',
+            'OfferMessage03',
+            'MessageSender',
+            'SharepointLink',
+            'ContentCategory',
+            'OfferType',
+            'SpecialTypeFlag',
+            NULL,
+            NULL,
+            NULL,
+            NULL,
+            NULL,
+            NULL,
+            NULL,
+            NULL,
+           'OtherText01',
+           'OtherText02',
+           'OtherText03',
+           'TimePeriod',
+           'RefillAmount',
+           'UsageAmount',
+           'OtherText04',  -- PARAM  7
+           'FulfillmentCost',
+           'OtherText05',  -- PARAM  9
+           'OtherText06' -- PARAM 10
+    FROM   VOL_CONT_OFFER CMPGN ;
+-- .IF ERRORCODE <> 0 THEN .QUIT ERRORLEVEL
+
+    CREATE LOCAL TEMP TABLE VOL_CONT_OFFER31 ON COMMIT PRESERVE ROWS  AS  (
+    SELECT A.*,
+           B.OFFER_ATTRIB_VAL1,
+           B.OFFER_ATTRIB_VAL2,
+           B.OFFER_ATTRIB_VAL3,
+           B.OFFER_ATTRIB_VAL4,
+           B.OFFER_ATTRIB_VAL5,
+           B.OFFER_ATTRIB_VAL6,
+           B.OFFER_ATTRIB_VAL7,
+           B.OFFER_ATTRIB_VAL8,
+           B.OFFER_ATTRIB_VAL9,
+           B.OFFER_ATTRIB_VAL10,
+           B.OFFER_ATTRIB_VAL11,
+           B.OFFER_ATTRIB_VAL12,
+           B.OFFER_ATTRIB_VAL13,
+           B.OFFER_ATTRIB_VAL14,
+           B.OFFER_ATTRIB_VAL15,
+           B.OFFER_ATTRIB_VAL16,
+           B.OFFER_ATTRIB_VAL17,
+           B.OFFER_ATTRIB_VAL18,
+           B.OFFER_ATTRIB_VAL19,
+           B.OFFER_ATTRIB_VAL20
+    FROM   VOL_CONT_OFFER3 A
+    LEFT JOIN VOL_MAST_ATTRIB B
+        ON A.CMPGN_OFFER_ID = B.CMPGN_OFFER_ID
+    )  
+    ;
+     
+      
+-- .IF ERRORCODE <> 0 THEN .QUIT ERRORLEVEL
+
+    CREATE LOCAL TEMP TABLE VOL_MAST_ATTRIB_HIST_DESC ON COMMIT PRESERVE ROWS  AS  (
+    SELECT  CMPGN_OFFER_HIST_ID,COUNT(*) AS CNT
+    FROM  VOL_CONT_OFFER31
+    WHERE CMPGN_OFFER_HIST_ID IS NOT NULL
+    GROUP BY 1
+    ORDER BY 2 DESC
+    LIMIT 100
+    )  
+      ;
+     
+-- .IF ERRORCODE <> 0 THEN .QUIT ERRORLEVEL
+
+    CREATE LOCAL TEMP TABLE VOL_CONT_OFFER32 ON COMMIT PRESERVE ROWS  AS  (
+    SELECT A.*,
+           B.PARA_VAL1 ,
+           B.PARA_VAL2 ,
+           B.PARA_VAL3 ,
+           B.PARA_VAL4 ,
+           B.PARA_VAL5 ,
+           B.PARA_VAL6 ,
+           B.PARA_VAL7 ,
+           B.PARA_VAL8 ,
+           B.PARA_VAL9 ,
+           B.PARA_VAL10
+    FROM   VOL_CONT_OFFER31 A
+    INNER JOIN ( SELECT  B2.*
+                  FROM VOL_MAST_ATTRIB_HIST_DESC B1
+                  JOIN VOL_MAST_ATTRIB_HIST B2
+                    ON B1.CMPGN_OFFER_HIST_ID = B2.CMPGN_OFFER_HIST_ID ) B
+    ON     A.CMPGN_OFFER_HIST_ID = B.CMPGN_OFFER_HIST_ID
+    WHERE  A.CMPGN_OFFER_HIST_ID IS NOT NULL
+    )  
+    ;
+     
+     
+-- .IF ERRORCODE <> 0 THEN .QUIT ERRORLEVEL
+
+    CREATE LOCAL TEMP TABLE VOL_CONT_OFFER_SEC ON COMMIT PRESERVE ROWS  AS  (
+        SELECT  A0.*
+        FROM    VOL_CONT_OFFER31 A0
+        LEFT JOIN
+                VOL_CONT_OFFER32 A1
+        ON     A0.CMPGN_CONTACT_ID = A1.CMPGN_CONTACT_ID
+        AND    A0.CMPGN_OFFER_HIST_ID = A1.CMPGN_OFFER_HIST_ID
+        WHERE  A0.CMPGN_OFFER_HIST_ID IS NOT NULL
+        AND    A1.CMPGN_CONTACT_ID IS NULL
+    )  
+    ;
+     
+-- .IF ERRORCODE <> 0 THEN .QUIT ERRORLEVEL
+
+    INSERT INTO VOL_CONT_OFFER32
+    SELECT A.*,
+           B.PARA_VAL1 ,
+           B.PARA_VAL2 ,
+           B.PARA_VAL3 ,
+           B.PARA_VAL4 ,
+           B.PARA_VAL5 ,
+           B.PARA_VAL6 ,
+           B.PARA_VAL7 ,
+           B.PARA_VAL8 ,
+           B.PARA_VAL9 ,
+           B.PARA_VAL10
+    FROM   VOL_CONT_OFFER_SEC A
+    JOIN
+           VOL_MAST_ATTRIB_HIST B
+    ON     A.CMPGN_OFFER_HIST_ID = B.CMPGN_OFFER_HIST_ID;
+-- .IF ERRORCODE <> 0 THEN .QUIT ERRORLEVEL
+
+    INSERT INTO VOL_CONT_OFFER32
+    SELECT A.*,
+           NULL,
+           NULL,
+           NULL,
+           NULL,
+           NULL,
+           NULL,
+           NULL,
+           NULL,
+           NULL,
+           NULL
+    FROM   VOL_CONT_OFFER31 A
+    WHERE  A.CMPGN_OFFER_HIST_ID IS NULL;
+-- .IF ERRORCODE <> 0 THEN .QUIT ERRORLEVEL
+
+    CREATE LOCAL TEMP TABLE VOL_CONT_OFFER4 ON COMMIT PRESERVE ROWS  AS  (
+    SELECT INFO.CMPGN_CD,
+           INFO.CMPGN_NM,
+           --INFO.CMPGN_DESC,
+           --INFO.CMPGN_DVSN,
+           --INFO.CMPGN_DEPT,
+           --INFO.CMPGN_UNT,
+           --INFO.CMPGN_OBJT,
+           --INFO.CMPGN_PROD_LN,
+           --INFO.CMPGN_CUST_TYPE,
+           --INFO.CMPGN_TYPE,
+           --INFO.CMPGN_SUB_TYPE,
+           --INFO.CMPGN_OWNER,
+           --INFO.CMPGN_TRGT_LVL,
+           --INFO.CMPGN_EMPWMNT_FLG,
+           --INFO.CMPGN_EMPWMNT_CRTRA,
+           --INFO.CMPGN_EXPRT_OCRM_FLG,
+           --INFO.CMPGN_START_DT,
+           --INFO.CMPGN_END_DT,
+           --INFO.CMPGN_CMPX_LEVL,
+           --INFO.CMPGN_RISK_LEVL,
+           --INFO.CMPGN_RTRD_FLG,
+           --INFO.CMPGN_CRTD_DTTM,
+           --INFO.CMPGN_CRTD_BY,
+           --INFO.CMPGN_UPTD_DTTM,
+           --INFO.CMPGN_UPTD_BY,
+           CMPGN.*
+    FROM   VOL_CONT_OFFER32 CMPGN
+    JOIN
+           ${TGTVDB}.CMPGN_INFO INFO
+    ON     CMPGN.CMPGN_ID = INFO.CMPGN_ID
+    )  
+    ;
+       
+-- .IF ERRORCODE <> 0 THEN .QUIT ERRORLEVEL
+
+    CREATE LOCAL TEMP TABLE VOL_CONT_OFFER42 ON COMMIT PRESERVE ROWS  AS  (
+    SELECT OFFER.CMPGN_OFFER_CD,
+           OFFER.CMPGN_OFFER_NM,
+           --OFFER.CMPGN_OFFER_DESC,
+           OFFER.CMPGN_OFFER_CHNL,
+           --OFFER.CMPGN_OFFER_RTRD_FLG,
+           --OFFER.CMPGN_OFFER_EXPTD_RESP_CHNL,
+           --OFFER.CMPGN_OFFER_EXPTD_RESP_DTL,
+           --OFFER.CMPGN_OFFER_EXPTD_RESP_DUR,
+           OFFER.CMPGN_OFFER_STRT_DT,
+           OFFER.CMPGN_OFFER_END_DT,
+           --OFFER.CMPGN_OFFER_CRTD_DTTM CMPGN_OFFER_INFO_CRTD_DTTM,
+           --OFFER.CMPGN_OFFER_CRTD_BY CMPGN_OFFER_INFO_CRTD_BY,
+           --OFFER.CMPGN_OFFER_UPTD_DTTM CMPGN_OFFER_INFO_UPTD_DTTM,
+           --OFFER.CMPGN_OFFER_UPTD_BY CMPGN_OFFER_INFO_UPTD_BY,
+           CMPGN.*
+    FROM   VOL_CONT_OFFER4 CMPGN
+    JOIN
+           ${TGTVDB}.CMPGN_OFFER OFFER
+    ON     CMPGN.CMPGN_OFFER_ID = OFFER.CMPGN_OFFER_ID
+    )  
+    ; 
+-- .IF ERRORCODE <> 0 THEN .QUIT ERRORLEVEL
+
+
+
+-- .SET ERRORLEVEL 3807 SEVERITY 0;
+DROP TABLE IF EXISTS  ${STGDB}.VOL_CONT_OFFER42;
+-- .SET ERRORLEVEL 3807 SEVERITY 8;
+
+CREATE TABLE ${STGDB}.VOL_CONT_OFFER42 AS SELECT *  FROM VOL_CONT_OFFER42;
+"
+
+. ${MasterBteq} -db "${DB}" -md "command" -cm "${SCRIPT}" -ef "${LOG_FILE_EXPORT}" -lf "${LOG_FILE_EXPORT}"
+
+if [ $? -ne 0 ]
+then
+    iecho "ERR: See Log File (${LOG_FILE_EXPORT})" | tee -a ${LOGFILE}
+    return 9
+fi
+
+# ================================================================================== #
+# Export Path Name: /PROD/EDW/OUTPUT/OUTBOUND/CALLCENTER/                            #
+# Export File Name: OMR_CampaignHistory_Contact_YYYYMMDDhhmmss.dat                     #
+# ================================================================================== #
+YYYY=`echo ${BUSINESSDATE} | awk -F'-' '{print $1}'`
+MM=`echo ${BUSINESSDATE} | awk -F'-' '{print $2}'`
+DD=`echo ${BUSINESSDATE} | awk -F'-' '{print $3}'`
+YYYYMMDDHHMMSS="${YYYY}${MM}${DD}235959"
+
+EXPORT_FILE_NAME=${PathName}OMR_CampaignHistory_Contact_${YYYYMMDDHHMMSS}.dat
+FullFileName=${EXPORT_FILE_NAME}
+EXPORT_SYNCFILE_NAME=${PathName}OMR_CampaignHistory_Contact_${YYYYMMDDHHMMSS}.sync
+
+#OutFileName=SMS_DAT_SAVING_${YYYYMMDD}_1000.log
+
+ExpQry="
+    SELECT
+         TO_CHAR(CMPGN_CONTACT_DT, 'YYYYMMDDHHMISS') AS CONTACT_DT
+        ,CAST(OFFER_ATTRIB_VAL8 AS VARCHAR(255)) AS SENDER
+        ,REPLACE(REPLACE(REPLACE(REPLACE(OFFER_ATTRIB_VAL5,'\',' '),'{',' '),'}',' ' ),'\"','') AS OFFER_MESSAGE
+        ,CAST(CMPGN_OFFER_CHNL AS VARCHAR(255))
+        ,CAST(CMPGN_OFFER_NM AS VARCHAR(255))
+        ,CAST(DTPVTB.SECUREACCESS('AlphaNumeric',ACCS_METH_VAL) AS VARCHAR(255)) SUBR_NUMB
+        ,CAST(ACCT_NUM AS VARCHAR(255))    AS CUST_NUMB
+        ,CAST(CMPGN_CONTACT_ID AS VARCHAR(255))
+        ,CAST(CMPGN_CD AS VARCHAR(255))
+        ,CAST(CMPGN_OFFER_CD AS VARCHAR(255))
+        ,TO_CHAR(CMPGN_OFFER_STRT_DT, 'YYYYMMDDHHMISS') AS OFFER_STRT_DT
+        ,TO_CHAR(CMPGN_OFFER_END_DT, 'YYYYMMDDHHMISS')  AS OFFER_END_DT
+        ,CAST(PARA_VAL1 AS VARCHAR(255))   AS OTHERTEXT01
+        ,CAST(PARA_VAL2 AS VARCHAR(255))   AS OTHERTEXT02
+        ,CAST(PARA_VAL3 AS VARCHAR(255))   AS OTHERTEXT03
+        ,CAST(PARA_VAL7 AS VARCHAR(255))   AS OTHERTEXT04
+        ,CAST(PARA_VAL9 AS VARCHAR(255))   AS OTHERTEXT05
+        ,CAST(PARA_VAL10 AS VARCHAR(255))  AS OTHERTEXT06
+        ,''  AS OTHERTEXT07
+        ,'' AS OTHERTEXT08
+        ,'' AS OTHERTEXT09
+        ,'' AS OTHERTEXT10
+    FROM ${STGDB}.VOL_CONT_OFFER42
+    WHERE CAST(CMPGN_CONTACT_DT AS DATE) = DATE'${BUSINESSDATE}'
+;
+"
+
+# ======================================================== #
+# Call FastExport Mode for Export data from Teradata table #
+# ======================================================== #
+. ${MasterFxp} -tb "${TABLE_NAME}" -db "${DB}" -md "command" -cm "${ExpQry}" -ef "${EXPORT_FILE_NAME}.tmp" -lf "${LOG_FILE_EXPORT}"
+
+RETURN_CODE=$?
+TOTAL_ROWS=${ACTIVITY_COUNT}
+
+if [ ${RETURN_CODE} -ne 0 ]
+then
+  iecho "ERR: Export file Fail" | tee -a ${LOGFILE}
+  iecho "ERR: See Log File (${LOG_FILE_EXPORT})" | tee -a ${LOGFILE}
+  return 9
+fi
+
+# ======================================================== #
+#####  Split file 1 million line per file #####
+# ======================================================== #
+FILE_SUFFIX=1
+NUMBER_OF_LINES=1000000
+
+OutFilePath=`dirname ${EXPORT_FILE_NAME}.tmp`"/"
+
+cd ${OutFilePath}
+FileName=`basename ${EXPORT_FILE_NAME}.tmp`
+  
+SOURCE_FILE=$(echo ${FileName}|cut -d . -f1)
+
+rm -f ${SOURCE_FILE}_*
+ 
+split -l ${NUMBER_OF_LINES} ${OutFilePath}${FileName} ${SOURCE_FILE}_
+ 
+ls ${OutFilePath}${SOURCE_FILE}* | while read filename
+do
+#echo "${filename}"
+	# ============ =========================================== #
+	# Convert character set to UTF-8 #                         #
+	# ======================================================== #
+	if [ ${FILE_SUFFIX} -eq 1 ]
+	then
+		iconv -f iso-8859-11 -t UTF-8 ${filename} > ${EXPORT_FILE_NAME}
+        else
+		iconv -f iso-8859-11 -t UTF-8 ${filename} >> ${EXPORT_FILE_NAME}
+	fi
+
+       let FILE_SUFFIX=${FILE_SUFFIX}+1
+done
+ 
+rm -f ${SOURCE_FILE}_*
+
+# ======================================================== #
+# Convert character set to UTF-8 #                         #
+# ======================================================== #
+#iconv -f TIS-620 -t UTF-8 ${EXPORT_FILE_NAME}.tmp > ${EXPORT_FILE_NAME}
+
+if [ $? -ne 0 ]
+then
+   iecho "ERR: Convert file ${EXPORT_FILE_NAME}.tmp to ${EXPORT_FILE_NAME} failed" | tee -a ${LOGFILE}
+   rm -f ${EXPORT_FILE_NAME}.tmp
+else
+   rm -f ${EXPORT_FILE_NAME}.tmp
+   echo "OMR_CampaignHistory_Contact_${YYYYMMDDHHMMSS}.dat|${TOTAL_ROWS}" > ${EXPORT_SYNCFILE_NAME}
+fi
+
+FullFileName="${FullFileName} ${EXPORT_SYNCFILE_NAME}"
+#iFullLogName=${EXPORT_SYNCFILE_NAME}
+

@@ -1,0 +1,128 @@
+/*#######################################################################
+#  Script          :  Transform_OLAP_REFILL_REFILL_BS_RFLL_OTH_MNTH_001.sql 
+#  Project         :  DTAC - AEP
+#  Process name    :  REFILL_BS_RFLL_OTH_MNTH.sql
+#  Team            :  BI
+#  Developer       :  Apicharn L.
+#  SA              :  Pui Wilai
+#  --------------------------------------------------------------------
+#  Purpose         :  SQL Script to load T3
+#  Target Table    :  ${DB_AGG}.BS_RFLL_OTH_MNTH
+#  ---------------------------------------------------------------------
+#  DATABASE VARIABLES AND SUBSTITUTE VALUES
+#      ${DB_RUNNING}  =  VERTICA
+#      ${DB_STAGE}    =  DTPVTT
+#      ${DB_ODS}      =  DTPVTO
+#      ${DB_AGG}      =  DTPVTA
+#      ${DB_TRG}      =  DTPVTC
+#      ${DB_COMMON}   =  DTPVTC
+#      ${DB_BASE}     =  DTPVTB
+#  ---------------------------------------------------------------------
+#  Change History:
+#  Version   Changed By            Date            Descriptions
+#  ---------------------------------------------------------------------
+#  1.0       Apicharn.L            2020-10-08      Initial Version
+#  ---------------------------------------------------------------------
+########################################################################*/ 
+
+--STEP 1 CREATE TABLE--
+CREATE TABLE IF NOT EXISTS ${DB_AGG_MN}.BS_RFLL_OTH_MNTH
+(
+     ROOT_SBSCRPN_ID int,
+    CURR_SBSCRPN_ID int,
+    KEY_MNTH int NOT NULL,
+    FULL_MNTH_FLG int,
+    RFLL_SOS_CNT int,
+    RFLL_SOS_AMT numeric(18,4),
+    RFLL_JAID_JAKW_CNT int,
+    START_DATE date,
+    END_DATE date,
+    RECORD_DELETED_FLAG int,
+    CTL_ID varchar(10),
+    INS_PROCESS_NAME varchar(30),
+    PROCESS_ID int,
+    UPDATE_PROCESS_NAME varchar(30),
+    UPDATE_PROCESS_ID int,
+    START_TS timestamp(6),
+    END_TS timestamp(6),
+    BUSINESS_DATE date,
+    EXECUTION_ID int,
+    PROCESS_NAME varchar(600),
+    DW_LAST_UPDATE_TIME timestamp(0)
+)
+PARTITION BY (BS_RFLL_RCY_MNTH.KEY_MNTH);
+
+SELECT DROP_PARTITIONS ('${DB_AGG_MN}.BS_RFLL_OTH_MNTH',${MONTH_ID},${MONTH_ID});
+
+--STEP 2 INSERT DATA TO TABLE--
+
+INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
+(
+ ROOT_SBSCRPN_ID
+,CURR_SBSCRPN_ID
+,KEY_MNTH
+,FULL_MNTH_FLG
+,RFLL_SOS_CNT
+,RFLL_SOS_AMT
+,RFLL_JAID_JAKW_CNT
+,BUSINESS_DATE
+,START_DATE
+,END_DATE
+,RECORD_DELETED_FLAG
+,CTL_ID
+,INS_PROCESS_NAME
+,PROCESS_ID
+,UPDATE_PROCESS_NAME
+,UPDATE_PROCESS_ID
+ )
+SELECT  
+     BSC.ROOT_SBSCRPN_ID AS ROOT_SBSCRPN_ID
+    ,BSC.CURR_SBSCRPN_ID AS CURR_SBSCRPN_ID
+    ,BSC.KEY_MNTH AS KEY_MNTH
+    ,BSC.FULL_MNTH_FLG AS FULL_MNTH_FLG
+    ,ZEROIFNULL(SUM(CASE WHEN PROD_SRC_CD IN ('1700', '1701') THEN NO_OF_TXN ELSE NULL END)) AS RFLL_SOS_CNT
+    ,ZEROIFNULL(SUM(CASE WHEN PROD_SRC_CD IN ('1700', '1701')  THEN ZEROIFNULL(TXN_AMT) ELSE 0 END)) AS RFLL_SOS_AMT
+    ,ZEROIFNULL(SUM(CASE WHEN PROD_SRC_CD = '3907' THEN NO_OF_TXN ELSE NULL END)) AS RFLL_JAID_JAKW_CNT
+    ,'${MONTH_LDATE}' :: DATE AS BUSINESS_DATE
+    ,CAST('${MONTH_LDATE}' || ' 00:00:00' AS TIMESTAMP(6)) AS START_DATE   
+    ,CAST('9999-12-31 23:59:59' AS TIMESTAMP(6)) AS END_DATE
+    ,0 AS RECORD_DELETED_FLAG
+    ,0 AS CTL_ID     
+    ,NULL AS INS_PROCESS_NAME
+    ,NULL AS PROCESS_ID    
+    ,NULL AS UPDATE_PROCESS_NAME
+    ,NULL AS UPDATE_PROCESS_ID   
+FROM 
+(
+SELECT ADJ_TMSTMP AS TXN_DTTM,
+       SBSCRPN_ID AS SBSCRPN_ID,
+       TRNS_ID AS TXN_ID,
+       USG_SRVC_TYPE_CD AS PROD_SRC_CD,
+       SUM(NO_OF_TXN) AS NO_OF_TXN,
+       SUM(ADJ_AMT) TXN_AMT
+FROM ${DB_COMMON}.FINANCE_A_ADJUSTMENT_DAILY
+WHERE CAST(ADJ_TMSTMP AS DATE) BETWEEN '${MONTH_FDATE}' AND '${MONTH_LDATE}'
+AND USG_SRVC_TYPE_CD = '3907'
+GROUP BY 1,2,3,4
+
+UNION ALL 
+
+SELECT 
+      RECHRG_DTTM AS TXN_DTTM,
+      SBSCRPN_ID AS SBSCRPN_ID,
+      RECHRG_ID AS TXN_ID,
+      TO_CHAR(USG_SRVC_TYPE) AS PROD_SRC_CD,
+      SUM(NO_OF_TXN) AS NO_OF_TXN,
+      SUM(RECHRG_IN_MAIN_AMT) AS TXN_AMT
+FROM ${DB_COMMON}.REFILL_T_RECHARGE_DAILY
+WHERE CAST(RECHRG_DTTM AS DATE) BETWEEN '${MONTH_FDATE}' AND '${MONTH_LDATE}'
+AND USG_SRVC_TYPE IN (1700,1701)
+GROUP BY 1,2,3,4
+) RTRD
+INNER JOIN DTPVTA.SBSCRPN_LOGIC SL
+ON SL.CURR_SBSCRPN_ID  = RTRD.SBSCRPN_ID 
+AND RTRD.TXN_DTTM BETWEEN SL.SBSCRPN_START_DT AND SL.SBSCRPN_END_DT 
+INNER JOIN ${DB_AGG_MN}.BS_CUST_MNTH BSC 
+ON BSC.ROOT_SBSCRPN_ID = SL.SUBR_ID
+WHERE BSC.KEY_MNTH = '${MONTH_ID}'
+GROUP BY 1,2,3,4,8,9,10;
