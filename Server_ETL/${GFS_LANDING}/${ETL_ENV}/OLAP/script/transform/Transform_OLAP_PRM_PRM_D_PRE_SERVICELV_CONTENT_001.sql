@@ -1,0 +1,120 @@
+/*******************************************************************************
+  Script     : Transform_OLAP_PRM_PRM_D_PRE_SERVICELV_CONTENT_001.sql
+  Developer  : Nut
+  Create date: 9-JULY-2020
+  Description:
+*******************************************************************************/
+
+INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
+(
+     CP_ID             
+    ,SERVICEID         
+    ,CONTENTID         
+    ,SERVICETYPE       
+    ,CONTENTTYPE       
+    ,SERVICENAME       
+    ,DESCRIPTION       
+    ,CATEGORY          
+    ,GROUPX            
+    ,TYPEX             
+    ,ALLOWPARTIALCHARGE
+    ,DTACCOST          
+    ,SHAREMODE         
+    ,TAXPERCENTAGE     
+    ,PROVIDERCODE1     
+    ,PARTNERLEVEL1     
+    ,SHAREVALUE1       
+    ,PROVIDERCODE2     
+    ,PARTNERLEVEL2     
+    ,SHAREVALUE2       
+    ,PROVIDERCODE3     
+    ,PARTNERLEVEL3     
+    ,SHAREVALUE3       
+    ,PROVIDERCODE4     
+    ,PARTNERLEVEL4     
+    ,SHAREVALUE4       
+    ,PROVIDERCODE5     
+    ,PARTNERLEVEL5     
+    ,SHAREVALUE5       
+    ,PROVIDERCODE6     
+    ,PARTNERLEVEL6     
+    ,SHAREVALUE6       
+    ,PROVIDERCODE7     
+    ,PARTNERLEVEL7     
+    ,SHAREVALUE7       
+    ,PROVIDERCODE8     
+    ,PARTNERLEVEL8     
+    ,SHAREVALUE8       
+    ,PROVIDERCODE9     
+    ,PARTNERLEVEL9     
+    ,SHAREVALUE9       
+    ,PROVIDERCODE10    
+    ,PARTNERLEVEL10    
+    ,SHAREVALUE10      
+    ,CREATE_DTTM       
+    ,CREATEDBY         
+    ,LASTCHANGE_DTTM   
+    ,LASTCHANGEBY      
+    ,EFFECTIVE_DTTM    
+    ,EXPIRED_DTTM      
+    ,FILE_ID
+    ,FILE_DATE
+    ,EXECUTION_ID
+)
+select 
+    CP_ID             
+    ,SERVICEID         
+    ,CONTENTID         
+    ,SERVICETYPE       
+    ,CONTENTTYPE       
+    ,SERVICENAME       
+    ,DESCRIPTION       
+    ,CATEGORY          
+    ,GROUPX            
+    ,TYPEX             
+    ,ALLOWPARTIALCHARGE
+    ,DTACCOST          
+    ,SHAREMODE         
+    ,TAXPERCENTAGE     
+    ,PROVIDERCODE1     
+    ,PARTNERLEVEL1     
+    ,SHAREVALUE1       
+    ,PROVIDERCODE2     
+    ,PARTNERLEVEL2     
+    ,SHAREVALUE2       
+    ,PROVIDERCODE3     
+    ,PARTNERLEVEL3     
+    ,SHAREVALUE3       
+    ,PROVIDERCODE4     
+    ,PARTNERLEVEL4     
+    ,SHAREVALUE4       
+    ,PROVIDERCODE5     
+    ,PARTNERLEVEL5     
+    ,SHAREVALUE5       
+    ,PROVIDERCODE6     
+    ,PARTNERLEVEL6     
+    ,SHAREVALUE6       
+    ,PROVIDERCODE7     
+    ,PARTNERLEVEL7     
+    ,SHAREVALUE7       
+    ,PROVIDERCODE8     
+    ,PARTNERLEVEL8     
+    ,SHAREVALUE8       
+    ,PROVIDERCODE9     
+    ,PARTNERLEVEL9     
+    ,SHAREVALUE9       
+    ,PROVIDERCODE10    
+    ,PARTNERLEVEL10    
+    ,SHAREVALUE10      
+    ,CREATE_DTTM       
+    ,CREATEDBY         
+    ,LASTCHANGE_DTTM   
+    ,LASTCHANGEBY      
+    ,EFFECTIVE_DTTM    
+    ,EXPIRED_DTTM      
+    ,FILE_ID
+    ,FILE_DATE
+    ,${EXECUTION_ID} as EXECUTION_ID
+
+FROM ${DB_ODS}.DIM_PRM_SERVICELV_CONTENT AS CT
+WHERE FILE_DATE = '${DATE_ID}'::date;

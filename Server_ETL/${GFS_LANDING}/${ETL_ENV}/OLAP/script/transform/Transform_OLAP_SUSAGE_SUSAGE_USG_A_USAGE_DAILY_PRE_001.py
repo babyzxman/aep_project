@@ -1,0 +1,1616 @@
+#######################################################################
+#  Script               :  Transform_OLAP_SUSAGE_SUSAGE_USG_A_USAGE_DAILY_PRE_001.py
+#  Project              :  DTAC - AEP
+#  Process name         :  SUSAGE_USG_A_USAGE_DAILY_PRE
+#  Team                 :  BI
+#  Developer        	:  Gun T.
+#  SA                   :  Ugrite Hita
+#  Description       	:  USAGE DAILY
+#  --------------------------------------------------------------------
+#  Purpose             	:  SQL Script to load T3
+#  Target Table     	:  DTPHTC.USG_A_USAGE_DAILY_PRE
+#  ---------------------------------------------------------------------
+#  DATABASE VARIABLES AND SUBSTITUTE VALUES
+#      ${DB_RUNNING}  =  IMPALA
+#      ${DB_STAGE}    =  DTPHTT
+#      ${DB_ODS}      =  DTPHTO
+#      ${DB_AGG}      =  DTPHTA
+#      ${DB_TRG}      =  DTPHTC
+#      ${DB_COMMON}   =  DTPHTC
+#      ${DB_BASE}     =  DTPHTB
+#  ---------------------------------------------------------------------
+#  Change History:
+#  Version   Changed By              Date                    Descriptions
+#  ---------------------------------------------------------------------
+#  1.0     Thanyalak S.            2020-09-22         Initial Version
+#  2.0     Gun T.                  2021-03-04         Add col. ntwk_acty_roamg_prtnr_chrg_amt,ntwrk_acty_sub_seq_ref_nm
+#  3.0     Gun T.                  2021-03-04         Convert ot Pyspark SQL.
+#  ---------------------------------------------------------------------
+########################################################################*/
+
+from pyspark.context import SparkContext
+from pyspark.sql.types import DoubleType
+from pyspark.sql.functions import *
+from pyspark.sql import *
+
+spark = SparkSession.builder.appName('SUSAGE_USG_A_USAGE_DAILY_PRE').getOrCreate()
+sc = spark.sparkContext
+sc.setLogLevel('ERROR')
+
+spark.conf.set('hive.exec.dynamic.partition', 'true')
+spark.conf.set('hive.exec.dynamic.partition.mode', 'nonstrict')
+spark.conf.set('spark.sql.session.timeZone', 'UTC')
+spark.conf.set('spark.sql.autoBroadcastJoinThreshold', 100000000)
+#spark.conf.set('spark.sql.shuffle.partitions', 20)
+
+#/*STEP 1: VOICE Insert data for DTPHTC.USG_A_VCE_USAGE_DAILY_PRE temp table.*/
+spark.sql('''
+SELECT
+      CALL_SRVC_TYPE_CD
+     ,USG_SRVC_PROD_NM
+     ,CALL_TYPE_CAT
+     ,CALL_TYPE_GRP
+     ,CALL_TYPE_SUB_GRP
+     ,DATA_CHRG_METH
+     ,NTWRK_ACTY_RERATED_IND
+     ,CHRGD_SBSCRPN_ID
+     ,CVRG_AREA_TYPE_CD
+     ,CVRG_AREA_TYPE_DSC
+     ,CHRGD_ACCS_METH_ID
+     ,NTWK_ACTY_DIRCTN_CD
+     ,NTWK_ACTY_DIRCTN_DSC
+     ,NTWK_ACTY_PATH_TYPE_CD
+     ,NTWK_ACTY_PATH_TYPE_DSC
+     ,CLLNG_LAC
+     ,CLLNG_CI
+     ,PRE_PST_NOW_PMT_CD
+     ,WRLS_RMR_TYPE_CD
+     ,WRLS_RMR_TYPE_DSC
+     ,TRMNTN_RSN_CD
+     ,ORIGNG_SRVC_NUM_VAL
+     ,ORIGNG_CELL_SITE_ID
+     ,TRMNG_CELL_SITE_ID
+     ,ORIGNG_IMSI_NUM
+     ,TRMNG_IMSI_NUM
+     ,ORIGNG_IMEI_NUM
+     ,TRMNG_IMEI_NUM
+     ,CALLD_FROM_HM_CNTRY_ID
+     ,CALLD_TO_HM_CNTRY_ID
+     ,ORIGNG_HM_NTWK_OPR_ID
+     ,TRMNG_HM_NTWK_OPR_ID
+     ,PRIM_OFFER_ID
+     ,PRIM_PROD_ID
+     ,CAST(RTNG_ONLINE_OFFLINE_IND AS INT) AS RTNG_ONLINE_OFFLINE_IND
+     ,CAST(CHRGD_ACCT_ID AS STRING)        AS CHRGD_ACCT_ID
+     ,BLL_CYCL_ID
+     ,CHRG_PARTY_IND
+     ,ORIGNG_ROAMG_NTWK_OPR_ID
+     ,RMNG_OPTR_ID
+     ,CAST(RMNG_CNTRY_CD AS INT)           AS RMNG_CNTRY_CD
+     ,RMNG_CNTRY_NM
+     ,CALLD_FROM_ROAMG_CNTRY_ID
+     ,CALLD_FROM_ROAMG_CNTRY_NM
+     ,CAST(PRMRY_SBSCRBR_BLNC AS DECIMAL(18,4))  AS PRMRY_SBSCRBR_BLNC
+     ,CAST(SCNDRY_SBSCRBR_BLNC AS DECIMAL(18,4)) AS SCNDRY_SBSCRBR_BLNC
+     ,SCNDRY_SUBS_TYP
+     ,SCNDRY_SUBS_BLL_CYCL_ID
+     ,SCNDRY_ACCT_ID
+     ,PRCNG_ZN_ID
+     ,CALL_TYPE_CD
+     ,NCALL
+     ,CAST(DUR_MEAS AS DECIMAL(18,4))      AS DUR_MEAS
+     ,DUR_UOM_CD
+     ,CHRG_DUR_RANGE
+     ,CAST(CHRG_DUR_MEAS AS DECIMAL(18,4)) AS CHRG_DUR_MEAS
+     ,CHRG_DUR_UOM_CD
+     ,VAS_IND_POCK
+     ,CAST(NTWK_ACTY_CHRG_DEBT_AMT AS DECIMAL(18,4))   AS NTWK_ACTY_CHRG_DEBT_AMT
+     ,CAST(NTWK_ACTY_CHRG_AMT_MAIN AS DECIMAL(18,4))   AS NTWK_ACTY_CHRG_AMT_MAIN
+     ,CAST(NTWK_ACTY_CHRG_AMT_BONUS AS DECIMAL(18,4))  AS NTWK_ACTY_CHRG_AMT_BONUS
+     ,CAST(NTWK_ACTY_CHRG_AMT_BONUS_HAPPY AS DECIMAL(18,4)) AS NTWK_ACTY_CHRG_AMT_BONUS_HAPPY
+     ,CAST(NTWK_ACTY_CHRG_AMT_OTHER AS DECIMAL(18,4))  AS NTWK_ACTY_CHRG_AMT_OTHER
+     ,CAST(NTWK_ACTY_CHRG_AMT_LOAN AS DECIMAL(18,4))   AS NTWK_ACTY_CHRG_AMT_LOAN
+     ,CAST(NTWK_ACTY_TTL_DISC_AMT AS DECIMAL(18,4))    AS NTWK_ACTY_TTL_DISC_AMT
+     ,CAST(PRMRY_ACCT_TTL_CHRG_AMT AS DECIMAL(18,4))   AS PRMRY_ACCT_TTL_CHRG_AMT
+     ,CAST(PRMRY_ACCT_PREPD_CHRG_AMT AS DECIMAL(18,4)) AS PRMRY_ACCT_PREPD_CHRG_AMT
+     ,CAST(PRMRY_ACCT_PSTPD_CHRG_AMT AS DECIMAL(18,4)) AS PRMRY_ACCT_PSTPD_CHRG_AMT
+     ,PRMRY_ACCT_FREE_CALL_QTY
+     ,PRMRY_ACCT_FREE_DUR_SEC
+     ,CAST(PRMRY_ACCT_FUND_CHRG_AMT AS DECIMAL(18,4))   AS PRMRY_ACCT_FUND_CHRG_AMT
+     ,CAST(SCNDRY_ACCT_PREPD_CHRG_AMT AS DECIMAL(18,4)) AS SCNDRY_ACCT_PREPD_CHRG_AMT
+     ,SCNDRY_ACCT_FREE_CALL_QTY
+     ,SCNDRY_ACCT_FREE_DUR_SEC
+     ,CAST(SCNDRY_ACCT_FUND_CHRG_AMT AS DECIMAL(18,4))  AS SCNDRY_ACCT_FUND_CHRG_AMT
+     ,CALL_FRWD_IND
+     ,CALLD_TO_ROAMG_CNTRY_ID
+     ,CALLD_TO_ROAMG_CNTRY_NM
+     ,TRMNG_ROAMG_NTWK_OPR_ID
+     ,ATX_PROD_ID
+     ,PRIM_DEFND_VAL_ID
+     ,USG_SRVC_PROD_ID
+     ,IDD_PREFIX
+     ,DIALD_SRVC_PREFX_NUM_VAL
+     ,DIALLD_NM
+     ,CAST(NTWK_ACTY_CHRG_AMT AS DECIMAL(18,4))         AS NTWK_ACTY_CHRG_AMT
+     ,COMP_CD
+     ,PROCESS_NAME
+     ,CAST(${EXECUTION_ID} AS BIGINT)        AS EXECUTION_ID
+     ,CAST(NULL AS string       )            AS APN_ID_VAL
+     ,CAST(NULL AS string       )            AS CONTNT_APP_CD
+     ,CAST(NULL AS int          )            AS RAT_TYPE_CD
+     ,CAST(NULL AS string       )            AS RAT_TYPE_DSC
+     ,CAST(NULL AS decimal(38,4))            AS TTL_DATA_VOL_NUM
+     ,CAST(NULL AS string       )            AS TTL_DATA_VOL_NUM_UOM_CD
+     ,CAST(NULL AS string       )            AS CONTNT_ITEM_PROD_ID
+     ,CAST(NULL AS int          )            AS CNTNT_PYMNT_IND
+     ,CAST(NULL AS string       )            AS GPRS_CHRG_ID
+     ,CAST(NULL AS string       )            AS GGSN_IP_ADDR
+     ,cast('VOICE' AS string    )            AS SRVC_TYPE_CD
+     ,CAST(NULL AS INT          )            AS ARTM_TYPE
+     ,CAST(NTWK_ACTY_CHRG_AMT_ALL_BONUS AS DECIMAL(18,4)) AS NTWK_ACTY_CHRG_AMT_ALL_BONUS
+     ,CAST(CHRG_BYTE_OTHER AS DECIMAL(18,4)) AS CHRG_BYTE_OTHER
+     ,CAST(CHRG_BYTE AS DECIMAL(18,4))       AS CHRG_BYTE
+     ,CAST(CHRG_TIME_OTHER AS DECIMAL(18,4)) AS CHRG_TIME_OTHER
+     ,CAST(CHRG_TIME AS DECIMAL(18,4))       AS CHRG_TIME
+     ,TRMNG_ACCS_METH_ID
+     ,USG_TYPE_CD
+     ,NTWRK_ACTVTY_ID
+     ,(NTWK_ACTY_START_DTTM - interval 7 hours) AS NTWK_ACTY_START_DTTM
+     ,CALL_NATION
+     ,DATA_CONNECTIVITY
+     ,TRMNG_SBSCRPN_ID
+     ,(ACTVTY_TMSTMP - interval 7 hours)       AS ACTVTY_TMSTMP
+     ,date_format(NTWK_ACTY_START_DTTM - interval 7 hours, 'yyyy-MM-dd') AS NTWK_ACTY_START_DT
+     ,HR
+     ,NTWK_ACTY_ROAMG_PRTNR_CHRG_AMT
+     ,NTWRK_ACTY_SUB_SEQ_REF_NM                AS NTWK_ACTY_SUB_SEQ_REF_NUM
+FROM  DTPHTC.USG_A_VCE_USAGE_DAILY_PRE
+WHERE DATA_DT = '${DATE_DATE}'
+''').registerTempTable('USG_A_VCE_USAGE_DAILY_PRE')
+
+#/*STEP 2 : SMS Insert data for DTPHTC.USG_A_SMS_USAGE_DAILY_PRE temp table.*/
+spark.sql('''
+SELECT
+      CALL_SRVC_TYPE_CD
+     ,USG_SRVC_PROD_NM
+     ,CALL_TYPE_CAT
+     ,CALL_TYPE_GRP
+     ,CALL_TYPE_SUB_GRP
+     ,DATA_CHRG_METH
+     ,NTWRK_ACTY_RERATED_IND
+     ,CHRGD_SBSCRPN_ID
+     ,CVRG_AREA_TYPE_CD
+     ,CVRG_AREA_TYPE_DSC
+     ,CHRGD_ACCS_METH_ID
+     ,NTWK_ACTY_DIRCTN_CD
+     ,NTWK_ACTY_DIRCTN_DSC
+     ,CAST(NTWK_ACTY_PATH_TYPE_CD AS INT) AS NTWK_ACTY_PATH_TYPE_CD
+     ,NTWK_ACTY_PATH_TYPE_DSC
+     ,CLLNG_LAC
+     ,CLLNG_CI
+     ,PRE_PST_NOW_PMT_CD
+     ,WRLS_RMR_TYPE_CD
+     ,WRLS_RMR_TYPE_DSC
+     ,SENDRESULT                          AS TRMNTN_RSN_CD
+     ,ORIGNG_SRVC_NUM_VAL
+     ,ORIGNG_CELL_SITE_ID
+     ,TRMNG_CELL_SITE_ID
+     ,ORIGNG_IMSI_NUM
+     ,TRMNG_IMSI_NUM
+     ,ORIGNG_IMEI_NUM
+     ,TRMNG_IMEI_NUM
+     ,CALLD_FROM_HM_CNTRY_ID
+     ,CALLD_TO_HM_CNTRY_ID
+     ,ORIGNG_HM_NTWK_OPR_ID
+     ,TRMNG_HM_NTWK_OPR_ID
+     ,PRIM_OFFER_ID
+     ,PRIM_PROD_ID
+     ,CAST(RTNG_ONLINE_OFFLINE_IND AS INT) AS RTNG_ONLINE_OFFLINE_IND
+     ,CAST(CHRGD_ACCT_ID AS STRING)        AS CHRGD_ACCT_ID
+     ,BLL_CYCL_ID
+     ,CHRG_PARTY_IND
+     ,ORIGNG_ROAMG_NTWK_OPR_ID
+     ,RMNG_OPTR_ID
+     ,CAST(RMNG_CNTRY_CD AS INT)           AS RMNG_CNTRY_CD
+     ,RMNG_CNTRY_NM
+     ,CALLD_FROM_ROAMG_CNTRY_ID
+     ,CALLD_FROM_ROAMG_CNTRY_NM
+     ,CAST(PRMRY_SBSCRBR_BLNC AS DECIMAL(18,4))  AS PRMRY_SBSCRBR_BLNC
+     ,CAST(SCNDRY_SBSCRBR_BLNC AS DECIMAL(18,4)) AS SCNDRY_SBSCRBR_BLNC
+     ,SCNDRY_SUBS_TYP
+     ,SCNDRY_SUBS_BLL_CYCL_ID
+     ,SCNDRY_ACCT_ID
+     ,PRCNG_ZN_ID
+     ,CALL_TYPE_CD
+     ,NCALL
+     ,CAST(DUR_MEAS AS DECIMAL(18,4))                  AS DUR_MEAS
+     ,DUR_UOM_CD
+     ,CAST(NULL AS STRING)                             AS CHRG_DUR_RANGE
+     ,CAST(CHRG_DUR_MEAS AS DECIMAL(18,4))             AS CHRG_DUR_MEAS
+     ,CHRG_DUR_UOM_CD
+     ,VAS_IND_POCK
+     ,CAST(NTWK_ACTY_CHRG_DEBT_AMT AS DECIMAL(18,4))   AS NTWK_ACTY_CHRG_DEBT_AMT
+     ,CAST(NTWK_ACTY_CHRG_AMT_MAIN AS DECIMAL(18,4))   AS NTWK_ACTY_CHRG_AMT_MAIN
+     ,CAST(NTWK_ACTY_CHRG_AMT_BONUS AS DECIMAL(18,4))  AS NTWK_ACTY_CHRG_AMT_BONUS
+     ,CAST(NTWK_ACTY_CHRG_AMT_BONUS_HAPPY AS DECIMAL(18,4)) AS NTWK_ACTY_CHRG_AMT_BONUS_HAPPY
+     ,CAST(NTWK_ACTY_CHRG_AMT_OTHER AS DECIMAL(18,4))  AS NTWK_ACTY_CHRG_AMT_OTHER
+     ,CAST(NTWK_ACTY_CHRG_AMT_LOAN AS DECIMAL(18,4))   AS NTWK_ACTY_CHRG_AMT_LOAN
+     ,CAST(NTWK_ACTY_TTL_DISC_AMT AS DECIMAL(18,4))    AS NTWK_ACTY_TTL_DISC_AMT
+     ,CAST(PRMRY_ACCT_TTL_CHRG_AMT AS DECIMAL(18,4))   AS PRMRY_ACCT_TTL_CHRG_AMT
+     ,CAST(PRMRY_ACCT_PREPD_CHRG_AMT AS DECIMAL(18,4)) AS PRMRY_ACCT_PREPD_CHRG_AMT
+     ,CAST(PRMRY_ACCT_PSTPD_CHRG_AMT AS DECIMAL(18,4)) AS PRMRY_ACCT_PSTPD_CHRG_AMT
+     ,PRMRY_ACCT_FREE_CALL_QTY
+     ,PRMRY_ACCT_FREE_DUR_SEC
+     ,CAST(PRMRY_ACCT_FUND_CHRG_AMT AS DECIMAL(18,4))   AS PRMRY_ACCT_FUND_CHRG_AMT
+     ,CAST(SCNDRY_ACCT_PREPD_CHRG_AMT AS DECIMAL(18,4)) AS SCNDRY_ACCT_PREPD_CHRG_AMT
+     ,SCNDRY_ACCT_FREE_CALL_QTY
+     ,SCNDRY_ACCT_FREE_DUR_SEC
+     ,CAST(SCNDRY_ACCT_FUND_CHRG_AMT AS DECIMAL(18,4))  AS SCNDRY_ACCT_FUND_CHRG_AMT
+     ,CAST(NULL AS STRING)                              AS CALL_FRWD_IND
+     ,CALLD_TO_ROAMG_CNTRY_ID
+     ,CALLD_TO_ROAMG_CNTRY_NM
+     ,TRMNG_ROAMG_NTWK_OPR_ID
+     ,ATX_PROD_ID
+     ,PRIM_DEFND_VAL_ID
+     ,USG_SRVC_PROD_ID
+     ,IDD_PREFIX
+     ,CAST(NULL AS STRING)                              AS DIALD_SRVC_PREFX_NUM_VAL
+     ,CAST(NULL AS STRING)                              AS DIALLD_NM
+     ,CAST(NTWK_ACTY_CHRG_AMT AS DECIMAL(18,4))         AS NTWK_ACTY_CHRG_AMT
+     ,COMP_CD
+     ,PROCESS_NAME
+     ,CAST(${EXECUTION_ID} AS BIGINT)        AS EXECUTION_ID
+     ,CAST(NULL AS string )                  AS APN_ID_VAL
+     ,CAST(NULL AS string )                  AS CONTNT_APP_CD
+     ,CAST(NULL AS int )                     AS RAT_TYPE_CD
+     ,CAST(NULL AS string )                  AS RAT_TYPE_DSC
+     ,CAST(NULL AS decimal(38,4))            AS TTL_DATA_VOL_NUM
+     ,CAST(NULL AS string )                  AS TTL_DATA_VOL_NUM_UOM_CD
+     ,CAST(NULL AS string )                  AS CONTNT_ITEM_PROD_ID
+     ,CAST(NULL AS int )                     AS CNTNT_PYMNT_IND
+     ,CAST(NULL AS string )                  AS GPRS_CHRG_ID
+     ,CAST(NULL AS string )                  AS GGSN_IP_ADDR
+     ,cast('SMS' AS string )                 AS SRVC_TYPE_CD
+     ,CAST(NULL AS INT )                     AS ARTM_TYPE
+     ,CAST(NTWK_ACTY_CHRG_AMT_ALL_BONUS AS DECIMAL(18,4)) AS NTWK_ACTY_CHRG_AMT_ALL_BONUS
+     ,CAST(CHRG_BYTE_OTHER AS DECIMAL(18,4)) AS CHRG_BYTE_OTHER
+     ,CAST(CHRG_BYTE AS DECIMAL(18,4))       AS CHRG_BYTE
+     ,CAST(CHRG_TIME_OTHER AS DECIMAL(18,4)) AS CHRG_TIME_OTHER
+     ,CAST(CHRG_TIME AS DECIMAL(18,4))       AS CHRG_TIME
+     ,TRMNG_ACCS_METH_ID
+     ,USG_TYPE_CD
+     ,NTWRK_ACTVTY_ID
+     ,(NTWK_ACTY_START_DTTM - interval 7 hours) AS NTWK_ACTY_START_DTTM
+     ,CALL_NATION
+     ,DATA_CONNECTIVITY
+     ,TRMNG_SBSCRPN_ID
+     ,(ACTVTY_TMSTMP - interval 7 hours)        AS ACTVTY_TMSTMP
+     ,date_format(NTWK_ACTY_START_DTTM - interval 7 hours, 'yyyy-MM-dd') AS NTWK_ACTY_START_DT
+     ,HR
+     ,NTWK_ACTY_ROAMG_PRTNR_CHRG_AMT
+     ,NTWK_ACTY_SUB_SEQ_REF_NUM
+FROM  DTPHTC.USG_A_SMS_USAGE_DAILY_PRE
+WHERE DATA_DT = '${DATE_DATE}'
+''').registerTempTable('USG_A_SMS_USAGE_DAILY_PRE')
+
+#/*STEP 3 : MMS Insert data for DTPHTC.USG_A_MMS_USAGE_DAILY_PRE temp table.*/
+spark.sql('''
+SELECT
+      CALL_SRVC_TYPE_CD
+     ,USG_SRVC_PROD_NM
+     ,CALL_TYPE_CAT
+     ,CALL_TYPE_GRP
+     ,CALL_TYPE_SUB_GRP
+     ,DATA_CHRG_METH
+     ,NTWRK_ACTY_RERATED_IND
+     ,CHRGD_SBSCRPN_ID
+     ,CAST(NULL AS STRING)                AS CVRG_AREA_TYPE_CD
+     ,CAST(NULL AS STRING)                AS CVRG_AREA_TYPE_DSC
+     ,CHRGD_ACCS_METH_ID
+     ,NTWK_ACTY_DIRCTN_CD
+     ,CAST(NULL AS STRING)                AS NTWK_ACTY_DIRCTN_DSC
+     ,CAST(NTWK_ACTY_PATH_TYPE_CD AS INT) AS NTWK_ACTY_PATH_TYPE_CD
+     ,NTWK_ACTY_PATH_TYPE_DSC
+     ,CLLNG_LAC
+     ,CLLNG_CI
+     ,PRE_PST_NOW_PMT_CD
+     ,WRLS_RMR_TYPE_CD
+     ,WRLS_RMR_TYPE_DSC
+     ,CAST(NULL AS INT)                   AS TRMNTN_RSN_CD
+     ,ORIGNG_SRVC_NUM_VAL
+     ,ORIGNG_CELL_SITE_ID
+     ,TRMNG_CELL_SITE_ID
+     ,ORIGNG_IMSI_NUM
+     ,TRMNG_IMSI_NUM
+     ,ORIGNG_IMEI_NUM
+     ,TRMNG_IMEI_NUM
+     ,CALLD_FROM_HM_CNTRY_ID
+     ,CALLD_TO_HM_CNTRY_ID
+     ,ORIGNG_HM_NTWK_OPR_ID
+     ,TRMNG_HM_NTWK_OPR_ID
+     ,PRIM_OFFER_ID
+     ,PRIM_PROD_ID
+     ,CAST(RTNG_ONLINE_OFFLINE_IND AS INT) AS RTNG_ONLINE_OFFLINE_IND
+     ,CAST(CHRGD_ACCT_ID AS STRING)        AS CHRGD_ACCT_ID
+     ,BLL_CYCL_ID
+     ,CHRG_PARTY_IND
+     ,ORIGNG_ROAMG_NTWK_OPR_ID
+     ,CAST(NULL AS DECIMAL(38,4))          AS RMNG_OPTR_ID
+     ,CAST(NULL AS INT)                    AS RMNG_CNTRY_CD
+     ,CAST(NULL AS STRING)                 AS RMNG_CNTRY_NM
+     ,CALLD_FROM_ROAMG_CNTRY_ID
+     ,CALLD_FROM_ROAMG_CNTRY_NM
+     ,CAST(PRMRY_SBSCRBR_BLNC AS DECIMAL(18,4))  AS PRMRY_SBSCRBR_BLNC
+     ,CAST(SCNDRY_SBSCRBR_BLNC AS DECIMAL(18,4)) AS SCNDRY_SBSCRBR_BLNC
+     ,SCNDRY_SUBS_TYP
+     ,SCNDRY_SUBS_BLL_CYCL_ID
+     ,SCNDRY_ACCT_ID
+     ,PRCNG_ZN_ID
+     ,CALL_TYPE_CD
+     ,NCALL
+     ,CAST(DUR_MEAS AS DECIMAL(18,4))      AS DUR_MEAS
+     ,DUR_UOM_CD
+     ,CAST(NULL AS STRING)                 AS CHRG_DUR_RANGE
+     ,CAST(CHRG_DUR_MEAS AS DECIMAL(18,4)) AS CHRG_DUR_MEAS
+     ,CHRG_DUR_UOM_CD
+     ,VAS_IND_POCK
+     ,CAST(NTWK_ACTY_CHRG_DEBT_AMT AS DECIMAL(18,4))   AS NTWK_ACTY_CHRG_DEBT_AMT
+     ,CAST(NTWK_ACTY_CHRG_AMT_MAIN AS DECIMAL(18,4))   AS NTWK_ACTY_CHRG_AMT_MAIN
+     ,CAST(NTWK_ACTY_CHRG_AMT_BONUS AS DECIMAL(18,4))  AS NTWK_ACTY_CHRG_AMT_BONUS
+     ,CAST(NTWK_ACTY_CHRG_AMT_BONUS_HAPPY AS DECIMAL(18,4)) AS NTWK_ACTY_CHRG_AMT_BONUS_HAPPY
+     ,CAST(NTWK_ACTY_CHRG_AMT_OTHER AS DECIMAL(18,4))  AS NTWK_ACTY_CHRG_AMT_OTHER
+     ,CAST(NTWK_ACTY_CHRG_AMT_LOAN AS DECIMAL(18,4))   AS NTWK_ACTY_CHRG_AMT_LOAN
+     ,CAST(NTWK_ACTY_TTL_DISC_AMT AS DECIMAL(18,4))    AS NTWK_ACTY_TTL_DISC_AMT
+     ,CAST(PRMRY_ACCT_TTL_CHRG_AMT AS DECIMAL(18,4))   AS PRMRY_ACCT_TTL_CHRG_AMT
+     ,CAST(PRMRY_ACCT_PREPD_CHRG_AMT AS DECIMAL(18,4)) AS PRMRY_ACCT_PREPD_CHRG_AMT
+     ,CAST(PRMRY_ACCT_PSTPD_CHRG_AMT AS DECIMAL(18,4)) AS PRMRY_ACCT_PSTPD_CHRG_AMT
+     ,PRMRY_ACCT_FREE_CALL_QTY
+     ,PRMRY_ACCT_FREE_DUR_SEC
+     ,CAST(PRMRY_ACCT_FUND_CHRG_AMT AS DECIMAL(18,4))   AS PRMRY_ACCT_FUND_CHRG_AMT
+     ,CAST(SCNDRY_ACCT_PREPD_CHRG_AMT AS DECIMAL(18,4)) AS SCNDRY_ACCT_PREPD_CHRG_AMT
+     ,SCNDRY_ACCT_FREE_CALL_QTY
+     ,SCNDRY_ACCT_FREE_DUR_SEC
+     ,CAST(SCNDRY_ACCT_FUND_CHRG_AMT AS DECIMAL(18,4))  AS SCNDRY_ACCT_FUND_CHRG_AMT
+     ,CAST(NULL AS STRING)                              AS CALL_FRWD_IND
+     ,CALLD_TO_ROAMG_CNTRY_ID
+     ,CALLD_TO_ROAMG_CNTRY_NM
+     ,TRMNG_ROAMG_NTWK_OPR_ID
+     ,ATX_PROD_ID
+     ,PRIM_DEFND_VAL_ID
+     ,USG_SRVC_PROD_ID
+     ,IDD_PREFIX
+     ,CAST(NULL AS STRING)                              AS DIALD_SRVC_PREFX_NUM_VAL
+     ,CAST(NULL AS STRING)                              AS DIALLD_NM
+     ,CAST(NTWK_ACTY_CHRG_AMT AS DECIMAL(18,4))         AS NTWK_ACTY_CHRG_AMT
+     ,COMP_CD
+     ,PROCESS_NAME
+     ,CAST(${EXECUTION_ID} AS BIGINT)        AS EXECUTION_ID
+     ,CAST(NULL AS STRING )                  AS APN_ID_VAL
+     ,CAST(NULL AS STRING )                  AS CONTNT_APP_CD
+     ,CAST(NULL AS INT )                     AS RAT_TYPE_CD
+     ,CAST(NULL AS STRING )                  AS RAT_TYPE_DSC
+     ,CAST(NULL AS DECIMAL(38,4))            AS TTL_DATA_VOL_NUM
+     ,CAST(NULL AS STRING )                  AS TTL_DATA_VOL_NUM_UOM_CD
+     ,CAST(NULL AS STRING )                  AS CONTNT_ITEM_PROD_ID
+     ,CAST(NULL AS INT )                     AS CNTNT_PYMNT_IND
+     ,CAST(NULL AS STRING )                  AS GPRS_CHRG_ID
+     ,CAST(NULL AS STRING )                  AS GGSN_IP_ADDR
+     ,CAST('MMS' AS STRING )                 AS SRVC_TYPE_CD
+     ,CAST(NULL AS INT )                     AS ARTM_TYPE
+     ,CAST(NTWK_ACTY_CHRG_AMT_ALL_BONUS AS DECIMAL(18,4)) AS NTWK_ACTY_CHRG_AMT_ALL_BONUS
+     ,CAST(CHRG_BYTE_OTHER AS DECIMAL(18,4)) AS CHRG_BYTE_OTHER
+     ,CAST(CHRG_BYTE AS DECIMAL(18,4))       AS CHRG_BYTE
+     ,CAST(CHRG_TIME_OTHER AS DECIMAL(18,4)) AS CHRG_TIME_OTHER
+     ,CAST(CHRG_TIME AS DECIMAL(18,4))       AS CHRG_TIME
+     ,TRMNG_ACCS_METH_ID
+     ,USG_TYPE_CD
+     ,NTWRK_ACTVTY_ID
+     ,(NTWK_ACTY_START_DTTM - interval 7 hours) AS NTWK_ACTY_START_DTTM
+     ,CALL_NATION
+     ,DATA_CONNECTIVITY
+     ,TRMNG_SBSCRPN_ID
+     ,(ACTVTY_TMSTMP - interval 7 hours)        AS ACTVTY_TMSTMP
+     ,date_format(NTWK_ACTY_START_DTTM - interval 7 hours, 'yyyy-MM-dd') AS NTWK_ACTY_START_DT
+     ,HR
+     ,NTWK_ACTY_ROAMG_PRTNR_CHRG_AMT
+     ,NTWK_ACTY_SUB_SEQ_REF_NUM
+FROM  DTPHTC.USG_A_MMS_USAGE_DAILY_PRE
+WHERE DATA_DT = '${DATE_DATE}'
+''').registerTempTable('USG_A_MMS_USAGE_DAILY_PRE')
+
+#/*STEP 4 : DATA Insert data for DTPHTC.USG_A_DATA_USAGE_DAILY_PRE temp table.*/
+spark.sql('''
+SELECT
+      CALL_SRVC_TYPE_CD
+     ,USG_SRVC_PROD_NM
+     ,CALL_TYPE_CAT
+     ,CALL_TYPE_GRP
+     ,CALL_TYPE_SUB_GRP
+     ,DATA_CHRG_METH
+     ,NTWRK_ACTY_RERATED_IND
+     ,CHRGD_SBSCRPN_ID
+     ,CAST(NULL AS STRING)                AS CVRG_AREA_TYPE_CD
+     ,CAST(NULL AS STRING)                AS CVRG_AREA_TYPE_DSC
+     ,CHRGD_ACCS_METH_ID
+     ,CAST('1' AS STRING)                 AS NTWK_ACTY_DIRCTN_CD
+     ,CAST('MO' AS STRING)                AS NTWK_ACTY_DIRCTN_DSC
+     ,CAST(NULL AS INT)                   AS NTWK_ACTY_PATH_TYPE_CD
+     ,CAST(NULL AS STRING)                AS NTWK_ACTY_PATH_TYPE_DSC
+     ,CLLNG_LAC
+     ,CLLNG_CI
+     ,PRE_PST_NOW_PMT_CD
+     ,WRLS_RMR_TYPE_CD
+     ,WRLS_RMR_TYPE_DSC
+     ,CAST(NULL AS INT)                   AS TRMNTN_RSN_CD
+     ,ORIGNG_SRVC_NUM_VAL
+     ,ORIGNG_CELL_SITE_ID
+     ,CAST(NULL AS STRING)                AS TRMNG_CELL_SITE_ID
+     ,ORIGNG_IMSI_NUM
+     ,CAST(NULL AS STRING)                AS TRMNG_IMSI_NUM
+     ,ORIGNG_IMEI_NUM
+     ,CAST(NULL AS STRING)                AS TRMNG_IMEI_NUM
+     ,CALLD_FROM_HM_CNTRY_ID
+     ,CAST(NULL AS STRING)                  AS CALLD_TO_HM_CNTRY_ID
+     ,CAST(ORIGNG_HM_NTWK_OPR_ID AS STRING) AS ORIGNG_HM_NTWK_OPR_ID
+     ,CAST(NULL AS STRING)                  AS TRMNG_HM_NTWK_OPR_ID
+     ,PRIM_OFFER_ID
+     ,PRIM_PROD_ID
+     ,CAST(RTNG_ONLINE_OFFLINE_IND AS INT) AS RTNG_ONLINE_OFFLINE_IND
+     ,CAST(CHRGD_ACCT_ID AS STRING)        AS CHRGD_ACCT_ID
+     ,BLL_CYCL_ID
+     ,CHRG_PARTY_IND
+     ,ORIGNG_ROAMG_NTWK_OPR_ID
+     ,CAST(NULL AS DECIMAL(38,4))          AS RMNG_OPTR_ID
+     ,CAST(RMNG_CNTRY_CD AS INT)           AS RMNG_CNTRY_CD
+     ,RMNG_CNTRY_NM                        AS RMNG_CNTRY_NM
+     ,CALLD_FROM_ROAMG_CNTRY_ID            AS CALLD_FROM_ROAMG_CNTRY_ID
+     ,CAST(NULL AS STRING)                 AS CALLD_FROM_ROAMG_CNTRY_NM
+     ,CAST(PRMRY_SBSCRBR_BLNC AS DECIMAL(18,4))  AS PRMRY_SBSCRBR_BLNC
+     ,CAST(SCNDRY_SBSCRBR_BLNC AS DECIMAL(18,4)) AS SCNDRY_SBSCRBR_BLNC
+     ,SCNDRY_SUBS_TYP
+     ,SCNDRY_SUBS_BLL_CYCL_ID
+     ,SCNDRY_ACCT_ID
+     ,PRCNG_ZN_ID
+     ,CALL_TYPE_CD
+     ,NCALL
+     ,CAST(DUR_MEAS AS DECIMAL(18,4))      AS DUR_MEAS
+     ,DUR_UOM_CD
+     ,CAST(NULL AS STRING)                 AS CHRG_DUR_RANGE
+     ,CAST(CHRG_DUR_MEAS AS DECIMAL(18,4)) AS CHRG_DUR_MEAS
+     ,CHRG_DUR_UOM_CD
+     ,VAS_IND_POCK
+     ,CAST(NTWK_ACTY_CHRG_DEBT_AMT AS DECIMAL(18,4))   AS NTWK_ACTY_CHRG_DEBT_AMT
+     ,CAST(NTWK_ACTY_CHRG_AMT_MAIN AS DECIMAL(18,4))   AS NTWK_ACTY_CHRG_AMT_MAIN
+     ,CAST(NTWK_ACTY_CHRG_AMT_BONUS AS DECIMAL(18,4))  AS NTWK_ACTY_CHRG_AMT_BONUS
+     ,CAST(NTWK_ACTY_CHRG_AMT_BONUS_HAPPY AS DECIMAL(18,4)) AS NTWK_ACTY_CHRG_AMT_BONUS_HAPPY
+     ,CAST(NTWK_ACTY_CHRG_AMT_OTHER AS DECIMAL(18,4))  AS NTWK_ACTY_CHRG_AMT_OTHER
+     ,CAST(NTWK_ACTY_CHRG_AMT_LOAN AS DECIMAL(18,4))   AS NTWK_ACTY_CHRG_AMT_LOAN
+     ,CAST(NTWK_ACTY_TTL_DISC_AMT AS DECIMAL(18,4))    AS NTWK_ACTY_TTL_DISC_AMT
+     ,CAST(PRMRY_ACCT_TTL_CHRG_AMT AS DECIMAL(18,4))   AS PRMRY_ACCT_TTL_CHRG_AMT
+     ,CAST(PRMRY_ACCT_PREPD_CHRG_AMT AS DECIMAL(18,4)) AS PRMRY_ACCT_PREPD_CHRG_AMT
+     ,CAST(PRMRY_ACCT_PSTPD_CHRG_AMT AS DECIMAL(18,4)) AS PRMRY_ACCT_PSTPD_CHRG_AMT
+     ,PRMRY_ACCT_FREE_CALL_QTY
+     ,PRMRY_ACCT_FREE_DUR_SEC
+     ,CAST(PRMRY_ACCT_FUND_CHRG_AMT AS DECIMAL(18,4))   AS PRMRY_ACCT_FUND_CHRG_AMT
+     ,CAST(SCNDRY_ACCT_PREPD_CHRG_AMT AS DECIMAL(18,4)) AS SCNDRY_ACCT_PREPD_CHRG_AMT
+     ,SCNDRY_ACCT_FREE_CALL_QTY
+     ,SCNDRY_ACCT_FREE_DUR_SEC
+     ,CAST(SCNDRY_ACCT_FUND_CHRG_AMT AS DECIMAL(18,4))  AS SCNDRY_ACCT_FUND_CHRG_AMT
+     ,CAST(NULL AS STRING)                              AS CALL_FRWD_IND
+     ,CAST(NULL AS STRING)                              AS CALLD_TO_ROAMG_CNTRY_ID
+     ,CAST(NULL AS STRING)                              AS CALLD_TO_ROAMG_CNTRY_NM
+     ,CAST(NULL AS STRING)                              AS TRMNG_ROAMG_NTWK_OPR_ID
+     ,CAST(NULL AS STRING)                              AS ATX_PROD_ID
+     ,PRIM_DEFND_VAL_ID
+     ,CAST(USG_SRVC_PROD_ID AS STRING)                  AS USG_SRVC_PROD_ID
+     ,CAST(NULL AS STRING)                              AS IDD_PREFIX
+     ,CAST(NULL AS STRING)                              AS DIALD_SRVC_PREFX_NUM_VAL
+     ,CAST(NULL AS STRING)                              AS DIALLD_NM
+     ,CAST(NTWK_ACTY_CHRG_AMT AS DECIMAL(18,4))         AS NTWK_ACTY_CHRG_AMT
+     ,COMP_CD
+     ,PROCESS_NAME
+     ,CAST(${EXECUTION_ID} AS BIGINT)        AS EXECUTION_ID
+     ,APN_ID_VAL
+     ,CONTNT_APP_CD
+     ,RAT_TYPE_CD
+     ,RAT_TYPE_DSC
+     ,TTL_DATA_VOL_NUM
+     ,TTL_DATA_VOL_NUM_UOM_CD
+     ,CAST(NULL AS STRING )                  AS CONTNT_ITEM_PROD_ID
+     ,CAST(NULL AS INT )                     AS CNTNT_PYMNT_IND
+     ,CAST(GPRS_CHRG_ID AS STRING )          AS GPRS_CHRG_ID
+     ,CAST(GGSN_IP_ADDR AS STRING )          AS GGSN_IP_ADDR
+     ,CAST('DATA' AS STRING )                AS SRVC_TYPE_CD
+     ,CAST(NULL AS INT )                     AS ARTM_TYPE
+     ,CAST(NTWK_ACTY_CHRG_AMT_ALL_BONUS AS DECIMAL(18,4)) AS NTWK_ACTY_CHRG_AMT_ALL_BONUS
+     ,CAST(CHRG_BYTE_OTHER AS DECIMAL(18,4)) AS CHRG_BYTE_OTHER
+     ,CAST(CHRG_BYTE AS DECIMAL(18,4))       AS CHRG_BYTE
+     ,CAST(CHRG_TIME_OTHER AS DECIMAL(18,4)) AS CHRG_TIME_OTHER
+     ,CAST(CHRG_TIME AS DECIMAL(18,4))       AS CHRG_TIME
+     ,TRMNG_ACCS_METH_ID
+     ,USG_TYPE_CD
+     ,NTWRK_ACTVTY_ID
+     ,(NTWK_ACTY_START_DTTM - interval 7 hours) AS NTWK_ACTY_START_DTTM
+     ,CALL_NATION
+     ,DATA_CONNECTIVITY
+     ,CAST(NULL AS DECIMAL(38,4))               AS TRMNG_SBSCRPN_ID
+     ,(ACTVTY_TMSTMP - interval 7 hours)        AS ACTVTY_TMSTMP
+     ,date_format(NTWK_ACTY_START_DTTM - interval 7 hours, 'yyyy-MM-dd') AS NTWK_ACTY_START_DT
+     ,HR
+     ,NTWK_ACTY_ROAMG_PRTNR_CHRG_AMT
+     ,NTWK_ACTY_SUB_SEQ_REF_NUM
+FROM  DTPHTC.USG_A_DATA_USAGE_DAILY_PRE
+WHERE DATA_DT = '${DATE_DATE}'
+''').registerTempTable('USG_A_DATA_USAGE_DAILY_PRE')
+
+#/*STEP 5 : VAS Insert data for DTPHTC.USG_A_VAS_USAGE_DAILY_PRE temp table.*/
+spark.sql('''
+SELECT
+      CALL_SRVC_TYPE_CD
+     ,USG_SRVC_PROD_NM
+     ,CALL_TYPE_CAT
+     ,CALL_TYPE_GRP
+     ,CALL_TYPE_SUB_GRP
+     ,DATA_CHRG_METH
+     ,NTWRK_ACTY_RERATED_IND
+     ,CHRGD_SBSCRPN_ID
+     ,CAST(NULL AS STRING)                 AS CVRG_AREA_TYPE_CD
+     ,CAST(NULL AS STRING)                 AS CVRG_AREA_TYPE_DSC
+     ,CHRGD_ACCS_METH_ID
+     ,CAST(NULL AS STRING)                 AS NTWK_ACTY_DIRCTN_CD
+     ,CAST(NULL AS STRING)                 AS NTWK_ACTY_DIRCTN_DSC
+     ,CAST(NULL AS INT)                    AS NTWK_ACTY_PATH_TYPE_CD
+     ,CAST(NULL AS STRING)                 AS NTWK_ACTY_PATH_TYPE_DSC
+     ,CAST(NULL AS STRING)                 AS CLLNG_LAC
+     ,CAST(NULL AS STRING)                 AS CLLNG_CI
+     ,PRE_PST_NOW_PMT_CD
+     ,CAST(NULL AS STRING)                 AS WRLS_RMR_TYPE_CD
+     ,CAST(NULL AS STRING)                 AS WRLS_RMR_TYPE_DSC
+     ,CAST(NULL AS INT)                    AS TRMNTN_RSN_CD
+     ,ORIGNG_SRVC_NUM_VAL
+     ,CAST(NULL AS STRING)                 AS ORIGNG_CELL_SITE_ID
+     ,CAST(NULL AS STRING)                 AS TRMNG_CELL_SITE_ID
+     ,CAST(NULL AS STRING)                 AS ORIGNG_IMSI_NUM
+     ,CAST(NULL AS STRING)                 AS TRMNG_IMSI_NUM
+     ,CAST(NULL AS STRING)                 AS ORIGNG_IMEI_NUM
+     ,CAST(NULL AS STRING)                 AS TRMNG_IMEI_NUM
+     ,CAST(NULL AS STRING)                 AS CALLD_FROM_HM_CNTRY_ID
+     ,CAST(NULL AS STRING)                 AS CALLD_TO_HM_CNTRY_ID
+     ,CAST(NULL AS STRING)                 AS ORIGNG_HM_NTWK_OPR_ID
+     ,CAST(NULL AS STRING)                 AS TRMNG_HM_NTWK_OPR_ID
+     ,PRIM_OFFER_ID
+     ,PRIM_PROD_ID
+     ,RTNG_ONLINE_OFFLINE_IND              AS RTNG_ONLINE_OFFLINE_IND
+     ,CAST(CHRGD_ACCT_ID AS STRING)        AS CHRGD_ACCT_ID
+     ,BLL_CYCL_ID
+     ,CAST('1' AS STRING)                  AS CHRG_PARTY_IND
+     ,CAST(NULL AS DECIMAL(38,4))          AS ORIGNG_ROAMG_NTWK_OPR_ID
+     ,CAST(NULL AS DECIMAL(38,4))          AS RMNG_OPTR_ID
+     ,CAST(NULL AS INT)                    AS RMNG_CNTRY_CD
+     ,CAST(NULL AS STRING)                 AS RMNG_CNTRY_NM
+     ,CAST(NULL AS STRING)                 AS CALLD_FROM_ROAMG_CNTRY_ID
+     ,CAST(NULL AS STRING)                 AS CALLD_FROM_ROAMG_CNTRY_NM
+     ,CAST(PRMRY_SBSCRBR_BLNC AS DECIMAL(18,4))  AS PRMRY_SBSCRBR_BLNC
+     ,CAST(SCNDRY_SBSCRBR_BLNC AS DECIMAL(18,4)) AS SCNDRY_SBSCRBR_BLNC
+     ,CAST(NULL AS STRING)                 AS SCNDRY_SUBS_TYP
+     ,CAST(NULL AS STRING)                 AS SCNDRY_SUBS_BLL_CYCL_ID
+     ,SCNDRY_ACCT_ID
+     ,CAST(NULL AS INT)                    AS PRCNG_ZN_ID
+     ,CALL_TYPE_CD
+     ,NCALL
+     ,CAST(NULL AS DECIMAL(18,4))          AS DUR_MEAS
+     ,CAST(NULL AS STRING)                 AS DUR_UOM_CD
+     ,CAST(NULL AS STRING)                 AS CHRG_DUR_RANGE
+     ,CAST(NULL AS DECIMAL(18,4))          AS CHRG_DUR_MEAS
+     ,CHRG_DUR_UOM_CD
+     ,VAS_IND_POCK
+     ,CAST(NTWK_ACTY_CHRG_DEBT_AMT AS DECIMAL(18,4))   AS NTWK_ACTY_CHRG_DEBT_AMT
+     ,CAST(NTWK_ACTY_CHRG_AMT_MAIN AS DECIMAL(18,4))   AS NTWK_ACTY_CHRG_AMT_MAIN
+     ,CAST(NTWK_ACTY_CHRG_AMT_BONUS AS DECIMAL(18,4))  AS NTWK_ACTY_CHRG_AMT_BONUS
+     ,CAST(NTWK_ACTY_CHRG_AMT_BONUS_HAPPY AS DECIMAL(18,4)) AS NTWK_ACTY_CHRG_AMT_BONUS_HAPPY
+     ,CAST(NTWK_ACTY_CHRG_AMT_OTHER AS DECIMAL(18,4))  AS NTWK_ACTY_CHRG_AMT_OTHER
+     ,CAST(NTWK_ACTY_CHRG_AMT_LOAN AS DECIMAL(18,4))   AS NTWK_ACTY_CHRG_AMT_LOAN
+     ,CAST(NTWK_ACTY_TTL_DISC_AMT AS DECIMAL(18,4))    AS NTWK_ACTY_TTL_DISC_AMT
+     ,CAST(PRMRY_ACCT_TTL_CHRG_AMT AS DECIMAL(18,4))   AS PRMRY_ACCT_TTL_CHRG_AMT
+     ,CAST(PRMRY_ACCT_PREPD_CHRG_AMT AS DECIMAL(18,4)) AS PRMRY_ACCT_PREPD_CHRG_AMT
+     ,CAST(PRMRY_ACCT_PSTPD_CHRG_AMT AS DECIMAL(18,4)) AS PRMRY_ACCT_PSTPD_CHRG_AMT
+     ,CAST(0 AS DECIMAL(38,4))                         AS PRMRY_ACCT_FREE_CALL_QTY
+     ,CAST(0 AS DECIMAL(38,4))                         AS PRMRY_ACCT_FREE_DUR_SEC
+     ,CAST(PRMRY_ACCT_FUND_CHRG_AMT AS DECIMAL(18,4))   AS PRMRY_ACCT_FUND_CHRG_AMT
+     ,CAST(SCNDRY_ACCT_PREPD_CHRG_AMT AS DECIMAL(18,4)) AS SCNDRY_ACCT_PREPD_CHRG_AMT
+     ,SCNDRY_ACCT_FREE_CALL_QTY
+     ,SCNDRY_ACCT_FREE_DUR_SEC
+     ,CAST(SCNDRY_ACCT_FUND_CHRG_AMT AS DECIMAL(18,4))  AS SCNDRY_ACCT_FUND_CHRG_AMT
+     ,CAST(NULL AS STRING)                              AS CALL_FRWD_IND
+     ,CAST(NULL AS STRING)                              AS CALLD_TO_ROAMG_CNTRY_ID
+     ,CAST(NULL AS STRING)                              AS CALLD_TO_ROAMG_CNTRY_NM
+     ,CAST(NULL AS STRING)                              AS TRMNG_ROAMG_NTWK_OPR_ID
+     ,ATX_PROD_ID                                       AS ATX_PROD_ID
+     ,CAST(PRIM_DEFND_VAL_ID AS STRING)                 AS PRIM_DEFND_VAL_ID
+     ,USG_SRVC_PROD_ID                                  AS USG_SRVC_PROD_ID
+     ,CAST(NULL AS STRING)                              AS IDD_PREFIX
+     ,CAST(NULL AS STRING)                              AS DIALD_SRVC_PREFX_NUM_VAL
+     ,CAST(NULL AS STRING)                              AS DIALLD_NM
+     ,CAST(NTWK_ACTY_CHRG_AMT AS DECIMAL(18,4))         AS NTWK_ACTY_CHRG_AMT
+     ,COMP_CD
+     ,PROCESS_NAME
+     ,CAST(${EXECUTION_ID} AS BIGINT)        AS EXECUTION_ID
+     ,CAST(NULL AS STRING)                   AS APN_ID_VAL
+     ,CAST(NULL AS STRING)                   AS CONTNT_APP_CD
+     ,CAST(NULL AS STRING)                   AS RAT_TYPE_CD
+     ,CAST(NULL AS STRING)                   AS RAT_TYPE_DSC
+     ,CAST(NULL AS DECIMAL(38,4))            AS TTL_DATA_VOL_NUM
+     ,CAST(NULL AS STRING)                   AS TTL_DATA_VOL_NUM_UOM_CD
+     ,CONTNT_ITEM_PROD_ID                    AS CONTNT_ITEM_PROD_ID
+     ,CNTNT_PYMNT_IND                        AS CNTNT_PYMNT_IND
+     ,CAST(NULL AS STRING)                   AS GPRS_CHRG_ID
+     ,CAST(NULL AS STRING)                   AS GGSN_IP_ADDR
+     ,CAST('CPA' AS STRING)                  AS SRVC_TYPE_CD
+     ,CAST(NULL AS INT)                      AS ARTM_TYPE
+     ,CAST(NTWK_ACTY_CHRG_AMT_ALL_BONUS AS DECIMAL(18,4)) AS NTWK_ACTY_CHRG_AMT_ALL_BONUS
+     ,CAST(CHRG_BYTE_OTHER AS DECIMAL(18,4)) AS CHRG_BYTE_OTHER
+     ,CAST(CHRG_BYTE AS DECIMAL(18,4))       AS CHRG_BYTE
+     ,CAST(CHRG_TIME_OTHER AS DECIMAL(18,4)) AS CHRG_TIME_OTHER
+     ,CAST(CHRG_TIME AS DECIMAL(18,4))       AS CHRG_TIME
+     ,TRMNG_ACCS_METH_ID
+     ,USG_TYPE_CD
+     ,NTWRK_ACTVTY_ID
+     ,(NTWK_ACTY_START_DTTM - interval 7 hours) AS NTWK_ACTY_START_DTTM
+     ,CALL_NATION
+     ,DATA_CONNECTIVITY
+     ,CAST(NULL AS DECIMAL(38,4))               AS TRMNG_SBSCRPN_ID
+     ,(ACTVTY_TMSTMP - interval 7 hours)        AS ACTVTY_TMSTMP
+     ,date_format(NTWK_ACTY_START_DTTM - interval 7 hours, 'yyyy-MM-dd') AS NTWK_ACTY_START_DT
+     ,HR
+     ,NTWK_ACTY_ROAMG_PRTNR_CHRG_AMT
+     ,NTWK_ACTY_SUB_SEQ_REF_NUM
+FROM  DTPHTC.USG_A_VAS_USAGE_DAILY_PRE
+WHERE DATA_DT = '${DATE_DATE}'
+''').registerTempTable('USG_A_VAS_USAGE_DAILY_PRE')
+
+#/* STEP 6: NON-CHARGE */
+#/* 6.1 : Create lookup table main package. */
+spark.sql('''
+select 
+  p.*
+from (
+select
+ nc.ntwrk_actvty_id,
+ nc.ntwk_acty_start_dttm,
+ nc.data_dt, 
+ nc.chrgd_sbscrpn_id, 
+ pkg.pack_code,
+ pkg.pack_strt_dttm,
+ pkg.pack_end_dttm,
+ row_number() over (partition by nc.ntwrk_actvty_id,nc.ntwk_acty_start_dttm order by pkg.pack_strt_dttm desc, pkg.pack_end_dttm desc) as seq 
+from DTPHTC.USG_A_NON_CHRG_USAGE_DAILY_PRE as nc,
+(select sbscrpn_id, pack_code, pack_strt_dttm, pack_end_dttm
+ from  DTPHTB.DWR_CCB_CS_SPKD_PCN 
+ where pack_type = '10'
+ ) as pkg
+where nc.data_dt = '${DATE_DATE}'
+  and nc.chrgd_sbscrpn_id = pkg.sbscrpn_id
+  and pkg.pack_end_dttm > pkg.pack_strt_dttm
+  and nc.ntwk_acty_start_dttm between pkg.pack_strt_dttm and pkg.pack_end_dttm
+) as p
+where p.seq = 1
+''').registerTempTable('USG_A_USAGE_DAILY_PRE_MAIN_PACK')
+
+#/* 6.2 : Create lookup table On-Top package(Facebook).*/
+spark.sql('''
+select 
+ p.*
+from (
+select
+ nc.ntwrk_actvty_id,
+ nc.ntwk_acty_start_dttm,
+ nc.data_dt, 
+ nc.chrgd_sbscrpn_id, 
+ pkg.pack_code,
+ pkg.pack_strt_dttm,
+ pkg.pack_end_dttm,
+ row_number() over (partition by nc.ntwrk_actvty_id,nc.ntwk_acty_start_dttm order by pkg.pack_end_dttm desc, pkg.pack_strt_dttm desc) as seq 
+from DTPHTC.USG_A_NON_CHRG_USAGE_DAILY_PRE as nc,
+(select sbscrpn_id, pack_code, pack_strt_dttm, pack_end_dttm
+ from  DTPHTB.DWR_CCB_CS_SPKD_PCN 
+ where pack_type = '20'
+ ) as pkg
+where nc.data_dt= '${DATE_DATE}'
+  and nc.chrgd_sbscrpn_id = pkg.sbscrpn_id
+  AND pkg.pack_end_dttm > pkg.PACK_STRT_DTTM
+  and nc.ntwk_acty_start_dttm between pkg.pack_strt_dttm and pkg.pack_end_dttm
+  and nc.artm_type in (18790,18792,0) 
+  and nc.usg_srvc_prod_id = '9921'
+ ) as p
+where p.seq = 1
+''').registerTempTable('USG_A_USAGE_DAILY_PRE_ONTOP_PACK')
+
+#/* 6.3 : Create lookup table get CHRGD_SBSCRPN_ID */
+spark.sql('''
+SELECT 
+  NC.NTWRK_ACTVTY_ID,
+  NC.NTWK_ACTY_START_DTTM,
+  CAST(COALESCE(NC.CHRGD_SBSCRPN_ID,M.SKEY_SUB_ID) AS DECIMAL(38,4)) AS CHRGD_SBSCRPN_ID,
+  CAST(M.SUB_ID AS STRING) AS CHRGD_ACCT_ID
+FROM DTPHTC.USG_A_NON_CHRG_USAGE_DAILY_PRE AS NC
+INNER JOIN
+( SELECT SKEY_SUB_ID, SUB_ID, START_DATE, END_DATE, MSISDN_ENCR FROM DTPHTB.DWL_PRIMARY_MSISDN_LKP ) AS M
+  ON nc.chrgd_accs_meth_id = m.msisdn_encr
+ and nc.ntwk_acty_start_dttm between m.start_date and m.end_date
+WHERE nc.DATA_DT = '${DATE_DATE}'
+''').registerTempTable('USG_A_USAGE_DAILY_PRE_CHRG_SUB')
+
+#/* 6.4 : populate record non-charge */
+spark.sql('''
+SELECT
+     nc.CALL_SRVC_TYPE_CD
+    ,nc.USG_SRVC_PROD_NM
+    ,nc.CALL_TYPE_CAT
+    ,nc.CALL_TYPE_GRP
+    ,nc.CALL_TYPE_SUB_GRP
+    ,nc.DATA_CHRG_METH
+    ,CAST(NULL AS INT)                                 AS NTWRK_ACTY_RERATED_IND
+    ,coalesce(nc.CHRGD_SBSCRPN_ID, m.CHRGD_SBSCRPN_ID) AS CHRGD_SBSCRPN_ID
+    ,CAST(NULL AS STRING)                              AS CVRG_AREA_TYPE_CD
+    ,CAST(NULL AS STRING)                              AS CVRG_AREA_TYPE_DSC
+    ,CAST(nc.CHRGD_ACCS_METH_ID AS STRING)             AS CHRGD_ACCS_METH_ID
+    ,CAST('1'  AS STRING)                              AS NTWK_ACTY_DIRCTN_CD
+    ,CAST('MO' AS STRING)                              AS NTWK_ACTY_DIRCTN_DSC
+    ,CAST(NULL AS INT)                                 AS NTWK_ACTY_PATH_TYPE_CD
+    ,CAST(NULL AS STRING)                              AS NTWK_ACTY_PATH_TYPE_DSC
+    ,CAST(NULL AS STRING)                              AS CLLNG_LAC
+    ,CAST(NULL AS STRING)                              AS CLLNG_CI
+    ,CAST(CASE WHEN nc.PRE_PST_NOW_PMT_CD = 'Prepaid' THEN '0' ELSE '1' END AS STRING) AS PRE_PST_NOW_PMT_CD
+    ,CAST(NULL AS STRING)                              AS WRLS_RMR_TYPE_CD
+    ,CAST(NULL AS STRING)                              AS WRLS_RMR_TYPE_DSC
+    ,CAST(NULL AS INT)                                 AS TRMNTN_RSN_CD
+    ,nc.ORIGNG_SRVC_NUM_VAL
+    ,nc.ORIGNG_CELL_SITE_ID
+    ,CAST(NULL AS STRING)                              AS TRMNG_CELL_SITE_ID
+    ,nc.ORIGNG_IMSI_NUM
+    ,CAST(NULL AS STRING)                              AS TRMNG_IMSI_NUM
+    ,nc.ORIGNG_IMEI_NUM
+    ,CAST(NULL AS STRING)                              AS TRMNG_IMEI_NUM
+    ,CAST(NULL AS STRING)                              AS CALLD_FROM_HM_CNTRY_ID
+    ,CAST(NULL AS STRING)                              AS CALLD_TO_HM_CNTRY_ID
+    ,CAST(nc.ORIGNG_HM_NTWK_OPR_ID AS STRING)          AS ORIGNG_HM_NTWK_OPR_ID
+    ,CAST(NULL AS STRING)                              AS TRMNG_HM_NTWK_OPR_ID
+    /* Main package */
+    ,CAST(concat('02',pkg.pack_code) AS STRING)        AS PRIM_OFFER_ID
+    /* On-Top package */
+    ,CAST(case when nc.SRVC_TYPE_CD = 'DATA' and pkg2.pack_code is not null then
+               concat('02',pkg2.pack_code)
+	       else null end AS STRING)                    AS PRIM_PROD_ID
+    ,CAST(NULL AS INT)                                 AS RTNG_ONLINE_OFFLINE_IND
+    ,CAST(m.CHRGD_ACCT_ID AS STRING)                   AS CHRGD_ACCT_ID
+    ,CAST(NULL AS STRING)                              AS BLL_CYCL_ID
+    ,CAST(NULL AS STRING)                              AS CHRG_PARTY_IND
+    ,CAST(NULL AS DECIMAL(38,4))                       AS ORIGNG_ROAMG_NTWK_OPR_ID
+    ,CAST(NULL AS DECIMAL(38,4))                       AS RMNG_OPTR_ID
+    ,CAST(NULL AS INT)                                 AS RMNG_CNTRY_CD
+    ,CAST(NULL AS STRING)                              AS RMNG_CNTRY_NM
+    ,CAST(NULL AS STRING)                              AS CALLD_FROM_ROAMG_CNTRY_ID
+    ,CAST(NULL AS STRING)                              AS CALLD_FROM_ROAMG_CNTRY_NM
+    ,CAST(NULL AS DECIMAL(18,4))                       AS PRMRY_SBSCRBR_BLNC
+    ,CAST(NULL AS DECIMAL(18,4))                       AS SCNDRY_SBSCRBR_BLNC
+    ,CAST(NULL AS DECIMAL(18,4))                       AS SCNDRY_SUBS_TYP
+    ,CAST(NULL AS DECIMAL(18,4))                       AS SCNDRY_SUBS_BLL_CYCL_ID
+    ,CAST(NULL AS DECIMAL(38,4))                       AS SCNDRY_ACCT_ID
+    ,CAST(NULL AS INT)                                 AS PRCNG_ZN_ID
+    ,nc.CALL_TYPE_CD
+    ,nc.NCALL
+    ,CAST(nc.DUR_MEAS AS decimal(18,4))                AS DUR_MEAS
+    ,nc.DUR_UOM_CD
+    ,CAST(NULL AS STRING)                              AS CHRG_DUR_RANGE
+    ,CAST(nc.CHRG_DUR_MEAS AS DECIMAL(18,4))           AS CHRG_DUR_MEAS
+    ,nc.CHRG_DUR_UOM_CD
+    ,CAST(0 AS INT)                                    AS VAS_IND_POCK
+    ,CAST(0.0 AS DECIMAL(18,4))                        AS NTWK_ACTY_CHRG_DEBT_AMT
+    ,CAST(0.0 AS DECIMAL(18,4))                        AS NTWK_ACTY_CHRG_AMT_MAIN
+    ,CAST(0.0 AS DECIMAL(18,4))                        AS NTWK_ACTY_CHRG_AMT_BONUS
+    ,CAST(0.0 AS DECIMAL(18,4))                        AS NTWK_ACTY_CHRG_AMT_BONUS_HAPPY
+    ,CAST(0.0 AS DECIMAL(18,4))                        AS NTWK_ACTY_CHRG_AMT_OTHER
+    ,CAST(0.0 AS DECIMAL(18,4))                        AS NTWK_ACTY_CHRG_AMT_LOAN
+    ,CAST(0.0 AS DECIMAL(18,4))                        AS NTWK_ACTY_TTL_DISC_AMT
+    ,CAST(0.0 AS DECIMAL(18,4))                        AS PRMRY_ACCT_TTL_CHRG_AMT
+    ,CAST(0.0 AS DECIMAL(18,4))                        AS PRMRY_ACCT_PREPD_CHRG_AMT
+    ,CAST(0.0 AS DECIMAL(18,4))                        AS PRMRY_ACCT_PSTPD_CHRG_AMT
+    ,CAST(0.0 AS DECIMAL(18,4))                        AS PRMRY_ACCT_FREE_CALL_QTY
+    ,CAST(0.0 AS DECIMAL(18,4))                        AS PRMRY_ACCT_FREE_DUR_SEC
+    ,CAST(0.0 AS DECIMAL(18,4))                        AS PRMRY_ACCT_FUND_CHRG_AMT
+    ,CAST(0.0 AS DECIMAL(18,4))                        AS SCNDRY_ACCT_PREPD_CHRG_AMT
+    ,CAST(0.0 AS DECIMAL(18,4))                        AS SCNDRY_ACCT_FREE_CALL_QTY
+    ,CAST(0.0 AS DECIMAL(18,4))                        AS SCNDRY_ACCT_FREE_DUR_SEC
+    ,CAST(0.0 AS DECIMAL(18,4))                        AS SCNDRY_ACCT_FUND_CHRG_AMT
+    ,CAST(NULL AS STRING)                              AS CALL_FRWD_IND
+    ,CAST(NULL AS STRING)                              AS CALLD_TO_ROAMG_CNTRY_ID
+    ,CAST(NULL AS STRING)                              AS CALLD_TO_ROAMG_CNTRY_NM
+    ,CAST(NULL AS STRING)                              AS TRMNG_ROAMG_NTWK_OPR_ID
+    ,CAST(NULL AS STRING)                              AS ATX_PROD_ID
+    ,CAST(NULL AS STRING)                              AS PRIM_DEFND_VAL_ID
+    ,nc.USG_SRVC_PROD_ID
+    ,CAST(NULL AS STRING)                              AS IDD_PREFIX
+    ,CAST(NULL AS STRING)                              AS DIALD_SRVC_PREFX_NUM_VAL
+    ,CAST(NULL AS STRING)                              AS DIALLD_NM
+    ,CAST(0.0 AS DECIMAL(18,4))                        AS NTWK_ACTY_CHRG_AMT
+    ,nc.COMP_CD
+    ,nc.PROCESS_NAME
+    ,CAST(${EXECUTION_ID} AS BIGINT)                   AS EXECUTION_ID
+    ,nc.APN_ID_VAL
+    ,CAST(nc.CONTNT_APP_CD AS STRING)                  AS CONTNT_APP_CD
+    ,CAST(nc.RAT_TYPE_CD AS INT)                       AS RAT_TYPE_CD
+    ,CAST(NULL AS STRING)                              AS RAT_TYPE_DSC
+    ,nc.TTL_DATA_VOL_NUM
+    ,CAST(NULL AS STRING)                              AS TTL_DATA_VOL_NUM_UOM_CD
+    ,CAST(NULL AS STRING)                              AS CONTNT_ITEM_PROD_ID
+    ,CAST(NULL AS INT)                                 AS CNTNT_PYMNT_IND
+    ,nc.GPRS_CHRG_ID
+    ,nc.GGSN_IP_ADDR
+    ,nc.SRVC_TYPE_CD
+    ,nc.ARTM_TYPE
+    ,CAST(0.0 AS DECIMAL(18,4))                        AS NTWK_ACTY_CHRG_AMT_ALL_BONUS
+    ,CAST(0.0 AS DECIMAL(18,4))                        AS CHRG_BYTE_OTHER
+    ,CAST(0.0 AS DECIMAL(18,4))                        AS CHRG_BYTE
+    ,CAST(0.0 AS DECIMAL(18,4))                        AS CHRG_TIME_OTHER
+    ,CAST(0.0 AS DECIMAL(18,4))                        AS CHRG_TIME
+    ,nc.TRMNG_ACCS_METH_ID
+    ,CAST(nc.SRVC_TYPE_CD AS STRING)                   AS USG_TYPE_CD
+    ,nc.NTWRK_ACTVTY_ID
+    ,(nc.NTWK_ACTY_START_DTTM - interval 7 hours)      AS NTWK_ACTY_START_DTTM
+    ,nc.CALL_NATION
+    ,nc.DATA_CONNECTIVITY
+    ,nc.TRMNG_SBSCRPN_ID
+    ,(nc.NTWK_ACTY_START_DTTM - interval 7 hours)      AS ACTVTY_TMSTMP
+    ,date_format(nc.NTWK_ACTY_START_DTTM - interval 7 hours, 'yyyy-MM-dd') AS NTWK_ACTY_START_DT
+    ,nc.HR
+    ,CAST(NULL AS BIGINT)                              AS NTWK_ACTY_ROAMG_PRTNR_CHRG_AMT
+    ,CAST(NULL AS BIGINT)                              AS NTWK_ACTY_SUB_SEQ_REF_NUM
+FROM DTPHTC.USG_A_NON_CHRG_USAGE_DAILY_PRE as nc
+LEFT JOIN USG_A_USAGE_DAILY_PRE_CHRG_SUB   as m
+  ON nc.ntwrk_actvty_id      = m.ntwrk_actvty_id
+ and nc.ntwk_acty_start_dttm = m.ntwk_acty_start_dttm
+left join USG_A_USAGE_DAILY_PRE_MAIN_PACK  as pkg
+  on nc.ntwrk_actvty_id      = pkg.ntwrk_actvty_id
+ and nc.ntwk_acty_start_dttm = pkg.ntwk_acty_start_dttm
+left join USG_A_USAGE_DAILY_PRE_ONTOP_PACK as pkg2
+  on nc.ntwrk_actvty_id      = pkg2.ntwrk_actvty_id
+ and nc.ntwk_acty_start_dttm = pkg2.ntwk_acty_start_dttm
+WHERE nc.DATA_DT = '${DATE_DATE}'
+''').registerTempTable('USG_A_NON_CHRG_USAGE_DAILY_PRE')
+
+#/* STEP 7: Insert all services into target table on impala. */
+spark.sql('''
+INSERT OVERWRITE TABLE DTPHTC.USG_A_USAGE_DAILY_PRE_NEW PARTITION (DATA_DT='${DATE_DATE}')
+/* ------------- 1. VOICE ---------------- */
+SELECT
+   CALL_SRVC_TYPE_CD
+  ,USG_SRVC_PROD_NM
+  ,CALL_TYPE_CAT
+  ,CALL_TYPE_GRP
+  ,CALL_TYPE_SUB_GRP
+  ,DATA_CHRG_METH
+  ,NTWRK_ACTY_RERATED_IND
+  ,CHRGD_SBSCRPN_ID
+  ,CVRG_AREA_TYPE_CD
+  ,CVRG_AREA_TYPE_DSC
+  ,CHRGD_ACCS_METH_ID
+  ,NTWK_ACTY_DIRCTN_CD
+  ,NTWK_ACTY_DIRCTN_DSC
+  ,NTWK_ACTY_PATH_TYPE_CD
+  ,NTWK_ACTY_PATH_TYPE_DSC
+  ,CLLNG_LAC
+  ,CLLNG_CI
+  ,PRE_PST_NOW_PMT_CD
+  ,WRLS_RMR_TYPE_CD
+  ,WRLS_RMR_TYPE_DSC
+  ,TRMNTN_RSN_CD
+  ,ORIGNG_SRVC_NUM_VAL
+  ,ORIGNG_CELL_SITE_ID
+  ,TRMNG_CELL_SITE_ID
+  ,ORIGNG_IMSI_NUM
+  ,TRMNG_IMSI_NUM
+  ,ORIGNG_IMEI_NUM
+  ,TRMNG_IMEI_NUM
+  ,CALLD_FROM_HM_CNTRY_ID
+  ,CALLD_TO_HM_CNTRY_ID
+  ,ORIGNG_HM_NTWK_OPR_ID
+  ,TRMNG_HM_NTWK_OPR_ID
+  ,PRIM_OFFER_ID
+  ,PRIM_PROD_ID
+  ,RTNG_ONLINE_OFFLINE_IND
+  ,CHRGD_ACCT_ID
+  ,BLL_CYCL_ID
+  ,CHRG_PARTY_IND
+  ,ORIGNG_ROAMG_NTWK_OPR_ID
+  ,RMNG_OPTR_ID
+  ,RMNG_CNTRY_CD
+  ,RMNG_CNTRY_NM
+  ,CALLD_FROM_ROAMG_CNTRY_ID
+  ,CALLD_FROM_ROAMG_CNTRY_NM
+  ,PRMRY_SBSCRBR_BLNC
+  ,SCNDRY_SBSCRBR_BLNC
+  ,SCNDRY_SUBS_TYP
+  ,SCNDRY_SUBS_BLL_CYCL_ID
+  ,SCNDRY_ACCT_ID
+  ,PRCNG_ZN_ID
+  ,CALL_TYPE_CD
+  ,NCALL
+  ,DUR_MEAS
+  ,DUR_UOM_CD
+  ,CHRG_DUR_RANGE
+  ,CHRG_DUR_MEAS
+  ,CHRG_DUR_UOM_CD
+  ,VAS_IND_POCK
+  ,NTWK_ACTY_CHRG_DEBT_AMT
+  ,NTWK_ACTY_CHRG_AMT_MAIN
+  ,NTWK_ACTY_CHRG_AMT_BONUS
+  ,NTWK_ACTY_CHRG_AMT_BONUS_HAPPY
+  ,NTWK_ACTY_CHRG_AMT_OTHER
+  ,NTWK_ACTY_CHRG_AMT_LOAN
+  ,NTWK_ACTY_TTL_DISC_AMT
+  ,PRMRY_ACCT_TTL_CHRG_AMT
+  ,PRMRY_ACCT_PREPD_CHRG_AMT
+  ,PRMRY_ACCT_PSTPD_CHRG_AMT
+  ,PRMRY_ACCT_FREE_CALL_QTY
+  ,PRMRY_ACCT_FREE_DUR_SEC
+  ,PRMRY_ACCT_FUND_CHRG_AMT
+  ,SCNDRY_ACCT_PREPD_CHRG_AMT
+  ,SCNDRY_ACCT_FREE_CALL_QTY
+  ,SCNDRY_ACCT_FREE_DUR_SEC
+  ,SCNDRY_ACCT_FUND_CHRG_AMT
+  ,CALL_FRWD_IND
+  ,CALLD_TO_ROAMG_CNTRY_ID
+  ,CALLD_TO_ROAMG_CNTRY_NM
+  ,TRMNG_ROAMG_NTWK_OPR_ID
+  ,ATX_PROD_ID
+  ,PRIM_DEFND_VAL_ID
+  ,USG_SRVC_PROD_ID
+  ,IDD_PREFIX
+  ,DIALD_SRVC_PREFX_NUM_VAL
+  ,DIALLD_NM
+  ,NTWK_ACTY_CHRG_AMT
+  ,COMP_CD
+  ,PROCESS_NAME
+  ,EXECUTION_ID
+  ,APN_ID_VAL
+  ,CONTNT_APP_CD
+  ,RAT_TYPE_CD
+  ,RAT_TYPE_DSC
+  ,TTL_DATA_VOL_NUM
+  ,TTL_DATA_VOL_NUM_UOM_CD
+  ,CONTNT_ITEM_PROD_ID
+  ,CNTNT_PYMNT_IND
+  ,GPRS_CHRG_ID
+  ,GGSN_IP_ADDR
+  ,SRVC_TYPE_CD
+  ,ARTM_TYPE
+  ,NTWK_ACTY_CHRG_AMT_ALL_BONUS
+  ,CHRG_BYTE_OTHER
+  ,CHRG_BYTE
+  ,CHRG_TIME_OTHER
+  ,CHRG_TIME
+  ,TRMNG_ACCS_METH_ID
+  ,USG_TYPE_CD
+  ,NTWRK_ACTVTY_ID
+  ,NTWK_ACTY_START_DTTM
+  ,CALL_NATION
+  ,DATA_CONNECTIVITY
+  ,TRMNG_SBSCRPN_ID
+  ,ACTVTY_TMSTMP
+  ,NTWK_ACTY_START_DT
+  ,HR
+  ,NTWK_ACTY_ROAMG_PRTNR_CHRG_AMT
+  ,NTWK_ACTY_SUB_SEQ_REF_NUM
+ FROM USG_A_VCE_USAGE_DAILY_PRE
+/* ------------- 2. SMS ---------------- */
+UNION ALL
+ SELECT
+   CALL_SRVC_TYPE_CD
+  ,USG_SRVC_PROD_NM
+  ,CALL_TYPE_CAT
+  ,CALL_TYPE_GRP
+  ,CALL_TYPE_SUB_GRP
+  ,DATA_CHRG_METH
+  ,NTWRK_ACTY_RERATED_IND
+  ,CHRGD_SBSCRPN_ID
+  ,CVRG_AREA_TYPE_CD
+  ,CVRG_AREA_TYPE_DSC
+  ,CHRGD_ACCS_METH_ID
+  ,NTWK_ACTY_DIRCTN_CD
+  ,NTWK_ACTY_DIRCTN_DSC
+  ,NTWK_ACTY_PATH_TYPE_CD
+  ,NTWK_ACTY_PATH_TYPE_DSC
+  ,CLLNG_LAC
+  ,CLLNG_CI
+  ,PRE_PST_NOW_PMT_CD
+  ,WRLS_RMR_TYPE_CD
+  ,WRLS_RMR_TYPE_DSC
+  ,TRMNTN_RSN_CD
+  ,ORIGNG_SRVC_NUM_VAL
+  ,ORIGNG_CELL_SITE_ID
+  ,TRMNG_CELL_SITE_ID
+  ,ORIGNG_IMSI_NUM
+  ,TRMNG_IMSI_NUM
+  ,ORIGNG_IMEI_NUM
+  ,TRMNG_IMEI_NUM
+  ,CALLD_FROM_HM_CNTRY_ID
+  ,CALLD_TO_HM_CNTRY_ID
+  ,ORIGNG_HM_NTWK_OPR_ID
+  ,TRMNG_HM_NTWK_OPR_ID
+  ,PRIM_OFFER_ID
+  ,PRIM_PROD_ID
+  ,RTNG_ONLINE_OFFLINE_IND
+  ,CHRGD_ACCT_ID
+  ,BLL_CYCL_ID
+  ,CHRG_PARTY_IND
+  ,ORIGNG_ROAMG_NTWK_OPR_ID
+  ,RMNG_OPTR_ID
+  ,RMNG_CNTRY_CD
+  ,RMNG_CNTRY_NM
+  ,CALLD_FROM_ROAMG_CNTRY_ID
+  ,CALLD_FROM_ROAMG_CNTRY_NM
+  ,PRMRY_SBSCRBR_BLNC
+  ,SCNDRY_SBSCRBR_BLNC
+  ,SCNDRY_SUBS_TYP
+  ,SCNDRY_SUBS_BLL_CYCL_ID
+  ,SCNDRY_ACCT_ID
+  ,PRCNG_ZN_ID
+  ,CALL_TYPE_CD
+  ,NCALL
+  ,DUR_MEAS
+  ,DUR_UOM_CD
+  ,CHRG_DUR_RANGE
+  ,CHRG_DUR_MEAS
+  ,CHRG_DUR_UOM_CD
+  ,VAS_IND_POCK
+  ,NTWK_ACTY_CHRG_DEBT_AMT
+  ,NTWK_ACTY_CHRG_AMT_MAIN
+  ,NTWK_ACTY_CHRG_AMT_BONUS
+  ,NTWK_ACTY_CHRG_AMT_BONUS_HAPPY
+  ,NTWK_ACTY_CHRG_AMT_OTHER
+  ,NTWK_ACTY_CHRG_AMT_LOAN
+  ,NTWK_ACTY_TTL_DISC_AMT
+  ,PRMRY_ACCT_TTL_CHRG_AMT
+  ,PRMRY_ACCT_PREPD_CHRG_AMT
+  ,PRMRY_ACCT_PSTPD_CHRG_AMT
+  ,PRMRY_ACCT_FREE_CALL_QTY
+  ,PRMRY_ACCT_FREE_DUR_SEC
+  ,PRMRY_ACCT_FUND_CHRG_AMT
+  ,SCNDRY_ACCT_PREPD_CHRG_AMT
+  ,SCNDRY_ACCT_FREE_CALL_QTY
+  ,SCNDRY_ACCT_FREE_DUR_SEC
+  ,SCNDRY_ACCT_FUND_CHRG_AMT
+  ,CALL_FRWD_IND
+  ,CALLD_TO_ROAMG_CNTRY_ID
+  ,CALLD_TO_ROAMG_CNTRY_NM
+  ,TRMNG_ROAMG_NTWK_OPR_ID
+  ,ATX_PROD_ID
+  ,PRIM_DEFND_VAL_ID
+  ,USG_SRVC_PROD_ID
+  ,IDD_PREFIX
+  ,DIALD_SRVC_PREFX_NUM_VAL
+  ,DIALLD_NM
+  ,NTWK_ACTY_CHRG_AMT
+  ,COMP_CD
+  ,PROCESS_NAME
+  ,EXECUTION_ID
+  ,APN_ID_VAL
+  ,CONTNT_APP_CD
+  ,RAT_TYPE_CD
+  ,RAT_TYPE_DSC
+  ,TTL_DATA_VOL_NUM
+  ,TTL_DATA_VOL_NUM_UOM_CD
+  ,CONTNT_ITEM_PROD_ID
+  ,CNTNT_PYMNT_IND
+  ,GPRS_CHRG_ID
+  ,GGSN_IP_ADDR
+  ,SRVC_TYPE_CD
+  ,ARTM_TYPE
+  ,NTWK_ACTY_CHRG_AMT_ALL_BONUS
+  ,CHRG_BYTE_OTHER
+  ,CHRG_BYTE
+  ,CHRG_TIME_OTHER
+  ,CHRG_TIME
+  ,TRMNG_ACCS_METH_ID
+  ,USG_TYPE_CD
+  ,NTWRK_ACTVTY_ID
+  ,NTWK_ACTY_START_DTTM
+  ,CALL_NATION
+  ,DATA_CONNECTIVITY
+  ,TRMNG_SBSCRPN_ID
+  ,ACTVTY_TMSTMP
+  ,NTWK_ACTY_START_DT
+  ,HR
+  ,NTWK_ACTY_ROAMG_PRTNR_CHRG_AMT
+  ,NTWK_ACTY_SUB_SEQ_REF_NUM
+ FROM USG_A_SMS_USAGE_DAILY_PRE
+/* ------------- 3. MMS ---------------- */
+UNION ALL
+ SELECT
+   CALL_SRVC_TYPE_CD
+  ,USG_SRVC_PROD_NM
+  ,CALL_TYPE_CAT
+  ,CALL_TYPE_GRP
+  ,CALL_TYPE_SUB_GRP
+  ,DATA_CHRG_METH
+  ,NTWRK_ACTY_RERATED_IND
+  ,CHRGD_SBSCRPN_ID
+  ,CVRG_AREA_TYPE_CD
+  ,CVRG_AREA_TYPE_DSC
+  ,CHRGD_ACCS_METH_ID
+  ,NTWK_ACTY_DIRCTN_CD
+  ,NTWK_ACTY_DIRCTN_DSC
+  ,NTWK_ACTY_PATH_TYPE_CD
+  ,NTWK_ACTY_PATH_TYPE_DSC
+  ,CLLNG_LAC
+  ,CLLNG_CI
+  ,PRE_PST_NOW_PMT_CD
+  ,WRLS_RMR_TYPE_CD
+  ,WRLS_RMR_TYPE_DSC
+  ,TRMNTN_RSN_CD
+  ,ORIGNG_SRVC_NUM_VAL
+  ,ORIGNG_CELL_SITE_ID
+  ,TRMNG_CELL_SITE_ID
+  ,ORIGNG_IMSI_NUM
+  ,TRMNG_IMSI_NUM
+  ,ORIGNG_IMEI_NUM
+  ,TRMNG_IMEI_NUM
+  ,CALLD_FROM_HM_CNTRY_ID
+  ,CALLD_TO_HM_CNTRY_ID
+  ,ORIGNG_HM_NTWK_OPR_ID
+  ,TRMNG_HM_NTWK_OPR_ID
+  ,PRIM_OFFER_ID
+  ,PRIM_PROD_ID
+  ,RTNG_ONLINE_OFFLINE_IND
+  ,CHRGD_ACCT_ID
+  ,BLL_CYCL_ID
+  ,CHRG_PARTY_IND
+  ,ORIGNG_ROAMG_NTWK_OPR_ID
+  ,RMNG_OPTR_ID
+  ,RMNG_CNTRY_CD
+  ,RMNG_CNTRY_NM
+  ,CALLD_FROM_ROAMG_CNTRY_ID
+  ,CALLD_FROM_ROAMG_CNTRY_NM
+  ,PRMRY_SBSCRBR_BLNC
+  ,SCNDRY_SBSCRBR_BLNC
+  ,SCNDRY_SUBS_TYP
+  ,SCNDRY_SUBS_BLL_CYCL_ID
+  ,SCNDRY_ACCT_ID
+  ,PRCNG_ZN_ID
+  ,CALL_TYPE_CD
+  ,NCALL
+  ,DUR_MEAS
+  ,DUR_UOM_CD
+  ,CHRG_DUR_RANGE
+  ,CHRG_DUR_MEAS
+  ,CHRG_DUR_UOM_CD
+  ,VAS_IND_POCK
+  ,NTWK_ACTY_CHRG_DEBT_AMT
+  ,NTWK_ACTY_CHRG_AMT_MAIN
+  ,NTWK_ACTY_CHRG_AMT_BONUS
+  ,NTWK_ACTY_CHRG_AMT_BONUS_HAPPY
+  ,NTWK_ACTY_CHRG_AMT_OTHER
+  ,NTWK_ACTY_CHRG_AMT_LOAN
+  ,NTWK_ACTY_TTL_DISC_AMT
+  ,PRMRY_ACCT_TTL_CHRG_AMT
+  ,PRMRY_ACCT_PREPD_CHRG_AMT
+  ,PRMRY_ACCT_PSTPD_CHRG_AMT
+  ,PRMRY_ACCT_FREE_CALL_QTY
+  ,PRMRY_ACCT_FREE_DUR_SEC
+  ,PRMRY_ACCT_FUND_CHRG_AMT
+  ,SCNDRY_ACCT_PREPD_CHRG_AMT
+  ,SCNDRY_ACCT_FREE_CALL_QTY
+  ,SCNDRY_ACCT_FREE_DUR_SEC
+  ,SCNDRY_ACCT_FUND_CHRG_AMT
+  ,CALL_FRWD_IND
+  ,CALLD_TO_ROAMG_CNTRY_ID
+  ,CALLD_TO_ROAMG_CNTRY_NM
+  ,TRMNG_ROAMG_NTWK_OPR_ID
+  ,ATX_PROD_ID
+  ,PRIM_DEFND_VAL_ID
+  ,USG_SRVC_PROD_ID
+  ,IDD_PREFIX
+  ,DIALD_SRVC_PREFX_NUM_VAL
+  ,DIALLD_NM
+  ,NTWK_ACTY_CHRG_AMT
+  ,COMP_CD
+  ,PROCESS_NAME
+  ,EXECUTION_ID
+  ,APN_ID_VAL
+  ,CONTNT_APP_CD
+  ,RAT_TYPE_CD
+  ,RAT_TYPE_DSC
+  ,TTL_DATA_VOL_NUM
+  ,TTL_DATA_VOL_NUM_UOM_CD
+  ,CONTNT_ITEM_PROD_ID
+  ,CNTNT_PYMNT_IND
+  ,GPRS_CHRG_ID
+  ,GGSN_IP_ADDR
+  ,SRVC_TYPE_CD
+  ,ARTM_TYPE
+  ,NTWK_ACTY_CHRG_AMT_ALL_BONUS
+  ,CHRG_BYTE_OTHER
+  ,CHRG_BYTE
+  ,CHRG_TIME_OTHER
+  ,CHRG_TIME
+  ,TRMNG_ACCS_METH_ID
+  ,USG_TYPE_CD
+  ,NTWRK_ACTVTY_ID
+  ,NTWK_ACTY_START_DTTM
+  ,CALL_NATION
+  ,DATA_CONNECTIVITY
+  ,TRMNG_SBSCRPN_ID
+  ,ACTVTY_TMSTMP
+  ,NTWK_ACTY_START_DT
+  ,HR
+  ,NTWK_ACTY_ROAMG_PRTNR_CHRG_AMT
+  ,NTWK_ACTY_SUB_SEQ_REF_NUM
+ FROM USG_A_MMS_USAGE_DAILY_PRE
+/* ------------- 4. DATA ---------------- */
+UNION ALL
+ SELECT
+   CALL_SRVC_TYPE_CD
+  ,USG_SRVC_PROD_NM
+  ,CALL_TYPE_CAT
+  ,CALL_TYPE_GRP
+  ,CALL_TYPE_SUB_GRP
+  ,DATA_CHRG_METH
+  ,NTWRK_ACTY_RERATED_IND
+  ,CHRGD_SBSCRPN_ID
+  ,CVRG_AREA_TYPE_CD
+  ,CVRG_AREA_TYPE_DSC
+  ,CHRGD_ACCS_METH_ID
+  ,NTWK_ACTY_DIRCTN_CD
+  ,NTWK_ACTY_DIRCTN_DSC
+  ,NTWK_ACTY_PATH_TYPE_CD
+  ,NTWK_ACTY_PATH_TYPE_DSC
+  ,CLLNG_LAC
+  ,CLLNG_CI
+  ,PRE_PST_NOW_PMT_CD
+  ,WRLS_RMR_TYPE_CD
+  ,WRLS_RMR_TYPE_DSC
+  ,TRMNTN_RSN_CD
+  ,ORIGNG_SRVC_NUM_VAL
+  ,ORIGNG_CELL_SITE_ID
+  ,TRMNG_CELL_SITE_ID
+  ,ORIGNG_IMSI_NUM
+  ,TRMNG_IMSI_NUM
+  ,ORIGNG_IMEI_NUM
+  ,TRMNG_IMEI_NUM
+  ,CALLD_FROM_HM_CNTRY_ID
+  ,CALLD_TO_HM_CNTRY_ID
+  ,ORIGNG_HM_NTWK_OPR_ID
+  ,TRMNG_HM_NTWK_OPR_ID
+  ,PRIM_OFFER_ID
+  ,PRIM_PROD_ID
+  ,RTNG_ONLINE_OFFLINE_IND
+  ,CHRGD_ACCT_ID
+  ,BLL_CYCL_ID
+  ,CHRG_PARTY_IND
+  ,ORIGNG_ROAMG_NTWK_OPR_ID
+  ,RMNG_OPTR_ID
+  ,RMNG_CNTRY_CD
+  ,RMNG_CNTRY_NM
+  ,CALLD_FROM_ROAMG_CNTRY_ID
+  ,CALLD_FROM_ROAMG_CNTRY_NM
+  ,PRMRY_SBSCRBR_BLNC
+  ,SCNDRY_SBSCRBR_BLNC
+  ,SCNDRY_SUBS_TYP
+  ,SCNDRY_SUBS_BLL_CYCL_ID
+  ,SCNDRY_ACCT_ID
+  ,PRCNG_ZN_ID
+  ,CALL_TYPE_CD
+  ,NCALL
+  ,DUR_MEAS
+  ,DUR_UOM_CD
+  ,CHRG_DUR_RANGE
+  ,CHRG_DUR_MEAS
+  ,CHRG_DUR_UOM_CD
+  ,VAS_IND_POCK
+  ,NTWK_ACTY_CHRG_DEBT_AMT
+  ,NTWK_ACTY_CHRG_AMT_MAIN
+  ,NTWK_ACTY_CHRG_AMT_BONUS
+  ,NTWK_ACTY_CHRG_AMT_BONUS_HAPPY
+  ,NTWK_ACTY_CHRG_AMT_OTHER
+  ,NTWK_ACTY_CHRG_AMT_LOAN
+  ,NTWK_ACTY_TTL_DISC_AMT
+  ,PRMRY_ACCT_TTL_CHRG_AMT
+  ,PRMRY_ACCT_PREPD_CHRG_AMT
+  ,PRMRY_ACCT_PSTPD_CHRG_AMT
+  ,PRMRY_ACCT_FREE_CALL_QTY
+  ,PRMRY_ACCT_FREE_DUR_SEC
+  ,PRMRY_ACCT_FUND_CHRG_AMT
+  ,SCNDRY_ACCT_PREPD_CHRG_AMT
+  ,SCNDRY_ACCT_FREE_CALL_QTY
+  ,SCNDRY_ACCT_FREE_DUR_SEC
+  ,SCNDRY_ACCT_FUND_CHRG_AMT
+  ,CALL_FRWD_IND
+  ,CALLD_TO_ROAMG_CNTRY_ID
+  ,CALLD_TO_ROAMG_CNTRY_NM
+  ,TRMNG_ROAMG_NTWK_OPR_ID
+  ,ATX_PROD_ID
+  ,PRIM_DEFND_VAL_ID
+  ,USG_SRVC_PROD_ID
+  ,IDD_PREFIX
+  ,DIALD_SRVC_PREFX_NUM_VAL
+  ,DIALLD_NM
+  ,NTWK_ACTY_CHRG_AMT
+  ,COMP_CD
+  ,PROCESS_NAME
+  ,EXECUTION_ID
+  ,APN_ID_VAL
+  ,CONTNT_APP_CD
+  ,RAT_TYPE_CD
+  ,RAT_TYPE_DSC
+  ,TTL_DATA_VOL_NUM
+  ,TTL_DATA_VOL_NUM_UOM_CD
+  ,CONTNT_ITEM_PROD_ID
+  ,CNTNT_PYMNT_IND
+  ,GPRS_CHRG_ID
+  ,GGSN_IP_ADDR
+  ,SRVC_TYPE_CD
+  ,ARTM_TYPE
+  ,NTWK_ACTY_CHRG_AMT_ALL_BONUS
+  ,CHRG_BYTE_OTHER
+  ,CHRG_BYTE
+  ,CHRG_TIME_OTHER
+  ,CHRG_TIME
+  ,TRMNG_ACCS_METH_ID
+  ,USG_TYPE_CD
+  ,NTWRK_ACTVTY_ID
+  ,NTWK_ACTY_START_DTTM
+  ,CALL_NATION
+  ,DATA_CONNECTIVITY
+  ,TRMNG_SBSCRPN_ID
+  ,ACTVTY_TMSTMP
+  ,NTWK_ACTY_START_DT
+  ,HR
+  ,NTWK_ACTY_ROAMG_PRTNR_CHRG_AMT
+  ,NTWK_ACTY_SUB_SEQ_REF_NUM
+ FROM USG_A_DATA_USAGE_DAILY_PRE
+/* ------------- 5. VAS ---------------- */
+UNION ALL
+ SELECT
+   CALL_SRVC_TYPE_CD
+  ,USG_SRVC_PROD_NM
+  ,CALL_TYPE_CAT
+  ,CALL_TYPE_GRP
+  ,CALL_TYPE_SUB_GRP
+  ,DATA_CHRG_METH
+  ,NTWRK_ACTY_RERATED_IND
+  ,CHRGD_SBSCRPN_ID
+  ,CVRG_AREA_TYPE_CD
+  ,CVRG_AREA_TYPE_DSC
+  ,CHRGD_ACCS_METH_ID
+  ,NTWK_ACTY_DIRCTN_CD
+  ,NTWK_ACTY_DIRCTN_DSC
+  ,NTWK_ACTY_PATH_TYPE_CD
+  ,NTWK_ACTY_PATH_TYPE_DSC
+  ,CLLNG_LAC
+  ,CLLNG_CI
+  ,PRE_PST_NOW_PMT_CD
+  ,WRLS_RMR_TYPE_CD
+  ,WRLS_RMR_TYPE_DSC
+  ,TRMNTN_RSN_CD
+  ,ORIGNG_SRVC_NUM_VAL
+  ,ORIGNG_CELL_SITE_ID
+  ,TRMNG_CELL_SITE_ID
+  ,ORIGNG_IMSI_NUM
+  ,TRMNG_IMSI_NUM
+  ,ORIGNG_IMEI_NUM
+  ,TRMNG_IMEI_NUM
+  ,CALLD_FROM_HM_CNTRY_ID
+  ,CALLD_TO_HM_CNTRY_ID
+  ,ORIGNG_HM_NTWK_OPR_ID
+  ,TRMNG_HM_NTWK_OPR_ID
+  ,PRIM_OFFER_ID
+  ,PRIM_PROD_ID
+  ,RTNG_ONLINE_OFFLINE_IND
+  ,CHRGD_ACCT_ID
+  ,BLL_CYCL_ID
+  ,CHRG_PARTY_IND
+  ,ORIGNG_ROAMG_NTWK_OPR_ID
+  ,RMNG_OPTR_ID
+  ,RMNG_CNTRY_CD
+  ,RMNG_CNTRY_NM
+  ,CALLD_FROM_ROAMG_CNTRY_ID
+  ,CALLD_FROM_ROAMG_CNTRY_NM
+  ,PRMRY_SBSCRBR_BLNC
+  ,SCNDRY_SBSCRBR_BLNC
+  ,SCNDRY_SUBS_TYP
+  ,SCNDRY_SUBS_BLL_CYCL_ID
+  ,SCNDRY_ACCT_ID
+  ,PRCNG_ZN_ID
+  ,CALL_TYPE_CD
+  ,NCALL
+  ,DUR_MEAS
+  ,DUR_UOM_CD
+  ,CHRG_DUR_RANGE
+  ,CHRG_DUR_MEAS
+  ,CHRG_DUR_UOM_CD
+  ,VAS_IND_POCK
+  ,NTWK_ACTY_CHRG_DEBT_AMT
+  ,NTWK_ACTY_CHRG_AMT_MAIN
+  ,NTWK_ACTY_CHRG_AMT_BONUS
+  ,NTWK_ACTY_CHRG_AMT_BONUS_HAPPY
+  ,NTWK_ACTY_CHRG_AMT_OTHER
+  ,NTWK_ACTY_CHRG_AMT_LOAN
+  ,NTWK_ACTY_TTL_DISC_AMT
+  ,PRMRY_ACCT_TTL_CHRG_AMT
+  ,PRMRY_ACCT_PREPD_CHRG_AMT
+  ,PRMRY_ACCT_PSTPD_CHRG_AMT
+  ,PRMRY_ACCT_FREE_CALL_QTY
+  ,PRMRY_ACCT_FREE_DUR_SEC
+  ,PRMRY_ACCT_FUND_CHRG_AMT
+  ,SCNDRY_ACCT_PREPD_CHRG_AMT
+  ,SCNDRY_ACCT_FREE_CALL_QTY
+  ,SCNDRY_ACCT_FREE_DUR_SEC
+  ,SCNDRY_ACCT_FUND_CHRG_AMT
+  ,CALL_FRWD_IND
+  ,CALLD_TO_ROAMG_CNTRY_ID
+  ,CALLD_TO_ROAMG_CNTRY_NM
+  ,TRMNG_ROAMG_NTWK_OPR_ID
+  ,ATX_PROD_ID
+  ,PRIM_DEFND_VAL_ID
+  ,USG_SRVC_PROD_ID
+  ,IDD_PREFIX
+  ,DIALD_SRVC_PREFX_NUM_VAL
+  ,DIALLD_NM
+  ,NTWK_ACTY_CHRG_AMT
+  ,COMP_CD
+  ,PROCESS_NAME
+  ,EXECUTION_ID
+  ,APN_ID_VAL
+  ,CONTNT_APP_CD
+  ,RAT_TYPE_CD
+  ,RAT_TYPE_DSC
+  ,TTL_DATA_VOL_NUM
+  ,TTL_DATA_VOL_NUM_UOM_CD
+  ,CONTNT_ITEM_PROD_ID
+  ,CNTNT_PYMNT_IND
+  ,GPRS_CHRG_ID
+  ,GGSN_IP_ADDR
+  ,SRVC_TYPE_CD
+  ,ARTM_TYPE
+  ,NTWK_ACTY_CHRG_AMT_ALL_BONUS
+  ,CHRG_BYTE_OTHER
+  ,CHRG_BYTE
+  ,CHRG_TIME_OTHER
+  ,CHRG_TIME
+  ,TRMNG_ACCS_METH_ID
+  ,USG_TYPE_CD
+  ,NTWRK_ACTVTY_ID
+  ,NTWK_ACTY_START_DTTM
+  ,CALL_NATION
+  ,DATA_CONNECTIVITY
+  ,TRMNG_SBSCRPN_ID
+  ,ACTVTY_TMSTMP
+  ,NTWK_ACTY_START_DT
+  ,HR
+  ,NTWK_ACTY_ROAMG_PRTNR_CHRG_AMT
+  ,NTWK_ACTY_SUB_SEQ_REF_NUM
+ FROM USG_A_VAS_USAGE_DAILY_PRE
+/* ------------- 6. MD NON-CHARGE ---------------- */
+UNION ALL
+ SELECT
+   CALL_SRVC_TYPE_CD
+  ,USG_SRVC_PROD_NM
+  ,CALL_TYPE_CAT
+  ,CALL_TYPE_GRP
+  ,CALL_TYPE_SUB_GRP
+  ,DATA_CHRG_METH
+  ,NTWRK_ACTY_RERATED_IND
+  ,CHRGD_SBSCRPN_ID
+  ,CVRG_AREA_TYPE_CD
+  ,CVRG_AREA_TYPE_DSC
+  ,CHRGD_ACCS_METH_ID
+  ,NTWK_ACTY_DIRCTN_CD
+  ,NTWK_ACTY_DIRCTN_DSC
+  ,NTWK_ACTY_PATH_TYPE_CD
+  ,NTWK_ACTY_PATH_TYPE_DSC
+  ,CLLNG_LAC
+  ,CLLNG_CI
+  ,PRE_PST_NOW_PMT_CD
+  ,WRLS_RMR_TYPE_CD
+  ,WRLS_RMR_TYPE_DSC
+  ,TRMNTN_RSN_CD
+  ,ORIGNG_SRVC_NUM_VAL
+  ,ORIGNG_CELL_SITE_ID
+  ,TRMNG_CELL_SITE_ID
+  ,ORIGNG_IMSI_NUM
+  ,TRMNG_IMSI_NUM
+  ,ORIGNG_IMEI_NUM
+  ,TRMNG_IMEI_NUM
+  ,CALLD_FROM_HM_CNTRY_ID
+  ,CALLD_TO_HM_CNTRY_ID
+  ,ORIGNG_HM_NTWK_OPR_ID
+  ,TRMNG_HM_NTWK_OPR_ID
+  ,PRIM_OFFER_ID
+  ,PRIM_PROD_ID
+  ,RTNG_ONLINE_OFFLINE_IND
+  ,CHRGD_ACCT_ID
+  ,BLL_CYCL_ID
+  ,CHRG_PARTY_IND
+  ,ORIGNG_ROAMG_NTWK_OPR_ID
+  ,RMNG_OPTR_ID
+  ,RMNG_CNTRY_CD
+  ,RMNG_CNTRY_NM
+  ,CALLD_FROM_ROAMG_CNTRY_ID
+  ,CALLD_FROM_ROAMG_CNTRY_NM
+  ,PRMRY_SBSCRBR_BLNC
+  ,SCNDRY_SBSCRBR_BLNC
+  ,SCNDRY_SUBS_TYP
+  ,SCNDRY_SUBS_BLL_CYCL_ID
+  ,SCNDRY_ACCT_ID
+  ,PRCNG_ZN_ID
+  ,CALL_TYPE_CD
+  ,NCALL
+  ,DUR_MEAS
+  ,DUR_UOM_CD
+  ,CHRG_DUR_RANGE
+  ,CHRG_DUR_MEAS
+  ,CHRG_DUR_UOM_CD
+  ,VAS_IND_POCK
+  ,NTWK_ACTY_CHRG_DEBT_AMT
+  ,NTWK_ACTY_CHRG_AMT_MAIN
+  ,NTWK_ACTY_CHRG_AMT_BONUS
+  ,NTWK_ACTY_CHRG_AMT_BONUS_HAPPY
+  ,NTWK_ACTY_CHRG_AMT_OTHER
+  ,NTWK_ACTY_CHRG_AMT_LOAN
+  ,NTWK_ACTY_TTL_DISC_AMT
+  ,PRMRY_ACCT_TTL_CHRG_AMT
+  ,PRMRY_ACCT_PREPD_CHRG_AMT
+  ,PRMRY_ACCT_PSTPD_CHRG_AMT
+  ,PRMRY_ACCT_FREE_CALL_QTY
+  ,PRMRY_ACCT_FREE_DUR_SEC
+  ,PRMRY_ACCT_FUND_CHRG_AMT
+  ,SCNDRY_ACCT_PREPD_CHRG_AMT
+  ,SCNDRY_ACCT_FREE_CALL_QTY
+  ,SCNDRY_ACCT_FREE_DUR_SEC
+  ,SCNDRY_ACCT_FUND_CHRG_AMT
+  ,CALL_FRWD_IND
+  ,CALLD_TO_ROAMG_CNTRY_ID
+  ,CALLD_TO_ROAMG_CNTRY_NM
+  ,TRMNG_ROAMG_NTWK_OPR_ID
+  ,ATX_PROD_ID
+  ,PRIM_DEFND_VAL_ID
+  ,USG_SRVC_PROD_ID
+  ,IDD_PREFIX
+  ,DIALD_SRVC_PREFX_NUM_VAL
+  ,DIALLD_NM
+  ,NTWK_ACTY_CHRG_AMT
+  ,COMP_CD
+  ,PROCESS_NAME
+  ,EXECUTION_ID
+  ,APN_ID_VAL
+  ,CONTNT_APP_CD
+  ,RAT_TYPE_CD
+  ,RAT_TYPE_DSC
+  ,TTL_DATA_VOL_NUM
+  ,TTL_DATA_VOL_NUM_UOM_CD
+  ,CONTNT_ITEM_PROD_ID
+  ,CNTNT_PYMNT_IND
+  ,GPRS_CHRG_ID
+  ,GGSN_IP_ADDR
+  ,SRVC_TYPE_CD
+  ,ARTM_TYPE
+  ,NTWK_ACTY_CHRG_AMT_ALL_BONUS
+  ,CHRG_BYTE_OTHER
+  ,CHRG_BYTE
+  ,CHRG_TIME_OTHER
+  ,CHRG_TIME
+  ,TRMNG_ACCS_METH_ID
+  ,USG_TYPE_CD
+  ,NTWRK_ACTVTY_ID
+  ,NTWK_ACTY_START_DTTM
+  ,CALL_NATION
+  ,DATA_CONNECTIVITY
+  ,TRMNG_SBSCRPN_ID
+  ,ACTVTY_TMSTMP
+  ,NTWK_ACTY_START_DT
+  ,HR
+  ,NTWK_ACTY_ROAMG_PRTNR_CHRG_AMT
+  ,NTWK_ACTY_SUB_SEQ_REF_NUM
+ FROM USG_A_NON_CHRG_USAGE_DAILY_PRE
+ ''')
+

@@ -1,0 +1,120 @@
+/*******************************************************************************
+  Script     : Transform_OLAP_IMCBS_SUM_DATA_USAGE_DAILY_001.sql
+  Developer  : Gun T.
+  Create date: 14-FEB-2020
+  Description:
+*******************************************************************************/
+
+INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
+(
+   CP_ID              
+  ,SERVICEID          
+  ,CONTENTID          
+  ,SERVICETYPE        
+  ,CONTENTTYPE        
+  ,SERVICENAME        
+  ,DESCRIPTION        
+  ,CATEGORY           
+  ,GROUPX             
+  ,TYPEX              
+  ,ALLOWPARTIALCHARGE 
+  ,DTACCOST           
+  ,POSTPAIDSHAREMODE  
+  ,TAXPERCENTAGE      
+  ,PROVIDERCODE1      
+  ,PARTNERLEVEL1      
+  ,SHAREVALUE1        
+  ,PROVIDERCODE2      
+  ,PARTNERLEVEL2      
+  ,SHAREVALUE2        
+  ,PROVIDERCODE3      
+  ,PARTNERLEVEL3      
+  ,SHAREVALUE3        
+  ,PROVIDERCODE4      
+  ,PARTNERLEVEL4      
+  ,SHAREVALUE4        
+  ,PROVIDERCODE5      
+  ,PARTNERLEVEL5      
+  ,SHAREVALUE5        
+  ,PROVIDERCODE6      
+  ,PARTNERLEVEL6      
+  ,SHAREVALUE6        
+  ,PROVIDERCODE7      
+  ,PARTNERLEVEL7      
+  ,SHAREVALUE7        
+  ,PROVIDERCODE8      
+  ,PARTNERLEVEL8      
+  ,SHAREVALUE8        
+  ,PROVIDERCODE9      
+  ,PARTNERLEVEL9      
+  ,SHAREVALUE9        
+  ,PROVIDERCODE10     
+  ,PARTNERLEVEL10     
+  ,SHAREVALUE10       
+  ,CREATED_DTTM       
+  ,CREATEDBY          
+  ,LASTCHANGEDATE_TIME
+  ,LASTCHANGEBY       
+  ,EFFECTIVE_DTTM     
+  ,EXPIRED_DTTM       
+  ,FILE_ID
+  ,FILE_DATE
+  ,EXECUTION_ID
+  )
+SELECT 
+   CP_ID              
+  ,SERVICEID          
+  ,CONTENTID          
+  ,SERVICETYPE        
+  ,CONTENTTYPE        
+  ,SERVICENAME        
+  ,DESCRIPTION        
+  ,CATEGORY           
+  ,GROUPX             
+  ,TYPEX              
+  ,ALLOWPARTIALCHARGE 
+  ,DTACCOST           
+  ,POSTPAIDSHAREMODE  
+  ,TAXPERCENTAGE      
+  ,PROVIDERCODE1      
+  ,PARTNERLEVEL1      
+  ,SHAREVALUE1        
+  ,PROVIDERCODE2      
+  ,PARTNERLEVEL2      
+  ,SHAREVALUE2        
+  ,PROVIDERCODE3      
+  ,PARTNERLEVEL3      
+  ,SHAREVALUE3        
+  ,PROVIDERCODE4      
+  ,PARTNERLEVEL4      
+  ,SHAREVALUE4        
+  ,PROVIDERCODE5      
+  ,PARTNERLEVEL5      
+  ,SHAREVALUE5        
+  ,PROVIDERCODE6      
+  ,PARTNERLEVEL6      
+  ,SHAREVALUE6        
+  ,PROVIDERCODE7      
+  ,PARTNERLEVEL7      
+  ,SHAREVALUE7        
+  ,PROVIDERCODE8      
+  ,PARTNERLEVEL8      
+  ,SHAREVALUE8        
+  ,PROVIDERCODE9      
+  ,PARTNERLEVEL9      
+  ,SHAREVALUE9        
+  ,PROVIDERCODE10     
+  ,PARTNERLEVEL10     
+  ,SHAREVALUE10       
+  ,CREATED_DTTM       
+  ,CREATEDBY          
+  ,LASTCHANGEDATE_TIME
+  ,LASTCHANGEBY       
+  ,EFFECTIVE_DTTM     
+  ,EXPIRED_DTTM       
+  ,FILE_ID
+  ,FILE_DATE
+  ,${EXECUTION_ID} as EXECUTION_ID
+FROM  ${DB_ODS}.DIM_PRM_POSTPAID_SERVICELV_CONTENT AS CT
+WHERE FILE_DATE = '${DATE_ID}'::date;
+

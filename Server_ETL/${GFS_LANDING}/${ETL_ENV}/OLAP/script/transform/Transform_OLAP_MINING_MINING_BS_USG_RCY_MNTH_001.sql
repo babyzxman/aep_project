@@ -1,0 +1,171 @@
+/*#######################################################################
+#  Script          :  Transform_OLAP_MINING_MINING_BS_USG_RCY_MNTH_001.sql
+#  Project         :  DTAC - AEP
+#  Process name    :  MINING_BS_USG_RCY_MNTH.sql
+#  Team            :  BI
+#  Developer       :  .
+#  SA              :  
+#  Description     :  MINING
+#  --------------------------------------------------------------------
+#  Purpose         :  SQL Script to load T3 
+#  Target Table    :  DTPVTC.BS_USG_RCY_MNTH
+#  ---------------------------------------------------------------------
+#  DATABASE VARIABLES AND SUBSTITUTE VALUES
+#      ${DB_RUNNING}  =  VERTICA
+#      ${DB_STAGE}    =  DTPVTT
+#      ${DB_ODS}      =  DTPVTO
+#      ${DB_AGG}      =  DTPVTA
+#      ${DB_TRG}      =  DTPVTC
+#      ${DB_COMMON}   =  DTPVTC
+#      ${DB_BASE}     =  DTPVTB
+#  ---------------------------------------------------------------------
+#  Change History:
+#  Version   Changed By            Date            Descriptions
+#  ---------------------------------------------------------------------
+#  1.0		.	         		  18-02-2021	   Initial Version
+#  2.0		Tanasart T.	          15-11-2021	   Add condition BUSINESS_DATE on table FCT_USG_DAIL
+#  ---------------------------------------------------------------------
+########################################################################*/
+--------------------------------------------------------------------
+/*Process Name = MINING_BS_USG_RCY_MNTH
+Frequency = Monthly
+Delete/Insert
+Set partition by BUSINESS_DATE*/
+----------------------------------------------
+
+DROP TABLE IF EXISTS ${DB_STAGE}.VOL_TMP_USG_DAIL;
+CREATE TABLE ${DB_STAGE}.VOL_TMP_USG_DAIL AS
+SELECT CUST.ROOT_SBSCRPN_ID
+      ,CUST.CURR_SBSCRPN_ID
+      ,CUST.KEY_MNTH
+      ,CUST.FULL_MNTH_FLG
+      ,USG.INCMNG_OUTGNG_IND
+      ,DCT.CALL_TYPE_GRP
+      ,DCT.CALL_TYPE_CAT
+      ,DCT.CALL_NATION
+      ,OPTR.NTWK_ROLE_TYPE
+      ,MAX(USG.DT) AS Q_DT
+FROM  ${DB_AGG_MN}.BS_CUST_MNTH AS CUST
+INNER JOIN ${DB_AGG}.FCT_USG_DAIL AS USG
+ON    CUST.ROOT_SBSCRPN_ID = USG.SUBR_ID
+INNER JOIN ${DB_AGG}.DIM_CALL_TYPE AS DCT
+ON    USG.USG_SRVC_PROD_ID = DCT.USG_SRVC_PROD_ID
+INNER JOIN ${DB_AGG_MN}.DIM_OPTR_NTWK AS OPTR
+ON    USG.OPR_ID = OPTR.OPTR_ID
+WHERE CUST.KEY_MNTH = ${MONTH_ID}
+AND   USG.DT BETWEEN '${MONTH_FDATE}'::DATE AND '${MONTH_LDATE}'::DATE
+AND   USG.BUSINESS_DATE BETWEEN '${MONTH_FDATE}'::DATE AND '${MONTH_LDATE}'::DATE +3
+AND   DCT.CALL_NATION = 'Domestic'
+AND   DCT.CALL_TYPE_GRP IN ('DATA', 'Voice', 'MMS', 'SMS', 'N/A')
+GROUP BY 1,2,3,4,5,6,7,8,9
+;
+
+INSERT INTO ${DB_STAGE}.VOL_TMP_USG_DAIL
+SELECT CUST.ROOT_SBSCRPN_ID
+      ,CUST.CURR_SBSCRPN_ID
+      ,CUST.KEY_MNTH
+      ,CUST.FULL_MNTH_FLG
+      ,IR.INCMNG_OUTGNG_IND
+      ,DCT.CALL_TYPE_GRP
+      ,DCT.CALL_TYPE_CAT
+      ,DCT.CALL_NATION
+      ,'' AS NTWK_ROLE_TYPE
+      ,MAX(IR.DT) AS Q_DT
+FROM  ${DB_AGG_MN}.BS_CUST_MNTH AS CUST
+INNER JOIN ${DB_AGG}.FCT_IR_USG AS IR
+ON    CUST.ROOT_SBSCRPN_ID = IR.SUBR_ID
+INNER JOIN ${DB_AGG}.DIM_CALL_TYPE AS DCT
+ON    IR.USG_SRVC_PROD_ID = DCT.USG_SRVC_PROD_ID
+WHERE CUST.KEY_MNTH = ${MONTH_ID}
+AND   IR.DT BETWEEN '${MONTH_FDATE}'::DATE AND '${MONTH_LDATE}'::DATE
+AND   IR.NO_OF_EVENTS > 0
+AND   DCT.CALL_TYPE_GRP IN ('DATA', 'Voice', 'MMS', 'SMS', 'N/A')
+GROUP BY 1,2,3,4,5,6,7,8,9
+;
+
+INSERT INTO ${DB_STAGE}.VOL_TMP_USG_DAIL
+SELECT CUST.ROOT_SBSCRPN_ID
+      ,CUST.CURR_SBSCRPN_ID
+      ,CUST.KEY_MNTH
+      ,CUST.FULL_MNTH_FLG
+      ,IDD.INCMNG_OUTGNG_IND
+      ,DCT.CALL_TYPE_GRP
+      ,DCT.CALL_TYPE_CAT
+      ,DCT.CALL_NATION
+      ,'' AS NTWK_ROLE_TYPE
+      ,MAX(IDD.DT) AS Q_DT
+FROM  ${DB_AGG_MN}.BS_CUST_MNTH AS CUST
+INNER JOIN ${DB_AGG}.FCT_IDD_USG AS IDD
+ON    IDD.SUBR_ID = CUST.ROOT_SBSCRPN_ID
+INNER JOIN ${DB_AGG}.DIM_CALL_TYPE AS DCT
+ON    IDD.USG_SRVC_PROD_ID = DCT.USG_SRVC_PROD_ID
+WHERE CUST.KEY_MNTH = ${MONTH_ID}
+AND   IDD.DT BETWEEN '${MONTH_FDATE}'::DATE AND '${MONTH_LDATE}'::DATE
+AND   IDD.NO_OF_EVENTS > 0
+AND   DCT.CALL_TYPE_GRP IN ('DATA', 'Voice', 'MMS', 'SMS', 'N/A')
+GROUP BY 1,2,3,4,5,6,7,8,9
+;
+
+--DROP PARTITIONS
+SELECT DROP_PARTITIONS ('${DB_AGG_MN}.BS_USG_RCY_MNTH',  CONCAT(TO_CHAR(DATE'${DATE_DATE}','YYYYMM'),'01')::DATE, DATE'${DATE_DATE}' );
+
+INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME} (
+--INSERT INTO DTPVTC.BS_USG_RCY_MNTH  (
+	 ROOT_SBSCRPN_ID,
+	 CURR_SBSCRPN_ID,
+	 KEY_MNTH,
+	 FULL_MNTH_FLG,
+	 DOM_IR_DATA_LST_DT,
+	 INCM_VC_LST_DT,
+	 INCM_MMS_LST_DT,
+	 INCM_SMS_LST_DT,
+	 OUTG_VC_LST_DT,
+	 OUTG_MMS_LST_DT,
+	 OUTG_SMS_LST_DT,
+	 IDD_OUTG_VC_LST_DT,
+	 IDD_OUTG_SMS_LST_DT,
+	 IR_OUTG_VC_LST_DT,
+	 IR_OUTG_SMS_LST_DT,
+	 IR_DATA_LST_DT,
+	 START_DATE,
+	 END_DATE,
+	 RECORD_DELETED_FLAG,
+	 CTL_ID,
+	 PROCESS_ID,
+	 UPDATE_PROCESS_NAME,
+	 UPDATE_PROCESS_ID,
+	 START_TS,
+	 END_TS,
+	 BUSINESS_DATE
+ )
+SELECT ROOT_SBSCRPN_ID
+      ,CURR_SBSCRPN_ID
+      ,KEY_MNTH
+      ,FULL_MNTH_FLG
+      ,MAX(CASE WHEN CALL_TYPE_GRP = 'DATA' AND CALL_NATION IN ('Domestic', 'Roaming') THEN Q_DT ELSE NULL END) AS DOM_IR_DATA_LST_DT
+      ,MAX(CASE WHEN INCMNG_OUTGNG_IND = 'Incoming' AND CALL_TYPE_GRP = 'Voice' AND (NTWK_ROLE_TYPE IN ('Domestic', 'International Roaming') OR CALL_NATION = 'Roaming') THEN Q_DT ELSE NULL END) AS INCM_VC_LST_DT
+      ,MAX(CASE WHEN INCMNG_OUTGNG_IND = 'Incoming' AND CALL_TYPE_GRP = 'MMS' AND (NTWK_ROLE_TYPE IN ('Domestic', 'International Roaming') OR CALL_NATION = 'Roaming') THEN Q_DT ELSE NULL END) AS INCM_MMS_LST_DT
+      ,MAX(CASE WHEN INCMNG_OUTGNG_IND = 'Incoming' AND CALL_TYPE_GRP IN ('SMS', 'N/A') AND (NTWK_ROLE_TYPE IN ('Domestic', 'International Roaming') OR CALL_NATION = 'Roaming') THEN Q_DT ELSE NULL END) AS INCM_SMS_LST_DT
+      ,MAX(CASE WHEN INCMNG_OUTGNG_IND = 'Outgoing' AND CALL_TYPE_GRP = 'Voice' AND CALL_NATION IN ('Domestic', 'Roaming', 'International') THEN Q_DT ELSE NULL END) AS OUTG_VC_LST_DT
+      ,MAX(CASE WHEN INCMNG_OUTGNG_IND = 'Outgoing' AND CALL_TYPE_GRP = 'MMS' AND CALL_NATION IN ('Domestic', 'Roaming', 'International') THEN Q_DT ELSE NULL END) AS OUTG_MMS_LST_DT
+      ,MAX(CASE WHEN INCMNG_OUTGNG_IND = 'Outgoing' AND CALL_TYPE_GRP = 'SMS' AND CALL_NATION IN ('Domestic', 'Roaming', 'International') THEN Q_DT ELSE NULL END) AS OUTG_SMS_LST_DT
+      ,MAX(CASE WHEN INCMNG_OUTGNG_IND = 'Outgoing' AND CALL_TYPE_GRP = 'Voice' AND CALL_NATION = 'International' THEN Q_DT ELSE NULL END) AS IDD_OUTG_VC_LST_DT
+      ,MAX(CASE WHEN INCMNG_OUTGNG_IND = 'Outgoing' AND CALL_TYPE_GRP = 'SMS' AND  CALL_NATION = 'International' THEN Q_DT ELSE NULL END) AS IDD_OUTG_SMS_LST_DT
+      ,MAX(CASE WHEN INCMNG_OUTGNG_IND = 'Outgoing' AND CALL_TYPE_GRP = 'Voice' AND CALL_NATION = 'Roaming' THEN Q_DT ELSE NULL END) AS IR_OUTG_VC_LST_DT
+      ,MAX(CASE WHEN INCMNG_OUTGNG_IND = 'Outgoing' AND CALL_TYPE_GRP = 'SMS' AND CALL_NATION = 'Roaming' THEN Q_DT ELSE NULL END) AS IR_OUTG_SMS_LST_DT
+      ,MAX(CASE WHEN CALL_TYPE_GRP = 'DATA' AND CALL_NATION = 'Roaming' THEN Q_DT ELSE NULL END) AS IR_DATA_LST_DT
+      ,'${DATE_DATE}' AS START_DATE
+      ,'9999-12-31' AS END_DATE
+      ,0 AS RECORD_DELETED_FLAG
+      ,'0' AS CTL_ID
+      ,NULL AS PROCESS_ID
+      ,NULL AS UPDATE_PROCESS_NAME
+      ,NULL AS UPDATE_PROCESS_ID
+      ,NULL AS START_TS
+      ,NULL AS END_TS
+      ,'${DATE_DATE}' AS BUSINESS_DATE	  
+FROM  ${DB_STAGE}.VOL_TMP_USG_DAIL
+GROUP BY 1,2,3,4
+;
+
+DROP TABLE IF EXISTS ${DB_STAGE}.VOL_TMP_USG_DAIL;

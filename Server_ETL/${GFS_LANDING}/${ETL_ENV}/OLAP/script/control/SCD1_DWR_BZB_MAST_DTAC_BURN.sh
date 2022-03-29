@@ -6,7 +6,7 @@
 # Area           : Summary report - SCD1_DWR_BZB_MAST_DTAC_BURN
 # Summary period : Daily
 # Author         : Kanokwan R.
-# Date Created   : 2021-07-29
+# Date Created   : 2021-10-27
 ##########################################################################################
 . ${HOME}/setpath.sh
 . ${PATH_OLAP_CONFIG}/Ebiz_OLAP_Global_Environment.ksh

@@ -1,0 +1,126 @@
+# Edit this file to introduce tasks to be run by cron.
+#
+# Each task to run has to be defined through a single line
+# indicating with different fields when the task will be run
+# and what command to run for the task
+#
+# To define the time you can provide concrete values for
+# minute (m), hour (h), day of month (dom), month (mon),
+# and day of week (dow), or user '*' in these fields (for 'any').#
+# Notice that tasks will be started based on the cron's system
+# daemon's notion of time and timezones.
+#
+# Output of the crontab jobs (including errors) in sent through
+# email to the user the crontab file belongs to (unless redirected).
+#
+# For example, you can run a backup of all your user accounts
+# at 5 a.m. every week with:
+# 0 5 * * 1 tar -zcf /var/backups/home.tgz /usr/home
+#
+# m h dom mon dow   command
+#
+# For more information see the manual pages of crontab and cron
+
+30 07 * * * . /usr/home/AEP/aepsrv1/bin/main_aep_purge_file.sh
+
+30 02,03 * * * ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed BLL_DATA_DTN
+31 02,03 * * * ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed BLL_CHARGE_DTN
+
+############# START BLOCK : AEP - Semantic Data Migration #############
+
+30 18 * * * ksh /gfs_landing1/dtac/prod/AEPMigration/catchup/scp/202106/scp_CLSTR_DAIL_SUBR_PP_REVN_20210_01.joblist
+30 18 * * * ksh /gfs_landing1/dtac/prod/AEPMigration/catchup/scp/202106/scp_CLSTR_DAIL_SUBR_PP_REVN_20210_02.joblist
+#20 18 * * * ksh /gfs_landing1/dtac/prod/AEPMigration/catchup/scp/202106/scp_DAIL_VAS_USG_PRP_202105_02.joblist
+#20 17 * * * ksh /gfs_landing1/dtac/prod/AEPMigration/catchup_pond/scp/202105/scp_ODS_SDP_TRANSACTIONS_202101.joblist
+#15 22 * * * ksh /gfs_landing1/dtac/prod/AEPMigration/catchup_pond/scp/202105/scp_Request_Migrate_20210513_03.joblist
+
+#15 01 * * * ksh /gfs_landing1/dtac/prod/AEPMigration/Export_SEMANTIC_daily_mining.cron
+30 10 * * * ksh /gfs_landing1/dtac/prod/AEPMigration/Export_MASTER_daily.cron
+30 11 * * 0 ksh /gfs_landing1/dtac/prod/AEPMigration/Export_MASTER_weekly.cron
+ 
+############# END BLOCK : AEP - Semantic Data Migration #############
+
+############# START BLOCK : BACKUP crontab #############
+00 00,06,12,18 * * * crontab -l >> /gfs/landing/oat/backup_crontab/crontab.`date +\%Y\%m\%d\%H\%M\%S`
+############# START BLOCK : BACKUP crontab #############
+
+############# START BLOCK : AEP - NEW SFTP  #############
+############# SFTP MONTHLY #############
+
+01-59/20,59    07  01    * *  ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed TRNS_SE_1ST
+02-59/20,59    07  01    * *  ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed MAST_TRNS_SE_1ST
+03-59/20,59    01  01,15 * *  ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed DEVICE_CAPABILITIES
+04-59/20,59    00  06    * *  ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed MAST_SHARE_RATE
+01-59/20,59    00  06    * *  ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed MAST_PACK_SUBSIDY
+02-59/20,59    00  06    * *  ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed MYM_WEBUSER
+03-59/20,59    00  09    * *  ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed UNIVERSAL_CTRL_CFG
+04-59/20,59    00  06-11 * *  ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed NW_COVERAGE_2G
+01-59/20,59    00  06-11 * *  ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed NW_COVERAGE_3G
+02-59/20,59    00  06-11 * *  ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed NW_COVERAGE_3G2100
+#03-59/20,59    00  06-11 * *  ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed NW_COVERAGE_3G850
+04-59/20,59    00  06-11 * *  ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed NW_COVERAGE_LTE2100
+01-59/20,59    00  12    * *  ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed CONSENTGA_MSISDN
+02-59/20,59    00  12    * *  ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed CONSENTGA_RETAIL
+03-59/20,59    00  12    * *  ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed EMP_NATIONALID
+04-59/20,59    09  19    * *  ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed UNIQSUB_3PROVINCES
+
+############# SFTP DAILY #############
+01-59/20,59  00-01  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_NONCDR_OTHER01.crontablist
+02-59/20,59  01-02  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_NONCDR_OTHER02.crontablist
+03-59/20,59  02-06  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_NONCDR_OTHER03.crontablist
+04-59/20,59  00-03  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_NONCDR_OTHER04.crontablist
+05-59/20,59  00-01  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_NONCDR_OTHER05.crontablist
+01-59/20,59  04-05  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_NONCDR_OTHER06.crontablist
+01-59/20,59  10-11  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_NONCDR_OTHER07.crontablist
+18           06-23  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_NONCDR_OTHER08.crontablist
+
+02-59/20,59  00-01  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_NONCDR_CCB01.crontablist
+03-59/20,59  01-02  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_NONCDR_CCB02.crontablist
+04-59/20,59  00-01  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_NONCDR_CCB03.crontablist
+05-59/20,59  00-01  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_NONCDR_CCB04.crontablist
+
+01-59/20,59  00-01  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_NONCDR_CBS01.crontablist
+02-59/20,59  01-02  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_NONCDR_CBS02.crontablist
+03-59/20,59  00-03  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_NONCDR_CBS03.crontablist
+
+04-59/20,59  03-09  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_NONCDR_DCVRY.crontablist
+05-59/20,59  07-08  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_NONCDR_REFILL.crontablist
+01-59/20,59  21-22  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_NONCDR_CMPGNAFN.crontablist
+02-59/20,59  11-12  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_NONCDR_CBSQUERYMOVE.crontablist
+03-59/20,59  00-01  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_NONCDR_DMS.crontablist
+04-59/20,59  00-06  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_NONCDR_INTC.crontablist
+05-59/20,59  01-04  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_NONCDR_SIFT.crontablist
+10         08-18/2  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_NONCDR_TARGETSUBR.crontablist
+
+00-59/20,59  00-23  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_CDR_OTHER2.crontablist
+00-59/20,59  00-23  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_CBS_CTL.crontablist
+01-59/20,59  00-23  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_CDR_OTHER.crontablist
+02-59/15,59  00-02,06,13,15,23  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_CDR_OTHERDATALATE.crontablist
+#03-59/20,59  00-23  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_CDR_CBS.crontablist
+03-59/15,59  00-23  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_CBS_CDR_PP.crontablist
+04-59/15,59  00-02,06,13,15,23  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_CDR_CBSDATALATE.crontablist
+06-59/15,59  00-23  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_CBS_CDR_PO.crontablist
+01-59/10,59  00-23  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_DMS_NRT.crontablist
+02-59/10,59  00-02  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_DMS_NRT_DATALATE.crontablist
+
+00-59/15     00-23  * * * ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed CDR_DATA_DTN
+06-59/15,59  00-23  * * * ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed CDR_ODATA_DTN
+
+############# END   BLOCK : AEP - NEW SFTP  #############
+35         23   * * *  ksh /gfs_landing1/dtac/purgedatafile/aep_purge_datafile.sh -purgelist aep_purge_datafile.purgelist
+35         23   * * *  ksh /gfs_landing1/dtac/purgedatafile/aep_purge_datafile.sh -purgelist aep_purge_datafile_outbound.purgelist
+
+#############   AEP - VALIDATE SOURCE EDW vs AEP  #############
+08 04,23 * * *  ksh /gfs_landing1/dtac/aepsftp/aep_sftp_validate.sh -validatelist validate_SYLOW.list -bd `date "-d -1 day" +\%Y\%m\%d`
+08 05,23 * * *  ksh /gfs_landing1/dtac/aepsftp/aep_sftp_validate.sh -validatelist validate_CDR.list -bd `date "-d -1 day" +\%Y\%m\%d`
+08 06,23 * * *  ksh /gfs_landing1/dtac/aepsftp/aep_sftp_validate.sh -validatelist validate_CBS.list
+08 07,23 * * *  ksh /gfs_landing1/dtac/aepsftp/aep_sftp_validate.sh -validatelist validate_NON_CDR.list
+08 08,23 * * *  ksh /gfs_landing1/dtac/aepsftp/aep_sftp_validate.sh -validatelist validate_CDR_path2only.list -bd `date "-d -1 day" +\%Y\%m\%d`
+38 09,23 * * *  ksh /gfs_landing1/dtac/aepsftp/aep_sftp_validate.sh -validatelist validate_NON_CDR_02.list
+50 21,23 * * *  ksh /gfs_landing1/dtac/aepsftp/aep_sftp_validate.sh -validatelist validate_CMPGN_AFN.list
+
+00 07 * * * ksh /gfs_landing1/dtac/prod/AEPMigration/scp_PRIMARY_MSISDN_LKP_DISTINCT.sh >> /gfs_landing1/dtac/prod/AEPMigration/log_process_scp/scp_PRIMARY_MSISDN_LKP_DISTINCT.log 2>&1
+
+############# SFTP WEEKLY #############
+00 06 * * 4 ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed FB_INSIGHT  ##Every Thursday
+

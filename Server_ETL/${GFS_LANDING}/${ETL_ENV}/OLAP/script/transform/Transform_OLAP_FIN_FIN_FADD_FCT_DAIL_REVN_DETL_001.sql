@@ -1,0 +1,280 @@
+/* #######################################################################
+#  Script        :  Transform_OLAP_FIN_FIN_FADD_FCT_DAIL_REVN_DETL_001.sql
+#  Project       :  DTAC - AEP
+#  Process name  :  FIN_FADD_FCT_DAIL_REVN_DETL 
+#  Team          :  BI
+#  Developer     :  Puvadee
+#  SA            :  Kosin Yodped
+#  Description   :  Fact Daily Revenue Detail - Subscription Fee (Additional)
+#  --------------------------------------------------------------------
+#  Purpose       :  SQL Script for load semantic table FCT_DAIL_REVN_DETL
+#  Target Table  :  DTPVTA.FCT_DAIL_REVN_DETL
+#  ---------------------------------------------------------------------
+#  DATABASE VARIABLES AND SUBSTITUTE VALUES
+#      ${DB_RUNNING}  =  VERTICA
+#      ${DB_STAGE}    =  DTPVTT
+#      ${DB_ODS}      =  DTPVTO
+#      ${DB_AGG}      =  DTPVTA
+#      ${DB_TRG}      =  DTPVTC
+#      ${DB_COMMON}   =  DTPVTC
+#      ${DB_BASE}     =  DTPVTB
+#  ---------------------------------------------------------------------
+#  Change History:
+#  Version   Changed By       Date               Descriptions
+#  ---------------------------------------------------------------------
+#  1.0       Puvade I.        2020-12-03         Initial Version
+#  2.0       Sunisa N.        2021-05-19         Flexy Project : Add column PKG_SNRO_ID AS CHRG_PROD_SNRO_ID,Modify condition for REVN_PROD_LVL
+#  2.1       Naruebej H.      2022-01-10         incident new offer range for Advance payment, change from 30310999 -> 30399999 range value
+#  ---------------------------------------------------------------------
+######################################################################## */ 
+
+CREATE LOCAL TEMPORARY TABLE VOL_CBS_OFFER_RANGE ON COMMIT PRESERVE ROWS AS (
+	SELECT  
+		OFFER_RNG_ID
+		,OFFER_RGN_DES 
+		,OFFER_ID_RNG_STRT	
+		,OFFER_ID_RNG_END
+	FROM ${DB_ODS}.DIM_DEF_CBS_OFFER_RANGE 
+	WHERE FILE_DATE = DATE '${DATE_DATE}'
+) SEGMENTED BY HASH(OFFER_RNG_ID) ALL NODES;
+
+
+CREATE LOCAL TEMPORARY TABLE VOL_SUSPEND_PACK ON COMMIT PRESERVE ROWS AS (
+SELECT 
+	DISTINCT B.PACK_CODE
+FROM  ${DB_BASE}.DWR_CCB_CS_PKPL_PCN AS B
+INNER JOIN VOL_CBS_OFFER_RANGE AS C
+	ON B.OFFR_ID BETWEEN C.OFFER_ID_RNG_STRT AND C.OFFER_ID_RNG_END  
+WHERE C.OFFER_RGN_DES = 'Suspension package'  
+) SEGMENTED BY HASH(PACK_CODE) ALL NODES;
+
+
+CREATE LOCAL TEMPORARY TABLE VOL_SUBR_PKG_STOP_BILL_FDAA ON COMMIT PRESERVE ROWS AS (
+SELECT 
+	A.CUST_NUMB
+	,A.SUBR_NUMB
+	,MIN(A.PACK_STRT_DTTM) AS STOP_START_DTTM	
+	,MAX(CASE 
+			WHEN A.PACK_END_DTTM IS NULL THEN
+				CASE 
+					WHEN A.SWOF_DTTM IS NOT NULL THEN A.SWOF_DTTM
+					ELSE CAST('9999-12-31 23:59:59' AS TIMESTAMP(0))
+				END 
+			ELSE
+				CASE 
+					WHEN A.SWOF_DTTM IS NULL THEN A.PACK_END_DTTM
+					WHEN A.SWOF_DTTM IS NOT NULL AND A.EXPR_FLAG = 1 THEN A.SWOF_DTTM
+					ELSE CAST('9999-12-31 23:59:59' AS TIMESTAMP(0))
+				END
+		END
+	) AS STOP_END_DTTM 
+	
+FROM ${DB_BASE}.DWR_CCB_CS_SPKD_PCN AS A
+WHERE DATE '${DATE_DATE}' BETWEEN CAST(A.PACK_STRT_DTTM AS DATE) AND IFNULL(IFNULL(CAST(A.PACK_END_DTTM AS DATE) , CAST(A.SWOF_DTTM AS DATE)), CAST('9999-12-31' AS DATE))
+AND EXISTS (
+	SELECT 
+		PACK_CODE 
+	FROM VOL_SUSPEND_PACK
+	WHERE A.PACK_CODE = PACK_CODE
+) 
+GROUP BY 1,2  
+) SEGMENTED BY HASH(CUST_NUMB, SUBR_NUMB) ALL NODES;
+ 
+
+-- Subscription Fee --
+CREATE LOCAL TEMPORARY TABLE VOL_FINANCE_A_CHARGE_DAILY  ON COMMIT PRESERVE ROWS AS  (
+	SELECT 
+		 A.BUSINESS_DATE
+		,A.SBSCRPN_ID 
+		,A.ACCT_ID
+		,A.MSISDN
+		,A.CHRG_TMSTMP
+		,A.SUBR_TYPE
+		,A.USG_SRVC_TYPE_CD
+		,A.OFFRNG_ID 
+                ,COALESCE(CAST(A.PKG_SNRO_ID AS INT),0) AS PKG_SNRO_ID
+		,CASE WHEN SUBSTRING(A.OFFRNG_ID,3,1) = '1' THEN 'Y' ELSE 'N' END AS MAIN_PACK_FLAG
+		,CAST(NULL AS VARCHAR(100)) AS SRVC_PROD_CD
+		,A.COMP_CD
+		,A.NO_OF_TXN
+		,A.CHRG_AMT
+	FROM ${DB_COMMON}.FINANCE_A_CHARGE_DAILY AS A 
+	WHERE A.BUSINESS_DATE = DATE '${DATE_DATE}'
+	AND (
+			A.USG_SRVC_TYPE_CD in ('3912' , '2001', '2002')
+			OR (A.USG_SRVC_TYPE_CD in ('2004') AND SUBSTRING(A.OFFRNG_ID, 3,1) <> 1 )
+                        OR (A.USG_SRVC_TYPE_CD in ('3910') AND CHRG_TYPE_DESC = 'Flexy Subscription Fee' )
+	)
+	AND IFNULL(A.CBS_OFFER_ID, '-1') NOT BETWEEN 30300000 AND 30399999 /* Excluded advance payment */
+	AND A.CHRG_AMT <> 0 
+) SEGMENTED BY HASH(SBSCRPN_ID) ALL NODES;
+
+
+-- Content Charge Back --
+INSERT INTO VOL_FINANCE_A_CHARGE_DAILY 
+SELECT 
+	A.BUSINESS_DATE
+	,A.SBSCRPN_ID 
+	,A.ACCT_ID
+	,A.MSISDN
+	,A.RETURN_TMSTMP AS CHRG_TMSTMP
+	,A.SUBR_TYPE
+	,A.USG_SRVC_TYPE_CD
+	,A.OFFRNG_ID
+        ,0 AS PKG_SNRO_ID
+	,CASE WHEN SUBSTRING(A.OFFRNG_ID,3,1) = '1' THEN 'Y' ELSE 'N' END AS MAIN_PACK_FLAG
+	,A.SRVC_PROD_CD
+	,A.COMP_CD
+	,A.NO_OF_TXN
+	,A.RETURN_AMT AS CHRG_AMT
+FROM ${DB_COMMON}.FINANCE_A_RETURN_DAILY AS A 
+WHERE A.BUSINESS_DATE = DATE '${DATE_DATE}'
+AND A.USG_SRVC_TYPE_CD in ('1600', '1601')
+AND IFNULL(A.CBS_OFFER_ID, '-1') NOT BETWEEN 30300000 AND 30399999 /* Excluded advance payment */
+AND A.RETURN_AMT <> 0 
+;
+
+
+ 
+CREATE LOCAL TEMPORARY TABLE VOL_FCT_D_REVN_DETL_FADD  ON COMMIT PRESERVE ROWS AS  (
+SELECT 
+	IFNULL(IFNULL(D.SUBR_ID, A.SBSCRPN_ID),-1) AS SUBR_ID
+	,A.BUSINESS_DATE AS REVN_DT
+	,A.SUBR_TYPE 
+	,NULL AS CHRG_OFFER_ID
+        ,CASE WHEN A.USG_SRVC_TYPE_CD = '1600' AND A.SRVC_PROD_CD IS NOT NULL THEN A.SRVC_PROD_CD ELSE A.OFFRNG_ID END AS CHRG_PROD_ID 
+        ,A.PKG_SNRO_ID AS CHRG_PROD_SNRO_ID
+	,CASE 
+		WHEN A.USG_SRVC_TYPE_CD = 1600 THEN 'Default Rate Usage'  
+		ELSE 'Subscription Fee (Additional)' 
+         END AS CHRG_AMT_TYPE
+	,CASE WHEN (C.ALLC_PROD_ID IS NULL AND B.PROD_ID IS NOT NULL) 
+                THEN (CASE WHEN  B.PROD_CAT IN ('IDD', 'IR')  
+                           THEN 'International' 
+                      ELSE 'Domestic'
+                      END)
+           WHEN (C.ALLC_PROD_ID IS NOT NULL) 
+                THEN C.REVN_PROD_LVL1 
+           ELSE 'Domestic' 
+        END AS REVN_PROD_LVL1
+		
+	,CASE WHEN (C.ALLC_PROD_ID IS NULL AND B.PROD_ID IS NOT NULL) 
+                THEN (CASE 
+					   WHEN B.PROD_CAT IN ('DATA','CONTENT') THEN 'Data' 
+					   WHEN B.PROD_CAT IN ('VOICE') THEN 'Voice'
+					   WHEN B.PROD_CAT IN ('PARTNER')  THEN 'Partner Content'
+					   WHEN B.PROD_CAT IN ('SMS' , 'MMS' , 'IDD' ,'IR') THEN B.PROD_CAT
+					   ELSE 'Others' 
+                      END) 
+           WHEN (C.ALLC_PROD_ID IS NOT NULL) THEN C.REVN_PROD_LVL2 
+           WHEN A.USG_SRVC_TYPE_CD in ('1600','1601') THEN 'Partner Content' 
+           ELSE 'Others' 
+    END AS REVN_PROD_LVL2
+	,CASE WHEN C.ALLC_PROD_ID IS NOT NULL THEN C.REVN_PROD_LVL3 
+           WHEN C.ALLC_PROD_ID IS NULL AND B.PROD_ID IS NOT NULL 
+                    THEN (CASE 
+							   WHEN B.PROD_CAT = 'COMBO' THEN 'Misc'
+							   WHEN B.PROD_CAT = 'DATA'  THEN 'Internet' 
+                               WHEN B.PROD_CAT ='IR'  AND B.PROD_SUB_CAT = 'DATA'  THEN 'IR Data'
+                               WHEN B.PROD_CAT ='IR'  AND B.PROD_SUB_CAT = 'VOICE' THEN 'IR Voice'
+                               WHEN B.PROD_CAT ='IR'  AND B.PROD_SUB_CAT = 'SMS'   THEN 'IR SMS'
+							   WHEN B.PROD_CAT ='IDD' AND B.PROD_SUB_CAT = 'VOICE' THEN 'IDD DTN (004)' 
+							   WHEN UPPER(B.PROD_NM) LIKE '%DEEZER%' THEN 'Music Streaming'
+                               WHEN B.PROD_CAT='IDD' AND B.PROD_SUB_CAT = 'SMS' THEN 'ISMS' 
+							   WHEN B.PROD_CAT = 'CONTENT' THEN 'Content Based'
+                               WHEN B.PROD_SUB_CAT = 'RING4U' THEN 'Ring4U' 
+							   WHEN B.PROD_CAT = 'VOICE' THEN 'Voice'
+                               WHEN B.PROD_CAT IN ('MMS', 'SMS' ) THEN B.PROD_CAT
+                           ELSE 'Misc' 
+                          END) 
+            WHEN A.USG_SRVC_TYPE_CD = '1601' AND A.SRVC_PROD_CD IS NOT NULL THEN 'Ring4U' 
+            WHEN A.USG_SRVC_TYPE_CD = '1600' THEN 'Others Content' 
+            ELSE 'Misc' 
+        END AS REVN_PROD_LVL3 
+        ,A.COMP_CD 
+    	,E.CO_TYPE_SHRT_NM AS COMP_SHRT_NM
+    	,SUM(CASE WHEN A.SUBR_TYPE = 'Postpaid' THEN 
+                    (CASE WHEN  C.ALLC_PROD_ID IS NOT NULL  
+                       THEN  ZEROIFNULL(CAST(A.CHRG_AMT * C.ALLC_PCT AS DECIMAL(18,4)))/100.00
+                    ELSE 
+                        ZEROIFNULL(CAST(A.CHRG_AMT AS DECIMAL(18,4)))
+                    END)
+                ELSE  
+                    (CASE WHEN C.ALLC_PROD_ID IS NOT NULL THEN CAST(ZEROIFNULL(A.CHRG_AMT) AS DECIMAL(18,4)) * C.ALLC_PCT / 107.0000 
+                      ELSE CAST( ZEROIFNULL(A.CHRG_AMT) AS DECIMAL(18,4)) * 100 / 107.0000 
+                    END)
+            END) AS CHRG_AMT
+        ,SUM(A.NO_OF_TXN) AS PKG_CHRG_CNT
+FROM VOL_FINANCE_A_CHARGE_DAILY AS A
+--LEFT JOIN ${DB_AGG}.DIM_PROD AS B 
+--    ON A.OFFRNG_ID =  B.PROD_ID
+LEFT JOIN ${DB_AGG}.DIM_PROD_DIY AS B
+       ON A.OFFRNG_ID =  B.PROD_ID
+      AND A.PKG_SNRO_ID = B.PKG_SNRO_ID
+LEFT JOIN ${DB_AGG}.DIM_ALLC_PKG AS C
+       ON A.OFFRNG_ID = C.ALLC_PROD_ID
+      AND A.PKG_SNRO_ID = C.ALLC_PKG_SNRO_ID
+LEFT JOIN ${DB_AGG}.SBSCRPN_LOGIC AS D
+       ON A.SBSCRPN_ID = D.CURR_SBSCRPN_ID
+LEFT JOIN ${DB_AGG}.DIM_CO_TYPE AS E 
+       ON A.COMP_CD = E.CO_TYPE_CD
+LEFT JOIN VOL_SUBR_PKG_STOP_BILL_FDAA AS G
+       ON A.ACCT_ID = G.CUST_NUMB
+      AND A.MSISDN = G.SUBR_NUMB
+      AND A.CHRG_TMSTMP BETWEEN G.STOP_START_DTTM AND G.STOP_END_DTTM  
+WHERE 1=1
+AND A.MAIN_PACK_FLAG = 'N'
+AND G.CUST_NUMB IS NULL 
+GROUP BY 1,2,3,4,5,6,7,8,9,10,11,12
+) SEGMENTED BY HASH(SUBR_ID) ALL NODES;
+
+ 
+ 
+--DELETE FROM ${DB_AGG}.FCT_DAIL_REVN_DETL WHERE PROCESS_NAME = '${PROCESS_NAME}' AND  BUSINESS_DATE = DATE '${DATE_DATE}';
+SELECT DROP_PARTITIONS('${DB_AGG}.FCT_DAIL_REVN_DETL','${DATE_DATE} 00:00:02','${DATE_DATE} 00:00:02','true');
+SELECT PARTITION_TABLE('${DB_AGG}.FCT_DAIL_REVN_DETL');
+
+
+INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
+(
+     SUBR_ID
+    ,REVN_DT
+    ,SUBR_TYPE
+    ,CHRG_OFFER_ID
+    ,CHRG_PROD_ID
+    ,CHRG_PROD_SNRO_ID
+    ,CHRG_AMT_TYPE
+    ,REVN_PROD_LVL1
+    ,REVN_PROD_LVL2
+    ,REVN_PROD_LVL3
+    ,CHRG_AMT
+    ,PKG_CHRG_CNT
+    ,COMP_CD
+    ,COMP_SHRT_NM
+    ,START_DATE
+    ,END_DATE
+    ,RECORD_DELETED_FLAG
+    ,BUSINESS_DATE
+	,PARTITION_KEY
+)
+SELECT SUBR_ID
+    ,REVN_DT
+    ,SUBR_TYPE
+    ,CHRG_OFFER_ID
+    ,CHRG_PROD_ID
+    ,CHRG_PROD_SNRO_ID
+    ,CHRG_AMT_TYPE
+    ,REVN_PROD_LVL1
+    ,REVN_PROD_LVL2
+    ,REVN_PROD_LVL3
+    ,CHRG_AMT
+    ,PKG_CHRG_CNT
+    ,COMP_CD
+    ,COMP_SHRT_NM
+    ,DATE '${DATE_DATE}' AS START_DATE
+    ,DATE '9999-12-31'   AS END_DATE
+    ,0                   AS  RECORD_DELETED_FLAG
+    ,DATE '${DATE_DATE}' AS BUSINESS_DATE
+    ,CAST('${DATE_DATE} 00:00:02' AS timestamp(0)) AS PARTITION_KEY
+FROM VOL_FCT_D_REVN_DETL_FADD;
+

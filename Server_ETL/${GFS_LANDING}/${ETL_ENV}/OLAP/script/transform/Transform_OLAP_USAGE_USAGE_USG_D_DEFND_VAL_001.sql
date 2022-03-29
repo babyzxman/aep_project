@@ -1,0 +1,79 @@
+/*******************************************************************************
+  Script     : Transform_OLAP_USAGE_USAGE_USG_D_DEFND_VAL_001.sql
+  Developer  : Thanyalak S. 
+  Create date: 12-OCT-2020
+  Description:
+*******************************************************************************/
+
+/* -------------------------------------------------------------
+ --TRUNCATE => USG_D_DEFND_VAL
+----------------------------------------------------------------*/
+
+TRUNCATE TABLE ${DB_STAGE}.${RTG_TABLE_NAME} ;
+
+/* -------------------------------------------------------------
+ --Insert/Update => USG_D_DEFND_VAL
+----------------------------------------------------------------*/
+
+INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}(
+	DEFND_VAL_ID
+   ,DEFND_VAL_NM_THAI
+   ,DEFND_VAL_NM_ENG
+   ,DEFND_VAL_CLASS_TYPE_ID
+   ,DEFND_VAL_UOM_CD
+   ,DEFND_VAL_SRC_CD_VAL
+   ,MAIN_FUND_IND
+   ,DEFND_VAL_CLASS_TYPE_NM
+   ,DEFND_VAL_CLASS_TYPE_GRP_CD
+   ,COMP_CD
+   ,FILE_NAME
+   ,FILE_DATE
+   ,BUSINESS_DATE
+   --,EXECUTION_ID
+   --,PROCESS_NAME
+   --,DW_LAST_UPDATE_TIME
+)
+SELECT ACCT_TYPE.ACCOUNTTYPE AS DEFND_VAL_ID
+      ,ACCT_TYPE.NAME_LANG1 AS DEFND_VAL_NM_THAI
+      ,ACCT_TYPE.NAME_LANG3 AS DEFND_VAL_NM_ENG
+      ,ACCT_RNG.ACCOUNTTYPE_RNG_ID AS DEFND_VAL_CLASS_TYPE_ID
+   ,CASE WHEN ACCT_TYPE.MEASUREID = 1 THEN 3            -- Second
+            WHEN ACCT_TYPE.MEASUREID = 2 THEN 4            -- Byte
+            WHEN ACCT_TYPE.MEASUREID = 3 THEN 1            -- Times
+            WHEN ACCT_TYPE.MEASUREID IN (4, 508) THEN 100  -- Points
+            WHEN ACCT_TYPE.MEASUREID = 5 THEN 102          -- Entries
+            WHEN ACCT_TYPE.MEASUREID = 6 THEN 101          -- Items
+            WHEN ACCT_TYPE.MEASUREID IN (7, 502) THEN 2    -- Days
+            WHEN ACCT_TYPE.MEASUREID = 101 THEN 0          -- Baht
+       END AS DEFND_VAL_UOM_CD
+      ,ACCT_TYPE.ACCOUNTTYPE AS DEFND_VAL_SRC_CD_VAL
+      ,CASE WHEN ACCT_TYPE.ISMAINFUND = 1 THEN 'Y' WHEN ACCT_TYPE.ISMAINFUND = 0 THEN 'N' ELSE NULL END AS MAIN_FUND_IND
+   ,ACCT_RNG.SUB_ACCOUNT_TYPE AS DEFND_VAL_CLASS_TYPE_NM
+   ,CASE WHEN ACCT_RNG.ACCOUNTTYPE_GROUP = 'B' THEN 3   -- Bonus
+            WHEN ACCT_RNG.ACCOUNTTYPE_GROUP = 'F' THEN 1   -- Free Resource
+            WHEN ACCT_RNG.ACCOUNTTYPE_GROUP = 'L' THEN 2   -- Loan
+            WHEN ACCT_RNG.ACCOUNTTYPE_GROUP = 'M' THEN 4   -- Main
+            WHEN ACCT_RNG.ACCOUNTTYPE_GROUP = 'O' THEN 6   -- Other
+            WHEN ACCT_RNG.ACCOUNTTYPE_GROUP = 'P' THEN 5   -- Promoney
+            WHEN ACCT_RNG.ACCOUNTTYPE_GROUP = 'R' THEN 7   -- Refill
+    END AS DEFND_VAL_CLASS_TYPE_GRP_CD
+   ,ACCT_TYPE.COMP_CD
+   ,ACCT_TYPE.FILE_NAME
+   ,ACCT_TYPE.FILE_DATE
+   ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
+        --,EXECUTION_ID AS EXECUTION_ID
+        --,PROCESS_NAME AS PROCESS_NAME
+        --,DW_LAST_UPDATE_TIME AS DW_LAST_UPDATE_TIME
+FROM DTPVTO.DIM_CBS_ACCOUNT_TYPE AS ACCT_TYPE
+LEFT JOIN DTPVTO.DIM_DEF_CBS_ACCOUNTTYPE_RANGE AS ACCT_RNG
+ON (ACCT_TYPE.ACCOUNTTYPE BETWEEN ACCT_RNG.ACCOUNTTYPE_ID_RNG_STRT AND ACCT_RNG.ACCOUNTTYPE_ID_RNG_END
+    OR ((ACCT_TYPE.ACCOUNTTYPE = ACCT_RNG.ACCOUNTTYPE_ID_RNG_STRT)
+         AND (ACCT_RNG.ACCOUNTTYPE_ID_RNG_END IS NULL)))
+AND ACCT_TYPE.COMP_CD = ACCT_RNG.COMP_CD
+AND ACCT_RNG.FILE_DATE = '${DATE_DATE}' ::date
+WHERE ACCT_TYPE.FILE_DATE = '${NEXT_DATE_DATE}' ::date;
+
+
+
+
+

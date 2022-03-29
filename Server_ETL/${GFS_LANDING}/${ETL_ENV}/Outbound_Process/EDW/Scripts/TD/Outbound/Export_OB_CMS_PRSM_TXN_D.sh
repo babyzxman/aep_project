@@ -1,0 +1,128 @@
+#!/bin/ksh
+#=================================================================================================
+# DESCRIPTION  : Generate Output File For Process OB_USSD_SELL_PKG_D
+# AUTHOR       : Nattapong P.
+# CREATED DATE : 2041-02-13
+# USAGE        : Export_OB_CMS_PRSM_TXN_D.sh [ProcessName] [DatabaseName] [TableName] [ExportFile] [LogFile] [BusinessDate]
+#-------------------------------------------------------------------------------------------------
+#  Change History:
+#  Version   Changed By       Date               Descriptions
+# ---------------------------------------------------------------------
+#  1.0       Kosin Y.        2020-10-05          redesign script outbound
+#---------------------------------------------------------------------
+
+#-- Get Varible Parameter --#
+. ~${LOGNAME}/EDW.cfg
+
+#-- Get Configuration file --#
+. ${TDENV}/EDW/CONF/TD/Global_Configuration.inc
+
+Usage()
+{
+  echo "usage: ${PROGNAME} [ProcessName] [DatabaseName] [TableName] [ExportFile] [LogFile] [BusinessDate]"
+}
+
+if [ $# -eq 6 ]
+then
+  PROCESS_NAME=$1
+  DB=$2
+  TABLE_NAME=$3
+  EXPORT_FILE_NAME=$4
+  LOG_FILE_EXPORT=$5
+  BUSINESSDATE=$6
+else
+  Usage
+  return 9
+fi
+
+#-- Get Configuration file --#
+. ${TDENV}/EDW/CONF/TD/Database_Component.inc
+
+FullFileName=`echo "${EXPORT_FILE_NAME}"`
+
+ExpQry=`echo "
+SELECT
+ COALESCE(CAST(US.CHANNEL AS VARCHAR(255)),'')
+,COALESCE(CAST(US.SALE_CODE AS VARCHAR(255)),'')
+,COALESCE(CAST(US.RTR_CODE AS VARCHAR(255)),'')
+,COALESCE(CAST(US.SALE_MOBL AS VARCHAR(255)),'')
+,COALESCE(CAST(CASE WHEN COALESCE(US.RTFY_FLAG,'N') = 'Y' THEN TRIM(US.TRNS_ID)||'_R' ELSE US.TRNS_ID END AS VARCHAR(255)),'')
+,COALESCE(CAST(US.PACK_ALIS_NM AS VARCHAR(255)),'')
+,COALESCE(CAST(US.CURR_PACK_CODE AS VARCHAR(255)),'')
+,COALESCE(TO_CHAR(US.APLY_DATE,'DD/MM/YYYY'),'')
+,COALESCE(CAST(US.APLY_TIME AS VARCHAR(255)),'')
+,COALESCE(CAST(CASE WHEN US.SUBR_TYPE = 'P' THEN 'Prepaid'
+                    WHEN US.SUBR_TYPE = 'T' THEN 'Postpaid' ELSE NULL END AS VARCHAR(255)),'')
+,COALESCE(CAST(DTPVTB.SECUREACCESS('AlphaNumeric',US.SUBR_NUMB) AS VARCHAR(255)),'')
+,COALESCE(CAST(US.CUST_NUMB AS VARCHAR(255)),'')
+,COALESCE(TO_CHAR(US.SWON_DT,'DD/MM/YYYY'),'')
+,COALESCE(CAST(US.CURR_PACK_NM AS VARCHAR(255)),'')
+,COALESCE(CAST(TO_CHAR(CAST(US.SUBR_FEE AS DECIMAL(18,2) )) AS VARCHAR(255)),'')
+,COALESCE(CAST(TO_CHAR(CAST(US.CURR_PACK_STRT_DT AS TIMESTAMP(0) ), 'dd/MM/YYYY HH:MI:SS') AS VARCHAR(255)),'')
+,COALESCE(CASE WHEN US.CURR_PACK_END_DT_MTH IS NULL THEN CASE WHEN US.CURR_PACK_END_DT = '9999-12-31 23:59:59' THEN NULL 
+                                                          ELSE CAST(TO_CHAR(CAST(US.CURR_PACK_END_DT AS TIMESTAMP(0) ), 'dd/MM/YYYY HH:MI:SS') AS VARCHAR(255)) END
+			   ELSE CAST(TO_CHAR(CAST(US.CURR_PACK_END_DT_MTH AS TIMESTAMP(0) ), 'dd/MM/YYYY HH:MI:SS') AS VARCHAR(255)) END ,'')
+,COALESCE(CAST(US.CURR_CPA_STTS AS VARCHAR(255)),'') 
+,20
+,COALESCE(CAST((CASE WHEN US.CURR_PACK_EXPR_FLAG = '1' THEN 'Y' ELSE 'N' END) AS VARCHAR(255)),'')
+,COALESCE(CASE WHEN COALESCE(US.RTFY_FLAG,'N') = 'Y' THEN CAST(TO_CHAR(CAST(US.TIME_STAMP AS TIMESTAMP(0) ), 'dd/MM/YYYY HH:MI:SS') AS VARCHAR(255)) END,'')
+
+FROM ${TGTVDB}.OB_USSD_SELL_D AS US
+WHERE (US.SRVC_FLAG = 'PKG' OR US.PACK_ALIS_NM = 'RBT Subscription')
+AND (CAST(US.CURR_PACK_UPD_DATE AS DATE) =  DATE'${BUSINESSDATE}'
+     OR CAST(US.CURR_PACK_STRT_DT AS DATE) =  DATE'${BUSINESSDATE}') 
+ 
+UNION 
+ 
+SELECT
+ COALESCE(CAST(US.CHANNEL AS VARCHAR(255)),'')
+,COALESCE(CAST(US.SALE_CODE AS VARCHAR(255)),'')
+,COALESCE(CAST(US.RTR_CODE AS VARCHAR(255)),'')
+,COALESCE(CAST(US.SALE_MOBL AS VARCHAR(255)),'')
+,COALESCE(CAST(CASE WHEN COALESCE(US.RTFY_FLAG,'N') = 'Y' THEN TRIM(US.TRNS_ID)||'_R' ELSE US.TRNS_ID END AS VARCHAR(255)),'')
+,COALESCE(CAST(US.PACK_ALIS_NM AS VARCHAR(255)),'')
+,COALESCE(CAST(US.NEXT_PACK_CODE AS VARCHAR(255)),'')
+,COALESCE(TO_CHAR(US.APLY_DATE,'DD/MM/YYYY'),'')
+,COALESCE(CAST(US.APLY_TIME AS VARCHAR(255)),'')
+,COALESCE(CAST(CASE WHEN US.SUBR_TYPE = 'P' THEN 'Prepaid'
+                    WHEN US.SUBR_TYPE = 'T' THEN 'Postpaid' ELSE NULL END AS VARCHAR(255)),'')
+,COALESCE(CAST(DTPVTB.SECUREACCESS('AlphaNumeric',US.SUBR_NUMB) AS VARCHAR(255)),'')
+,COALESCE(CAST(US.CUST_NUMB AS VARCHAR(255)),'')
+,COALESCE(TO_CHAR(US.SWON_DT,'DD/MM/YYYY'),'')
+,COALESCE(CAST(US.NEXT_PACK_NM AS VARCHAR(255)),'')
+,COALESCE(CAST(TO_CHAR(CAST(US.SUBR_FEE AS DECIMAL(18,2) )) AS VARCHAR(255)),'')
+,COALESCE(CAST(TO_CHAR(CAST(US.NEXT_PACK_STRT_DT AS TIMESTAMP(0) ), 'dd/MM/YYYY HH:MI:SS') AS VARCHAR(255)),'')
+,COALESCE(CASE WHEN US.NEXT_PACK_END_DT_MTH IS NULL THEN CASE WHEN US.NEXT_PACK_END_DT = '9999-12-31 23:59:59' THEN NULL 
+                                                          ELSE CAST(TO_CHAR(CAST(US.NEXT_PACK_END_DT AS TIMESTAMP(0) ), 'dd/MM/YYYY HH:MI:SS') AS VARCHAR(255)) END
+			   ELSE CAST(TO_CHAR(CAST(US.NEXT_PACK_END_DT_MTH AS TIMESTAMP(0) ), 'dd/MM/YYYY HH:MI:SS') AS VARCHAR(255)) END ,'')
+,COALESCE(CAST(US.NEXT_CPA_STTS AS VARCHAR(255)),'') 
+,20
+,COALESCE(CAST((CASE WHEN US.NEXT_PACK_EXPR_FLAG = '1' THEN 'Y' ELSE 'N' END) AS VARCHAR(255)),'')
+,COALESCE(CASE WHEN COALESCE(US.RTFY_FLAG,'N') = 'Y' THEN CAST(TO_CHAR(CAST(US.TIME_STAMP AS TIMESTAMP(0) ), 'dd/MM/YYYY HH:MI:SS') AS VARCHAR(255)) END,'')
+
+FROM ${TGTVDB}.OB_USSD_SELL_D AS US
+WHERE (US.SRVC_FLAG = 'PKG' OR US.PACK_ALIS_NM = 'RBT Subscription')
+AND ( CAST(US.NEXT_PACK_UPD_DATE AS DATE) =  DATE'${BUSINESSDATE}'
+      OR ( CAST(US.NEXT_PACK_STRT_DT AS DATE) =  DATE'${BUSINESSDATE}'
+           AND US.NEXT_PACK_STRT_DT < US.NEXT_PACK_END_DT_MTH ) )
+           
+;
+"`
+
+# ======================================================== #
+# Call FastExport Mode for Export data from Teradata table #
+# ======================================================== #
+. ${MasterFxp} -tb "${TABLE_NAME}" -db "${DB}" -md "command" -cm "${ExpQry}" -ef "${FullFileName}" -lf "${LOG_FILE_EXPORT}"
+
+RETURN_CODE=$?
+TOTAL_ROWS=${ACTIVITY_COUNT}
+
+if [ ${RETURN_CODE} -ne 0 ]
+then
+  iecho "ERR: Export file Fail" | tee -a ${LOGFILE}
+  iecho "ERR: See Log File (${LOG_FILE_EXPORT})" | tee -a ${LOGFILE}
+  return 9
+else
+  unix2dos ${FullFileName} ${FullFileName}
+fi
+

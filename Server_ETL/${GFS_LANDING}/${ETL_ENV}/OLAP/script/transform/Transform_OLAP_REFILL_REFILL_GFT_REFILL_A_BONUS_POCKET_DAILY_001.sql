@@ -1,0 +1,212 @@
+/*#######################################################################
+#  Script          :  Transform_OLAP_REFILL_REFILL_GFT_REFILL_A_BONUS_POCKET_DAILY_001.sql 
+#  Project         :  DTAC - AEP
+#  Process name    :  REFILL_GFT_REFILL_A_BONUS_POCKET_DAILY.sql (VERTICA)
+#  Team            :  BI
+#  Developer       :  Apicharn L.
+#  SA              :  Wilai P.
+#  Description     :  Contain all the refill bonus information that DTAC gave free resource as bonus to subscribers according to pocket type.
+#  --------------------------------------------------------------------
+#  Purpose         :  SQL Script to load T3
+#  Target Table    :  DTPVTC.REFILL_A_BONUS_POCKET_DAILY
+#  ---------------------------------------------------------------------
+#  DATABASE VARIABLES AND SUBSTITUTE VALUES
+#      ${DB_RUNNING}  =  VERTICA
+#      ${DB_STAGE}    =  DTPVTT
+#      ${DB_ODS}      =  DTPVTO
+#      ${DB_AGG}      =  DTPVTA
+#      ${DB_TRG}      =  DTPVTC
+#      ${DB_COMMON}   =  DTPVTC
+#      ${DB_BASE}     =  DTPVTB
+#  ---------------------------------------------------------------------
+#  Change History:
+#  Version   Changed By            Date            Descriptions
+#  ---------------------------------------------------------------------
+#  1.0       Apicharn.L            2020-10-05      Initial Version
+#  ---------------------------------------------------------------------
+########################################################################*/
+
+--STEP 1 DROP AND CREATE EXTERNAL VERTICA TABLE--
+DROP TABLE IF EXISTS ${DB_STAGE}.EXT_DWT_GFT_POCKET_TMP1 ;
+
+CREATE EXTERNAL TABLE IF NOT EXISTS ${DB_STAGE}.EXT_DWT_GFT_POCKET_TMP1 (
+day_id VARCHAR(10),
+bonus_dttm VARCHAR(14),
+bill_cycl_id VARCHAR(8),
+bill_acct_id INT,
+acct_id VARCHAR(20),
+msisdn VARCHAR(66),
+acct_type VARCHAR(4),
+usg_srvc_type INT,
+bonus_type_desc VARCHAR(50),
+pockt_id INT,
+fee_type_id INT,
+pockt_bal_expr_dttm VARCHAR(56),
+offer_id   VARCHAR(50),
+bonus_amt DECIMAL(32,4),
+bonus_qty INT,
+bal_aft_amt DECIMAL(32,4),
+bal_aft_qty DECIMAL(32,4),
+comp_cd VARCHAR(20),
+date_id VARCHAR(10)
+) 
+AS COPY FROM 'hdfs://dtacprodnamenode/user/hive/warehouse/dtphtt.db/dwt_gft_pocket_tmp1/*/*.parq' PARQUET(hive_partition_cols='date_id',allow_no_match='true')
+;
+
+--STEP 2 DROP AND CREATE VERTICA TABLE--
+DROP TABLE IF EXISTS ${DB_STAGE}.DWT_GFT_POCKET_TMP1 ;
+
+CREATE TABLE IF NOT EXISTS ${DB_STAGE}.DWT_GFT_POCKET_TMP1(
+day_id DATE,
+bonus_dttm TIMESTAMP,
+bill_cycl_id VARCHAR(8),
+bill_acct_id INT,
+acct_id VARCHAR(20),
+msisdn VARCHAR(66),
+acct_type VARCHAR(4),
+usg_srvc_type INT,
+bonus_type_desc VARCHAR(50),
+pockt_id INT,
+fee_type_id INT,
+pockt_bal_expr_dttm VARCHAR(56),
+offer_id   VARCHAR(50),
+bonus_amt DECIMAL(32,4),
+bonus_qty INT,
+bal_aft_amt DECIMAL(32,4),
+bal_aft_qty DECIMAL(32,4),
+comp_cd VARCHAR(20),
+date_id DATE);
+
+--STEP 3 TRUNCATE VERTICA TABLE--
+TRUNCATE TABLE ${DB_STAGE}.DWT_GFT_POCKET_TMP1;
+
+--STEP 4 INSERT DATA FROM EXTERNAL TABLE TO VERTICA TABLE--
+INSERT INTO ${DB_STAGE}.DWT_GFT_POCKET_TMP1
+SELECT CAST(TO_DATE(day_id,'YYYY-MM-DD')AS DATE) AS  day_id,	CAST(TO_TIMESTAMP(bonus_dttm ,'YYYYMMDDHHMISS') AS TIMESTAMP) AS  bonus_dttm,bill_cycl_id,bill_acct_id,acct_id,msisdn,acct_type,usg_srvc_type,bonus_type_desc,
+pockt_id,fee_type_id,pockt_bal_expr_dttm,offer_id,bonus_amt,bonus_qty,bal_aft_amt,
+bal_aft_qty,comp_cd,CAST(TO_DATE(date_id,'YYYY-MM-DD') AS DATE) AS  date_id
+FROM ${DB_STAGE}.EXT_DWT_GFT_POCKET_TMP1;
+
+--Step 5 : Create Table--
+CREATE TABLE IF NOT EXISTS ${DB_TRG}.REFILL_A_BONUS_POCKET_DAILY
+(
+    DAY_ID DATE,
+	BONUS_DT DATE,
+	SBSCRPN_ID INT,
+	PRMRY_ACCT_ID INT,
+	BILL_ACCT_ID INT,
+	ACCT_ID VARCHAR(20),
+	MSISDN VARCHAR(66),
+	SBSCRPN_TYPE VARCHAR(20),
+	USG_SRVC_TYPE INT ,
+	BONUS_TYPE_DESC VARCHAR(50),
+	POCKT_ID VARCHAR(10),
+	FEE_TYPE_ID VARCHAR(1),
+	POCKT_BAL_EXPR_DTTM VARCHAR(50),
+	OFFER_ID VARCHAR(50),
+	BONUS_AMT DECIMAL(32,4),
+	BONUS_QTY INT,
+	BAL_AFT_AMT DECIMAL(32,4),
+	BAL_AFT_QTY DECIMAL(32,4),
+	COMP_CD VARCHAR(20),
+    --FILE_NAME varchar(600),
+    --FILE_DATE date,
+    EXECUTION_ID INT,
+    PROCESS_NAME VARCHAR(600),
+    DW_LAST_UPDATE_TIME TIMESTAMP(0),
+    BUSINESS_DATE DATE
+) SEGMENTED BY HASH (DAY_ID,ACCT_ID,MSISDN,POCKT_ID) ALL NODES;
+
+--Step 6 : DELETE DATA BEFORE INSERT TO TARGET --
+
+SELECT DROP_PARTITIONS ('${DB_COMMON}.REFILL_A_BONUS_POCKET_DAILY',  hash('${DATE_DATE}'::DATE,'${PROCESS_NAME}'),  hash('${DATE_DATE}'::DATE,'${PROCESS_NAME}'));
+
+--Step 7 : Insert Data To Table--
+INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
+(	DAY_ID,
+	BONUS_DT,
+	SBSCRPN_ID,
+	PRMRY_ACCT_ID,
+	BILL_ACCT_ID,
+	ACCT_ID,
+	MSISDN,
+	SBSCRPN_TYPE,
+	USG_SRVC_TYPE,
+	BONUS_TYPE_DESC,
+	POCKT_ID,
+	FEE_TYPE_ID,
+	POCKT_BAL_EXPR_DTTM,
+	OFFER_ID,
+	BONUS_AMT,
+	BONUS_QTY,
+	BAL_AFT_AMT,
+	BAL_AFT_QTY,
+	COMP_CD,
+	BUSINESS_DATE
+)
+SELECT
+	GFT_TMP.DAY_ID  ,   
+	GFT_TMP.BONUS_DTTM::DATE AS BONUS_DT ,
+	COALESCE(SBSK1.SKEY_SUB_ID,SBSK2.SKEY_SUB_ID) AS SBSCRPN_ID,
+	NVL(DLMT.CUST_NUMB::INTEGER, GFT_TMP.ACCT_ID::INTEGER) AS PRMRY_ACCT_ID , 
+	GFT_TMP.BILL_ACCT_ID ,
+	GFT_TMP.ACCT_ID ,
+	GFT_TMP.MSISDN ,
+	CAST(CASE WHEN GFT_TMP.ACCT_TYPE = '0' THEN 'Prepaid' ELSE ' Postpaid' END AS VARCHAR(10)) AS SBSCRPN_TYPE ,
+	GFT_TMP.USG_SRVC_TYPE,
+	GFT_TMP.BONUS_TYPE_DESC ,
+	GFT_TMP.POCKT_ID ,
+	GFT_TMP.FEE_TYPE_ID ,
+	GFT_TMP.POCKT_BAL_EXPR_DTTM ,
+	GFT_TMP.OFFER_ID ,
+	GFT_TMP.BONUS_AMT ,
+	GFT_TMP.BONUS_QTY ,
+	GFT_TMP.BAL_AFT_AMT ,
+	GFT_TMP.BAL_AFT_QTY ,
+	GFT_TMP.COMP_CD ,
+    '${DATE_DATE}' :: DATE AS BUSINESS_DATE 	
+FROM ${DB_STAGE}.DWT_GFT_POCKET_TMP1 GFT_TMP
+LEFT JOIN ${DB_BASE}.DWR_CCB_CS_DUAL_MAST AS DLMT
+	 ON GFT_TMP.ACCT_ID = DLMT.SCND_CUST_NUMB
+LEFT JOIN ${DB_ODS}.DWL_PRIMARY_MSISDN_LKP AS SBSK1
+	 ON GFT_TMP.MSISDN = SBSK1.MSISDN_ENCR --ON SUBSTR(GFT_TMP.MSISDN,3)  = SBSK1.MSISDN_ENCR
+	 AND Nvl(DLMT.CUST_NUMB::INTEGER, GFT_TMP.ACCT_ID::INTEGER) = SBSK1.SUB_ID  
+	 AND GFT_TMP.BONUS_DTTM BETWEEN SBSK1.START_DATE AND SBSK1.END_DATE
+LEFT JOIN ${DB_ODS}.DWL_PRIMARY_MSISDN_LKP AS SBSK2
+	 ON GFT_TMP.MSISDN = SBSK2.MSISDN_ENCR --ON SUBSTR(GFT_TMP.MSISDN,3)  = SBSK2.MSISDN_ENCR
+	 AND GFT_TMP.BONUS_DTTM BETWEEN SBSK2.START_DATE AND SBSK2.END_DATE
+;
+	
+
+CREATE LOCAL TEMPORARY TABLE T_GFT_UPD ON COMMIT PRESERVE ROWS	 
+AS
+(
+SELECT GFT.MSISDN,
+LKP.SKEY_SUB_ID ,
+LKP.START_DATE::DATE ,
+LKP.END_DATE 
+FROM 
+(
+SELECT MSISDN
+FROM  ${DB_STAGE}.${RTG_TABLE_NAME}
+WHERE  BUSINESS_DATE  = '${DATE_DATE}'
+AND SBSCRPN_ID  IS NULL
+)  GFT 
+INNER JOIN ${DB_ODS}.DWL_PRIMARY_MSISDN_LKP LKP
+ON GFT.MSISDN = LKP.MSISDN_ENCR 
+LIMIT 1 OVER(PARTITION BY GFT.MSISDN ORDER BY END_DATE DESC,START_DATE DESC)
+) SEGMENTED BY HASH(MSISDN) ALL NODES;
+
+
+UPDATE ${DB_STAGE}.${RTG_TABLE_NAME}
+SET SBSCRPN_ID = X.SKEY_SUB_ID
+FROM T_GFT_UPD X
+WHERE BUSINESS_DATE  = '${DATE_DATE}'
+AND X.MSISDN = ${DB_STAGE}.${RTG_TABLE_NAME}.MSISDN 
+AND X.START_DATE = ${DB_STAGE}.${RTG_TABLE_NAME}.BONUS_DT 
+AND SBSCRPN_ID  IS NULL;
+
+ 
+--Step 7 : DROP EXTERNAL AND TEMP TABLE --
+DROP TABLE IF EXISTS ${DB_STAGE}.EXT_DWT_GFT_POCKET_TMP1 ;
+DROP TABLE IF EXISTS ${DB_STAGE}.DWT_GFT_POCKET_TMP1 ;

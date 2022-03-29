@@ -1,0 +1,204 @@
+/*#######################################################################
+#  Script               :  Transform_OLAP_USAGE_USAGE_CLSTR_DAIL_LOCN_SUMM_001.sql
+#  Project              :  DTAC - AEP
+#  Process name         :  USAGE_CLSTR_DAIL_LOCN_SUMM
+#  Team                 :  BI
+#  Developer            :  Gun T.
+#  SA                   :  Ugrite Hita
+#  Description          :  USAGE DAILY
+#  --------------------------------------------------------------------
+#  Purpose              :  SQL Script for load data to semantic table CLSTR_DAIL_LOCN_SUMM.
+#
+#  Target Table         :  DTPVTC.CLSTR_DAIL_LOCN_SUMM
+#  ---------------------------------------------------------------------
+#  DATABASE VARIABLES AND SUBSTITUTE VALUES
+#      ${DB_RUNNING}  =  VERTICA
+#      ${DB_STAGE}    =  DTPVTT
+#      ${DB_ODS}      =  DTPVTO
+#      ${DB_AGG}      =  DTPVTA
+#      ${DB_TRG}      =  DTPVTC
+#      ${DB_COMMON}   =  DTPVTC
+#      ${DB_BASE}     =  DTPVTB
+#  ---------------------------------------------------------------------
+#  Change History:
+#  Version   Changed By              Date                    Descriptions
+#  ---------------------------------------------------------------------
+#  1.0     Gun T.            2020-12-25         Initial Version
+#  ---------------------------------------------------------------------
+########################################################################*/
+
+-- #1. Get data in the part VOLUME USAGE.
+DROP TABLE IF EXISTS ${DB_STAGE}.USAGE_CLSTR_DAIL_LOCN_SUMM_VOL_USG;
+CREATE TABLE ${DB_STAGE}.USAGE_CLSTR_DAIL_LOCN_SUMM_VOL_USG
+AS
+(
+SELECT
+     USG.DAY_ID
+    ,LOCN.ACCT_CLASS_CD
+    ,USG.ACCT_TYPE_CD
+    ,USG.COMP_CD
+    ,CASE WHEN ZEROIFNULL(CASE WHEN RSN.SBSCRPN_STAT_RSN_TYPE_CD = '284' /* DTAC migrate to TriNet */
+                               THEN CASE WHEN LOCN.CCB_STAT_CD IN ('O', 'C')
+                                         THEN CAST(LOCN.SWTCH_OFF_DT AS DATE) - CAST(LOCN.PREV_DTAC_SWTCH_ON_DT AS DATE) + 1
+                                         ELSE LOCN.DT - CAST(LOCN.PREV_DTAC_SWTCH_ON_DT AS DATE) + 1 END
+                               ELSE CASE WHEN LOCN.CCB_STAT_CD IN ('O', 'C')
+                                         THEN CAST(LOCN.SWTCH_OFF_DT AS DATE) - CAST(LOCN.SWTCH_ON_DT AS DATE) + 1
+                                         ELSE LOCN.DT - CAST(LOCN.SWTCH_ON_DT AS DATE) + 1 END
+                            END) <= 90
+          THEN 'Newbies' ELSE 'Existing' END AS AOU_SEG
+    ,CASE WHEN CAST(TRIM(LOCN.L4W_PROVNC_CD) AS INT) > 0 THEN LOCN.L4W_PROVNC_CD
+          WHEN LOCN.SWON_LOCN_PRTNR_ID IS NOT NULL THEN LOCN.SWON_PROVNC_CD
+          WHEN COALESCE(LOCN.SIM_PROVNC_CD,'-1') <> '-1' THEN LOCN.SIM_PROVNC_CD
+          ELSE LOCN.L4W_PROVNC_CD END AS PROVNC_CD
+    ,CASE WHEN CAST(TRIM(LOCN.L4W_AMPHUR_CD) AS INT) > 0 THEN LOCN.L4W_AMPHUR_CD
+          WHEN LOCN.SWON_LOCN_PRTNR_ID IS NOT NULL THEN LOCN.SWON_AMPHUR_CD
+          WHEN COALESCE(LOCN.SIM_AMPHUR_CD,'-1') <> '-1' THEN LOCN.SIM_AMPHUR_CD
+          ELSE LOCN.L4W_AMPHUR_CD END AS AMPHUR_CD
+    ,CASE WHEN CAST(TRIM(LOCN.L4W_TMBN_CD) AS INT) > 0 THEN LOCN.L4W_TMBN_CD
+          WHEN LOCN.SWON_LOCN_PRTNR_ID IS NOT NULL THEN LOCN.SWON_TMBN_CD
+          WHEN COALESCE(LOCN.SIM_TMBN_CD,'-1') <> '-1' THEN LOCN.SIM_TMBN_CD
+          ELSE LOCN.L4W_TMBN_CD END AS TMBN_CD
+    ,SUM(USG.VC_DOM_OUTG_ACTL_DUR_MOU) AS VC_DOM_OUTG_ACTL_DUR_MOU
+    ,SUM(USG.DATA_OUTG_ACTL_VOL_MB)    AS DATA_OUTG_ACTL_VOL_MB
+    ,CAST(0 AS INTEGER) AS NO_ACTV_TELENOR
+    ,CAST(0 AS INTEGER) AS NO_ACTV_CALLER
+    ,CAST(0 AS INTEGER) AS NO_ACTV_CALLER_DOM_VC
+    ,CAST(0 AS INTEGER) AS NO_ACTV_CALLER_DATA
+FROM ${DB_AGG}.CLSTR_DAIL_USG          AS USG
+LEFT JOIN ${DB_AGG}.SNP_DAIL_SUBR_LOCN AS LOCN
+   ON USG.SUBR_ID = LOCN.SUBR_ID
+  AND USG.DAY_ID = LOCN.DT
+--  AND LOCN.DT >= '${PREV_DATE_DATE}'::DATE
+--  AND LOCN.DT <= '${DATE_DATE}'::DATE
+  AND LOCN.DT BETWEEN '${PREV_DATE_DATE}' AND '${DATE_DATE}'
+LEFT JOIN ${DB_COMMON}.MAST_SBSCRPN_STAT_RSN AS RSN
+   ON cast(LOCN.SWTCH_ON_RSN_CD as varchar(20)) = RSN.SBSCRPN_STAT_RSN_CD
+-- WHERE USG.DAY_ID >= '${PREV_DATE_DATE}'::DATE
+--  AND USG.DAY_ID <= '${DATE_DATE}'::DATE
+--WHERE USG.DAY_ID = '${DATE_DATE}'::DATE
+--  AND USG.REC_START_DT = USG.DAY_ID
+WHERE USG.DAY_ID BETWEEN '${PREV_DATE_DATE}' AND '${DATE_DATE}'::DATE
+  AND USG.REC_START_DT BETWEEN USG.DAY_ID AND USG.DAY_ID + INTERVAL '1 Day'
+--  AND USG.REC_START_DT >= USG.DAY_ID
+--  AND USG.REC_START_DT <= USG.DAY_ID + 1
+GROUP BY 1,2,3,4,5,6,7,8
+)
+SEGMENTED BY HASH(DAY_ID, PROVNC_CD, AMPHUR_CD, TMBN_CD) ALL NODES KSAFE 1;
+
+-- #2. Get data in the part VOLUME ACTIVE.
+DROP TABLE IF EXISTS ${DB_STAGE}.USAGE_CLSTR_DAIL_LOCN_SUMM_VOL_ACT;
+
+CREATE TABLE ${DB_STAGE}.USAGE_CLSTR_DAIL_LOCN_SUMM_VOL_ACT AS
+(
+ SELECT
+     PROFL.DT DAY_ID
+    ,PROFL.ACCT_CLASS_CD
+    ,PROFL.ACCT_TYPE_CD
+    ,PROFL.COMP_CD
+    ,CASE WHEN ZEROIFNULL(CASE WHEN RSN.SBSCRPN_STAT_RSN_TYPE_CD = '284' /* DTAC migrate to TriNet */
+                               THEN CASE WHEN LOCN.CCB_STAT_CD IN ('O', 'C')
+                                         THEN CAST(LOCN.SWTCH_OFF_DT AS DATE) - CAST(LOCN.PREV_DTAC_SWTCH_ON_DT AS DATE) + 1
+                                         ELSE LOCN.DT - CAST(LOCN.PREV_DTAC_SWTCH_ON_DT AS DATE) + 1 END
+                               ELSE CASE WHEN LOCN.CCB_STAT_CD IN ('O', 'C')
+                                         THEN CAST(LOCN.SWTCH_OFF_DT AS DATE) - CAST(LOCN.SWTCH_ON_DT AS DATE) + 1
+                                         ELSE LOCN.DT - CAST(LOCN.SWTCH_ON_DT AS DATE) + 1 END
+                          END) <= 90
+          THEN 'Newbies' ELSE 'Existing' END AS AOU_SEG
+    ,CASE WHEN CAST(TRIM(LOCN.L4W_PROVNC_CD) AS INT) > 0 THEN LOCN.L4W_PROVNC_CD
+          WHEN LOCN.SWON_LOCN_PRTNR_ID IS NOT NULL THEN LOCN.SWON_PROVNC_CD
+          WHEN COALESCE(LOCN.SIM_PROVNC_CD,'-1') <> '-1' THEN LOCN.SIM_PROVNC_CD
+          ELSE LOCN.L4W_PROVNC_CD END AS PROVNC_CD
+    ,CASE WHEN CAST(TRIM(LOCN.L4W_AMPHUR_CD) AS INT) > 0 THEN LOCN.L4W_AMPHUR_CD
+          WHEN LOCN.SWON_LOCN_PRTNR_ID IS NOT NULL THEN LOCN.SWON_AMPHUR_CD
+          WHEN COALESCE(LOCN.SIM_AMPHUR_CD,'-1') <> '-1' THEN LOCN.SIM_AMPHUR_CD
+          ELSE LOCN.L4W_AMPHUR_CD END AS AMPHUR_CD
+    ,CASE WHEN CAST(TRIM(LOCN.L4W_TMBN_CD) AS INT) > 0 THEN LOCN.L4W_TMBN_CD
+          WHEN LOCN.SWON_LOCN_PRTNR_ID IS NOT NULL THEN LOCN.SWON_TMBN_CD
+          WHEN COALESCE(LOCN.SIM_TMBN_CD,'-1') <> '-1' THEN LOCN.SIM_TMBN_CD
+          ELSE LOCN.L4W_TMBN_CD END AS TMBN_CD
+    ,0 AS VC_DOM_OUTG_ACTL_DUR_MOU
+    ,0 AS DATA_OUTG_ACTL_VOL_MB
+    ,SUM(CASE WHEN ACTV_TELENOR_FLG = 'Y' THEN 1 END) AS NO_ACTV_TELENOR
+    ,SUM(CASE WHEN OUTG_USR_FLG = 'Y' THEN 1 END)     AS NO_ACTV_CALLER
+    ,SUM(CASE WHEN DOM_VC_USR_FLG = 'Y' THEN 1 END)   AS NO_ACTV_CALLER_DOM_VC
+    ,SUM(CASE WHEN DATA_ALL_USR_FLG = 'Y' THEN 1 END) AS NO_ACTV_CALLER_DATA
+FROM ${DB_AGG}.SNP_DAIL_SUBR_PROFL     AS PROFL
+LEFT JOIN ${DB_AGG}.SNP_DAIL_SUBR_LOCN AS LOCN
+   ON PROFL.SUBR_ID = LOCN.SUBR_ID
+  AND PROFL.DT = LOCN.DT
+--  AND LOCN.DT >= '${PREV_DATE_DATE}'::DATE
+--  AND LOCN.DT <= '${DATE_DATE}'::DATE
+  AND LOCN.DT BETWEEN '${PREV_DATE_DATE}' AND '${DATE_DATE}'
+LEFT JOIN ${DB_COMMON}.MAST_SBSCRPN_STAT_RSN AS RSN
+   ON cast(LOCN.SWTCH_ON_RSN_CD as varchar(20)) = RSN.SBSCRPN_STAT_RSN_CD
+-- WHERE PROFL.DT >= '${PREV_DATE_DATE}'::DATE
+--  AND PROFL.DT <= '${DATE_DATE}'::DATE
+WHERE PROFL.DT BETWEEN '${PREV_DATE_DATE}' AND '${DATE_DATE}'
+GROUP BY 1,2,3,4,5,6,7,8
+) SEGMENTED BY HASH(DAY_ID, PROVNC_CD, AMPHUR_CD, TMBN_CD) ALL NODES KSAFE 1;
+
+-- #3. Summary VOLUME_USAGE and VOLUME_ACTIVE.
+INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
+(
+     DAY_ID
+    ,ACCT_CLASS_CD
+    ,ACCT_TYPE_CD
+    ,COMP_CD
+    ,AOU_SEG
+    ,PROVNC_CD
+    ,AMPHUR_CD
+    ,TMBN_CD
+    ,VC_DOM_OUTG_ACTL_DUR_MOU
+    ,DATA_OUTG_ACTL_VOL_MB
+    ,NO_ACTV_TELENOR
+    ,NO_ACTV_CALLER
+    ,NO_ACTV_CALLER_DOM_VC
+    ,NO_ACTV_CALLER_DATA
+    ,REC_START_DT
+    ,REC_END_DT
+    ,REC_DELETED_FLAG
+    ,CTL_ID
+    ,INS_PROC_NAME
+    ,INS_TXF_BATCHID
+    ,UPD_PROC_NAME
+    ,UPD_TXF_BATCHID
+    ,BUSINESS_DATE
+    ,PROCESS_NAME
+    ,EXECUTION_ID
+    ,DW_LAST_UPDATE_TIME
+)
+SELECT
+     CLS.DAY_ID
+    ,CLS.ACCT_CLASS_CD
+    ,CLS.ACCT_TYPE_CD
+    ,CLS.COMP_CD
+    ,CLS.AOU_SEG
+    ,coalesce(CLS.PROVNC_CD, '-1')         AS PROVNC_CD
+    ,coalesce(CLS.AMPHUR_CD, '-1')         AS AMPHUR_CD
+    ,coalesce(CLS.TMBN_CD, '-1')           AS TMBN_CD
+    ,SUM(CLS.VC_DOM_OUTG_ACTL_DUR_MOU)     AS VC_DOM_OUTG_ACTL_DUR_MOU
+    ,SUM(CLS.DATA_OUTG_ACTL_VOL_MB)        AS DATA_OUTG_ACTL_VOL_MB
+    ,SUM(CLS.NO_ACTV_TELENOR)              AS NO_ACTV_TELENOR
+    ,SUM(CLS.NO_ACTV_CALLER)               AS NO_ACTV_CALLER
+    ,SUM(CLS.NO_ACTV_CALLER_DOM_VC)        AS NO_ACTV_CALLER_DOM_VC
+    ,SUM(CLS.NO_ACTV_CALLER_DATA)          AS NO_ACTV_CALLER_DATA
+    ,'${DATE_DATE} 00:00:00'::timestamp(0) AS REC_START_DT
+    ,'9999-12-31 23:59:59'::timestamp(0)   AS REC_END_DT
+    ,'0'                                   AS REC_DELETED_FLAG
+    ,'0'                                   AS CTL_ID
+    ,'${PROCESS_NAME}'                     AS INS_PROC_NAME
+    ,NULL                                  AS INS_TXF_BATCHID
+    ,NULL                                  AS UPD_PROC_NAME
+    ,NULL                                  AS UPD_TXF_BATCHID
+    ,'${DATE_DATE}'::DATE		   AS BUSINESS_DATE
+    ,'${PROCESS_NAME}'                     AS PROCESS_NAME
+    ,${EXECUTION_ID}                       AS EXECUTION_ID
+    ,CURRENT_TIMESTAMP(0)	           AS DW_LAST_UPDATE_TIME
+FROM (
+    SELECT *
+    FROM ${DB_STAGE}.USAGE_CLSTR_DAIL_LOCN_SUMM_VOL_USG
+    UNION ALL
+    SELECT *
+    FROM ${DB_STAGE}.USAGE_CLSTR_DAIL_LOCN_SUMM_VOL_ACT
+    ) AS CLS
+GROUP BY 1,2,3,4,5,6,7,8;

@@ -1,0 +1,5 @@
+ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed CS_DEAC_SRVC
+ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed CS_PMPT_REGN
+ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed CS_PTRG_TRNS
+ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed CS_SPKD_PASS
+ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed CS_CTRT

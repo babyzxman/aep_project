@@ -1,0 +1,204 @@
+/*#######################################################################
+#  Script               :  Transform_OLAP_USAGE_USAGE_MNTH_VAS_USG_PRP_001.sql
+#  Project              :  DTAC - AEP
+#  Process name         :  USAGE_MNTH_VAS_USG_PRP
+#  Team                 :  BI
+#  Developer            :  Thanyalak S.
+#  SA                   :  Ugrite Hita
+#  Description          :  USAGE DAILY
+#  --------------------------------------------------------------------
+#  Purpose              :  SQL Script to load T3 - summary semantic MNTH_VAS_USG_PRP
+#                       :
+#  Target Table         :  DTPVTC.MNTH_VAS_USG_PRP
+#  ---------------------------------------------------------------------
+#  DATABASE VARIABLES AND SUBSTITUTE VALUES
+#      ${DB_RUNNING}  =  VERTICA
+#      ${DB_STAGE}    =  DTPVTT
+#      ${DB_ODS}      =  DTPVTO
+#      ${DB_AGG}      =  DTPVTA
+#      ${DB_TRG}      =  DTPVTC
+#      ${DB_COMMON}   =  DTPVTC
+#      ${DB_BASE}     =  DTPVTB
+#  ---------------------------------------------------------------------
+#  Change History:
+#  Version   Changed By              Date                    Descriptions
+#  ---------------------------------------------------------------------
+#  1.0     Thanyalak S.            2020-11-20         Initial Version
+#  ---------------------------------------------------------------------
+########################################################################*/
+/*SELECT DROP_PARTITIONS('${DB_TRG}.mnth_vas_usg_prp', '${MONTH_FDATE}', '${MONTH_LDATE}','true');*/
+
+TRUNCATE TABLE ${DB_STAGE}.${RTG_TABLE_NAME};
+
+DROP TABLE IF EXISTS ${DB_STAGE}.USAGE_MNTH_VAS_USG_PRP_T01;
+
+CREATE TABLE ${DB_STAGE}.USAGE_MNTH_VAS_USG_PRP_T01
+AS
+(
+SELECT /*CAST(CAST(NTWK_ACTY_START_DT AS DATE FORMAT 'YYYYMM')||'' AS INTEGER) AS MNTH_ID*/
+	/*CAST(CONCAT(SUBSTRING(CAST(NTWK_ACTY_START_DT AS VARCHAR(10)),0,5),SUBSTRING(CAST(NTWK_ACTY_START_DT AS VARCHAR(10)),6,2)) AS INT) AS MNTH_ID*/
+  to_char(CAST(NTWK_ACTY_START_DT AS DATE),'YYYYMM')::INT AS MNTH_ID
+ ,A.SBSCRPN_ID
+ ,A.AIRTM_TYPE_CD AS AIRTM_TYPE_CD
+ ,A.VAS_APPL_CD
+ ,A.CONTNT_ITEM_PROD_ID
+ ,A.APN_ID_VAL
+ ,A.USG_SRVC_PROD_ID
+ ,A.ACCT_ID
+ ,A.OFFER_ID
+ ,A.RSRC_CD
+ ,A.PRINT_CD
+ ,A.NTWK_ACTY_REC_TYPE_CD
+ ,A.CHRG_FLAG
+ ,A.PROD_ID  
+ ,A.DEFND_VAL_ID 
+ ,A.CONTNT_APP_CD 
+ ,A.COMP_CD
+ ,A.COMP_SHRT_NM
+ ,SUM(A.NTWK_ACTY_ACTL_AMT) AS  NTWK_ACTY_ACTL_AMT
+ ,SUM(A.CHRG_DUR_TM) AS CHRG_DUR_TM
+ ,SUM(ACTL_DUR_TM) AS ACTL_DUR_TM
+ ,SUM(CHRG_VOL) AS CHRG_VOL
+ ,SUM(ACTL_VOL) AS ACTL_VOL
+ ,SUM(NCALL) AS NCALL
+ ,SUM(NCALL_CHRG) AS NCALL_CHRG
+ ,SUM(NCALL_REFUND) AS NCALL_REFUND  
+FROM  ${DB_AGG}.DAIL_VAS_USG_PRP A
+/*WHERE CAST(CAST(A.REC_START_DT AS DATE FORMAT 'YYYYMM') AS CHAR(6)) = '${G_MNTH}'*/
+WHERE REC_START_DT >= '${MONTH_FDATE}'::DATE
+  AND REC_START_DT <= '${MONTH_LDATE}'::DATE
+/*CAST(rec_start_dt AS DATE) BETWEEN '${MONTH_FDATE}'::DATE AND '${MONTH_LDATE}'::DATE*/
+GROUP BY 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18);
+
+DELETE FROM ${DB_STAGE}.USAGE_MNTH_VAS_USG_PRP_T01  WHERE  NCALL_CHRG - NCALL_REFUND =  0 AND  NTWK_ACTY_ACTL_AMT = 0 ;
+
+INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME} 
+(
+      MNTH_ID
+	 ,SBSCRPN_ID
+	 ,AIRTM_TYPE_CD
+	 ,VAS_APPL_CD
+	 ,CONTNT_ITEM_PROD_ID
+	 ,APN_ID_VAL
+	 ,USG_SRVC_PROD_ID
+	 ,ACCT_ID
+	 ,OFFER_ID
+	 ,RSRC_CD
+	 ,PRINT_CD
+	 ,NTWK_ACTY_REC_TYPE_CD
+	 ,NTWK_ACTY_ACTL_AMT
+	 ,CHRG_DUR_TM
+	 ,ACTL_DUR_TM
+	 ,CHRG_VOL
+	 ,ACTL_VOL
+	 ,NCALL
+	 ,NCALL_CHRG 
+	 ,NCALL_REFUND  
+	 ,CHRG_FLAG
+	 ,PROD_ID  
+	 ,DEFND_VAL_ID 
+	 ,CONTNT_APP_CD 
+	 ,COMP_CD
+	 ,COMP_SHRT_NM  
+	 ,REC_START_DT
+	 ,REC_END_DT
+	 ,REC_DELETED_FLAG
+	 ,CTL_ID
+	 ,INS_PROC_NAME
+	 ,INS_TXF_BATCHID
+	 ,UPD_PROC_NAME
+	 ,UPD_TXF_BATCHID
+	 ,BUSINESS_DATE
+)
+SELECT
+      MNTH_ID
+	 ,SBSCRPN_ID
+	 ,AIRTM_TYPE_CD
+	 ,VAS_APPL_CD
+	 ,CONTNT_ITEM_PROD_ID
+	 ,APN_ID_VAL
+	 ,USG_SRVC_PROD_ID
+	 ,ACCT_ID
+	 ,OFFER_ID
+	 ,RSRC_CD
+	 ,PRINT_CD
+	 ,NTWK_ACTY_REC_TYPE_CD
+	 ,NTWK_ACTY_ACTL_AMT
+	 ,CHRG_DUR_TM
+	 ,ACTL_DUR_TM
+	 ,CHRG_VOL
+	 ,ACTL_VOL
+     --Remove Refund Transaction 
+    ,CAST(CASE WHEN ((NCALL_CHRG - NCALL_REFUND) = 0 AND NTWK_ACTY_ACTL_AMT = 0 ) THEN 0
+               ELSE NCALL END      
+          AS INT) AS NCALL
+    ,CAST(CASE WHEN ((NCALL_CHRG - NCALL_REFUND) = 0 AND NTWK_ACTY_ACTL_AMT = 0 ) THEN 0
+               ELSE NCALL_CHRG END      
+          AS INT) AS NCALL_CHRG
+    ,CAST(CASE WHEN ((NCALL_CHRG - NCALL_REFUND) = 0 AND NTWK_ACTY_ACTL_AMT = 0 ) THEN 0
+               ELSE NCALL_REFUND END      
+          AS INT)AS NCALL_REFUND 
+	 ,CHRG_FLAG
+	 ,PROD_ID  
+	 ,CAST(DEFND_VAL_ID AS INT) AS DEFND_VAL_ID
+	 ,CAST(CONTNT_APP_CD AS INT) AS CONTNT_APP_CD
+	 ,COMP_CD
+	 ,COMP_SHRT_NM    
+    ,'${MONTH_LDATE} 00:00:00'  AS REC_START_DT
+    ,'9999-12-31 23:59:59'      AS REC_END_DT
+    ,CAST(0 AS INT)				AS REC_DELETED_FLAG
+    ,'0'                        AS CTL_ID
+    ,'${PROCESS_NAME}'          AS INS_PROC_NAME
+    ,CAST('${EXECUTION_ID}' AS INT)   AS INS_TXF_BATCHID
+    ,NULL  AS UPD_PROC_NAME
+    ,NULL  AS UPD_TXF_BATCHID
+    ,CAST('${MONTH_LDATE}' AS DATE) AS BUSINESS_DATE
+FROM ${DB_STAGE}.USAGE_MNTH_VAS_USG_PRP_T01;
+
+
+/*CREATE TABLE DTPVTC.MNTH_VAS_USG_PRP
+(
+MNTH_ID INTEGER,
+      SBSCRPN_ID INTEGER,
+      AIRTM_TYPE_CD varchar(255),
+      VAS_APPL_CD INTEGER,
+      CONTNT_ITEM_PROD_ID VARCHAR(50),
+      APN_ID_VAL VARCHAR(100),
+      USG_SRVC_PROD_ID VARCHAR(10),
+      ACCT_ID INTEGER,
+      OFFER_ID VARCHAR(10),
+      RSRC_CD INTEGER,
+      PRINT_CD VARCHAR(10),
+      NTWK_ACTY_REC_TYPE_CD INTEGER,
+      NTWK_ACTY_ACTL_AMT DECIMAL(18,4),
+      CHRG_DUR_TM INTEGER,
+      ACTL_DUR_TM INTEGER,
+      CHRG_VOL DECIMAL(18,4),
+      ACTL_VOL DECIMAL(18,4),
+      NCALL INTEGER,
+      NCALL_CHRG INTEGER,
+      NCALL_REFUND INTEGER,
+      CHRG_FLAG INTEGER,
+      PROD_ID VARCHAR(10),
+      DEFND_VAL_ID INTEGER,
+      CONTNT_APP_CD INTEGER,
+      COMP_CD VARCHAR(2),
+      COMP_SHRT_NM VARCHAR(50),
+      REC_START_DT TIMESTAMP(6),
+      REC_END_DT TIMESTAMP(6),
+      REC_DELETED_FLAG INTEGER,
+      CTL_ID VARCHAR(10),
+      INS_PROC_NAME VARCHAR(30),
+      INS_TXF_BATCHID INTEGER,
+      UPD_PROC_NAME VARCHAR(30),
+      UPD_TXF_BATCHID INTEGER,
+    EXECUTION_ID int,
+    PROCESS_NAME varchar(600),
+    dw_last_update_time timestamp,
+    BUSINESS_DATE DATE NOT NULL
+)
+PARTITION BY (MNTH_VAS_USG_PRP.BUSINESS_DATE) EXCLUDE SCHEMA PRIVILEGES;*/
+
+
+
+-- 12460  /gfs_landing1/dtac/OLAP/log/Screen_OLAP_USAGE_MNTH_VAS_USG_PRP_20210131_20210315_115732.log
