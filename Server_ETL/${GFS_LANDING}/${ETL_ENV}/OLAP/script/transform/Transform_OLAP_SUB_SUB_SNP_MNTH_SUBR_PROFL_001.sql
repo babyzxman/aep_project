@@ -30,6 +30,8 @@
 #  7.0       Watcharin Ko.         17-01-2022      Add Column M2M_FLAG
 #                                                  Change fix database to variables database
 #                                                  Cahnge ${DB_BASE}.MN_DAA_SPECIAL_OFFER to ${DB_AGG_MN}.MN_DAA_SPECIAL_OFFER
+#  8.0       Kanokwan R.           29-03-2022      Table CORP_M2M : Change ${DB_AGG}.CURR_SBSCRPN_POP to ${DB_AGG}.SNP_SBSCRPN_POP only
+#                                                  Change Condition column CORP_M2M_FLG --> CORP_M2M.CURR_PKG_CD to SNP_DAIL_SUBR_PROFL.M2M_FLAG  
 ########################################################################*/
 
 -- Find a SOS amount of customer which have switch off before end of month
@@ -80,12 +82,16 @@ SELECT A.SBSCRPN_ID
       ,A.CURR_PKG_CD
       ,A.SIM_CARD_STYL_CD
 
-FROM ${DB_AGG}.CURR_SBSCRPN_POP AS A ---table view
+FROM ${DB_AGG}.SNP_SBSCRPN_POP AS A 
+/*
+FROM ${DB_AGG}.CURR_SBSCRPN_POP AS A
 
-INNER JOIN ${DB_AGG}.ODS_DEF_MAST_SRVC_TYPE AS C ---table view
+INNER JOIN ${DB_AGG}.ODS_DEF_MAST_SRVC_TYPE AS C
 ON A.CURR_PKG_CD = C.PACK_CD
 
 WHERE SUB_SRVC_TYPE = 'M2M';
+*/
+WHERE A.DAY_ID =  DATE '${MONTH_LDATE}';
 
 DROP TABLE IF EXISTS ${DB_STAGE}.TEMP_SNP_DAIL_SUBR_PROFL ;
 
@@ -187,7 +193,8 @@ SELECT CAST('${MONTH_ID}' AS INTEGER) AS MNTH_ID
        ,DAA.SOS_MAX AS SOS_CRLM_AMT
        ,A.BILL_DAY AS BILL_DAY
        ,A.BILL_CYCL  AS BILL_CYCL
-       ,CASE WHEN CORP_M2M.CURR_PKG_CD IS NULL THEN 'N' ELSE 'Y' END AS CORP_M2M_FLG
+       --,CASE WHEN CORP_M2M.CURR_PKG_CD IS NULL THEN 'N' ELSE 'Y' END AS CORP_M2M_FLG
+	   ,COALESCE(A.M2M_FLAG,'N') AS CORP_M2M_FLG
        ,A.PP2PO_FLG AS PP2PO_FLG
        ,A.LAST_PP2PO_DT AS PP2PO_DT
        ,A.PO2PP_FLG AS PO2PP_FLG
@@ -208,13 +215,13 @@ SELECT CAST('${MONTH_ID}' AS INTEGER) AS MNTH_ID
 
 FROM ${DB_AGG}.SNP_DAIL_SUBR_PROFL A
 
-LEFT JOIN ${DB_AGG}.DIM_SSPND_RSN   DIM_SSPND_RSN   ----- don't have table in TC
+LEFT JOIN ${DB_AGG}.DIM_SSPND_RSN   DIM_SSPND_RSN   
 ON A.LATEST_SSPND_RSN_CD = DIM_SSPND_RSN.SSPND_RSN_CD
 
 LEFT JOIN CORP_M2M AS CORP_M2M
 ON A.CURR_SBSCRPN_ID = CORP_M2M.SBSCRPN_ID
 
-LEFT JOIN ${DB_AGG_MN}.MN_DAA_SPECIAL_OFFER AS DAA   ----- don't have table in TC
+LEFT JOIN ${DB_AGG_MN}.MN_DAA_SPECIAL_OFFER AS DAA   
 ON A.SUBR_ID = DAA.SUBR_ID
 AND DAA.OPERATION_MNTH = '${MONTH_ID}'
 
