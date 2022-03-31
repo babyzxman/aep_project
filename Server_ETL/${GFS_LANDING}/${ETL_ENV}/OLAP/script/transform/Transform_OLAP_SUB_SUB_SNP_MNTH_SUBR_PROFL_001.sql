@@ -6,7 +6,7 @@
 #  
 #  --------------------------------------------------------------------
 #  Purpose         :  SQL Script to load T3 
-#  Target Table    :  DTPVTC.SNP_MNTH_SUBR_PROFL
+#  Target Table    :  DTPVTC.SNP_MNTH_SUBR_PROFL 
 #  ---------------------------------------------------------------------
 #  DATABASE VARIABLES AND SUBSTITUTE VALUES
 #      ${DB_RUNNING}  =  VERTICA
