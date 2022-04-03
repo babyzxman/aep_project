@@ -160,7 +160,11 @@ Func_ErrorExit()
 
   # G-Able by Suebsakul.A 2020-08-30 
   # Load variable for dynamic sql
-  . ${ConfigPathVC}/VC_DB_CONFIG.conf
+  # . ${ConfigPathVC}/VC_DB_CONFIG.conf
+
+  ##### Get Configuration for MySQL
+. ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
+
 
   CmdExec=${SQL_EXEC_CTLFW_Log_Error}
 
@@ -342,7 +346,11 @@ Func_Set_Process_ID()
 
   # G-Able by Suebsakul.A 2020-08-30 
   # Load variable for dynamic sql
-  . ${ConfigPathVC}/VC_DB_CONFIG.conf
+#  . ${ConfigPathVC}/VC_DB_CONFIG.conf
+
+  ##### Get Configuration for MySQL
+. ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
+
 
     CmdExec=${SQL_EXEC_CTLFW_SET_PROCESS_ID}
 
@@ -423,7 +431,10 @@ Func_Set_Process_ID_Repair()
 
   # G-Able by Suebsakul.A 2020-08-30 
   # Load variable for dynamic sql
-  . ${ConfigPathVC}/VC_DB_CONFIG.conf  
+  #  . ${ConfigPathVC}/VC_DB_CONFIG.conf
+
+  ##### Get Configuration for MySQL
+. ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
 
   # require variable ${PROCESS_NAME}
   # require variable ${BUSINESS_DATE}
@@ -557,7 +568,11 @@ Func_Get_TableName_Step()
 {
   # G-Able by Suebsakul.A 2020-08-30 
   # Load variable for dynamic sql
-  . ${ConfigPathVC}/VC_DB_CONFIG.conf
+  #  . ${ConfigPathVC}/VC_DB_CONFIG.conf
+
+  ##### Get Configuration for MySQL
+. ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
+
 
   PROCESS_NAME=$1
   TargetTable=${TempPath}/GetTargetTable_${PROCESS_NAME}.`date +%Y%m%d%H%M%S`.$$.$RANDOM
@@ -568,7 +583,11 @@ Func_Get_TableName_Step()
 
   # G-Able by Suebsakul.A 2020-08-30 
   # Load variable for dynamic sql
-  . ${ConfigPathVC}/VC_DB_CONFIG.conf
+  #  . ${ConfigPathVC}/VC_DB_CONFIG.conf
+
+  ##### Get Configuration for MySQL
+. ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
+
 
   SCRIPT=${SQL_Get_TableName_Step}
 
@@ -617,7 +636,12 @@ Func_Get_TableName_Step()
 
       # G-Able by Suebsakul.A 2020-08-30 
       # Load variable for dynamic sql
-      . ${ConfigPathVC}/VC_DB_CONFIG.conf
+      #  . ${ConfigPathVC}/VC_DB_CONFIG.conf
+
+      ##### Get Configuration for MySQL
+      . ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
+
+
       SQLcmd=${SQL_Get_CTL_ID_and_FILE_ID}
 
       . ${MasterBteq} -md command -cm "${SQLcmd}" -ef "${CTLTemp}" -lf "${LogTemp}"

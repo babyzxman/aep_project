@@ -33,7 +33,10 @@
 . ${TDENV}/EDW/CONF/TD/Global_Configuration.inc
 
 ##### Get Configuration for vertica
-. ${ConfigPathVC}/VC_DB_CONFIG.conf
+#. ${ConfigPathVC}/VC_DB_CONFIG.conf
+
+##### Get Configuration for MySQL
+. ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
 
 LOG_RESULT="RESULT_FILE.log"
 

@@ -77,6 +77,7 @@
 # 2021-04-18 : Watcharin Ko. - Modify Function Get_Requir_Data 
 # 2021-10-13 : Watcharin Ko. - Add export VSQL_USER=${LOGNAME}
 # 2022-01-05 : Watcharin Ko. - Modify Function get BUSINESS_DATE_W1 and BUSINESS_DATE_W2
+# 2022-03-20 : Suebsakul Amp - Modify Change control tabel from Vertica to MySQL
 ##################################################################################################
 
 ############ Get Varible Parameter ##########
@@ -89,8 +90,13 @@ echo "TDENV : [${TDENV}]"
 
 . ${TDENV}/EDW/CONF/TD/Global_Configuration.inc
 
+# Change control tabel to MySQL
+# by Suebsakul.A
 ##### Get Configuration for vertica
-. ${ConfigPathVC}/VC_DB_CONFIG.conf
+#. ${ConfigPathVC}/VC_DB_CONFIG.conf
+
+##### Get Configuration for MySQL
+. ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
 
 ## ======= Define Variables ======= ##
 PROCESS_NAME=$1
@@ -265,7 +271,12 @@ Func_Check_Outbound()
 
         # G-Able by Suebsakul.A 2020-08-31
         # Load variable for dynamic sql
-        . ${ConfigPathVC}/VC_DB_CONFIG.conf
+        #  . ${ConfigPathVC}/VC_DB_CONFIG.conf
+
+        ##### Get Configuration for MySQL
+        . ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
+
+
 
         SQLcmd=${SQL_Func_Check_Outbound}
 
@@ -302,7 +313,11 @@ Func_ExportOutbound_Complete()
 
     # G-Able by Suebsakul.A 2020-08-31
     # Load variable for dynamic sql
-    . ${ConfigPathVC}/VC_DB_CONFIG.conf
+    #  . ${ConfigPathVC}/VC_DB_CONFIG.conf
+
+    ##### Get Configuration for MySQL
+    . ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
+
 
     SQLcmd=${SQL_EXEC_CTLFW_Transform_Complete}
 
@@ -595,7 +610,12 @@ Get_Requir_Data()
 
     # G-Able by Suebsakul.A 2020-08-30
     # Load variable for dynamic sql
-    . ${ConfigPathVC}/VC_DB_CONFIG.conf
+    #  . ${ConfigPathVC}/VC_DB_CONFIG.conf
+
+    ##### Get Configuration for MySQL
+    . ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
+
+
     SCRIPTS=${SQL_Get_Requir_Data}
 
     FileTempA="${OutboundLogPath}/Outbound_Split_File_${PROCESS_NAME}.tmp"
@@ -645,7 +665,13 @@ Func_Set_BusinessDate_Month()
 
     # G-Able by Suebsakul.A 2020-09-01
     # Load variable for dynamic sql
-    . ${ConfigPathVC}/VC_DB_CONFIG.conf
+    #  . ${ConfigPathVC}/VC_DB_CONFIG.conf
+
+    ##### Get Configuration for MySQL
+    . ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
+
+
+
     SQLcmd=${SQL_GET_Monthly}
 
 
@@ -666,8 +692,13 @@ Func_Set_BusinessDate_Month()
     if [ ${prev_mnth} -eq 0 ]
     then
         PREV_G_MNTH=`expr ${PREV_G_MNTH} - 88`
-    fi
-    . ${ConfigPathVC}/VC_DB_CONFIG.conf
+    fi    
+    #  . ${ConfigPathVC}/VC_DB_CONFIG.conf
+
+    ##### Get Configuration for MySQL
+    . ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
+
+
     SQLcmd=${SQL_GET_Maxdate}
 
     . ${MasterBteq} -db "${DB}" -md "command" -cm "${SQLcmd}" -ef "${FileTempA}" -lf "${LogTemp}"
@@ -676,7 +707,11 @@ Func_Set_BusinessDate_Month()
     BUSINESS_DATE=`cat ${FileTempA} | awk '{print $1}'`
     rm -f ${FileTempA}
     
-    . ${ConfigPathVC}/VC_DB_CONFIG.conf
+    #  . ${ConfigPathVC}/VC_DB_CONFIG.conf
+
+    ##### Get Configuration for MySQL
+    . ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
+
     SQLcmd=${SQL_GET_PREV_Maxdate}
 
     . ${MasterBteq} -db "${DB}" -md "command" -cm "${SQLcmd}" -ef "${FileTempA}" -lf "${LogTemp}"
@@ -711,7 +746,12 @@ Func_Set_BusinessDate_Week()
 
     # G-Able by Chompoonut.C 2020-09-01
     # Load variable for dynamic sql
-    . ${ConfigPathVC}/VC_DB_CONFIG.conf
+    #  . ${ConfigPathVC}/VC_DB_CONFIG.conf
+
+    ##### Get Configuration for MySQL
+    . ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
+
+
     SQLcmd=${SQL_GET_Weekly}
 
   . ${MasterBteq} -db "${DB}" -md "command" -cm "${SQLcmd}" -ef "${FileTempA}" -lf "${LogTemp}"
@@ -801,8 +841,13 @@ Func_Load_Outbound()
     # . ${MasterBteq} -db "${DB}" -md "command" -cm "SELECT FILE_ID AS '',BUSINESSDATEKEY AS '' FROM ${CTLVWDB}.CTLFW_FILE_PROCESS WHERE PROCESS_NAME ='${PROCESS_NAME}';"  -ef "${FileTemp}" -lf "${OutboundLogPath}/Export_${TABLE_NAME}.log"
 
     # G-Able by Suebsakul.A 2020-08-30 
-    # Load variable for dynamic sql
-    . ${ConfigPathVC}/VC_DB_CONFIG.conf
+    # Load variable for dynamic sql    
+    #  . ${ConfigPathVC}/VC_DB_CONFIG.conf
+
+    ##### Get Configuration for MySQL
+    . ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
+
+
     SQLcmd=${SQL_Get_FILE_ID_and_BUSINESSDATEKEY}    
 
     . ${MasterBteq} -db "${DB}" -md "command" -cm "${SQLcmd}"  -ef "${FileTemp}" -lf "${OutboundLogPath}/Export_${TABLE_NAME}.log"
@@ -990,7 +1035,11 @@ Func_Load_Outbound()
 
     # DELETE CTLFW_SYSTEM_FILE_EXTRACT 
     # Add new log fiel to Table
-  . ${ConfigPathVC}/VC_DB_CONFIG.conf 
+    #  . ${ConfigPathVC}/VC_DB_CONFIG.conf
+
+    ##### Get Configuration for MySQL
+    . ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
+
   . ${MasterBteq} -md "command" -cm "${SQL_DELETE_CTLFW_SYSTEM_FILE_EXTRACT}" -lf "${OutboundLogPath}/Export_${TABLE_NAME}.log"  
 
        CMDFILE="${OutboundLogPath}/${PROCESS_NAME}_Register_Export_File.temp"
@@ -1007,14 +1056,18 @@ Func_Load_Outbound()
        do
            iecho "       ${fileseq}. ${FName}" | tee -a ${LOGFILE}
            #FileName=$(basename ${FName})
-	   FileName=${FName}
+	       FileName=${FName}
 #echo ${FileName}
            EXPORT_FILE_COUNT=$(wc -l ${FName} | nawk '{print $1}')
            
            #comment by G-Able 2020-12-07
            #echo "EXEC ${CTLMCDB}.CTLFW_REGISTER_EXTRACT('${CTL_ID}',${FILE_ID},'${FileName}','',DATE'${BUSINESS_DATE}',DATE'$(date +%Y-%m-%d)',$(date +%M%H%S),$(date +%H%M%S),${TOTAL_ROWS_INSERT},${EXPORT_FILE_COUNT});" >> ${CMDFILE}
-        
-           . ${ConfigPathVC}/VC_DB_CONFIG.conf 
+                   
+           #  . ${ConfigPathVC}/VC_DB_CONFIG.conf
+
+           ##### Get Configuration for MySQL
+           . ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
+
            echo ${SQL_EXEC_CTLFW_REGISTER_EXTRACT} >> ${CMDFILE}
 
            let fileseq=${fileseq}+1
@@ -1028,7 +1081,11 @@ Func_Load_Outbound()
            iFullLogName=${LogName}
            iecho "       ${fileseq}. ${LogName}" | tee -a ${LOGFILE}
 
-           . ${ConfigPathVC}/VC_DB_CONFIG.conf
+            #  . ${ConfigPathVC}/VC_DB_CONFIG.conf
+
+            ##### Get Configuration for MySQL
+            . ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
+
            echo ${SQL_EXEC_UPD_LOG_CTLFW_REGISTER_EXTRACT} >>  ${CMDFILE}
 
            let fileseq=${fileseq}+1
@@ -1089,7 +1146,12 @@ fi
    FullFileName=${FullFileName}.gz
    rm -r ${iLogPathName}
 
-  . ${ConfigPathVC}/VC_DB_CONFIG.conf 
+  #  . ${ConfigPathVC}/VC_DB_CONFIG.conf
+
+  ##### Get Configuration for MySQL
+  . ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
+
+
   . ${MasterBteq} -md "command" -cm "${SQL_DELETE_CTLFW_SYSTEM_FILE_EXTRACT}" -lf "${OutboundLogPath}/Export_${TABLE_NAME}.log"  
 
   CMDFILE="${OutboundLogPath}/${PROCESS_NAME}_Register_Export_File_gz.temp"
@@ -1103,7 +1165,11 @@ fi
   FileName=${FName}
   EXPORT_FILE_COUNT=$(wc -l ${FName} | nawk '{print $1}')
 
-  . ${ConfigPathVC}/VC_DB_CONFIG.conf 
+  #  . ${ConfigPathVC}/VC_DB_CONFIG.conf
+
+  ##### Get Configuration for MySQL
+  . ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
+
   echo ${SQL_EXEC_CTLFW_REGISTER_EXTRACT} >> ${CMDFILE}
 
     let fileseq=${fileseq}+1
@@ -1117,7 +1183,11 @@ fi
            iFullLogName=${LogName}
            iecho "       ${fileseq}. ${LogName}" | tee -a ${LOGFILE}
 
-           . ${ConfigPathVC}/VC_DB_CONFIG.conf
+           #  . ${ConfigPathVC}/VC_DB_CONFIG.conf
+
+           ##### Get Configuration for MySQL
+           . ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
+
            echo ${SQL_EXEC_UPD_LOG_CTLFW_REGISTER_EXTRACT} >>  ${CMDFILE}
 
            let fileseq=${fileseq}+1
@@ -1498,7 +1568,11 @@ Func_wLogExport_Outbound()
       echo "${CURRDTTM} ${PROCESS_NAME} ==> ${iBYTE} bytes Unloaded ${iROW} Records" > ${iFullLogName}
 
       # Add new log fiel to Table
-      . ${ConfigPathVC}/VC_DB_CONFIG.conf 
+      #. ${ConfigPathVC}/VC_DB_CONFIG.conf 
+
+      ##### Get Configuration for MySQL
+      . ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
+
       #echo ${SQL_EXEC_CTLFW_LOG_REGISTER_EXTRACT}
       . ${MasterBteq} -md "command" -cm "${SQL_EXEC_CTLFW_LOG_REGISTER_EXTRACT}" -lf "${OutboundLogPath}/Export_${TABLE_NAME}.log"  
  
@@ -1523,8 +1597,13 @@ Func_Check_Outbound_Expire()
 
     # G-Able by Suebsakul.A 2020-08-30 
     # Load variable for dynamic sql
-    . ${ConfigPathVC}/VC_DB_CONFIG.conf
-      SQLcmd=${SQL_Check_Outbound_Expire}
+    #. ${ConfigPathVC}/VC_DB_CONFIG.conf
+
+
+    ##### Get Configuration for MySQL
+    . ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
+
+    SQLcmd=${SQL_Check_Outbound_Expire}
 
     . ${MasterBteq} -tb ${TABLE_NAME} -db "${DB}" -md "command" -cm "${SQLcmd}" -ef "${FileTemp}" -lf "${TempDBLog}"
 
@@ -1718,7 +1797,11 @@ echo ${MasterBteq}
 
 # G-Able by Suebsakul.A 2020-08-30 
 # Load variable for dynamic sql
-. ${ConfigPathVC}/VC_DB_CONFIG.conf
+#. ${ConfigPathVC}/VC_DB_CONFIG.conf
+
+  ##### Get Configuration for MySQL
+. ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
+
 SQLcmd=${SQL_Get_TRANSFORM_TYPE}
 
 . ${MasterBteq} -db "${DB}" -md "command" -cm "${SQLcmd}"  -ef "${FileTemp}" -lf "${OutboundLogPath}/Export_${TABLE_NAME}.log"

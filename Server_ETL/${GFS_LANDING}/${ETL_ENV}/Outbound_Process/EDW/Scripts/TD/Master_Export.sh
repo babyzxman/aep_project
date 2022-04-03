@@ -166,7 +166,11 @@ Func_Export_Outbound() {
 
   # G-Able by Suebsakul.A 2020-08-30 
   # Load variable for dynamic sql
-  . ${ConfigPathVC}/VC_DB_CONFIG.conf
+  #. ${ConfigPathVC}/VC_DB_CONFIG.conf
+
+  ##### Get Configuration for MySQL
+  . ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
+
   SQLcmd=${SQL_Get_CTL_ID_and_FILE_ID}
 
 	. ${MasterBteq} -db "${DB}" -md "command" -cm "${SQLcmd}"  -ef "${FileTemp}" -lf "${OutboundLogPath}/Export_${TABLE_NAME}.log"

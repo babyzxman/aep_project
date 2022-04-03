@@ -37,7 +37,11 @@ ls -l ${TDENV}
 . ${TDENV}/EDW/CONF/TD/Global_Configuration.inc
 echo "ConfigPathVC : ${ConfigPathVC}"
 
-. ${ConfigPathVC}/VC_DB_CONFIG.conf
+#. ${ConfigPathVC}/VC_DB_CONFIG.conf
+
+##### Get Configuration for MySQL
+. ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
+
 
 echo "VSQL_PATH : ${VSQL_PATH}"
 

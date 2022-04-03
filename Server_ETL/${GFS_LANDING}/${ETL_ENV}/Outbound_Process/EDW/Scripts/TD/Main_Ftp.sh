@@ -219,7 +219,12 @@ Func_Set_BusinessDate_Week()
 
     # G-Able by Chompoonut.C 2020-09-01
     # Load variable for dynamic sql
-    . ${ConfigPathVC}/VC_DB_CONFIG.conf
+    #  . ${ConfigPathVC}/VC_DB_CONFIG.conf
+
+    ##### Get Configuration for MySQL
+    . ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
+
+
     SQLcmd=${SQL_GET_Weekly}
 
   . ${MasterBteq} -db "${DB}" -md "command" -cm "${SQLcmd}" -ef "${FileTempA}" -lf "${LogTemp}"
@@ -378,7 +383,11 @@ Func_Set_Process_ID_Repair()
   # G-Able by Suebsakul.A 2020-08-30
   # Load variable for dynamic sql
   # Register CTLFW_PROCESS_ID
-  . ${ConfigPathVC}/VC_DB_CONFIG.conf
+  # . ${ConfigPathVC}/VC_DB_CONFIG.conf
+  
+  ##### Get Configuration for MySQL
+  . ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
+
 
   CmdExec=${SQL_EXEC_CTLFW_SET_PROCESS_ID_REPAIR}
   . ${MasterBteq} -db "${DB}" -md "command" -cm "${CmdExec}" -ef "${Temp_Proc}" -lf "${LogTemp}"
@@ -421,7 +430,11 @@ Func_FTP_Complete()
     # G-Able by Suebsakul.A 2020-08-30
     # Load variable for dynamic sql
     # Update CTLFW_PROCESS_ID PROCESS_STATE = 99 and Insert CTLFW_PROCESS_ID_HIST
-    . ${ConfigPathVC}/VC_DB_CONFIG.conf
+    #  . ${ConfigPathVC}/VC_DB_CONFIG.conf
+
+    ##### Get Configuration for MySQL
+    . ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
+
 
     SQLcmd=${SQL_EXEC_CTLFW_PROCESS_DONE}
     . ${MasterBteq} -db "${DB}" -md "command" -cm "${SQLcmd}"  -lf "${LogTemp}"
@@ -447,7 +460,11 @@ Func_Check_Outbound_Expire()
     # G-Able by Suebsakul.A 2020-08-30
     # Load variable for dynamic sql
     # Get ACTIVE_FLAG ,OWNER_EMAIL and FILENAME in CTLFW_SYSTEM_FILE_OWNER
-    . ${ConfigPathVC}/VC_DB_CONFIG.conf
+    #  . ${ConfigPathVC}/VC_DB_CONFIG.conf
+
+    ##### Get Configuration for MySQL
+    . ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
+
       SQLcmd=${SQL_Check_Outbound_Expire}
 
     . ${MasterBteq} -tb ${TABLE_NAME} -db "${DB}" -md "command" -cm "${SQLcmd}" -ef "${FileTempA}" -lf "${LogTemp}"
@@ -652,7 +669,11 @@ Func_Manage_Existing_Ftp_File()
 
     # G-Able by Suebsakul.A 2020-12-07
     # Get CTL_Id and FILE_ID
-    . ${ConfigPathVC}/VC_DB_CONFIG.conf
+    #  . ${ConfigPathVC}/VC_DB_CONFIG.conf
+
+    ##### Get Configuration for MySQL
+    . ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
+
     SCRIPTS=${SQL_Get_CTL_ID_and_FILE_ID}
     . ${MasterBteq} -db "${DB}" -md "command" -cm "${SCRIPTS}" -ef "${FileTempA}" -lf "${LogTemp}"
 
@@ -675,7 +696,12 @@ Func_Manage_Existing_Ftp_File()
     #2. Select Detail of File from Table CTLFW_System_File(Use Control Identifier and File Identifier for reference)
     # G-Able by Suebsakul.A 2020-12-07
     # Get LOGFileName,PathFileName,HostName,TrgtFPTPath,PathName
-    . ${ConfigPathVC}/VC_DB_CONFIG.conf
+    #  . ${ConfigPathVC}/VC_DB_CONFIG.conf
+
+    ##### Get Configuration for MySQL
+    . ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
+
+
     #SCRIPTS=${SQL_GET_DETAIL_FILE_TRANSFER}
     SCRIPTS=${SQL_GET_DETAIL_FILE_TRANSFER_NEW}
     . ${MasterBteq} -db "${DB}" -md "command" -cm "${SCRIPTS}" -ef "${FileTempA}" -lf "${LogTemp}"
@@ -753,7 +779,11 @@ Func_Manage_Existing_Ftp_File()
 
     # G-Able by Suebsakul.A 2020-12-07
     # Get Fullpathname
-    . ${ConfigPathVC}/VC_DB_CONFIG.conf
+    #  . ${ConfigPathVC}/VC_DB_CONFIG.conf
+
+    ##### Get Configuration for MySQL
+    . ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
+
 
     GET_FTPFILE_CMD=${SQL_GET_FTP_FILE}
 
@@ -1070,7 +1100,12 @@ Func_Manage_Existing_Ftp_File()
 
     # G-Able by Suebsakul.A 2020-12-07
     # Update CTLFW_SYSTEM_FILE_EXTRACT LOADSTATUS  = 2
-    . ${ConfigPathVC}/VC_DB_CONFIG.conf
+    #  . ${ConfigPathVC}/VC_DB_CONFIG.conf
+
+    ##### Get Configuration for MySQL
+    . ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
+
+
     SQLcmd=$SQL_EXEC_CTLFW_EXPORT_CONSUMED
 
     . ${MasterBteq} -db "${DB}" -md "command" -cm "$SQLcmd" -ef "${FileTempA}" -lf "${LogTemp}"
@@ -1105,4 +1140,3 @@ Func_Manage_Existing_Ftp_File()
 # Comment by G-Able
 # return ${RETURN_CODE}
 exit ${RETURN_CODE}
-
