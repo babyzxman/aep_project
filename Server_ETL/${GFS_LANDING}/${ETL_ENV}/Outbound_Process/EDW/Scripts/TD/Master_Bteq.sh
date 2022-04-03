@@ -99,7 +99,7 @@ Func_Bteq_MySQL()
   set -o pipefail
 
   echo "command SQLcmd : ${Cmdline}" >>${LogFileName}
-  mysql -N -e "${Cmdline}" >${ExportFile} 2>>${LogFileName}
+  mysql -u ${MYSQL_USER} -p${MYSQL_PASSWORD} -D ${MYSQL_DATABASE} -N -e "${Cmdline}" >${ExportFile} 2>>${LogFileName}
 
   RETURN_CODE=$?
 
