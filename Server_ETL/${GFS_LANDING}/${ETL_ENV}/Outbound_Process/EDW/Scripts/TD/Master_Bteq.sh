@@ -67,12 +67,12 @@ Usage()
 }
 
 ################# Execute BTEQ #################
-Func_Bteq_MySQL()
+Func_Bteq_MySQL_command()
 {
 
   # G-Able Debug
   # Start
-  Func_Debug_Step "Function" "Func_Bteq_MySQL"
+  Func_Debug_Step "Function" "Func_Bteq_MySQL_command"
   Func_Debug_Step "\${STGVWDB}" "${STGVWDB}"
   Func_Debug_Step "\${SqlCmd}" "${SqlCmd}"
   Func_Debug_Step "\${LogFileName}" "${LogFileName}"
@@ -99,7 +99,14 @@ Func_Bteq_MySQL()
   set -o pipefail
 
   echo "command SQLcmd : ${Cmdline}" >>${LogFileName}
-  mysql -u ${MYSQL_USER} -p${MYSQL_PASSWORD} -D ${MYSQL_DATABASE} -N -e "${Cmdline}" >${ExportFile} 2>>${LogFileName}
+  # mysql -u ${MYSQL_USER} -p${MYSQL_PASSWORD} -D ${MYSQL_DATABASE} -N -e "${Cmdline}" >${ExportFile} 2>>${LogFileName}
+
+  if [ -z ${ExportFile} ]; then
+  	mysql -u ${MYSQL_USER} -p${MYSQL_PASSWORD} -D ${MYSQL_DATABASE} -N -e "${Cmdline}"                2>>${LogFileName}
+  else
+  	mysql -u ${MYSQL_USER} -p${MYSQL_PASSWORD} -D ${MYSQL_DATABASE} -N -e "${Cmdline}" >${ExportFile} 2>>${LogFileName}
+  fi
+
 
   RETURN_CODE=$?
 
@@ -132,13 +139,13 @@ Func_Bteq_MySQL()
   return ${RETURN_CODE}
 }
 
-# rename Func_Bteq -> Func_Bteq_VC
-Func_Bteq_VC()
+# rename Func_Bteq -> Func_Bteq_MySQL_runfile
+Func_Bteq_MySQL_runfile()
 {
 
 # G-Able Debug
 # Start
-Func_Debug_Step "Function" "Func_Bteq_VC"
+Func_Debug_Step "Function" "Func_Bteq_MySQL_runfile"
 Func_Debug_Step "\${STGVWDB}" "${STGVWDB}"
 Func_Debug_Step "\${SqlCmd}" "${SqlCmd}"
 Func_Debug_Step "\${LogFileName}" "${LogFileName}"
@@ -188,13 +195,14 @@ then
   SqlCmd=${SqlCmd_LABEL}
 fi
 
-# vsql -h 172.17.0.2 -U dbadmin  -Atq << EOF >RESULT_FILE.log 2>ERROR_FILE.log
-#$VSQL_PATH -Atq  << EOF >${LogFileName} 2>&1
-$VSQL_PATH -Atqa -o ${tmpoutFile} << EOF > ${LogFileName} 2>&1
-\set ON_ERROR_STOP ON
-${SqlCmd}
-\q  
-EOF
+# $VSQL_PATH -Atqa -o ${tmpoutFile} << EOF > ${LogFileName} 2>&1
+# \set ON_ERROR_STOP ON
+# ${SqlCmd}
+# \q  
+# EOF
+
+mysql -u ${MYSQL_USER} -p${MYSQL_PASSWORD} -D ${MYSQL_DATABASE} -N <${TmpExplainSqlScripts}
+
 
 RETURN_CODE=$?
 
@@ -551,7 +559,7 @@ if [ ${ExecMode} = runfile ]; then
       # 2022-03-20 Suebsakul.A
       # Func_Bteq
 
-      Func_Bteq_VC
+      Func_Bteq_MySQL_runfile
     fi
   else
     iecho "ERR: Runfile mode require run file parameter."
@@ -631,7 +639,7 @@ elif [ ${ExecMode} = command ]; then
     # 2022-03-20 Suebsakul.A
     # Func_Bteq
 
-    Func_Bteq_MySQL
+    Func_Bteq_MySQL_command
 
   else
     iecho "ERR: Command mode require SQL command parameter."
