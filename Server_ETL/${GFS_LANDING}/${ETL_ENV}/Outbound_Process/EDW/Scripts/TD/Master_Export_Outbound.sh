@@ -318,8 +318,9 @@ Func_ExportOutbound_Complete()
     ##### Get Configuration for MySQL
     . ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
 
-
-    SQLcmd=${SQL_EXEC_CTLFW_Transform_Complete}
+    # Comment and Skip Because don't use
+    # 2022-04-04
+    # SQLcmd=${SQL_EXEC_CTLFW_Transform_Complete}
 
     # Debug by G-Able
     Func_Debug_Step "SQLcmd" "${SQLcmd}"    
@@ -330,7 +331,7 @@ Func_ExportOutbound_Complete()
     Func_Debug_Step "TOTAL_ROWS_MERGE" "${TOTAL_ROWS_DELETE}"    
     # End
 
-    . ${MasterBteq} -md command -cm "${SQLcmd}" -lf "${LogTemp}"
+    # . ${MasterBteq} -md command -cm "${SQLcmd}" -lf "${LogTemp}"
     
     RETURN_CODE=$?
 
