@@ -24,6 +24,7 @@
 #  ---------------------------------------------------------------------
 #  1.0	     Nattawut K.	   21-07-2020	   INITIAL VERSION
 #  2.0       Sunisa N.             17-08-2021      Add condition SALES_ROLE = 'SSE'
+#  3.0       Sunisa N.             21-02-2022      Modify step TEMP_DIM_DRS_RTR_PROFILE : Change source from ods to common
 #  ---------------------------------------------------------------------
 ########################################################################*/
 /* -------------------------------------------------------------
@@ -31,8 +32,9 @@
 ----------------------------------------------------------------*/ 
 CREATE LOCAL TEMPORARY TABLE TEMP_DIM_DRS_RTR_PROFILE ON COMMIT PRESERVE ROWS AS 
 	SELECT * 
-	FROM ${DB_ODS}.DIM_DRS_RTR_PROFILE
-	WHERE FILE_DATE = '${DATE_DATE}'::DATE 
+	FROM ${DB_COMMON}.DRS_D_DTR_RTR_PROFILE --${DB_ODS}.DIM_DRS_RTR_PROFILE
+	--WHERE FILE_DATE = '${DATE_DATE}'::DATE 
+	LIMIT 1 OVER(PARTITION BY RTR_CODE ORDER BY BUSINESS_DATE) 
 ;
 
 /* -------------------------------------------------------------
@@ -54,7 +56,8 @@ CREATE LOCAL TEMPORARY TABLE TEMP_RS ON COMMIT PRESERVE ROWS AS
 	,RTR.ZONE_CODE AS ZONE_CODE
 	,Z.LOCTN_NAME AS ZONE_NAME 
 	,SPLIT_PART(C.LOCTN_NAME,'-',1) AS TERRITORY_NAME /*SPLIT_PART เป็นคำสั่งหาค่า '-' ในcolumn แล้วเอาคำก่อนหน้า '-' */
-	,RTR.DTR_CODE AS CLSTR_CODE
+	--,RTR.DTR_CODE AS CLSTR_CODE
+        ,RTR.CLUSTER_CODE AS CLSTR_CODE
 	,COALESCE(SPLIT_PART(C.LOCTN_NAME,'-',2),C.LOCTN_NAME)  AS CLSTR_NAME
 	,S.ZBH_CODE AS ZBH_CODE
 	,S.ZBH_NAME AS ZBH_NAME
@@ -100,7 +103,7 @@ CREATE LOCAL TEMPORARY TABLE TEMP_RS ON COMMIT PRESERVE ROWS AS
 	AND S.SALES_ROLE = 'RS' 
 	AND S.FILE_DATE = '${DATE_DATE}'::date
 
-	WHERE RTR.FILE_DATE = '${DATE_DATE}'::date
+	--WHERE RTR.FILE_DATE = '${DATE_DATE}'::date
 	); 
 	
 /* -------------------------------------------------------------
@@ -122,7 +125,8 @@ CREATE LOCAL TEMPORARY TABLE TEMP_SSV ON COMMIT PRESERVE ROWS AS
 		,RTR.ZONE_CODE AS ZONE_CODE
 		,Z.LOCTN_NAME AS ZONE_NAME 
 		,null AS TERRITORY_NAME
-		,RTR.DTR_CODE AS CLSTR_CODE
+		--,RTR.DTR_CODE AS CLSTR_CODE
+                ,RTR.CLUSTER_CODE AS CLSTR_CODE 
 		,C.LOCTN_NAME AS CLSTR_NAME
 		,S.ZBH_CODE AS ZBH_CODE
 		,S.ZBH_NAME AS ZBH_NAME
@@ -168,7 +172,7 @@ CREATE LOCAL TEMPORARY TABLE TEMP_SSV ON COMMIT PRESERVE ROWS AS
 	AND S.SALES_ROLE IN ('SSV','SSE')
 	AND S.FILE_DATE = '${DATE_DATE}'::date
 	
-	WHERE RTR.FILE_DATE = '${DATE_DATE}'::date
+	--WHERE RTR.FILE_DATE = '${DATE_DATE}'::date
 );
 
 /* -------------------------------------------------------------
@@ -190,7 +194,8 @@ CREATE LOCAL TEMPORARY TABLE TEMP_AMG_BC ON COMMIT PRESERVE ROWS AS
 		,RTR.ZONE_CODE AS ZONE_CODE
 		,Z.LOCTN_NAME AS ZONE_NAME 
 		,null AS TERRITORY_NAME
-		,RTR.DTR_CODE AS CLSTR_CODE
+		--,RTR.DTR_CODE AS CLSTR_CODE
+                ,RTR.CLUSTER_CODE AS CLSTR_CODE
 		,C.LOCTN_NAME AS CLSTR_NAME
 		,S.ZBH_CODE AS ZBH_CODE
 		,S.ZBH_NAME AS ZBH_NAME
@@ -236,7 +241,7 @@ CREATE LOCAL TEMPORARY TABLE TEMP_AMG_BC ON COMMIT PRESERVE ROWS AS
 	AND S.SALES_ROLE in ('AMG','BC')
 	AND S.FILE_DATE = '${DATE_DATE}'::date
  
-	WHERE RTR.FILE_DATE = '${DATE_DATE}'::date 
+	--WHERE RTR.FILE_DATE = '${DATE_DATE}'::date 
 );
 
 INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME} (

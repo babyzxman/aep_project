@@ -61,7 +61,7 @@ CROSS JOIN VOL_MAST_CHNL_PP AS MAST_CHNL
 CROSS JOIN VOL_CLSTR_MAST_PP AS CLSTR
 ) SEGMENTED BY HASH(CHNL,ZONE_EN,CLSTR_NM) ALL NODES;
 
-DELETE FROM  ${DB_STAGE}.SALE_PERF_PP_RPRT_AUTO_RETAIL_DASH;
+--DELETE FROM  ${DB_STAGE}.SALE_PERF_PP_RPRT_AUTO_RETAIL_DASH;
 -------------------------------------------------------------------------
 -- GA & AP
 -------------------------------------------------------------------------
@@ -104,7 +104,7 @@ SELECT
       ,SUM(INCMPT_REG_FLAG) AS INCMPT_REG_GA
       ,COUNT(DISTINCT CASE WHEN COALESCE(INCMPT_REG_FLAG,0) > 0 THEN RTR_CD END) AS INCMPT_REG_RTR
       ,SUM(ME10_FLAG) AS ME10_FLG
-FROM  ${DB_STAGE}.DAIL_PERF_PP_GA GA
+FROM  ${DB_AGG_DASH}.DAIL_PERF_PP_GA GA
 WHERE GA.DAY_ID BETWEEN LAST_DAY(ADD_MONTHS(DATE '${DATE_DATE}',-2))+1 AND DATE '${DATE_DATE}'
 AND   GA.SALE_CHANNEL = 'Retail Sales'
 GROUP BY 1,3,4,5
@@ -626,7 +626,7 @@ FROM
       ,SUM(1) AS DAO
       ,SUM(FRST_UAO_FLAG) AS UAO
       ,SUM(FRST_UQO_FLAG) AS UQO
-FROM  DTPVTA_DASH.DAIL_PERF_PP_DAO DAO
+FROM  ${DB_AGG_DASH}.DAIL_PERF_PP_DAO DAO
 WHERE DAO.DAY_ID BETWEEN LAST_DAY(ADD_MONTHS(DATE '${DATE_DATE}',-2))+1 AND DATE '${DATE_DATE}'
 AND   DAO.RTR_CD LIKE '7%'
 GROUP BY 1,2,3,4,5
@@ -710,7 +710,7 @@ SELECT
       ,SV.CLSTR_NM
       ,SUM(SV.NSUBR) AS M3_GA
       ,SUM(CASE WHEN SIM_TYPE NOT IN ('Tourist SIM') THEN SV.M03_ACTV_SUBR_FLAG ELSE 0 END) AS M3_SURVIVAL_NONTR
-FROM  DTPVTA_DASH.DAIL_PERF_PP_GA_SURVIVAL SV
+FROM  ${DB_AGG_DASH}.DAIL_PERF_PP_GA_SURVIVAL SV
 WHERE DAY_ID BETWEEN LAST_DAY(ADD_MONTHS(DATE '${DATE_DATE}',-4))+1 AND LAST_DAY(ADD_MONTHS(DATE '${DATE_DATE}',-2))
 GROUP BY 1,3,4,5
 )
@@ -792,7 +792,7 @@ AND   SUBSTR(CAST(ADDR.TAMBON_CD AS VARCHAR(10)),3,2) = CLSTR_MAST.AMPHUR_CD
 AND   SUBSTR(CAST(ADDR.TAMBON_CD AS VARCHAR(10)),5,2) = CLSTR_MAST.TUMBON_CD
 AND   CLSTR_MAST.ACCT_TYPE_CD = 0
 AND   CAST(CLSTR_MAST.REC_END_DT AS DATE) = DATE'9999-12-31'
-LEFT  JOIN ${DB_STAGE}.DAIL_PERF_PP_GA GA
+LEFT  JOIN ${DB_AGG_DASH}.DAIL_PERF_PP_GA GA
 ON    PRTN.PRTNR_CD = GA.RTR_CD
 AND   GA.DAY_ID BETWEEN LAST_DAY(ADD_MONTHS(DATE '${DATE_DATE}',-7))+1 AND DATE '${DATE_DATE}'
 WHERE PRTN.PRTNR_CHNL_TYPE = 'Retail Channel'
@@ -1028,28 +1028,63 @@ WHERE A.DAY_ID = DATE '${DATE_DATE}'
 GROUP BY 1,2,3,4,5,6
 ;
 
+INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
+(
+       DAY_ID
+      ,REPORT_CATG
+      ,CHANNEL
+      ,ZONE_EN
+      ,CLSTR_NM
+      ,REPORT_TYPE
+      ,REPORT_VAL
+)
+SELECT
+       DAY_ID
+      ,REPORT_CATG
+      ,CHANNEL
+      ,ZONE_EN
+      ,CLSTR_NM
+      ,REPORT_TYPE
+      ,REPORT_VAL
+FROM  ${DB_AGG_DASH}.SALE_PERF_PP_RPRT_AUTO_RETAIL
+WHERE DAY_ID BETWEEN LAST_DAY(ADD_MONTHS(DATE '${DATE_DATE}',-2))+1 AND LAST_DAY(ADD_MONTHS(DATE '${DATE_DATE}',-1))
+AND   REPORT_CATG IN ('No. of RSE - (persons)',
+                      'Profile RTR - Total - (Outlets)',
+                      'Profile RTR - Type : Non-Telecom - (Outlets)',
+                      'Profile RTR - Type : Self-Serve - (Outlets)',
+                      'Profile RTR - Type : Telecom - (Outlets)',
+                      'Refill RTR - Total - (Outlets)',
+                      'Refill RTR - Type : Non-Telecom - (Outlets)',
+                      'Refill RTR - Type : Self-Serve - (Outlets)',
+                      'SIM RTR - Total - (Outlets)',
+                      'SIM RTR - Type : Non-Telecom with SellOUT SIM in 6M - (Outlets)',
+                      'SIM RTR - Type : Self-Serve with SellOUT SIM in 6M - (Outlets)',
+                      'SIM RTR - Type : Telecom - (Outlets)') ;
 
 -----------------------------------------------------------
 -- CLEAR DATA --
 -----------------------------------------------------------
-DELETE FROM ${DB_AGG_DASH}.SALE_PERF_PP_RPRT_AUTO_RETAIL
-WHERE DAY_ID BETWEEN LAST_DAY(ADD_MONTHS(DATE '${DATE_DATE}',-1))+1 AND LAST_DAY(DATE '${DATE_DATE}')
-  OR (
-      DAY_ID BETWEEN LAST_DAY(ADD_MONTHS(DATE '${DATE_DATE}',-2))+1 AND LAST_DAY(ADD_MONTHS(DATE '${DATE_DATE}',-1))
-      AND REPORT_CATG NOT IN ('No. of RSE - (persons)',
-                              'Profile RTR - Total - (Outlets)',
-                              'Profile RTR - Type : Non-Telecom - (Outlets)',
-                              'Profile RTR - Type : Self-Serve - (Outlets)',
-                              'Profile RTR - Type : Telecom - (Outlets)',
-                              'Refill RTR - Total - (Outlets)',
-                              'Refill RTR - Type : Non-Telecom - (Outlets)',
-                              'Refill RTR - Type : Self-Serve - (Outlets)',
-                              'SIM RTR - Total - (Outlets)',
-                              'SIM RTR - Type : Non-Telecom with SellOUT SIM in 6M - (Outlets)',
-                              'SIM RTR - Type : Self-Serve with SellOUT SIM in 6M - (Outlets)',
-                              'SIM RTR - Type : Telecom - (Outlets)')
-     )
-;
+--DELETE FROM ${DB_AGG_DASH}.SALE_PERF_PP_RPRT_AUTO_RETAIL
+--WHERE DAY_ID BETWEEN LAST_DAY(ADD_MONTHS(DATE '${DATE_DATE}',-1))+1 AND LAST_DAY(DATE '${DATE_DATE}'))
+--  OR (
+--      DAY_ID BETWEEN LAST_DAY(ADD_MONTHS(DATE '${DATE_DATE}',-2))+1 AND LAST_DAY(ADD_MONTHS(DATE '${DATE_DATE}',-1))
+--      AND REPORT_CATG NOT IN ('No. of RSE - (persons)',
+--                              'Profile RTR - Total - (Outlets)',
+--                              'Profile RTR - Type : Non-Telecom - (Outlets)',
+--                              'Profile RTR - Type : Self-Serve - (Outlets)',
+--                              'Profile RTR - Type : Telecom - (Outlets)',
+--                              'Refill RTR - Total - (Outlets)',
+--                              'Refill RTR - Type : Non-Telecom - (Outlets)',
+--                              'Refill RTR - Type : Self-Serve - (Outlets)',
+--                              'SIM RTR - Total - (Outlets)',
+--                              'SIM RTR - Type : Non-Telecom with SellOUT SIM in 6M - (Outlets)',
+--                              'SIM RTR - Type : Self-Serve with SellOUT SIM in 6M - (Outlets)',
+--                              'SIM RTR - Type : Telecom - (Outlets)')
+--     )
+--;
+
+
+SELECT DROP_PARTITIONS('${DB_AGG_DASH}.SALE_PERF_PP_RPRT_AUTO_RETAIL',LAST_DAY(ADD_MONTHS(DATE '${DATE_DATE}', -2))+1,DATE '${DATE_DATE}','true');
 
 -----------------------------------------------------------
 -- INSERT TO TARGET TABLE
@@ -1076,10 +1111,9 @@ SELECT
       ,CLSTR_NM
       ,REPORT_TYPE
       ,REPORT_VAL
-      ,COALESCE(BUSINESS_DATE,DATE'${DATE_DATE}') AS BUSINESS_DATE
-      ,COALESCE(EXECUTION_ID,'${EXECUTION_ID}')   AS EXECUTION_ID
-      ,COALESCE(PROCESS_NAME,'${PROCESS_NAME}')   AS PROCESS_NAME
-      ,COALESCE(DW_LAST_UPDATE_TIME,CURRENT_TIMESTAMP) AS DW_LAST_UPDATE_TIME
+      ,DATE'${DATE_DATE}' AS BUSINESS_DATE
+      ,'${EXECUTION_ID}'  AS EXECUTION_ID
+      ,'${PROCESS_NAME}'  AS PROCESS_NAME
+      ,CURRENT_TIMESTAMP  AS DW_LAST_UPDATE_TIME
 FROM   ${DB_STAGE}.${RTG_TABLE_NAME}
 ;
-

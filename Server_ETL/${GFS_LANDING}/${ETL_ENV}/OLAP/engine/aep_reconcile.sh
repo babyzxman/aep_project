@@ -508,7 +508,7 @@ send_mail_alert()
 
 echo ${htmlfile}
 
-mutt -e "my_hdr Content-Type: text/html" -s "${mailsubj}" "${mailownr}" -c "BIOperationSupportTeam@dtac.co.th; TechMDTACAEP@TechMahindra.com; anon.y@ppbk-it.com;" -b "nathawoot.k@ppbk-it.com; sunisa@intelligence.co.th" < ${htmlfile}
+mutt -e "my_hdr Content-Type: text/html" -s "${mailsubj}" "${mailownr}" -c "BIOperationSupportTeam@dtac.co.th; TechMDTACAEP@TechMahindra.com; anon.y@ppbk-it.com; pattarinnapas.d@aware.co.th;" -b "nathawoot.k@ppbk-it.com; sunisa@intelligence.co.th" < ${htmlfile}
 #mutt -e "my_hdr Content-Type: text/html" -s "${mailsubj}" "${mailownr}" < ${htmlfile}
 
 
