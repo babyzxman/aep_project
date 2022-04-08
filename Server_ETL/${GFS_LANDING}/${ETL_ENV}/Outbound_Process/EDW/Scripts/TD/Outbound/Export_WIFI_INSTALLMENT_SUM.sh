@@ -6,6 +6,7 @@
 # CREATED DATE     : 2018-11-05
 # CHANGE LOG       : 
 # 2020-09-08       : Nattapon B. On Header remove system table migration to Vertica
+# 2022-04-01       : Watcharin KO. Change condition SBSCRPN_CLASS_NM = 'STAFF ' to 'STAFF'
 #################################################################################################
 
 
@@ -161,9 +162,9 @@ AND A.INV_MNTH = ${YYYYMM}
 AND A.BILL_CYC_ID BETWEEN ${BEGCYC} AND ${ENDCYC}
 AND A.OFFER_RANGE_NM IN ('Main Offer (Postpaid)')
 AND MPR.PROD_RNG_NM IN ( 'Fixed pay' , 'Monthly Fee')
-AND SC.SBSCRPN_CLASS_NM   IN  ( 'AIRPORT','DUMMY ROAMING','OTHER TYPE','TAXI','WORLD RADIO','N/A','UNKNOWN','Normal', 'STAFF ' , 'VIP')
+AND SC.SBSCRPN_CLASS_NM   IN  ( 'AIRPORT','DUMMY ROAMING','OTHER TYPE','TAXI','WORLD RADIO','N/A','UNKNOWN','Normal', 'STAFF' , 'VIP')
 AND (
-     (DCT.CO_TYPE_SRC_CD = '20' AND SC.SBSCRPN_CLASS_NM IN ('STAFF ' , 'VIP')  AND MP.DEFND_VAL_CLASS_TYPE_GRP_NM IN ('M', 'P'))
+     (DCT.CO_TYPE_SRC_CD = '20' AND SC.SBSCRPN_CLASS_NM IN ('STAFF' , 'VIP')  AND MP.DEFND_VAL_CLASS_TYPE_GRP_NM IN ('M', 'P'))
      OR (
             MP.DEFND_VAL_CLASS_TYPE_GRP_NM = 'M' AND A.USG_FLAG = 'Y'
         )

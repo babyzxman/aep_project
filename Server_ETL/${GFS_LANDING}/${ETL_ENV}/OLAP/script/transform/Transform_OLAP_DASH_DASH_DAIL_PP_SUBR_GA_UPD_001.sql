@@ -20,6 +20,7 @@
 -- -----------  ---------------------  ---------------------------------------------------------------------------------
 -- 28-10-2021   Sunisa N.              Create Version 1.0
 -- 15-12-2021   Sunisa N.              Add column FRST30D_USAG_FLAG , ACTV_PREV_MNTH_ID , ACTV_PREV_SBSCRPN_ID , ACTV_PREV_REVN_AMNT 
+-- 24-02-2022   Sunisa N.              Add column ME10_ID_GRP
 -- ======================================================================================================================
 
 ----------------------------------------------------------------------------------------
@@ -320,4 +321,36 @@ WHERE TGT.SUBR_ID = SRC.SUBR_ID
 AND   TGT.SWON_DT = SRC.SWON_DT
 ;
 
+------------------------------------------------------
+-- Update ME10 Consent Flag
+------------------------------------------------------
+CREATE LOCAL TEMP TABLE TEMP_PP_SUBR_GA_ME10 ON COMMIT PRESERVE ROWS AS
+(
+SELECT
+       GA.SWTCH_ON_DT::DATE AS SWON_DT
+      ,GA.SUBR_ID
+      ,CASE WHEN GA.CNST_FLAG = 'Y' OR GA.CUST_IDFCN_NUM IN ('S9-บมจ.VAH','qYIAUWc2bg0hs','y7D96hL9R') /*('93-บมจ.526','3102200145776','n00164118') */ THEN 'ME10_CNST' 
+            WHEN GA.ME10_ID_CNT BETWEEN 2 AND 9 THEN 'L2-9' 
+            WHEN GA.ME10_ID_CNT BETWEEN 10 AND 25 THEN 'ME10-25' 
+            WHEN GA.ME10_ID_CNT BETWEEN 26 AND 100 THEN 'ME26-100' 
+            WHEN GA.ME10_ID_CNT BETWEEN 101 AND 500 THEN 'ME101-500' 
+            WHEN GA.ME10_ID_CNT BETWEEN 501 AND 1000 THEN 'ME501-1000' 
+            WHEN GA.ME10_ID_CNT BETWEEN 1001 AND 10000 THEN 'ME1001-10000' 
+            WHEN GA.ME10_ID_CNT > 10000 THEN 'ME>10000' 
+            ELSE 'L1'
+      END AS ME10_ID_GRP
+FROM  ${DB_AGG}.DIM_SUBR_GA GA
+WHERE GA.SWTCH_ON_DT::DATE BETWEEN LAST_DAY(ADD_MONTHS(DATE '${DATE_DATE}',-2))+1 AND DATE '${DATE_DATE}'
+)
+SEGMENTED BY HASH(SWON_DT, SUBR_ID) ALL NODES
+;
+
+UPDATE ${DB_AGG_DASH}.DAIL_PP_SUBR_GA AS TGT
+SET   ME10_ID_GRP = SRC.ME10_ID_GRP
+     ,DW_LAST_UPDATE_TIME = CURRENT_TIMESTAMP
+FROM  TEMP_PP_SUBR_GA_ME10 AS SRC
+WHERE TGT.SWON_DT BETWEEN LAST_DAY(ADD_MONTHS(DATE '${DATE_DATE}',-2))+1 AND DATE '${DATE_DATE}'
+AND   TGT.SWON_DT = SRC.SWON_DT
+AND   TGT.SUBR_ID = SRC.SUBR_ID
+;
 

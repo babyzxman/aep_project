@@ -1,0 +1,3 @@
+-- CR22004[20220407] :	Refer SR59342 Retail Sales Dashboard
+insert into ${DB_CONTROL}.aep_context_data_retention(database_type,schema_name,table_name,retention_unit,retention_val,purge_condition,condition_val,active_flag) values('vertica','DTPVTA_DASH','SALE_PERF_PP_RPRT_AUTO_RETAIL','Month',37,'DROP_PARTITIONS','DAY_ID|String|yyyy-MM-dd','Y')
+insert into ${DB_CONTROL}.aep_context_data_retention(database_type,schema_name,table_name,retention_unit,retention_val,purge_condition,condition_val,active_flag) values('vertica','DTPVTA_DASH','SALE_PERF_PP_RPRT_AUTO_DETL','Month',13,'DROP_PARTITIONS','DAY_ID|String|yyyy-MM-dd','Y')
