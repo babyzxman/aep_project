@@ -4,8 +4,8 @@
 #  Process name    :  DUNNING_DAIL_BNPL_MOVE_MENT
 #  Team            :  BI
 #  Developer       :  Kosin Y. 
-#  SA              :  
-#  Description     :  Dunning for BNPL
+#  SA              :  Kosin Y.
+#  Description     :  
 #  --------------------------------------------------------------------
 #  Purpose         :  SQL Script to load T3 
 #  Target Table    :  DTPVTA.DAIL_BNPL_MOVE_MENT
@@ -30,10 +30,13 @@
 --                              Move-IN         
 ---------------------------------------------------
 
+DROP TABLE IF EXISTS VOL_DIM_PKG_SPLMNTRY ; 
+DROP TABLE IF EXISTS VOL_DIM_PKG_SPLMNTRY_GROUP ;  
+
 CREATE LOCAL TEMPORARY TABLE VOL_DIM_PKG_SPLMNTRY ON COMMIT PRESERVE ROWS AS (
 	SELECT DISTINCT
 	    A.ACCT_ID
-	FROM ${DB_AGG}.DIM_PKG_SPLMNTRY  AS A
+	FROM ${DB_AGG}.DIM_PKG_SPLMNTRY AS A
 	INNER JOIN ${DB_AGG}.MAPP_PACK  AS B
 		ON A.PKG_ID = B.OFFER_ID
 	WHERE B.PDTP_CD = '212' -- B2B Device Financing Block
@@ -59,14 +62,14 @@ SELECT
 	DATE '${DATE_DATE}' AS DAY_ID
 	,A.ACCT_ID
 	,A.CURR_ARRRS_PLAN_CD
-	,'BNPL_Spnd7' AS NEW_ARRRS_PLAN_CD
+	,'BNPL_spnd7' AS NEW_ARRRS_PLAN_CD
 	,'move-in' AS MOVE_TYPE
 	,DATE '${DATE_DATE}' AS BUSINCESS_DATE 
 FROM VOL_DIM_PKG_SPLMNTRY_GROUP AS A
 INNER JOIN ${DB_BASE}.DWR_CCB_CS_CUST AS B
 	ON A.ACCT_ID = B.CUST_NUMB
 LEFT JOIN ${DB_BASE}.DEF_MAST_CRITERIA AS C
-	ON A.CURR_ARRRS_PLAN_CD = C.CRITERIA_VALUE 
+	ON UPPER(TRIM(A.CURR_ARRRS_PLAN_CD)) = UPPER(TRIM(C.CRITERIA_VALUE)) 
 	AND C.CRITERIA_GROUP = 'Dunning Group' 
 	AND C.CRITERIA_DESCRIPTION = 'Exclusion List for BNPL' 
 WHERE 1=1
