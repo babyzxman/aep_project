@@ -28,6 +28,7 @@ TXVDB=`grep ^${DB}\| ${CONFIG_PATH}/${CONFIG_NAME}|cut -f10 -d'|'`
 SRPCDB=`grep ^${DB}\| ${CONFIG_PATH}/${CONFIG_NAME}|cut -f12 -d'|'`   
 TODSDB=`grep ^${DB}\| ${CONFIG_PATH}/${CONFIG_NAME}|cut -f11 -d'|'`
 GCFRDB=`grep ^gcfr\| ${CONFIG_PATH}/${CONFIG_NAME}|cut -f3 -d'|'`
+OPSVRDB=`grep ^${DB}\| ${CONFIG_PATH}/${CONFIG_NAME}|cut -f2 -d'|'`
 
 # Add by G-Able
 # 2021-01-15
@@ -58,18 +59,20 @@ fi
 # Add by G-Able support sub script Export_OB_SUM_NUMBER.sh
 # 2020-09-22
 # new Clerify
-OPSVRDB=`grep ^${DB}\| ${CONFIG_PATH}/${CONFIG_NAME}|cut -f2 -d'|'`
+
 
 #*****************************************************************************************
 #  Database configuration
 #*****************************************************************************************
-DB_STAGE="DTPVTT"
-DB_ODS="DTPVTO"
-DB_AGG="DTPVTA"
-DB_OPR="DTPVTA_OPR"
-DB_TRG="DTPVTC"
-DB_COMMON="DTPVTC"
-DB_BASE="DTPVTB"
-DB_MN="DTPVTA_MN"
-DB_CONTROL="DTPVTL"
-DB_CI="DTPVTT_CI"
+DB_STAGE="DTDVTT"
+DB_ODS="DTDVTO"
+DB_AGG="DTDVTA"
+DB_OPR="DTDVTA_OPR"
+DB_TRG="DTDVTC"
+DB_COMMON="DTDVTC"
+DB_BASE="DTDVTB"
+DB_MN="DTDVTA_MN"
+DB_CONTROL="DTDVTL"
+DB_CI="DTDVTT_CI"
+DB_DASH="DTDVTA_DASH"
+
