@@ -24,6 +24,7 @@
 #  ---------------------------------------------------------------------
 #  1.0       Puvade I.        2020-10-05         Initial Version
 #  1.1       Kosin Y.         2021-08-04         Exclude FixPay Amount from 3bb BroadBand
+#  1.2       Kanokwan R.      2022-04-01         SR62344 : Exclude product rang Service Cloud 
 #  ---------------------------------------------------------------------
 ######################################################################## */ 
 
@@ -122,7 +123,7 @@ SELECT
 	,COMP_CD::VARCHAR(20)
 FROM ${DB_STAGE}.FINANCE_A_CHARGE_DAILY_POS_FIN_POACD
 WHERE CAST(DAY_ID AS DATE) = '${DATE_DATE}'    
-AND CHRG_TYPE_DESC NOT IN ('Fixed Pay - 3BB')
+AND CHRG_TYPE_DESC NOT IN ('Fixed Pay - 3BB', 'Non S&T-Google Workspace', 'Non S&T-Other Cloud') -- SR62344 : Exclude product rang Service Cloud
 ) ;
   
   
