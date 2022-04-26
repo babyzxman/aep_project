@@ -32,6 +32,7 @@
 -- Change Date  Changed By             Change Description
 -- -----------  ---------------------  ---------------------------------------------------------------------------------
 -- 10/08/2020 : Create Version 1.0
+-- 26/04/2022 : add column SERVICE_ID in target table 
 -- ======================================================================================================================
 
  CREATE LOCAL TEMPORARY TABLE DWO_CBS_BLL_SUM_POS_BILLING2AR_TEMP
@@ -88,6 +89,7 @@ SELECT
     ,SUM_POS.COMP_CD AS COMP_CD
     ,BCLY.END_DT
     ,SUM_POS.BILL_ID
+	,SUM_POS.SERVICE_ID
 FROM  ${DB_ODS}.DWO_CBS_BLL_SUM_POS AS SUM_POS
 
 INNER JOIN ${DB_BASE}.DWR_BILLING2AR_STATUS_HIST AS B2AR
@@ -428,6 +430,7 @@ INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
 ,CHRG_CBS_OFFER_ID
 ,CHRG_OFFER_RNG_NM
 ,RATED_PROD_RNG_NM
+,SERVICE_ID
 ,BUSINESS_DATE
 )
 SELECT TEMP.INV_ID
@@ -470,6 +473,7 @@ SELECT TEMP.INV_ID
       ,COALESCE(O_RNG_SP.CBS_OFFER_ID, O_RNG_MAIN.CBS_OFFER_ID) AS CHRG_CBS_OFFER_ID
       ,COALESCE(O_RNG_SP.OFFER_RNG_NM, O_RNG_MAIN.OFFER_RNG_NM) AS CHRG_OFFER_RNG_NM
       ,P_RNG.RATED_PROD_RNG_NM
+	  ,TEMP.SERVICE_ID
       ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
 FROM  BILL_A_BILL_USAGE_SUMMARY_TEMP AS TEMP
 LEFT  JOIN TMP_BILL_USAGE_SUMMARY_PROD_RNG AS P_RNG
