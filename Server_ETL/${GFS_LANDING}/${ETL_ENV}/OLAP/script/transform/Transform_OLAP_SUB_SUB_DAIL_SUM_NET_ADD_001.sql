@@ -24,6 +24,7 @@
 #  ---------------------------------------------------------------------
 #  2.0                                             Add  WHEN PRTNR_INFO.MAP_PRTNR_CHNL_TYPE = 'Consumer Direct Sales' AND PRTNR_INFO.MAP_RTR_TYPE = 'Van' AND PRTNR_INFO.MAP_RTR_SUB_TYPE = 'Van' THEN 'f) Postpaid VAN'  
 #  3.0        Sunisa N.           22-11-2021       IC Market Data Source , FB : Add column GA_USG1D_SUBR  
+#  4.0        Naruebej H.         04-05-2022       Add 2 columns: GA_ACTVPORTIN_SUBR , GA_USG1D_ACTVPORTIN_SUBR
 ########################################################################*/
 
 /* -------------------------------------------------------------
@@ -310,6 +311,7 @@ SELECT
                WHEN NET_ADD.ACCT_TYPE_CD = 1 THEN COALESCE(NET_ADD.ACTVN,0) + COALESCE(NET_ADD.PORT_IN,0)  + COALESCE(NET_ADD.PP2PO,0) 
                ELSE 0
           END) AS GA_SUBR
+     ,SUM(COALESCE(NET_ADD.ACTVN,0) + COALESCE(NET_ADD.PORT_IN,0)) AS GA_ACTVPORTIN_SUBR   -- add this columns on 20220504
      ,SUM(CASE WHEN NET_ADD.ACCT_TYPE_CD = 0 
                THEN COALESCE(NET_ADD.INACT_SUB_PRE,0) + COALESCE(NET_ADD.PORT_OUT,0) 
                     + COALESCE(NET_ADD.PP2PO,0) - COALESCE(NET_ADD.REACT_PRE,0)
@@ -337,7 +339,11 @@ SELECT
                    END
               ELSE 0
          END) AS GA_USG1D_SUBR
-
+    ,SUM(CASE WHEN ACTY.OUTG_ACTV_FLG ='Y'
+              THEN CASE WHEN COALESCE(NET_ADD.ACTVN,0) + COALESCE(NET_ADD.PORT_IN,0) > 0 THEN 1
+                        ELSE 0
+                   END
+         END) AS GA_USG1D_ACTVPORTIN_SUBR    -- add this columns on 20220504
 FROM  VOL_SUM_NET_ADD_TMP4  AS NET_ADD
 LEFT  JOIN ${DB_AGG}.SNP_DAIL_ACTY AS ACTY
 ON    NET_ADD.SUBR_ID = ACTY.SUBR_ID
@@ -380,6 +386,7 @@ INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
     ,AP_SUBR	
     ,GA_SUBR_INCLD_PO2PP
     ,GA_SUBR
+    ,GA_ACTVPORTIN_SUBR  -- add this columns on 20220504
     ,CHURN
     ,ACTVN
     ,PORT_IN
@@ -397,6 +404,7 @@ INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
     ,INACT_OUT_PRE
     ,GA_USG1D_SUBR_INCLD_PO2PP
     ,GA_USG1D_SUBR
+    ,GA_USG1D_ACTVPORTIN_SUBR  -- add this columns on 20220504
     ,REC_START_DT
     ,REC_END_DT
     ,REC_DELETED_FLAG
@@ -432,6 +440,7 @@ SELECT TMP5.DAY_ID	            AS DAY_ID
        ,COALESCE(AP_SUBR,0)         AS AP_SUBR
        ,COALESCE(GA_SUBR_INCLD_PO2PP,0) AS GA_SUBR_INCLD_PO2PP
        ,COALESCE(GA_SUBR,0)         AS GA_SUBR
+       ,COALESCE(GA_ACTVPORTIN_SUBR,0)  AS GA_ACTVPORTIN_SUBR  -- add this columns on 20220504
        ,COALESCE(CHURN,0)           AS CHURN
        ,COALESCE(ACTVN,0)           AS ACTVN
        ,COALESCE(PORT_IN,0)         AS PORT_IN
@@ -449,6 +458,7 @@ SELECT TMP5.DAY_ID	            AS DAY_ID
        ,COALESCE(INACT_OUT_PRE,0)   AS INACT_OUT_PRE
        ,COALESCE(GA_USG1D_SUBR_INCLD_PO2PP,0) AS GA_USG1D_SUBR_INCLD_PO2PP
        ,COALESCE(GA_USG1D_SUBR,0)   AS GA_USG1D_SUBR
+       ,COALESCE(GA_USG1D_ACTVPORTIN_SUBR,0)  AS GA_USG1D_ACTVPORTIN_SUBR  -- add this columns on 20220504
        ,CAST('${DATE_DATE}'||' '||'00:00:00' AS TIMESTAMP(6)) AS REC_START_DT
        ,'9999-12-31 23:59:59' AS REC_END_DT
        ,0    AS REC_DELETED_FLAG
