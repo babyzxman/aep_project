@@ -223,7 +223,7 @@ Func_Check_PDM()
 {
     FileTemp="${OutboundLogPath}/Outbound_PDM_${TABLE_NAME}_`date +%Y%m%d%H%M%S`.$$.$RANDOM.tmp"
 
-    . ${MasterBteq} -tb ${TABLE_NAME} -db "${DB}" -md "command" -cm "EXEC ${CTLMCDB}.CTLFW_AllLoadedFor_Semantic('${Tmp_Var}',date'${BUSINESS_DATE}');" -ef "${FileTemp}" -lf "${TempDBLog}"
+    . ${MasterBteq} -tb ${TABLE_NAME} -db "${DB}" -md "mysql_command" -cm "EXEC ${CTLMCDB}.CTLFW_AllLoadedFor_Semantic('${Tmp_Var}',date'${BUSINESS_DATE}');" -ef "${FileTemp}" -lf "${TempDBLog}"
     sleep 1
 
     if [ $? -eq 0 ]
@@ -280,7 +280,7 @@ Func_Check_Outbound()
 
         SQLcmd=${SQL_Func_Check_Outbound}
 
-        . ${MasterBteq} -db "${DB}" -md "command" -cm "${SQLcmd}" -ef "${FileTempA}" -lf "${TempDBLog}"
+        . ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "${SQLcmd}" -ef "${FileTempA}" -lf "${TempDBLog}"
         sleep 1
 
         cat ${FileTempA}|
@@ -620,7 +620,7 @@ Get_Requir_Data()
     SCRIPTS=${SQL_Get_Requir_Data}
 
     FileTempA="${OutboundLogPath}/Outbound_Split_File_${PROCESS_NAME}.tmp"
-    . ${MasterBteq} -db "${DB}" -md "command" -cm "${SCRIPTS}" -ef "${FileTempA}" -lf "${LogTemp}"
+    . ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "${SCRIPTS}" -ef "${FileTempA}" -lf "${LogTemp}"
 
     if [ $? -ne 0 ]
     then
@@ -662,7 +662,7 @@ Func_Set_BusinessDate_Month()
 #   FileTempA="${OutboundLogPath}/Outbound_Check_${TABLE_NAME}.tmp"
     FileTempA="${OutboundLogPath}/Outbound_Check_${TABLE_NAME}_`date +%Y%m%d%H%M%S`.$$.$RANDOM.tmp"
 
-    #. ${MasterBteq} -db "${DB}" -md "command" -cm "SELECT (GREG_MTH_ID - 1)AS '', ((GREG_MTH_ID - 1) MOD 100)AS '',(GREG_MTH_ID - 2)AS '', ((GREG_MTH_ID - 2) MOD 100)AS '' FROM ${TGTVWDB}.GEOG_CLDR WHERE GREG_DT_DT = DATE'${BUSINESS_DATE}' + 1;" -ef "${FileTempA}" -lf "${LogTemp}"
+    #. ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "SELECT (GREG_MTH_ID - 1)AS '', ((GREG_MTH_ID - 1) MOD 100)AS '',(GREG_MTH_ID - 2)AS '', ((GREG_MTH_ID - 2) MOD 100)AS '' FROM ${TGTVWDB}.GEOG_CLDR WHERE GREG_DT_DT = DATE'${BUSINESS_DATE}' + 1;" -ef "${FileTempA}" -lf "${LogTemp}"
 
     # G-Able by Suebsakul.A 2020-09-01
     # Load variable for dynamic sql
@@ -704,7 +704,7 @@ Func_Set_BusinessDate_Month()
 
     . ${MasterBteq} -db "${DB}" -md "command" -cm "${SQLcmd}" -ef "${FileTempA}" -lf "${LogTemp}"
 
-    # . ${MasterBteq} -db "${DB}" -md "command" -cm "SELECT MAX(GREG_DT_DT)(FORMAT 'YYYY-MM-DD')(TITLE '') FROM ${TGTVWDB}.GEOG_CLDR WHERE GREG_MTH_ID = ${G_MNTH};" -ef "${FileTempA}" -lf "${LogTemp}"
+    # . ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "SELECT MAX(GREG_DT_DT)(FORMAT 'YYYY-MM-DD')(TITLE '') FROM ${TGTVWDB}.GEOG_CLDR WHERE GREG_MTH_ID = ${G_MNTH};" -ef "${FileTempA}" -lf "${LogTemp}"
     BUSINESS_DATE=`cat ${FileTempA} | awk '{print $1}'`
     rm -f ${FileTempA}
     
@@ -717,7 +717,7 @@ Func_Set_BusinessDate_Month()
 
     . ${MasterBteq} -db "${DB}" -md "command" -cm "${SQLcmd}" -ef "${FileTempA}" -lf "${LogTemp}"
 
-    # . ${MasterBteq} -db "${DB}" -md "command" -cm "SELECT MAX(GREG_DT_DT)(FORMAT 'YYYY-MM-DD')(TITLE '') FROM ${TGTVWDB}.GEOG_CLDR WHERE GREG_MTH_ID = ${PREV_G_MNTH};" -ef "${FileTempA}" -lf "${LogTemp}"
+    # . ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "SELECT MAX(GREG_DT_DT)(FORMAT 'YYYY-MM-DD')(TITLE '') FROM ${TGTVWDB}.GEOG_CLDR WHERE GREG_MTH_ID = ${PREV_G_MNTH};" -ef "${FileTempA}" -lf "${LogTemp}"
     PREV_BUSINESSDATE=`cat ${FileTempA} | awk '{print $1}'`
     rm -f ${FileTempA}
 
@@ -757,7 +757,7 @@ Func_Set_BusinessDate_Week()
 
   . ${MasterBteq} -db "${DB}" -md "command" -cm "${SQLcmd}" -ef "${FileTempA}" -lf "${LogTemp}"
 
-    # . ${MasterBteq} -db "${DB}" -md "command" -cm "SELECT (GREG_WK_ID - 1)AS '', ((GREG_WK_ID - 1) MOD 100)AS '' FROM ${TGTVWDB}.GEOG_CLDR WHERE GREG_DT_DT = DATE'${BUSINESS_DATE}' + 1;" -ef "${FileTempA}" -lf "${LogTemp}"
+    # . ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "SELECT (GREG_WK_ID - 1)AS '', ((GREG_WK_ID - 1) MOD 100)AS '' FROM ${TGTVWDB}.GEOG_CLDR WHERE GREG_DT_DT = DATE'${BUSINESS_DATE}' + 1;" -ef "${FileTempA}" -lf "${LogTemp}"
 
     G_WEEK=`cat ${FileTempA} | awk '{print $1}'`
     week=`cat ${FileTempA} | awk '{print $2}'`
@@ -839,7 +839,7 @@ Func_Load_Outbound()
 
     FileTemp=${TempPath}/OutboundFilename.`date +%Y%m%d%H%M%S`.$$.$RANDOM
 
-    # . ${MasterBteq} -db "${DB}" -md "command" -cm "SELECT FILE_ID AS '',BUSINESSDATEKEY AS '' FROM ${CTLVWDB}.CTLFW_FILE_PROCESS WHERE PROCESS_NAME ='${PROCESS_NAME}';"  -ef "${FileTemp}" -lf "${OutboundLogPath}/Export_${TABLE_NAME}.log"
+    # . ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "SELECT FILE_ID AS '',BUSINESSDATEKEY AS '' FROM ${CTLVWDB}.CTLFW_FILE_PROCESS WHERE PROCESS_NAME ='${PROCESS_NAME}';"  -ef "${FileTemp}" -lf "${OutboundLogPath}/Export_${TABLE_NAME}.log"
 
     # G-Able by Suebsakul.A 2020-08-30 
     # Load variable for dynamic sql    
@@ -851,7 +851,7 @@ Func_Load_Outbound()
 
     SQLcmd=${SQL_Get_FILE_ID_and_BUSINESSDATEKEY}    
 
-    . ${MasterBteq} -db "${DB}" -md "command" -cm "${SQLcmd}"  -ef "${FileTemp}" -lf "${OutboundLogPath}/Export_${TABLE_NAME}.log"
+    . ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "${SQLcmd}"  -ef "${FileTemp}" -lf "${OutboundLogPath}/Export_${TABLE_NAME}.log"
 
     FILE_ID=`awk '{print $1}'  ${FileTemp} `
     BUSINESSDATEKEY=`awk '{print $2}'  ${FileTemp}`
@@ -1032,7 +1032,7 @@ Func_Load_Outbound()
       iecho "INF: See Log File (${OutboundLogPath}/Export_${TABLE_NAME}.log)" | tee -a ${LOGFILE}
 #      EXPORT_FILE_COUNT=$(wc -l ${FullFileName}|awk '{print $1}')
 #      CMD="EXEC ${CTLMCDB}.CTLFW_REGISTER_EXTRACT('${CTL_ID}',${FILE_ID},'${FileName}','',DATE'${BUSINESS_DATE}',DATE'$(date +%Y-%m-%d)',$(date +%M%H%S),$(date +%H%M%S),${TOTAL_ROWS_INSERT},${EXPORT_FILE_COUNT});"
-#       . ${MasterBteq} -db "${DB}" -md "command" -cm "${CMD}"  -ef "${FileTemp}" -lf "${OutboundLogPath}/Export_${TABLE_NAME}.log"
+#       . ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "${CMD}"  -ef "${FileTemp}" -lf "${OutboundLogPath}/Export_${TABLE_NAME}.log"
 
     # DELETE CTLFW_SYSTEM_FILE_EXTRACT 
     # Add new log fiel to Table
@@ -1041,7 +1041,7 @@ Func_Load_Outbound()
     ##### Get Configuration for MySQL
     . ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
 
-  . ${MasterBteq} -md "command" -cm "${SQL_DELETE_CTLFW_SYSTEM_FILE_EXTRACT}" -lf "${OutboundLogPath}/Export_${TABLE_NAME}.log"  
+  . ${MasterBteq} -md "mysql_command" -cm "${SQL_DELETE_CTLFW_SYSTEM_FILE_EXTRACT}" -lf "${OutboundLogPath}/Export_${TABLE_NAME}.log"  
 
        CMDFILE="${OutboundLogPath}/${PROCESS_NAME}_Register_Export_File.temp"
 
@@ -1092,7 +1092,7 @@ Func_Load_Outbound()
            let fileseq=${fileseq}+1
        done
 
-echo ${CMDFILE}
+#echo ${CMDFILE}
 
        . ${MasterBteq} -db "${DB}" -md "runfile" -rf "${CMDFILE}" -lf "${OutboundLogPath}/Export_${TABLE_NAME}.log"
 
@@ -1153,7 +1153,7 @@ fi
   . ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
 
 
-  . ${MasterBteq} -md "command" -cm "${SQL_DELETE_CTLFW_SYSTEM_FILE_EXTRACT}" -lf "${OutboundLogPath}/Export_${TABLE_NAME}.log"  
+  . ${MasterBteq} -md "mysql_command" -cm "${SQL_DELETE_CTLFW_SYSTEM_FILE_EXTRACT}" -lf "${OutboundLogPath}/Export_${TABLE_NAME}.log"  
 
   CMDFILE="${OutboundLogPath}/${PROCESS_NAME}_Register_Export_File_gz.temp"
   rm -f ${CMDFILE}
@@ -1575,7 +1575,7 @@ Func_wLogExport_Outbound()
       . ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
 
       #echo ${SQL_EXEC_CTLFW_LOG_REGISTER_EXTRACT}
-      . ${MasterBteq} -md "command" -cm "${SQL_EXEC_CTLFW_LOG_REGISTER_EXTRACT}" -lf "${OutboundLogPath}/Export_${TABLE_NAME}.log"  
+      . ${MasterBteq} -md "mysql_command" -cm "${SQL_EXEC_CTLFW_LOG_REGISTER_EXTRACT}" -lf "${OutboundLogPath}/Export_${TABLE_NAME}.log"  
  
       iecho "+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++" | tee -a ${LOGFILE}
       iecho "INF: See Export Log File (${iFullLogName})" | tee -a ${LOGFILE}
@@ -1592,7 +1592,7 @@ Func_Check_Outbound_Expire()
 #   FileTemp="${OutboundLogPath}/Outbound_Expr_${TABLE_NAME}.tmp"
     FileTemp="${OutboundLogPath}/Outbound_Expr_${TABLE_NAME}_`date +%Y%m%d%H%M%S`.$$.$RANDOM.tmp"
 
-    # . ${MasterBteq} -tb ${TABLE_NAME} -db "${DB}" -md "command" -cm "SELECT 'X' AS CHK,ACTIVE_FLAG,COALESCE(OWNER_EMAIL,'NoDef'),FILENAME
+    # . ${MasterBteq} -tb ${TABLE_NAME} -db "${DB}" -md "mysql_command" -cm "SELECT 'X' AS CHK,ACTIVE_FLAG,COALESCE(OWNER_EMAIL,'NoDef'),FILENAME
     #                                                                  FROM ${CTLVRDB}.CTLFW_SYSTEM_FILE_OWNER
     #                                                                  WHERE PROCESS_NAME='${PROCESS_NAME}';" -ef "${FileTemp}" -lf "${TempDBLog}"
 
@@ -1606,7 +1606,7 @@ Func_Check_Outbound_Expire()
 
     SQLcmd=${SQL_Check_Outbound_Expire}
 
-    . ${MasterBteq} -tb ${TABLE_NAME} -db "${DB}" -md "command" -cm "${SQLcmd}" -ef "${FileTemp}" -lf "${TempDBLog}"
+    . ${MasterBteq} -tb ${TABLE_NAME} -db "${DB}" -md "mysql_command" -cm "${SQLcmd}" -ef "${FileTemp}" -lf "${TempDBLog}"
 
     if [ $? -ne 0 ]
     then
@@ -1794,7 +1794,7 @@ FileTemp=${TempPath}/OutboundFilename.`date +%Y%m%d%H%M%S`.$$.$RANDOM
 echo ${MasterBteq}
 # End
 
-# . ${MasterBteq} -db "${DB}" -md "command" -cm "SELECT TRANSFORM_TYPE AS '' FROM ${CTLVWDB}.CTLFW_PROCESS WHERE PROCESS_NAME ='${PROCESS_NAME}';"  -ef "${FileTemp}" -lf "${OutboundLogPath}/Export_${TABLE_NAME}.log"
+# . ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "SELECT TRANSFORM_TYPE AS '' FROM ${CTLVWDB}.CTLFW_PROCESS WHERE PROCESS_NAME ='${PROCESS_NAME}';"  -ef "${FileTemp}" -lf "${OutboundLogPath}/Export_${TABLE_NAME}.log"
 
 # G-Able by Suebsakul.A 2020-08-30 
 # Load variable for dynamic sql
@@ -1805,7 +1805,7 @@ echo ${MasterBteq}
 
 SQLcmd=${SQL_Get_TRANSFORM_TYPE}
 
-. ${MasterBteq} -db "${DB}" -md "command" -cm "${SQLcmd}"  -ef "${FileTemp}" -lf "${OutboundLogPath}/Export_${TABLE_NAME}.log"
+. ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "${SQLcmd}"  -ef "${FileTemp}" -lf "${OutboundLogPath}/Export_${TABLE_NAME}.log"
 
 TRF_TYPE=`awk '{print $1}'  ${FileTemp} `
 

@@ -133,7 +133,11 @@ then
   fi
 
   # Replace label to SQL Statement
-  sed -e 's/select /SELECT \/*\+label(outbound_script)*\/ /ig' -e 's/select\t/SELECT\t \/*\+label(outbound_script)*\/ /ig' -e 's/select$/SELECT \/*\+label(outbound_script)*\//ig' < ${File_SQL} > ${File_SQL}_LABEL
+  # sed -e 's/select /SELECT \/*\+label(outbound_script)*\/ /ig' -e 's/select\t/SELECT\t \/*\+label(outbound_script)*\/ /ig' -e 's/select$/SELECT \/*\+label(outbound_script)*\//ig' < ${File_SQL} > ${File_SQL}_LABEL
+  # change label to table name
+  sed -e 's/select /SELECT \/*\+label(outbound_script_'${TblName}')*\/ /ig' -e 's/select\t/SELECT\t \/*\+label(outbound_script_'${TblName}')*\/ /ig' -e 's/select$/SELECT \/*\+label(outbound_script_'${TblName}')*\//ig' < ${File_SQL} > ${File_SQL}_LABEL
+
+
 
   RETURN_CODE=$?
 

@@ -46,6 +46,8 @@ Delimiter=""
 HeaderCondition="N"
 ExplainableQuery="N"
 
+VSQL_PATH="vsql"
+
 Usage()
 {
   echo "usage: ${PROGNAME} -db [database] -md [Mode] -cm [Command] -rf [Run File] -ef [Export File] -if [Import File] -lf [Log File] -ur [User Name] -pw [Password] -wd [Work Load Config] -dm [delimiter] -hd [Header Flag] -ep [Explainable Query]"
@@ -101,7 +103,16 @@ Func_Bteq_MySQL_command()
   echo "command SQLcmd : ${Cmdline}" >>${LogFileName}
   # mysql -u ${MYSQL_USER} -p${MYSQL_PASSWORD} -D ${MYSQL_DATABASE} -N -e "${Cmdline}" >${ExportFile} 2>>${LogFileName}
 
-  if [ -z ${ExportFile} ]; then
+  if [ ! -z "${DB}" ] && [ "${ExecMode}" == "command" ]; then
+    #echo "Vertica....."
+    $VSQL_PATH -Atqa -o ${ExportFile} << EOF > ${LogFileName} 2>&1
+    \set ON_ERROR_STOP ON
+    \pset fieldsep ' '
+    ${Cmdline}
+    \q  
+EOF
+
+  elif [ -z ${ExportFile} ]; then
   	mysql -u ${MYSQL_USER} -p${MYSQL_PASSWORD} -D ${MYSQL_DATABASE} -N -e "${Cmdline}"                2>>${LogFileName}
   else
   	mysql -u ${MYSQL_USER} -p${MYSQL_PASSWORD} -D ${MYSQL_DATABASE} -N -e "${Cmdline}" >${ExportFile} 2>>${LogFileName}
@@ -463,7 +474,7 @@ if ! [ ${ExecMode} ]; then
   exit 1
 else
   case ${ExecMode} in
-    runfile|command ) ;;
+    runfile|command|mysql_command ) ;;
     * ) iecho "ERR: Exexute mode must be runfile or command."
         exit 1 ;;
   esac
@@ -565,7 +576,7 @@ if [ ${ExecMode} = runfile ]; then
     iecho "ERR: Runfile mode require run file parameter."
     RETURN_CODE=9
   fi
-elif [ ${ExecMode} = command ]; then
+elif [ ${ExecMode} = command ] || [ ${ExecMode} = mysql_command ]; then
     
   # G-Able Debug
   # Start
