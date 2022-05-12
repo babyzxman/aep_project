@@ -152,7 +152,7 @@ Func_Set_Cycle()
 Func_Set_BusinessDate_Month()
 {
     FileTempA="${OutboundLogPath}/Outbound_Check_${PROCESS_NAME}.tmp"
-    . ${MasterBteq} -db "${DB}" -md "command" -cm "SELECT (GREG_MTH_ID - 1)AS '', MOD((GREG_MTH_ID - 1),100) AS '',(GREG_MTH_ID - 2)AS '', MOD((GREG_MTH_ID - 2),100)AS '' FROM ${DB_AGG}.GREG_DT WHERE GREG_DT_DT = DATE'${BUSINESS_DATE}' + 1;" -ef "${FileTempA}" -lf "${LogTemp}"
+    . ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "SELECT (GREG_MTH_ID - 1)AS '', MOD((GREG_MTH_ID - 1),100) AS '',(GREG_MTH_ID - 2)AS '', MOD((GREG_MTH_ID - 2),100)AS '' FROM ${DB_AGG}.GREG_DT WHERE GREG_DT_DT = DATE'${BUSINESS_DATE}' + 1;" -ef "${FileTempA}" -lf "${LogTemp}"
 
     G_MNTH=`cat ${FileTempA} | awk '{print $1}'`
     mnth=`cat ${FileTempA} | awk '{print $2}'`
@@ -171,11 +171,11 @@ Func_Set_BusinessDate_Month()
         PREV_G_MNTH=`expr ${PREV_G_MNTH} - 88`
     fi
 
-    . ${MasterBteq} -db "${DB}" -md "command" -cm "SELECT TO_CHAR(MAX(GREG_DT_DT),'YYYY-MM-DD') FROM ${DB_AGG}.GREG_DT WHERE GREG_MTH_ID = ${G_MNTH};" -ef "${FileTempA}" -lf "${LogTemp}"
+    . ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "SELECT TO_CHAR(MAX(GREG_DT_DT),'YYYY-MM-DD') FROM ${DB_AGG}.GREG_DT WHERE GREG_MTH_ID = ${G_MNTH};" -ef "${FileTempA}" -lf "${LogTemp}"
     BUSINESS_DATE=`cat ${FileTempA} | awk '{print $1}'`
     rm -f ${FileTempA}
 
-    . ${MasterBteq} -db "${DB}" -md "command" -cm "SELECT TO_CHAR(MAX(GREG_DT_DT),'YYYY-MM-DD') FROM ${DB_AGG}.GREG_DT WHERE GREG_MTH_ID = ${PREV_G_MNTH};" -ef "${FileTempA}" -lf "${LogTemp}"
+    . ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "SELECT TO_CHAR(MAX(GREG_DT_DT),'YYYY-MM-DD') FROM ${DB_AGG}.GREG_DT WHERE GREG_MTH_ID = ${PREV_G_MNTH};" -ef "${FileTempA}" -lf "${LogTemp}"
     PREV_BUSINESSDATE=`cat ${FileTempA} | awk '{print $1}'`
     rm -f ${FileTempA}
 
@@ -244,12 +244,12 @@ Func_Set_BusinessDate_Week()
     #SQLcmd_W2=${SQL_GET_BUSINESS_DATE_W2}
         # . ${MasterBteq} -db "${DB}" -md "command" -cm "SELECT GREG_DT_DT(FORMAT 'YYYY-MM-DD')(TITLE '') FROM ${TGTVWDB}.GEOG_CLDR WHERE DAY_OF_WK_NUM = 1 AND GREG_WK_ID = ${G_WEEK};" -ef "${FileTempA}" -lf "${LogTemp}"
     SQLcmd_W1="SELECT NVL(CAST(TO_CHAR(GREG_DT_DT,'YYYY-MM-DD') AS VARCHAR(10)),'') FROM ${DB_AGG}.GEOG_CLDR WHERE DAY_OF_WK_NUM = 1 AND GREG_WK_ID = ${G_WEEK};"
-    . ${MasterBteq} -db "${DB}" -md "command" -cm "${SQLcmd_W1}" -ef "${FileTempA}" -lf "${LogTemp}"
+    . ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "${SQLcmd_W1}" -ef "${FileTempA}" -lf "${LogTemp}"
     BUSINESS_DATE_W1=`cat ${FileTempA} | awk '{print $1}'`
     rm -f ${FileTempA}
     SQLcmd_W2="SELECT NVL(CAST(TO_CHAR(GREG_DT_DT,'YYYY-MM-DD') AS VARCHAR(10)),'') FROM ${DB_AGG}.GEOG_CLDR WHERE DAY_OF_WK_NUM = 7 AND GREG_WK_ID = ${G_WEEK};"
         # . ${MasterBteq} -db "${DB}" -md "command" -cm "SELECT GREG_DT_DT(FORMAT 'YYYY-MM-DD')(TITLE '') FROM ${TGTVWDB}.GEOG_CLDR WHERE DAY_OF_WK_NUM = 7 AND GREG_WK_ID = ${G_WEEK};" -ef "${FileTempA}" -lf "${LogTemp}"
-    . ${MasterBteq} -db "${DB}" -md "command" -cm "${SQLcmd_W2}" -ef "${FileTempA}" -lf "${LogTemp}"
+    . ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "${SQLcmd_W2}" -ef "${FileTempA}" -lf "${LogTemp}"
     BUSINESS_DATE_W2=`cat ${FileTempA} | awk '{print $1}'`
     rm -f ${FileTempA}
 
@@ -258,13 +258,13 @@ Func_Set_BusinessDate_Week()
         G_WEEK=`expr ${G_WEEK} - 1`
         SQLcmd_W1="SELECT NVL(CAST(TO_CHAR(GREG_DT_DT,'YYYY-MM-DD') AS VARCHAR(10)),'') FROM ${DB_AGG}.GEOG_CLDR WHERE DAY_OF_WK_NUM = 1 AND GREG_WK_ID = ${G_WEEK};"
         # . ${MasterBteq} -db "${DB}" -md "command" -cm "SELECT GREG_DT_DT(FORMAT 'YYYY-MM-DD')(TITLE '') FROM ${TGTVWDB}.GEOG_CLDR WHERE DAY_OF_WK_NUM = 1 AND GREG_WK_ID = ${G_WEEK};" -ef "${FileTempA}" -lf "${LogTemp}"
-        . ${MasterBteq} -db "${DB}" -md "command" -cm "${SQLcmd_W1}" -ef "${FileTempA}" -lf "${LogTemp}"
+        . ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "${SQLcmd_W1}" -ef "${FileTempA}" -lf "${LogTemp}"
         BUSINESS_DATE_W1=`cat ${FileTempA} | awk '{print $1}'`
         rm -f ${FileTempA}
 
         SQLcmd_W2="SELECT NVL(CAST(TO_CHAR(GREG_DT_DT,'YYYY-MM-DD') AS VARCHAR(10)),'') FROM ${DB_AGG}.GEOG_CLDR WHERE DAY_OF_WK_NUM = 7 AND GREG_WK_ID = ${G_WEEK};"
         # . ${MasterBteq} -db "${DB}" -md "command" -cm "SELECT GREG_DT_DT(FORMAT 'YYYY-MM-DD')(TITLE '') FROM ${TGTVWDB}.GEOG_CLDR WHERE DAY_OF_WK_NUM = 7 AND GREG_WK_ID = ${G_WEEK};" -ef "${FileTempA}" -lf "${LogTemp}"
-        . ${MasterBteq} -db "${DB}" -md "command" -cm "${SQLcmd_W2}" -ef "${FileTempA}" -lf "${LogTemp}"
+        . ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "${SQLcmd_W2}" -ef "${FileTempA}" -lf "${LogTemp}"
         BUSINESS_DATE_W2=`cat ${FileTempA} | awk '{print $1}'`
         rm -f ${FileTempA}
     fi
@@ -274,7 +274,7 @@ Func_Set_BusinessDate_Week()
         G_WEEK=`expr ${G_WEEK} - 48`
         SQLcmd_W1="SELECT NVL(CAST(TO_CHAR(GREG_DT_DT,'YYYY-MM-DD') AS VARCHAR(10)),'') FROM ${DB_AGG}.GEOG_CLDR WHERE DAY_OF_WK_NUM = 1 AND GREG_WK_ID = ${G_WEEK};"
         # . ${MasterBteq} -db "${DB}" -md "command" -cm "SELECT GREG_DT_DT(FORMAT 'YYYY-MM-DD')(TITLE '') FROM ${TGTVWDB}.GEOG_CLDR WHERE DAY_OF_WK_NUM = 1 AND GREG_WK_ID = ${G_WEEK};" -ef "${FileTempA}" -lf "${LogTemp}"
-        . ${MasterBteq} -db "${DB}" -md "command" -cm "${SQLcmd_W1}" -ef "${FileTempA}" -lf "${LogTemp}"
+        . ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "${SQLcmd_W1}" -ef "${FileTempA}" -lf "${LogTemp}"
         BUSINESS_DATE_W1=`cat ${FileTempA} | awk '{print $1}'`
         rm -f ${FileTempA}
     fi
@@ -390,7 +390,7 @@ Func_Set_Process_ID_Repair()
 
 
   CmdExec=${SQL_EXEC_CTLFW_SET_PROCESS_ID_REPAIR}
-  . ${MasterBteq} -db "${DB}" -md "command" -cm "${CmdExec}" -ef "${Temp_Proc}" -lf "${LogTemp}"
+  . ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "${CmdExec}" -ef "${Temp_Proc}" -lf "${LogTemp}"
 
   if [ ${RETURN_CODE} -eq 0 ]
   then
@@ -437,7 +437,7 @@ Func_FTP_Complete()
 
 
     SQLcmd=${SQL_EXEC_CTLFW_PROCESS_DONE}
-    . ${MasterBteq} -db "${DB}" -md "command" -cm "${SQLcmd}"  -lf "${LogTemp}"
+    . ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "${SQLcmd}"  -lf "${LogTemp}"
 
     RETURN_CODE=$?
 
@@ -467,7 +467,7 @@ Func_Check_Outbound_Expire()
 
       SQLcmd=${SQL_Check_Outbound_Expire}
 
-    . ${MasterBteq} -tb ${TABLE_NAME} -db "${DB}" -md "command" -cm "${SQLcmd}" -ef "${FileTempA}" -lf "${LogTemp}"
+    . ${MasterBteq} -tb ${TABLE_NAME} -db "${DB}" -md "mysql_command" -cm "${SQLcmd}" -ef "${FileTempA}" -lf "${LogTemp}"
 
     if [ $? -ne 0 ]
     then
@@ -675,7 +675,7 @@ Func_Manage_Existing_Ftp_File()
     . ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
 
     SCRIPTS=${SQL_Get_CTL_ID_and_FILE_ID}
-    . ${MasterBteq} -db "${DB}" -md "command" -cm "${SCRIPTS}" -ef "${FileTempA}" -lf "${LogTemp}"
+    . ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "${SCRIPTS}" -ef "${FileTempA}" -lf "${LogTemp}"
 
     if [ $? -ne 0 ]
     then
@@ -704,7 +704,7 @@ Func_Manage_Existing_Ftp_File()
 
     #SCRIPTS=${SQL_GET_DETAIL_FILE_TRANSFER}
     SCRIPTS=${SQL_GET_DETAIL_FILE_TRANSFER_NEW}
-    . ${MasterBteq} -db "${DB}" -md "command" -cm "${SCRIPTS}" -ef "${FileTempA}" -lf "${LogTemp}"
+    . ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "${SCRIPTS}" -ef "${FileTempA}" -lf "${LogTemp}"
 
     if [ $? -ne 0 ]
     then
@@ -787,7 +787,7 @@ Func_Manage_Existing_Ftp_File()
 
     GET_FTPFILE_CMD=${SQL_GET_FTP_FILE}
 
-    . ${MasterBteq} -db "${DB}" -md "command" -cm "${GET_FTPFILE_CMD}" -ef "${FileTempA}" -lf "${LogTemp}"
+    . ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "${GET_FTPFILE_CMD}" -ef "${FileTempA}" -lf "${LogTemp}"
 
     if [ $? -ne 0 ] || [ ! -s "${FileTempA}" ]
     then
@@ -1108,7 +1108,7 @@ Func_Manage_Existing_Ftp_File()
 
     SQLcmd=$SQL_EXEC_CTLFW_EXPORT_CONSUMED
 
-    . ${MasterBteq} -db "${DB}" -md "command" -cm "$SQLcmd" -ef "${FileTempA}" -lf "${LogTemp}"
+    . ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "$SQLcmd" -ef "${FileTempA}" -lf "${LogTemp}"
 
     if [ $? -ne 0 ]
     then
