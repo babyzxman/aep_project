@@ -24,45 +24,63 @@
 -- -----------  ---------------------  ---------------------------------------------------------------------------------
 -- 11/08/2020 : Create Version 1.0
 -- 01/11/2020 : Add condition for Lucky number project
+-- 05/07/2022 : Tuning Query Statement
 --======================================================================================================================
 
 CREATE LOCAL TEMPORARY TABLE TMP_CS_SUBR_PCN
  ON COMMIT PRESERVE ROWS AS
-SELECT PCN.SBSCRPN_ID AS CURR_SBSCRPN_ID
-      ,PCN.CUST_NUMB AS ACCT_ID
-      ,PCN.SUBR_NUMB AS MSISDN
+SELECT PCN_SNRS.CURR_SBSCRPN_ID
+      ,PCN_SNRS.ACCT_ID
+      ,PCN_SNRS.MSISDN
       ,LKP.SKEY AS OLD_SBSCRPN_ID
-      ,PCN.SWON_DTTM
-      ,COALESCE(PCN.SWOF_DTTM, CAST('9999-12-31 23:59:59' AS TIMESTAMP(0))) AS SWOF_DTTM
-      ,PCN.TELP_TYPE
-      ,PCN.SWON_RESN_CODE AS SWON_RSN_CD
-      ,SNRS.SNRS_DESC AS SWON_RSN_DESC
-      ,SNRS.SWON_RESN_TYPE
-      ,PCN.CHWR_CONT_AOU
+      ,PCN_SNRS.SWON_DTTM
+      ,COALESCE(PCN_SNRS.SWOF_DTTM, CAST('9999-12-31 23:59:59' AS TIMESTAMP(0))) AS SWOF_DTTM
+      ,PCN_SNRS.TELP_TYPE
+      ,PCN_SNRS.SWON_RSN_CD
+      ,PCN_SNRS.SWON_RSN_DESC
+      ,PCN_SNRS.SWON_RESN_TYPE
+      ,PCN_SNRS.CHWR_CONT_AOU
       ,CASE WHEN LKP.SKEY IS NOT NULL AND 
-                 (SNRS.SWON_RESN_TYPE IN ('20', '40', '80', '15', '60', /*'70',*/ '90', '45') 
-                   OR (SNRS.SWON_RESN_TYPE = '30' AND PCN.CHWR_CONT_AOU = '1')
+                 (PCN_SNRS.SWON_RESN_TYPE IN ('20', '40', '80', '15', '60', /*'70',*/ '90', '45') 
+                   OR (PCN_SNRS.SWON_RESN_TYPE = '30' AND PCN_SNRS.CHWR_CONT_AOU = '1')
                    -- Add condition for Lucky number project
-                   OR (SNRS.SWON_RESN_TYPE = '70' AND PCN.SWON_RESN_CODE <> '11010010') /*postpaid to prepaid swap nice number*/
-                   OR (SNRS.SWON_RESN_TYPE = '10' AND PCN.SWON_RESN_CODE = '11000007')  /**Normal swap nice no.*/
+                   OR (PCN_SNRS.SWON_RESN_TYPE = '70' AND PCN_SNRS.SWON_RSN_CD <> '11010010') /*postpaid to prepaid swap nice number*/
+                   OR (PCN_SNRS.SWON_RESN_TYPE = '10' AND PCN_SNRS.SWON_RSN_CD = '11000007')  /**Normal swap nice no.*/
                  ) 
             THEN 'Y' ELSE 'N' END AS CONTINUE_FLG
-FROM  ${DB_ODS}.DWO_CCB_CS_SUBR_PCN AS PCN
-
-INNER JOIN  ${DB_ODS}.DIM_CCB_CS_SNRS_PCN AS SNRS
-ON    PCN.SWON_RESN_CODE = SNRS.SWON_RESN_CODE
-AND   SNRS.FILE_DATE = DATE'${DATE_DATE}'
-
-LEFT  JOIN  ${DB_ODS}.DWO_CCB_CS_NUMB_QOTA AS QOTA
-ON    PCN.CUST_NUMB = QOTA.CUST_NUMB
-AND   PCN.SUBR_NUMB = QOTA.SUBR_NUMB
-AND   QOTA.FILE_DATE = DATE'${DATE_DATE}'
+FROM  (
+		SELECT
+		    PCN.SBSCRPN_ID                                               AS CURR_SBSCRPN_ID
+		   ,PCN.CUST_NUMB                                                AS ACCT_ID
+		   ,PCN.SUBR_NUMB                                                AS MSISDN
+		   ,PCN.SWON_DTTM                                                AS SWON_DTTM
+		   ,coalesce(PCN.SWOF_DTTM, '9999-12-31 23:59:59'::timestamp(0)) AS SWOF_DTTM
+		   ,PCN.TELP_TYPE                                                AS TELP_TYPE
+		   ,PCN.SWON_RESN_CODE                                           AS SWON_RSN_CD
+		   ,SNRS.SNRS_DESC                                               AS SWON_RSN_DESC
+		   ,SNRS.SWON_RESN_TYPE                                          AS SWON_RESN_TYPE
+		   ,PCN.CHWR_CONT_AOU                                            AS CHWR_CONT_AOU			
+		   ,PCN.FILE_DATE                                                AS FILE_DATE
+		   ,COALESCE(PCN.OLD_CUST_NUMB,QOTA.OLD_CUST_NUMB) OLD_CUST_NUMB_T 
+		   ,COALESCE(PCN.OLD_SUBR_NUMB,QOTA.OLD_SUBR_NUMB) OLD_SUBR_NUMB_T
+		FROM
+			${DB_ODS}.DWO_CCB_CS_SUBR_PCN AS PCN
+			
+			INNER JOIN  ${DB_ODS}.DIM_CCB_CS_SNRS_PCN AS SNRS
+			ON    PCN.SWON_RESN_CODE = SNRS.SWON_RESN_CODE
+			AND   SNRS.FILE_DATE = DATE'${DATE_DATE}'
+			
+			LEFT  JOIN  ${DB_ODS}.DWO_CCB_CS_NUMB_QOTA AS QOTA
+			ON    PCN.CUST_NUMB = QOTA.CUST_NUMB
+			AND   PCN.SUBR_NUMB = QOTA.SUBR_NUMB
+			AND   QOTA.FILE_DATE = DATE'${DATE_DATE}'
+) PCN_SNRS
 
 LEFT  JOIN ${DB_ODS}.DWV_SKEY_MSISDN_ACCOUNT_LKP AS LKP
-ON    COALESCE(PCN.OLD_CUST_NUMB,QOTA.OLD_CUST_NUMB) = LKP.ACCOUNT_NO
-AND   COALESCE(PCN.OLD_SUBR_NUMB,QOTA.OLD_SUBR_NUMB) = LKP.MSISDN
+ON    PCN_SNRS.OLD_CUST_NUMB_T = LKP.ACCOUNT_NO
+AND   PCN_SNRS.OLD_SUBR_NUMB_T = LKP.MSISDN
 
-WHERE PCN.FILE_DATE = DATE'${DATE_DATE}'
+WHERE PCN_SNRS.FILE_DATE = DATE'${DATE_DATE}'
 SEGMENTED BY HASH (CURR_SBSCRPN_ID) ALL NODES;
 
 CREATE LOCAL TEMPORARY TABLE TMP_MAP_SUBR_ID
@@ -208,4 +226,3 @@ FROM  TMP_SBSCRPN_LOGIC AS TMP
 LEFT  JOIN ${DB_AGG}.SBSCRPN_LOGIC AS SL
 ON    TMP.CURR_SBSCRPN_ID = SL.CURR_SBSCRPN_ID
 WHERE SL.CURR_SBSCRPN_ID IS NULL ;
-
