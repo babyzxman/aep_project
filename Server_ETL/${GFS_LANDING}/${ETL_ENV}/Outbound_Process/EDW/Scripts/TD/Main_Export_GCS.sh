@@ -230,7 +230,11 @@ Func_Loading_Display_Summary() {
 
     # G-Able by Suebsakul.A 2020-12-07
     # Get CTL_Id and FILE_ID
-    . ${ConfigPathVC}/VC_DB_CONFIG.conf
+    #  . ${ConfigPathVC}/VC_DB_CONFIG.conf
+
+    ##### Get Configuration for MySQL
+    . ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
+
 	
     SCRIPTS=${SQL_Get_CTL_ID_and_FILE_ID}
     
@@ -256,7 +260,13 @@ Func_Loading_Display_Summary() {
     #2. Select Detail of File from Table CTLFW_System_File(Use Control Identifier and File Identifier for reference)
     # G-Able by Suebsakul.A 2020-12-07
     # Get LOGFileName,PathFileName,HostName,TrgtFPTPath,PathName
-    . ${ConfigPathVC}/VC_DB_CONFIG.conf
+    #  . ${ConfigPathVC}/VC_DB_CONFIG.conf
+
+    ##### Get Configuration for MySQL
+    . ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
+
+
+
     #SCRIPTS=${SQL_GET_DETAIL_FILE_TRANSFER}
 	
     SCRIPTS=${SQL_GET_DETAIL_FILE_TRANSFER_NEW}
@@ -336,7 +346,10 @@ Func_Loading_Display_Summary() {
 
     # G-Able by Suebsakul.A 2020-12-07
     # Get Fullpathname
-    . ${ConfigPathVC}/VC_DB_CONFIG.conf
+    #  . ${ConfigPathVC}/VC_DB_CONFIG.conf
+
+    ##### Get Configuration for MySQL
+    . ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
 
     GET_FTPFILE_CMD=${SQL_GET_FTP_FILE}
 	
@@ -443,7 +456,11 @@ Func_Loading_Display_Summary() {
 
     # G-Able by Suebsakul.A 2020-12-07
     # Update CTLFW_SYSTEM_FILE_EXTRACT LOADSTATUS  = 2
-    . ${ConfigPathVC}/VC_DB_CONFIG.conf
+    #  . ${ConfigPathVC}/VC_DB_CONFIG.conf
+
+    ##### Get Configuration for MySQL
+    . ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
+
     SQLcmd=$SQL_EXEC_CTLFW_EXPORT_CONSUMED
 
     . ${MasterBteq} -db "${DB}" -md "command" -cm "$SQLcmd" -ef "${FileTempA}" -lf "${LogTemp}"
@@ -464,4 +481,3 @@ Func_Loading_Display_Summary() {
 # Comment by G-Able
 # return ${RETURN_CODE}
 exit ${RETURN_CODE}
-

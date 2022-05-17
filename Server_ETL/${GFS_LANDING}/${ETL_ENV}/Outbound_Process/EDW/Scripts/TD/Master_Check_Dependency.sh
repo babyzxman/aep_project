@@ -153,7 +153,8 @@ fuc_chk_dependency() {
     Func_Run_Config
 
     # echo "SQL_CHK_DEPENDENCY_PROCESS = ${SQL_CHK_DEPENDENCY_PROCESS}"
-    result=($(MYSQL_PWD=$password mysql -h $host -u $username <<<${SQL_CHK_DEPENDENCY_PROCESS}))
+    #result=($(MYSQL_PWD=$password mysql -h $host -u $username <<<${SQL_CHK_DEPENDENCY_PROCESS}))
+    result=($(MYSQL_PWD=${MYSQL_PASSWORD} mysql -D ${MYSQL_DATABASE} -u ${MYSQL_USER} <<<${SQL_CHK_DEPENDENCY_PROCESS}))
 #echo "result status:"${result[1]}:"${result[@]}:"
     if [ "${result[1]}" = "1" ]; then
         res=1
@@ -171,10 +172,11 @@ fuc_chk_dependency_wipro() {
     Func_Run_Config
 
     # Check process in framework Wipro. 
-    result=($(MYSQL_PWD=$password mysql -h $host -u $username <<<${SQL_CHK_PROCESS_WIPRO}))
+    result=($(MYSQL_PWD=${MYSQL_PASSWORD} mysql -D ${MYSQL_DATABASE} -u ${MYSQL_USER} <<<${SQL_CHK_PROCESS_WIPRO}))
     if [ "${result[1]}" = "1" ]; then
     # Check status in framework Wipro. 
-    result=($(MYSQL_PWD=$password mysql -h $host -u $username <<<${SQL_CHK_DEPENDENCY_PROCESS_WIPRO}))
+    # result=($(MYSQL_PWD=$password mysql -h $host -u $username <<<${SQL_CHK_DEPENDENCY_PROCESS_WIPRO}))
+    result=($(MYSQL_PWD=${MYSQL_PASSWORD} mysql -D ${MYSQL_DATABASE} -u ${MYSQL_USER} <<<${SQL_CHK_DEPENDENCY_PROCESS}))
         if [ "${result[1]}" = "1" ]; then
             res=1
         elif [ "${result[1]}" = "2" ]; then
@@ -191,14 +193,15 @@ fuc_mock_data() {
     # Build dynamic
     Func_Run_Config
 
-    result_data=($(MYSQL_PWD=$password mysql -h $host -u $username <<<${SQL_CHECK_DATA_AUDIT}))
+    result_data=($(MYSQL_PWD=${MYSQL_PASSWORD} mysql -D ${MYSQL_DATABASE} -u ${MYSQL_USER} <<<${SQL_CHECK_DATA_AUDIT}))
+    result_data=($(MYSQL_PWD=${MYSQL_PASSWORD} mysql -D ${MYSQL_DATABASE} -u ${MYSQL_USER} <<<${SQL_CHECK_DATA_AUDIT}))    
 
     if [ ${result_data[1]} -eq 0 ]; then
         iecho "${DEPENDENCY} is not data in audit !!" 
         read -p "Do you want to add fake information? (Y or n) :" input
         if [ "$input" = "Y" -o "$input" = "y" ]; then
             # mysql -h 172.17.0.1 -u aepprod -ppassword <<<${SQL_MOCK_DATA}
-            MYSQL_PWD=$password mysql -h $host -u $username <<<${SQL_MOCK_DATA}
+            MYSQL_PWD=${MYSQL_PASSWORD} mysql -D ${MYSQL_DATABASE} -u ${MYSQL_USER} <<<${SQL_MOCK_DATA}
 
             #support mock date more than 1 process on same time
             sleep 1
@@ -222,20 +225,20 @@ func_load_excel_into_datadase() {
 
     if [ -n ${list_csv} ]; then
         Func_Run_Config
-        MYSQL_PWD=$password mysql -h $host -u $username <<<${SQL_DROP_TABLE}
-        MYSQL_PWD=$password mysql -h $host -u $username <<<${SQL_CREATE_TABLE_DIFFERENT}
-        MYSQL_PWD=$password mysql -h $host -u $username <<<${SQL_SET_GLOBAL}
+        MYSQL_PWD=${MYSQL_PASSWORD} mysql -D ${MYSQL_DATABASE} -u ${MYSQL_USER} <<<${SQL_DROP_TABLE}
+        MYSQL_PWD=${MYSQL_PASSWORD} mysql -D ${MYSQL_DATABASE} -u ${MYSQL_USER} <<<${SQL_CREATE_TABLE_DIFFERENT}
+        MYSQL_PWD=${MYSQL_PASSWORD} mysql -D ${MYSQL_DATABASE} -u ${MYSQL_USER} <<<${SQL_SET_GLOBAL}
         line_source=0
 
         for C in $(ls ${PAST_CSV}/${EXCEL}*.csv); do
             FILE_CSV=${C}
             let line_source=line_source+$(wc -l ${FILE_CSV} | awk '{print $1}')-1
             Func_Run_Config
-            MYSQL_PWD=$password mysql --local_infile=1 -h $host -u $username <<<${SQL_IMPORT_DATA_CSV}
+            MYSQL_PWD=${MYSQL_PASSWORD} mysql --local_infile=1 -D ${MYSQL_DATABASE} -u ${MYSQL_USER} <<<${SQL_IMPORT_DATA_CSV}
 
         done
 
-        totel=$(MYSQL_PWD=$password mysql -h $host -u $username <<<${SQL_SELECT_DEPENDENCY})
+        totel=$(MYSQL_PWD=${MYSQL_PASSWORD} mysql -D ${MYSQL_DATABASE} -u ${MYSQL_USER} <<<${SQL_SELECT_DEPENDENCY})
         if [ "${totel}" -eq "${line_source}" ]; then
             iecho "Data uploaded successfully." | tee -a ${LOGFILE}
         else
@@ -428,7 +431,7 @@ Func_Display_Header
 
 Func_Run_Config
 
-MYSQL_PWD=$password mysql -h $host -u $username <<<exit
+MYSQL_PWD=${MYSQL_PASSWORD} mysql -D ${MYSQL_DATABASE} -u ${MYSQL_USER} <<<exit
 if [ $? -ne 0 ]; then
     echo "ERR : ${ERROR_DESC_NOT_CONT_SQL}" | tee -a ${LOGFILE}
     exit ${ERROR_CD_NOT_CONT_SQL}
@@ -437,7 +440,7 @@ fi
 if [ ${FILE_EXCEL} ]; then
     func_load_excel_into_datadase
 fi
-output=($(MYSQL_PWD=$password mysql -h $host -u $username <<<${SQL_CHK_DEPENDENCY_PROCESS_DMC}))
+output=($(MYSQL_PWD=${MYSQL_PASSWORD} mysql -D ${MYSQL_DATABASE} -u ${MYSQL_USER} <<<${SQL_CHK_DEPENDENCY_PROCESS_DMC}))
 
 length=${#output[@]}
 CURRENT_DATE=$(date +"%Y-%m-%d %T")
@@ -460,4 +463,3 @@ fi
 Func_Loading_Display_Summary
 
 exit $iDEPENDENCY_STAUS
-

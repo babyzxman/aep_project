@@ -24,6 +24,8 @@
 ##### Get Configuration file #####
 . ${TDENV}/EDW/CONF/TD/Global_Configuration.inc
 
+VSQL_PATH="vsql"
+
 ExecMode=""
 Cmdline=""
 RunFile=""
@@ -120,40 +122,44 @@ then
     sleep 5
   fi
 
-#Replace flag schema
-# Add by G-Able
-# 2020-10-15
-# investigate find area of table
-# where's tier? (tier1, tier2, tier2)
-if [ ! $DEBUG_STEP ] || [ $DEBUG_STEP -eq 2 ]; then
-  sed 's/_A_[a-zA-Z]*_A\./\./g' < ${File_SQL} > ${File_SQL}_TTT
-  mv ${File_SQL}_TTT ${File_SQL}
-fi
+  #Replace flag schema
+  # Add by G-Able
+  # 2020-10-15
+  # investigate find area of table
+  # where's tier? (tier1, tier2, tier2)
+  if [ ! $DEBUG_STEP ] || [ $DEBUG_STEP -eq 2 ]; then
+    sed 's/_A_[a-zA-Z]*_A\./\./g' < ${File_SQL} > ${File_SQL}_TTT
+    mv ${File_SQL}_TTT ${File_SQL}
+  fi
 
-# Replace label to SQL Statement
-sed -e 's/select /SELECT \/*\+label(outbound_script)*\/ /ig' -e 's/select\t/SELECT\t \/*\+label(outbound_script)*\/ /ig' -e 's/select$/SELECT \/*\+label(outbound_script)*\//ig' < ${File_SQL} > ${File_SQL}_LABEL
+  # Replace label to SQL Statement
+  # sed -e 's/select /SELECT \/*\+label(outbound_script)*\/ /ig' -e 's/select\t/SELECT\t \/*\+label(outbound_script)*\/ /ig' -e 's/select$/SELECT \/*\+label(outbound_script)*\//ig' < ${File_SQL} > ${File_SQL}_LABEL
+  # change label to table name
+  sed -e 's/select /SELECT \/*\+label(outbound_script_'${TblName}')*\/ /ig' -e 's/select\t/SELECT\t \/*\+label(outbound_script_'${TblName}')*\/ /ig' -e 's/select$/SELECT \/*\+label(outbound_script_'${TblName}')*\//ig' < ${File_SQL} > ${File_SQL}_LABEL
 
-RETURN_CODE=$?
 
-if [ ${RETURN_CODE} -eq 0 ]
-then
-  mv ${File_SQL}_LABEL ${File_SQL}
-fi
 
-Check_Privacy=`grep -i "DTPVTB.SECUREACCESS" ${File_SQL} | wc -l`
+  RETURN_CODE=$?
 
-if [ $Check_Privacy -gt 0 ]
-then
-    Func_Check_Jvm  
-fi
+  if [ ${RETURN_CODE} -eq 0 ]
+  then
+    mv ${File_SQL}_LABEL ${File_SQL}
+  fi
 
-RETURN_CODE=$?
+  Check_Privacy=`grep -i "DTPVTB.SECUREACCESS" ${File_SQL} | wc -l`
 
-if [ $RETURN_CODE -gt 0 ]
-then
-    iecho "ERR: Don't Run Script Because Number Package JVM Over limit."
-    return 9
-fi
+  if [ $Check_Privacy -gt 0 ]
+  then
+      Func_Check_Jvm  
+  fi
+
+  RETURN_CODE=$?
+
+  if [ $RETURN_CODE -gt 0 ]
+  then
+      iecho "ERR: Don't Run Script Because Number Package JVM Over limit."
+      return 9
+  fi
 
   #$VSQL_PATH << EOF >> ${LogFileName} 2>&1
   $VSQL_PATH --echo-queries << EOF >> ${LogFileName} 2>&1
@@ -172,6 +178,7 @@ SELECT RELEASE_JVM_MEMORY();
 EOF
 
 else
+# if [ ! -z ${SedFile} ];
 
   File_SQL=${Cmdline}
 
@@ -183,39 +190,39 @@ else
     sleep 5
   fi
 
-#Replace flag schema
-# Add by G-Able
-# 2020-10-15
-# investigate find area of table
-# where's tier? (tier1, tier2, tier3)
-if [ ! $DEBUG_STEP ] || [ $DEBUG_STEP -eq 2 ]; then
-  File_SQL=$(echo "${File_SQL}" | sed 's/_A_[a-zA-Z]*_A\./\./g')
-fi
+  #Replace flag schema
+  # Add by G-Able
+  # 2020-10-15
+  # investigate find area of table
+  # where's tier? (tier1, tier2, tier3)
+  if [ ! $DEBUG_STEP ] || [ $DEBUG_STEP -eq 2 ]; then
+    File_SQL=$(echo "${File_SQL}" | sed 's/_A_[a-zA-Z]*_A\./\./g')
+  fi
 
-# Replace label to SQL Statement
-File_S_LABEL=$(echo "${File_SQL}" | sed -e 's/select /SELECT \/*\+label(outbound_script)*\/ /ig' -e 's/select\t/SELECT\t \/*\+label(outbound_script)*\/ /ig' -e 's/select$/SELECT \/*\+label(outbound_script)*\//ig')
+  # Replace label to SQL Statement
+  File_S_LABEL=$(echo "${File_SQL}" | sed -e 's/select /SELECT \/*\+label(outbound_script)*\/ /ig' -e 's/select\t/SELECT\t \/*\+label(outbound_script)*\/ /ig' -e 's/select$/SELECT \/*\+label(outbound_script)*\//ig')
 
-RETURN_CODE=$?
+  RETURN_CODE=$?
 
-if [ ${RETURN_CODE} -eq 0 ]
-then
-  File_SQL=${File_S_LABEL}
-fi
+  if [ ${RETURN_CODE} -eq 0 ]
+  then
+    File_SQL=${File_S_LABEL}
+  fi
 
-Check_Privacy=$(echo "${File_SQL}" | grep -i "DTPVTB.SECUREACCESS" | wc -l)
+  Check_Privacy=$(echo "${File_SQL}" | grep -i "DTPVTB.SECUREACCESS" | wc -l)
 
-if [ $Check_Privacy -gt 0 ]
-then
-    Func_Check_Jvm  
-fi
+  if [ $Check_Privacy -gt 0 ]
+  then
+      Func_Check_Jvm  
+  fi
 
-RETURN_CODE=$?
+  RETURN_CODE=$?
 
-if [ $RETURN_CODE -gt 0 ]
-then
-    iecho "ERR: Don't Run Script Because Number Package JVM Over limit."
-    return 9
-fi
+  if [ $RETURN_CODE -gt 0 ]
+  then
+      iecho "ERR: Don't Run Script Because Number Package JVM Over limit."
+      return 9
+  fi
 
   #$VSQL_PATH << EOF >> ${LogFileName} 2>&1
   $VSQL_PATH --echo-queries << EOF >> ${LogFileName} 2>&1
