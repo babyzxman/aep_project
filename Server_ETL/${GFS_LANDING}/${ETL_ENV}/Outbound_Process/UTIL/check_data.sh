@@ -19,7 +19,11 @@
 
 # G-Able by Suebsakul.A 2020-08-30
 # Load variable for dynamic sql
-. ${ConfigPathVC}/VC_DB_CONFIG.conf
+#. ${ConfigPathVC}/VC_DB_CONFIG.conf
+
+##### Get Configuration for MySQL
+. ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
+
 
 set -e
 # echo "--------------------------------------------------------------------------------------------"

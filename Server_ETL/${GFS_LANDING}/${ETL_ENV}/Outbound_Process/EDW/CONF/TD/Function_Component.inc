@@ -160,11 +160,15 @@ Func_ErrorExit()
 
   # G-Able by Suebsakul.A 2020-08-30 
   # Load variable for dynamic sql
-  . ${ConfigPathVC}/VC_DB_CONFIG.conf
+  # . ${ConfigPathVC}/VC_DB_CONFIG.conf
+
+  ##### Get Configuration for MySQL
+. ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
+
 
   CmdExec=${SQL_EXEC_CTLFW_Log_Error}
 
-  . ${MasterBteq} -md "command" -cm "${CmdExec}" -lf "/dev/null"
+  . ${MasterBteq} -md "mysql_command" -cm "${CmdExec}" -lf "/dev/null"
 
   echo "Debug by G-Able"  
   echo "After call MasterBteq"  
@@ -278,7 +282,7 @@ Func_Count_Rows() {
 TOTAL_ROWS_COUNT=0
 CountTmp=${TempPath}/Count${2}.`date +%Y%m%d%H%M%S`.$$.$RANDOM
 
-. ${MasterBteq} -db "${1}" -md command -cm "select count(*) as tmp_count from ${2};" -ef "${CountTmp}" -lf "${LogTemp}"
+. ${MasterBteq} -db "${1}" -md mysql_command -cm "select count(*) as tmp_count from ${2};" -ef "${CountTmp}" -lf "${LogTemp}"
 
 RETURN_CODE=$?
 
@@ -334,19 +338,23 @@ Func_Set_Process_ID()
     Func_Debug_Step "TMP_SetProcID" "${TMP_SetProcID}"
     # End    
 
-#    . ${MasterBteq} -md command -cm "exec ${CTLMCDB}.TEST_SET_PROCESS_ID('${1}');" -ef "${TMP_SetProcID}" -lf "${LogTemp}"
+#    . ${MasterBteq} -md mysql_command -cm "exec ${CTLMCDB}.TEST_SET_PROCESS_ID('${1}');" -ef "${TMP_SetProcID}" -lf "${LogTemp}"
 
     ## G-Able change commad to vertica by Suebsakul A.
     # Change exec to vertica 
-    # . ${MasterBteq} -md command -cm "exec ${CTLMCDB}.CTLFW_SET_PROCESS_ID('${1}');" -ef "${TMP_SetProcID}" -lf "${LogTemp}"
+    # . ${MasterBteq} -md mysql_command -cm "exec ${CTLMCDB}.CTLFW_SET_PROCESS_ID('${1}');" -ef "${TMP_SetProcID}" -lf "${LogTemp}"
 
   # G-Able by Suebsakul.A 2020-08-30 
   # Load variable for dynamic sql
-  . ${ConfigPathVC}/VC_DB_CONFIG.conf
+#  . ${ConfigPathVC}/VC_DB_CONFIG.conf
+
+  ##### Get Configuration for MySQL
+. ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
+
 
     CmdExec=${SQL_EXEC_CTLFW_SET_PROCESS_ID}
 
-    . ${MasterBteq} -md command -cm "${CmdExec}" -ef "${TMP_SetProcID}" -lf "${LogTemp}"
+    . ${MasterBteq} -md mysql_command -cm "${CmdExec}" -ef "${TMP_SetProcID}" -lf "${LogTemp}"
 
     RETURN_CODE=$?
 
@@ -423,13 +431,16 @@ Func_Set_Process_ID_Repair()
 
   # G-Able by Suebsakul.A 2020-08-30 
   # Load variable for dynamic sql
-  . ${ConfigPathVC}/VC_DB_CONFIG.conf  
+  #  . ${ConfigPathVC}/VC_DB_CONFIG.conf
+
+  ##### Get Configuration for MySQL
+. ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
 
   # require variable ${PROCESS_NAME}
   # require variable ${BUSINESS_DATE}
   CmdExec=${SQL_EXEC_CTLFW_SET_PROCESS_ID_REPAIR}
 
-  . ${MasterBteq} -db "${DB}" -md "command" -cm "${CmdExec}" -ef "${Temp_Proc}" -lf "${LogTemp}"
+  . ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "${CmdExec}" -ef "${Temp_Proc}" -lf "${LogTemp}"
 
     # G-Able Debug
     # Start
@@ -484,7 +495,7 @@ Func_Process_Done()
   if [ ${1} ]; then
     PROCESS_NAME=${1}
 
-    . ${MasterBteq} -md command -cm "exec ${CTLMCDB}.CTLFW_Process_Done('${1}');" -lf "${LogTemp}"
+    . ${MasterBteq} -md mysql_command -cm "exec ${CTLMCDB}.CTLFW_Process_Done('${1}');" -lf "${LogTemp}"
 
     RETURN_CODE=$?
     if [ ${RETURN_CODE} -eq 0 ]; then
@@ -557,7 +568,11 @@ Func_Get_TableName_Step()
 {
   # G-Able by Suebsakul.A 2020-08-30 
   # Load variable for dynamic sql
-  . ${ConfigPathVC}/VC_DB_CONFIG.conf
+  #  . ${ConfigPathVC}/VC_DB_CONFIG.conf
+
+  ##### Get Configuration for MySQL
+. ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
+
 
   PROCESS_NAME=$1
   TargetTable=${TempPath}/GetTargetTable_${PROCESS_NAME}.`date +%Y%m%d%H%M%S`.$$.$RANDOM
@@ -568,11 +583,15 @@ Func_Get_TableName_Step()
 
   # G-Able by Suebsakul.A 2020-08-30 
   # Load variable for dynamic sql
-  . ${ConfigPathVC}/VC_DB_CONFIG.conf
+  #  . ${ConfigPathVC}/VC_DB_CONFIG.conf
+
+  ##### Get Configuration for MySQL
+. ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
+
 
   SCRIPT=${SQL_Get_TableName_Step}
 
-  . ${MasterBteq} -md command -cm "${SCRIPT}" -ef "${TargetTable}" -lf "${LogTemp}"
+  . ${MasterBteq} -md mysql_command -cm "${SCRIPT}" -ef "${TargetTable}" -lf "${LogTemp}"
 
   RETURN_CODE=$?
 
@@ -613,14 +632,19 @@ Func_Get_TableName_Step()
       # DB='edw'
       # End      
 
-      # . ${MasterBteq} -md command -cm "SELECT CTL_ID,FILE_ID FROM ${CTLVWDB}.CTLFW_File_Process Where Process_Name = '${PROCESS_NAME}' LIMIT 1;" -ef "${CTLTemp}" -lf "${LogTemp}"
+      # . ${MasterBteq} -md mysql_command -cm "SELECT CTL_ID,FILE_ID FROM ${CTLVWDB}.CTLFW_File_Process Where Process_Name = '${PROCESS_NAME}' LIMIT 1;" -ef "${CTLTemp}" -lf "${LogTemp}"
 
       # G-Able by Suebsakul.A 2020-08-30 
       # Load variable for dynamic sql
-      . ${ConfigPathVC}/VC_DB_CONFIG.conf
+      #  . ${ConfigPathVC}/VC_DB_CONFIG.conf
+
+      ##### Get Configuration for MySQL
+      . ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
+
+
       SQLcmd=${SQL_Get_CTL_ID_and_FILE_ID}
 
-      . ${MasterBteq} -md command -cm "${SQLcmd}" -ef "${CTLTemp}" -lf "${LogTemp}"
+      . ${MasterBteq} -md mysql_command -cm "${SQLcmd}" -ef "${CTLTemp}" -lf "${LogTemp}"
 
       # G-Able Debug
       # Start
