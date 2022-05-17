@@ -51,7 +51,11 @@ ChkParam()
 
 # G-Able by Suebsakul.A 2020-08-31
 # Load variable for dynamic sql
-. ${ConfigPathVC}/VC_DB_CONFIG.conf
+#. ${ConfigPathVC}/VC_DB_CONFIG.conf
+
+##### Get Configuration for MySQL
+. ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
+
 
 #********************************************************************************
 # Function Name        : Func_Set_Businessdate_Cycle
