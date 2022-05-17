@@ -20,6 +20,7 @@
 -- 25/08/2021   Kanokwan R.            Add column DFC_AMT,DFC_TAX_AMT,DOM_REVN_DFC_AMT
 --                                     Modify Column TTL_DOM_AMT
 -- 2020/01/10 : Naruebej H.            incident new offer range for Advance payment, change from 30310999 -> 30399999 range value
+-- 2022/05/17 : Nattawut K.            remove condition row 47 AND INV.BILL_TYPE_CD IN ('0','1','2')     --0 INDIVIDUAL, 1 CORPORATE, 2 DUAL and add condition or  BS.BILL_TYPE_CD is null  row 636
 --======================================================================================================================
 
 -- TMP_BILL_STMT_CBS:
@@ -43,7 +44,7 @@ SELECT INV.INV_ID AS BILL_STMT_ID
       ,INV.INV_TYPE_CD 
 FROM ${DB_COMMON}.BILL_T_INVOICE AS INV
 WHERE INV.INV_TYPE_CD = '0'     -- Billing Statement
-AND INV.BILL_TYPE_CD IN ('0','1','2')     --0 INDIVIDUAL, 1 CORPORATE, 2 DUAL
+--AND INV.BILL_TYPE_CD IN ('0','1','2')     --0 INDIVIDUAL, 1 CORPORATE, 2 DUAL
 AND INV.BILL_MNTH = ${PREV_MONTH_ID}
 AND INV.BILL_CYCL = ${CYCLE_NO}
 ;
@@ -620,8 +621,9 @@ AND   FIX_PAY.NEWSHARE_FLG = 'N'
 LEFT JOIN VOL_BSC_ADVC_PAY ADVC_PAY
 ON    BS.BILL_STMT_ID = ADVC_PAY.BILL_STMT_ID
 AND   BS.SBSCRPN_ID = ADVC_PAY.SBSCRPN_ID
------
-WHERE BS.BILL_TYPE_CD IN ('0','1') --INDIVIDUAL, CORPORATE
+
+WHERE (BS.BILL_TYPE_CD IN ('0','1') --INDIVIDUAL, CORPORATE
+or  BS.BILL_TYPE_CD is null )
 UNION
 SELECT BS.BILL_STMT_ID
       ,VD.OFFER_ID
