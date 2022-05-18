@@ -46,6 +46,8 @@ Delimiter=""
 HeaderCondition="N"
 ExplainableQuery="N"
 
+VSQL_PATH="vsql"
+
 Usage()
 {
   echo "usage: ${PROGNAME} -db [database] -md [Mode] -cm [Command] -rf [Run File] -ef [Export File] -if [Import File] -lf [Log File] -ur [User Name] -pw [Password] -wd [Work Load Config] -dm [delimiter] -hd [Header Flag] -ep [Explainable Query]"
@@ -67,11 +69,94 @@ Usage()
 }
 
 ################# Execute BTEQ #################
-Func_Bteq()
+Func_Bteq_MySQL_command()
+{
+
+  # G-Able Debug
+  # Start
+  Func_Debug_Step "Function" "Func_Bteq_MySQL_command"
+  Func_Debug_Step "\${STGVWDB}" "${STGVWDB}"
+  Func_Debug_Step "\${SqlCmd}" "${SqlCmd}"
+  Func_Debug_Step "\${LogFileName}" "${LogFileName}"
+  Func_Debug_Step "\${ExportFile}" "${ExportFile}"
+  # End
+
+
+  # if [ ! $DEBUG_STEP ] || [ $DEBUG_STEP -eq 2 ]; then
+  #   SqlCmd=$(echo "${SqlCmd}" | sed 's/_A_[a-zA-Z]*_A\./\./g')
+  # fi
+
+  #Replace label of Query
+  SqlCmd_LABEL=$(echo "${SqlCmd}" | sed -e 's/select /SELECT \/*\+label(outbound_script)*\/ /ig' -e 's/select$/SELECT \/*\+label(outbound_script)*\//ig')
+
+  RETURN_CODE=$?
+
+  if [ ${RETURN_CODE} -eq 0 ]
+  then
+    SqlCmd=${SqlCmd_LABEL}
+  fi
+
+
+  # This setting prevents errors in a pipeline from being masked
+  set -o pipefail
+
+  echo "command SQLcmd : ${Cmdline}" >>${LogFileName}
+  # mysql -u ${MYSQL_USER} -p${MYSQL_PASSWORD} -D ${MYSQL_DATABASE} -N -e "${Cmdline}" >${ExportFile} 2>>${LogFileName}
+
+  if [ ! -z "${DB}" ] && [ "${ExecMode}" == "command" ]; then
+    #echo "Vertica....."
+    $VSQL_PATH -Atqa -o ${ExportFile} << EOF > ${LogFileName} 2>&1
+    \set ON_ERROR_STOP ON
+    \pset fieldsep ' '
+    ${Cmdline}
+    \q  
+EOF
+
+  elif [ -z ${ExportFile} ]; then
+  	mysql -u ${MYSQL_USER} -p${MYSQL_PASSWORD} -D ${MYSQL_DATABASE} -N -e "${Cmdline}"                2>>${LogFileName}
+  else
+  	mysql -u ${MYSQL_USER} -p${MYSQL_PASSWORD} -D ${MYSQL_DATABASE} -N -e "${Cmdline}" >${ExportFile} 2>>${LogFileName}
+  fi
+
+
+  RETURN_CODE=$?
+
+  # remove prevents errors in a pipeline from being masked
+  set +o pipefail
+
+  Func_Debug_Step "RETURN_CODE" "${RETURN_CODE}"
+
+  if [ -f ${LogFileName} -a ${RETURN_CODE} -ne 0 ];then
+    cat ${LogFileName}
+  fi 
+
+  if [ ${ExecMode} = runfile ]; then
+      rm -f ${SedFile}
+      rm -f ${TmpExplainSqlScripts}
+  fi
+
+  Func_Debug_Step "ExportFile" "${ExportFile}"
+
+  #if [ ${RETURN_CODE} -ne 0 ] && [ ${LogFileName} ]; then
+  if [ ${LogFileName} ]; then
+    Func_Grep_Error_From_Log_File ${LogFileName}
+  fi
+
+  # G-Able Debug
+  # Start
+  Func_Debug_Step "RETURN_CODE" "${RETURN_CODE}"
+  # End
+
+  return ${RETURN_CODE}
+}
+
+# rename Func_Bteq -> Func_Bteq_MySQL_runfile
+Func_Bteq_MySQL_runfile()
 {
 
 # G-Able Debug
 # Start
+Func_Debug_Step "Function" "Func_Bteq_MySQL_runfile"
 Func_Debug_Step "\${STGVWDB}" "${STGVWDB}"
 Func_Debug_Step "\${SqlCmd}" "${SqlCmd}"
 Func_Debug_Step "\${LogFileName}" "${LogFileName}"
@@ -121,13 +206,14 @@ then
   SqlCmd=${SqlCmd_LABEL}
 fi
 
-# vsql -h 172.17.0.2 -U dbadmin  -Atq << EOF >RESULT_FILE.log 2>ERROR_FILE.log
-#$VSQL_PATH -Atq  << EOF >${LogFileName} 2>&1
-$VSQL_PATH -Atqa -o ${tmpoutFile} << EOF > ${LogFileName} 2>&1
-\set ON_ERROR_STOP ON
-${SqlCmd}
-\q  
-EOF
+# $VSQL_PATH -Atqa -o ${tmpoutFile} << EOF > ${LogFileName} 2>&1
+# \set ON_ERROR_STOP ON
+# ${SqlCmd}
+# \q  
+# EOF
+
+mysql -u ${MYSQL_USER} -p${MYSQL_PASSWORD} -D ${MYSQL_DATABASE} -N <${TmpExplainSqlScripts}
+
 
 RETURN_CODE=$?
 
@@ -388,7 +474,7 @@ if ! [ ${ExecMode} ]; then
   exit 1
 else
   case ${ExecMode} in
-    runfile|command ) ;;
+    runfile|command|mysql_command ) ;;
     * ) iecho "ERR: Exexute mode must be runfile or command."
         exit 1 ;;
   esac
@@ -418,9 +504,16 @@ if [[ ${ExportFile} != "" ]];then
       # SGenOutput=".export file=${ExportFile};"
       # EGenOutput=".export reset;"
 
-      # export of vertica
-      SGenOutput="\o ${ExportFile}"
-      EGenOutput="\o"
+      
+      if [ ${ExecMode} = runfile ]; then
+        # export of vertica
+        SGenOutput="\o ${ExportFile}"
+        EGenOutput="\o"
+      elif [ ${ExecMode} = command ]; then
+        # export of MySQL
+        SGenOutput=""
+        EGenOutput=""
+      fi
 
    fi
 fi
@@ -473,13 +566,17 @@ if [ ${ExecMode} = runfile ]; then
       ${EGenOutput} 
 	  "`
 
-      Func_Bteq
+      # CR Migrate control table to MySQL
+      # 2022-03-20 Suebsakul.A
+      # Func_Bteq
+
+      Func_Bteq_MySQL_runfile
     fi
   else
     iecho "ERR: Runfile mode require run file parameter."
     RETURN_CODE=9
   fi
-elif [ ${ExecMode} = command ]; then
+elif [ ${ExecMode} = command ] || [ ${ExecMode} = mysql_command ]; then
     
   # G-Able Debug
   # Start
@@ -542,8 +639,6 @@ elif [ ${ExecMode} = command ]; then
     # End
 
     SqlCmd=`echo "
-    \pset fieldsep ' '
-    \pset format unaligned
     ${SGenOutput} 
 	
     ${Cmdline} 
@@ -551,11 +646,14 @@ elif [ ${ExecMode} = command ]; then
     ${EGenOutput} 
 	"`
 
-    Func_Bteq
+    # CR Migrate control table to MySQL
+    # 2022-03-20 Suebsakul.A
+    # Func_Bteq
+
+    Func_Bteq_MySQL_command
 
   else
     iecho "ERR: Command mode require SQL command parameter."
     RETURN_CODE=9
   fi
 fi
-

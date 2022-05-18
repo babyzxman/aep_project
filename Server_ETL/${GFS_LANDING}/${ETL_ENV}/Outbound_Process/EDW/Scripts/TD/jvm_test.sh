@@ -7,7 +7,11 @@
 ##### Get Configuration file #####
 . ${TDENV}/EDW/CONF/TD/Global_Configuration.inc
 
-. ${ConfigPathVC}/VC_DB_CONFIG.conf
+#  . ${ConfigPathVC}/VC_DB_CONFIG.conf
+
+  ##### Get Configuration for MySQL
+. ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
+
 
 Func_Check_Jvm(){
 LOOP_Check=0
