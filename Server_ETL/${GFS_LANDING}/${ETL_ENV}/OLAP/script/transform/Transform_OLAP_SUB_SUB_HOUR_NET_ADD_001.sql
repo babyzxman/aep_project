@@ -49,10 +49,12 @@
 -- 15-11-2021   Sunisa N.              Modify condition for map ssv direct sale
 -- 05-12-2021   Sunisa N.              Modify condition for map van location (change from ssv direct sale to mast_drs_sales_hrcy)
 -- 17-02-2022   Kanokwan R.            Modify column TUMBON_CD,AMPHUR_CD,PROVINCE_CD (change from mast_drs_sales_hrcy_hist to mast_dms_prtnr_addr)
+-- 27-05-2022   Sunisa N.              Modify add condition EVENT_DATE for tunning
 -- ======================================================================================================================
 ------------------------------------
 -- Validate source for last hour
 ------------------------------------
+/*
 SELECT CASE WHEN COUNT(*) > 0 THEN THROW_ERROR('ERR: SOURCE STREAM_SWITCH_ON_OFF FOR LAST HOUR IS NOT COMPLETE. PLEASE SKIP RERUNING THIS ROUND.') END
 FROM
 (
@@ -69,6 +71,7 @@ AND    HOURLY.SUBR_NUMB IS NULL
 AND    ${HOUR_KEY} = 23
 GROUP  BY 1
 ) VLD;
+*/
 
 -----------------------------------------------------------
 -- Create Volatile table for swtich-on subscriber --
@@ -93,7 +96,7 @@ SELECT (SUBR.CUST_NUMB||public.VoltageSecureProtect(SUBSTRING(public.VoltageSecu
       ,'02'||SUBR.MAIN_PACK_CODE AS OFFER_ID
       ,CASE WHEN MAST.SUB_SRVC_TYPE = 'M2M' THEN 1 ELSE 0 END  AS CORP_M2M_FLAG
       ,REGN.REGN_CD AS AREA_PLAN
-FROM  ${DB_ODS}.STREAM_SWITCH_ON_OFF AS SUBR --${DB_ODS}.STREAM_SWITCH_ON_OFF
+FROM  ${DB_ODS}.STREAM_SWITCH_ON_OFF AS SUBR
 LEFT  JOIN 
 (
 SELECT DETL.DEAL_NUMB
@@ -114,7 +117,8 @@ LEFT  JOIN ${DB_BASE}.DEF_MAP_AREA_REGN AS REGN
 ON    SUBR.SWON_AREA_CODE = REGN.AREA_CD
 
 WHERE CAST(SUBR.SWON_DTTM AS DATE) = DATE '${DATE_DATE}' 
-AND   SUBR.EVENT_TYPE='Switch On'
+AND   SUBR.EVENT_DATE = DATE '${DATE_DATE}'
+AND   SUBR.EVENT_TYPE ='Switch On'
 --AND   SUBR.SWON_DTTM <= ('${DATE_DATE}'||' '||TO_CHAR(CURRENT_TIMESTAMP,'HH24:MI:SS'))::TIMESTAMP 
 LIMIT 1 OVER (PARTITION BY SUBR.CUST_NUMB||SUBR.SUBR_NUMB ORDER BY SUBR.EVENT_DTTM DESC)
 SEGMENTED BY HASH (SBSCRPN_ID) ALL NODES;

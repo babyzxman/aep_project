@@ -21,6 +21,7 @@
 -- Change Date  Changed By             Change Description
 -- -----------  ---------------------  ---------------------------------------------------------------------------------
 -- 15-01-2021   Sunisa N.              Create Version 1.0
+-- 27-05-2022   Sunisa N.              Modify add condition EVENT_DATE for tunning
 -- ======================================================================================================================
 ------------------------------------
 -- Get prepaid subscriber
@@ -45,8 +46,9 @@ SELECT CAST(SUBR.SWON_DTTM AS DATE) AS DAY_ID
       ,(SUBR.CUST_NUMB||public.VoltageSecureProtect(SUBSTRING(public.VoltageSecureAccess(SUBR.SUBR_NUMB USING PARAMETERS format='ALPHANUMERIC', config_dfs_path='/voltagesecure/conf'),3) USING PARAMETERS format='NUMERIC', config_dfs_path='/voltagesecure/conf'))::INT AS SBSCRPN_ID
 FROM  ${DB_ODS}.STREAM_SWITCH_ON_OFF AS SUBR
 WHERE CAST(SUBR.SWON_DTTM AS DATE) = DATE '${DATE_DATE}'
-AND   SUBR.EVENT_TYPE='Switch On'
-AND   SUBR.TELP_TYPE = 'P'
+AND   SUBR.EVENT_DATE = DATE '${DATE_DATE}'
+AND   SUBR.EVENT_TYPE ='Switch On'
+AND   SUBR.TELP_TYPE  = 'P'
 LIMIT 1 OVER (PARTITION BY SUBR.CUST_NUMB||SUBR.SUBR_NUMB ORDER BY SUBR.EVENT_DTTM DESC)
 ) HRY
 LEFT  JOIN VOL_SBSCRPN_PRP DLY
