@@ -1,0 +1,37 @@
+CREATE TABLE ${DB_OPR}.BACKUP_AGING
+(
+    MNTH_ID numeric(36,0),
+    CUST_NUMB int,
+    MSISDN varchar(30),
+    BILL_CYCLE_ID varchar(10),
+    INVOICE_NO varchar(336),
+    COMP_CD varchar(20),
+    PROD_ID varchar(2),
+    TRANS_TYPE varchar(112),
+    CUST_GRP varchar(3),
+    VAT_TYPE varchar(7),
+    RISK_SCORE numeric(12,9),
+    TOTAL_OPEN_AMT numeric(76,38),
+    IN_DUE numeric(40,20),
+    OVERDUE_1 numeric(40,20),
+    OVERDUE_31 numeric(40,20),
+    OVERDUE_61 numeric(40,20),
+    OVERDUE_91 numeric(40,20),
+    OVERDUE_121 numeric(40,20),
+    OVERDUE_151 numeric(40,20),
+    OVERDUE_181 numeric(40,20),
+    OVERDUE_211 numeric(40,20),
+    OVERDUE_241 numeric(40,20),
+    OVERDUE_271 numeric(40,20),
+    OVERDUE_301 numeric(40,20),
+    OVERDUE_331 numeric(40,20),
+    OVERDUE_365 numeric(40,20),
+    SCRIPT_NAME varchar(15),
+    SCRIPT_GROUP varchar(15),
+    BUSINESS_DATE date NOT NULL,
+    EXECUTION_ID int,
+    PROCESS_NAME varchar(600),
+    DW_LAST_UPDATE_TIME timestamp(0)
+);
+
+ 

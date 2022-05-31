@@ -1,0 +1,28 @@
+CREATE TABLE ${DB_AGG}.DAIL_BNPL_INSTALMENT_PLAN
+(
+    INSTALMENT_ID varchar(30),
+    SALE_ORDER_ID varchar(50),
+    SBSCRPN_ID int,
+    ACCT_ID int,
+    MSISDN varchar(30),
+    INSTALMENT_CYCLE_NUM int,
+    INSTALMENT_STATUS varchar(1),
+    INSTALMENT_CHRG_DTTM timestamp,
+    INSTALMENT_CHRG_STATUS varchar(1),
+    INSTALMENT_CHRG_AMT numeric(15,2),
+    INV_MNTH int,
+    INV_ID varchar(100),
+	INV_TRANS_TYPE  varchar(10),
+    INV_STRT_DATE date,
+    INV_END_DATE date,
+    INV_GNRTD_DTTM timestamp,
+    INV_DUE_DATE date,
+    INV_AMT numeric(38,4),
+    BILL_MNTH varchar(100),
+    BILL_DAY_INSTC_ID varchar(10),
+    BILL_CYC_ID int,
+    BUSINESS_DATE date NOT NULL,
+    PROCESS_NAME varchar(600),
+    EXECUTION_ID int,
+    DW_LAST_UPDATE_TIME timestamp
+) ;
