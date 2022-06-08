@@ -299,7 +299,10 @@ ON        SUBR.SBSCRPN_ID = SSD.SBSCRPN_ID
 LEFT JOIN ${DB_AGG}.MAPP_BILL_PROD MAPP
 ON        SUBR.BLPD_CODE = MAPP.PROD_ID 
 
-WHERE     SSD.DAY_ID = '${DATE_DATE}'::DATE;
+WHERE     SSD.DAY_ID = '${DATE_DATE}'::DATE 
+
+ORDER BY PARTY_ID                                                        
+SEGMENTED BY HASH(PARTY_ID) ALL NODES KSAFE 1;                            
 
 /* -------------------------------------------------------------
  --TEMPORARY TABLE => TEMP_CORP_CUST_PROF_T1
