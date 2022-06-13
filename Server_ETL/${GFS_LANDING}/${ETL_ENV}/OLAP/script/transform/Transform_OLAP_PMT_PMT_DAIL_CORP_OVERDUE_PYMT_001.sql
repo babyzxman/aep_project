@@ -22,10 +22,11 @@
 #  Change History:
 #  Version   Changed By       Date               Descriptions
 #  ---------------------------------------------------------------------
-#  1.1 		 Kosin Y.		  2022-01-24		 - Add Extra Credit Term from INV_DUE_DATE
+#  1.1 		Kosin Y.		  2022-01-24		 - Add Extra Credit Term from INV_DUE_DATE
 #												 - Change INV_FLAG with align MNTH_CURR_AGING_DETL (Aging Group)
 #												 - Change PMT_FLAG with align MNTH_CURR_AGING_DETL (Aging Group)
-#                Naruebej H,              2022-03-10             - FIx day value issue: '9999--12-31' to '9999-12-31'
+#			Naruebej H,		  2022-03-10		 - FIx day value issue: '9999--12-31' to '9999-12-31'
+#			Kosin Y.		  2022-06-11		 - Add Data from DTPVTB.DEF_INV_ADJ for case Paid Adjust (Data from PY) 
 #  ---------------------------------------------------------------------
 ######################################################################## */ 
 
@@ -210,6 +211,25 @@ FROM ${DB_STAGE}.TMP_INV_DCOP AS A
 JOIN ${DB_COMMON}.BILL_A_WRITEOFF_INVOICE_LINE AS B
 	ON A.INV_ID = B.INV_ID
 	AND CAST(B.WROF_TXN_DTTM AS DATE) BETWEEN CAST(A.INV_DTTM AS DATE) AND DATE'${DATE_DATE}'  
+GROUP BY 1,2,3,4,5,6,7,10 ;
+
+
+-- Paid Adjust
+INSERT INTO ${DB_STAGE}.TMP_PMT_DCOP
+SELECT A.INV_ID
+	, A.INV_DTTM
+	, A.INV_MNTH_NUM
+	, A.INV_DUE_DT
+	, A.EXTRA_INV_DUE_DT
+	, A.ACCT_ID
+	, A.BILL_CYC_ID
+	, MAX(B.INV_ADJ_CREAT_DTTM) AS PMT_DT
+	, SUM(ZEROIFNULL(B.INV_ADJ_AMT)) AS PMT_AMT
+	, CAST(NULL AS CHAR(1) ) AS PMT_FLAG
+FROM ${DB_STAGE}.TMP_INV_DCOP AS A
+JOIN ${DB_BASE}.DEF_INV_ADJ AS B
+	ON A.INV_ID = B.INV_ID
+	AND CAST(B.INV_ADJ_CREAT_DTTM AS DATE) BETWEEN CAST(A.INV_DTTM AS DATE) AND DATE'${DATE_DATE}'  
 GROUP BY 1,2,3,4,5,6,7,10 ;
 
 
