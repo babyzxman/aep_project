@@ -175,8 +175,8 @@ fuc_chk_dependency_wipro() {
     result=($(MYSQL_PWD=${MYSQL_PASSWORD} mysql -D ${MYSQL_DATABASE} -u ${MYSQL_USER} <<<${SQL_CHK_PROCESS_WIPRO}))
     if [ "${result[1]}" = "1" ]; then
     # Check status in framework Wipro. 
-    # result=($(MYSQL_PWD=$password mysql -h $host -u $username <<<${SQL_CHK_DEPENDENCY_PROCESS_WIPRO}))
-    result=($(MYSQL_PWD=${MYSQL_PASSWORD} mysql -D ${MYSQL_DATABASE} -u ${MYSQL_USER} <<<${SQL_CHK_DEPENDENCY_PROCESS}))
+    # result=($(MYSQL_PWD=$password mysql -h $host -u $username <<<${SQL_CHK_DEPENDENCY_PROCESS_WIPRO}))    
+    result=($(MYSQL_PWD=${MYSQL_PASSWORD} mysql -D ${MYSQL_DATABASE} -u ${MYSQL_USER} <<<${SQL_CHK_DEPENDENCY_PROCESS_WIPRO})) 
         if [ "${result[1]}" = "1" ]; then
             res=1
         elif [ "${result[1]}" = "2" ]; then
