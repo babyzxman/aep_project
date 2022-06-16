@@ -25,6 +25,7 @@
 #  1.0       Watcharin KO.         2020-10-26         Initial Version
 #  2.0       Sunisa N.             2021-11-22         IC Market Data Source , FB  : Add column GA_CHNL,SBSCRPN_ID
 #  3.0       Naruebej H.           2022-02-21         Add VALID_MSISDN_FLAG Column for support like '66%' of Encryted MSISDN Value.
+#  4.0       Sunisa N.             2022-05-27         Add step to update location for duplicate dtac operator
 #  ---------------------------------------------------------------------
 ######################################################################## */
 
@@ -73,9 +74,9 @@ SELECT LOCN.SUBR_ID
       ,UPPER(M.TUMBON_EN) AS TUMBON_EN
 FROM  ${DB_STAGE}.VOL_SUBR_LOCN AS LOCN
 JOIN  ${DB_STAGE}.VOL_MAST_LOCN AS M
-    ON    LOCN.PROVNC_CD = M.PROVINCE_CD
-    AND   LOCN.AMPHUR_CD = M.AMPHUR_CD
-    AND   LOCN.TMBN_CD = M.TUMBON_CD
+ON    LOCN.PROVNC_CD = M.PROVINCE_CD
+AND   LOCN.AMPHUR_CD = M.AMPHUR_CD
+AND   LOCN.TMBN_CD = M.TUMBON_CD
 )SEGMENTED BY hash(SUBR_ID) ALL NODES;
 
 DROP TABLE IF EXISTS ${DB_STAGE}.VOL_IC_SUBR_TMBN_PRE;
@@ -141,6 +142,40 @@ CREATE TABLE ${DB_STAGE}.VOL_IC_SUBR_TMBN AS
     ) x
     WHERE xROW = 1
 ) SEGMENTED BY hash(SUBR_ID) ALL NODES;
+
+--------------------------------------------------------
+-- Update Location for Duplicate DTAC Operator
+-------------------------------------------------------
+UPDATE ${DB_STAGE}.VOL_IC_SUBR_TMBN AS TGT
+SET 
+       AREA_NM   = UPD.AREA_NM
+      ,PROVNC_NM = UPD.PROVNC_NM
+      ,AMPHUR_NM = UPD.AMPHUR_NM
+      ,TMBN_NM	 = UPD.TMBN_NM
+FROM 
+(
+SELECT  
+       IC.SUBR_ID
+      ,IC.MSISDN
+      ,IC.OPTR_CD
+      ,COALESCE(LOCN.REGION_EN,'UNKNOWN') AS AREA_NM
+      ,COALESCE(LOCN.PROVINCE_EN,'UNKNOWN') AS PROVNC_NM
+      ,COALESCE(LOCN.AMPHUR_EN,'UNKNOWN') AS AMPHUR_NM
+      ,COALESCE(LOCN.TUMBON_EN,'UNKNOWN') AS TMBN_NM
+FROM 
+(
+SELECT IC.SUBR_ID,IC.MSISDN,IC.OPTR_CD
+FROM  ${DB_STAGE}.VOL_IC_SUBR_TMBN  IC
+WHERE OPTR_CD ='DTAC' 
+GROUP BY 1,2,3
+HAVING COUNT(DISTINCT PROVNC_NM||AMPHUR_NM||TMBN_NM) > 1
+) IC
+INNER JOIN ${DB_STAGE}.VOL_SUBR_REGION AS LOCN
+ON    IC.SUBR_ID = LOCN.SUBR_ID
+) UPD
+WHERE TGT.SUBR_ID = UPD.SUBR_ID
+AND   TGT.MSISDN  = UPD.MSISDN 
+AND   TGT.OPTR_CD = UPD.OPTR_CD ;
 
 DROP TABLE IF EXISTS ${DB_STAGE}.VOL_IC_SUBR_TMBN_PROFL;
 
@@ -228,6 +263,7 @@ LEFT  JOIN ${DB_AGG}.DAIL_IC_LATEST_CALL AS LC
 ON    IC.MSISDN = LC.MSISDN
 AND   IC.OPTR_CD = LC.OPTR
 AND   LC.DAY_ID = DATE '${DATE_DATE}' - INTERVAL '1' DAY
+
 )SEGMENTED BY hash(MSISDN) ALL NODES;
 
 

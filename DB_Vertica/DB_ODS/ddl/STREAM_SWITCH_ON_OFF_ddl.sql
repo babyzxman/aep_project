@@ -1,0 +1,31 @@
+ALTER TABLE ${DB_ODS}.STREAM_SWITCH_ON_OFF RENAME TO STREAM_SWITCH_ON_OFF_BAK20220527;
+CREATE EXTERNAL TABLE ${DB_ODS}.STREAM_SWITCH_ON_OFF 
+( 
+	message_id varchar(35), 
+	event_id varchar(30), 
+	event_dttm timestamp, 
+	event_type varchar(30), 
+	cust_numb varchar(30), 
+	subr_numb varchar(30), 
+	telp_type varchar(10), 
+	subr_type varchar(10), 
+	swon_dttm timestamp, 
+	swon_resn_code varchar(10), 
+	swon_by varchar(30), 
+	swof_dttm timestamp, 
+	swof_resn_code varchar(10), 
+	swof_by varchar(30), 
+	deal_numb varchar(30), 
+	slmn_code varchar(30), 
+	main_pack_code varchar(30), 
+	main_pkgp_code varchar(30), 
+	main_pack_strt_dttm timestamp, 
+	main_pack_end_dttm timestamp, 
+	group_code varchar(10), 
+	sim_spcl_type_cd varchar(10), 
+	SWON_AREA_CODE varchar(10), 
+	kafka_time timestamp, 
+	load_time timestamp, 
+	execution_id int, 
+	event_date date 
+) AS COPY FROM 'hdfs://dtacprodnamenode/user/hive/warehouse/dtphto.db/stream_switch_on_off/*/*.*' PARQUET (hive_partition_cols='event_date');

@@ -1,0 +1,35 @@
+CREATE TABLE ${DB_BASE}.DWR_LCBS_INSTALLMENT_PLAN_DETAIL
+(
+    instalment_id varchar(30) NOT NULL,
+    account_code varchar(30) NOT NULL,
+    subscriber_number varchar(30) NOT NULL,
+    sale_order_id varchar(50) NOT NULL,
+    instalment_current_cycle int NOT NULL,
+    instalment_total_cycle int NOT NULL,
+    instalment_item varchar(50) NOT NULL,
+    instalment_item_desc varchar(255) NOT NULL,
+    item_price numeric(15,2) NOT NULL,
+    instalment_start_date timestamp NOT NULL,
+    instalment_end_date timestamp NOT NULL,
+    status varchar(1) NOT NULL,
+    latest_instalment_date timestamp NOT NULL,
+    next_instalment_date timestamp NOT NULL,
+    create_date_time timestamp,
+    update_date_time timestamp,
+    expire_date timestamp,
+    closure_description varchar(200),
+    instalment_cycle_number int,
+    charged_date timestamp,
+    charged_amount numeric(15,2),
+    send_charged varchar(1),
+    charged_status varchar(1),
+    status_date_time timestamp,
+    FILE_NAME varchar(600),
+    FILE_DATE date NOT NULL,
+    EXECUTION_ID int,
+    PROCESS_NAME varchar(600),
+    DW_LAST_UPDATE_TIME timestamp(0),
+    BUSINESS_DATE date
+);
+
+ 
