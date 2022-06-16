@@ -238,7 +238,7 @@ Func_Loading_Display_Summary() {
 	
     SCRIPTS=${SQL_Get_CTL_ID_and_FILE_ID}
     
-	. ${MasterBteq} -db "${DB}" -md "command" -cm "${SCRIPTS}" -ef "${FileTempA}" -lf "${LogTemp}"
+	. ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "${SCRIPTS}" -ef "${FileTempA}" -lf "${LogTemp}"
 
     if [ $? -ne 0 ]
     then
@@ -270,7 +270,7 @@ Func_Loading_Display_Summary() {
     #SCRIPTS=${SQL_GET_DETAIL_FILE_TRANSFER}
 	
     SCRIPTS=${SQL_GET_DETAIL_FILE_TRANSFER_NEW}
-    . ${MasterBteq} -db "${DB}" -md "command" -cm "${SCRIPTS}" -ef "${FileTempA}" -lf "${LogTemp}"
+    . ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "${SCRIPTS}" -ef "${FileTempA}" -lf "${LogTemp}"
 
     if [ $? -ne 0 ]
     then
@@ -353,7 +353,7 @@ Func_Loading_Display_Summary() {
 
     GET_FTPFILE_CMD=${SQL_GET_FTP_FILE}
 	
-    . ${MasterBteq} -db "${DB}" -md "command" -cm "${GET_FTPFILE_CMD}" -ef "${FileTempA}" -lf "${LogTemp}"
+    . ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "${GET_FTPFILE_CMD}" -ef "${FileTempA}" -lf "${LogTemp}"
 
     if [ $? -ne 0 ] || [ ! -s "${FileTempA}" ]
     then
@@ -463,7 +463,7 @@ Func_Loading_Display_Summary() {
 
     SQLcmd=$SQL_EXEC_CTLFW_EXPORT_CONSUMED
 
-    . ${MasterBteq} -db "${DB}" -md "command" -cm "$SQLcmd" -ef "${FileTempA}" -lf "${LogTemp}"
+    . ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "$SQLcmd" -ef "${FileTempA}" -lf "${LogTemp}"
 
     if [ $? -ne 0 ]
     then
