@@ -6,7 +6,7 @@
 # CREATED DATE : 2021-06-18
 #-------------------------------------------------------------------------------------------------
 # CHANGED REVISION
-# 
+# 2022-06-17 Watcharin Ko. Change Func_Get_Process_Env -md "command" to -md "mysql_command" and change database ${DB_CONTROL} to ${CTLMCDB}
 #=================================================================================================
 
 #-- Get Varible Parameter --#
@@ -31,13 +31,13 @@ Func_Get_Process_Env()
    rm -f ${LogTemp}
    
    SQL="
-   SELECT DATA_FILENAME FROM ${DB_CONTROL}.CTLFW_SYSTEM_FILE_EXTRACT SFE
+   SELECT DATA_FILENAME FROM ${CTLMCDB}.CTLFW_SYSTEM_FILE_EXTRACT SFE
    WHERE BUSINESSDATE = DATE'${BUSINESSDATE}'
-   AND ( CTL_ID,FILE_ID ) IN (SELECT CTL_ID,FILE_ID FROM ${DB_CONTROL}.CTLFW_FILE_PROCESS WHERE PROCESS_NAME ='P_OB_ALRT_DRHY_SMS_DTN_D')
+   AND ( CTL_ID,FILE_ID ) IN (SELECT CTL_ID,FILE_ID FROM ${CTLMCDB}.CTLFW_FILE_PROCESS WHERE PROCESS_NAME ='P_OB_ALRT_DRHY_SMS_DTN_D')
    ;
    "
 
-#  . ${MasterBteq} -db "${DB}" -md "command" -cm "${SQL}"  -ef "${FileTemp}" -lf "${LogTemp}"
+#   . ${MasterBteq} -db "${DB}" -md "command" -cm "${SQL}"  -ef "${FileTemp}" -lf "${LogTemp}"
    . ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "${SQL}"  -ef "${FileTemp}" -lf "${LogTemp}"
 
    if [ $? -ne 0 ]
@@ -66,6 +66,7 @@ Func_Get_Business()
         THEN (CASE WHEN CURRENT_TIME BETWEEN CAST('21:00:00' AS TIME) AND  CAST('23:59:59' AS TIME) OR CURRENT_TIME BETWEEN CAST('00:00:00' AS TIME) AND  CAST('07:00:00' AS TIME)
                    THEN TO_CHAR(CAST(DATE'${BUSINESSDATE}' + 2 AS DATE),'YYYYMMDD')||''
                    ELSE ''
+
               END)
         ELSE ''
    END
