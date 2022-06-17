@@ -104,13 +104,27 @@ Func_Bteq_MySQL_command()
   # mysql -u ${MYSQL_USER} -p${MYSQL_PASSWORD} -D ${MYSQL_DATABASE} -N -e "${Cmdline}" >${ExportFile} 2>>${LogFileName}
 
   if [ ! -z "${DB}" ] && [ "${ExecMode}" == "command" ]; then
-    #echo "Vertica....."
-    $VSQL_PATH -Atqa -o ${ExportFile} << EOF > ${LogFileName} 2>&1
-    \set ON_ERROR_STOP ON
-    \pset fieldsep ' '
-    ${Cmdline}
-    \q  
+
+    if [ ! -z ${ExportFile} ]; then
+      #echo "Vertica....."
+      $VSQL_PATH -Atqa -o ${ExportFile} << EOF > ${LogFileName} 2>&1
+      \set ON_ERROR_STOP ON
+      \pset fieldsep ' '
+      ${Cmdline}
+      \q  
 EOF
+
+    else
+      # Support .IF ACTIVITYCOUNT of Teradata
+      $VSQL_PATH -Atqa -o ${tmpoutFile} << EOF > ${LogFileName} 2>&1
+      \set ON_ERROR_STOP ON
+      ${SqlCmd}
+      \q  
+EOF
+    # End
+
+    fi
+
 
   elif [ -z ${ExportFile} ]; then
   	mysql -u ${MYSQL_USER} -p${MYSQL_PASSWORD} -D ${MYSQL_DATABASE} -N -e "${Cmdline}"                2>>${LogFileName}
@@ -136,6 +150,57 @@ EOF
   fi
 
   Func_Debug_Step "ExportFile" "${ExportFile}"
+
+
+  # G-Able Customize mode .IF ACTIVITYCOUNT of Teradata
+  # 2020-01-14
+  if [[ ${SqlCmd} =~ ".IF ACTIVITYCOUNT" ]] && [ ${RETURN_CODE} -eq 0 ]; then
+
+    msg_filter=""
+    iecho "INF: Mode check .IF ACTIVITYCOUNT"
+
+    # Get number of record from file
+    if [ -f ${tmpoutFile} -a ${RETURN_CODE} -eq 0 ];then
+      ACTIVITYCOUNT=$(wc -l ${tmpoutFile} | awk '{print $1}')
+    else
+      ACTIVITYCOUNT=0
+    fi
+    rm -f ${tmpoutFile}
+
+    if [[ "${SqlCmd}" =~ ".IF ACTIVITYCOUNT > 1 THEN .remark 'Failure 9999" ]];then    
+      #Support message .IF ACTIVITYCOUNT = 0 THEN .remark 'Failure 9999 : .. .QUIT 8
+      msg_filter=$(echo "${SqlCmd}" | grep '.IF ACTIVITYCOUNT')
+      iecho "INF: ${msg_filter}"
+      if [ $ACTIVITYCOUNT -gt 1 ];then
+        iecho "ERR: Result ACTIVITYCOUNT = $ACTIVITYCOUNT"
+        RETURN_CODE=8
+      else
+        iecho "INF: Result ACTIVITYCOUNT = $ACTIVITYCOUNT"
+      fi
+
+    elif [[ "${SqlCmd}" =~ ".IF ACTIVITYCOUNT <> 0 THEN .QUIT 8" ]];then
+      #Support message .IF ACTIVITYCOUNT <> 0 THEN .QUIT 8
+      msg_filter=$(echo "${SqlCmd}" | grep '.IF ACTIVITYCOUNT')
+      iecho "INF: ${msg_filter}"
+      if [ $ACTIVITYCOUNT -ne 0 ];then
+        iecho "ERR: Result ACTIVITYCOUNT = $ACTIVITYCOUNT"
+        RETURN_CODE=8
+      else
+        iecho "INF: Result ACTIVITYCOUNT = $ACTIVITYCOUNT"
+      fi
+      
+    elif [[ "${SqlCmd}" =~ ".IF ACTIVITYCOUNT = 0 THEN .QUIT 8" ]];then
+      #Support message .IF ACTIVITYCOUNT = 0 THEN .QUIT 8
+      msg_filter=$(echo "${SqlCmd}" | grep '.IF ACTIVITYCOUNT')
+      iecho "INF: ${msg_filter}"
+      if [ $ACTIVITYCOUNT -eq 0 ];then
+        iecho "ERR: Result ACTIVITYCOUNT = $ACTIVITYCOUNT"
+        RETURN_CODE=8
+      else
+        iecho "INF: Result ACTIVITYCOUNT = $ACTIVITYCOUNT"
+      fi
+    fi
+  fi  
 
   #if [ ${RETURN_CODE} -ne 0 ] && [ ${LogFileName} ]; then
   if [ ${LogFileName} ]; then
