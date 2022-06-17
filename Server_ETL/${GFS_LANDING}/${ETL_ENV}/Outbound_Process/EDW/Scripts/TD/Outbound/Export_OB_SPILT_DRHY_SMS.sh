@@ -37,7 +37,8 @@ Func_Get_Process_Env()
    ;
    "
 
-   . ${MasterBteq} -db "${DB}" -md "command" -cm "${SQL}"  -ef "${FileTemp}" -lf "${LogTemp}"
+#  . ${MasterBteq} -db "${DB}" -md "command" -cm "${SQL}"  -ef "${FileTemp}" -lf "${LogTemp}"
+   . ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "${SQL}"  -ef "${FileTemp}" -lf "${LogTemp}"
 
    if [ $? -ne 0 ]
    then
