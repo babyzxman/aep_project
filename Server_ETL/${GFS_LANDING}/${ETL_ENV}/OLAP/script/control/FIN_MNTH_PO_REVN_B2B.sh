@@ -1,6 +1,6 @@
 #!/bin/bash
 ##########################################################################################
-# Script Name    : FIN_MNTH_POP_REVN_B2B.sh
+# Script Name    : FIN_MNTH_PO_REVN_B2B.sh
 # Parameter      : DateID
 # Project        : Ebiz/OLAP
 # Area           : Summary report - FINANCE
