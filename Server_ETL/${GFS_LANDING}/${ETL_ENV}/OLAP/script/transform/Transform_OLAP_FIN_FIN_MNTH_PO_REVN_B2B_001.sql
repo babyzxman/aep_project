@@ -1,14 +1,14 @@
 /*#######################################################################
-#  Script          :  Transform_OLAP_FIN_FIN_MNTH_PP_REVN_B2B.sql
+#  Script          :  Transform_OLAP_FIN_FIN_MNTH_PO_REVN_B2B.sql
 #  Project         :  DTAC - AEP
-#  Process name    :  FIN_MNTH_PP_REVN_B2B
+#  Process name    :  FIN_MNTH_PO_REVN_B2B
 #  Team            :  BI
 #  Developer       :  Kanokwan R. 
 #  SA              :  
 #  Description     :  
 #  --------------------------------------------------------------------
 #  Purpose         :  SQL Script to load T3 
-#  Target Table    :  DTPVTA.MNTH_PP_REVN_B2B
+#  Target Table    :  DTPVTA.MNTH_PO_REVN_B2B
 #  ---------------------------------------------------------------------
 #  DATABASE VARIABLES AND SUBSTITUTE VALUES
 #      ${DB_RUNNING}  =  VERTICA
