@@ -1,33 +1,39 @@
+--########################################################################
+--# Script        : Transform_OLAP_DASH_DASH_DAIL_PO_SUBR_GA_001.sql
+--# Project       :
+--# Area Name     : Dashboard (DASH)
+--# Process name  : DASH_DAIL_PO_SUBR_GA
+--# Team          : BI
+--# SA            :
+--# Developer     : Watcharin Ko.
+--# Description   : Postpaid Gross Add Transaction
+--# ----------------------------------------------------------------------
+--# Purpose       : SQL Script to load T3
+--# Target table  : DTPVTA_DASH.DAIL_PO_SUBR_GA
+--# ----------------------------------------------------------------------
+--# DATABASE VARIABLES AND SUBSTITUTE VALUES
+--#     ${DATE_DATE}   = Businessdate
+--#     ${DB_RUNNING}  = VERTICA
+--#     ${DB_STAGE}    = DTPVTT
+--#     ${DB_ODS}      = DTPVTO
+--#     ${DB_AGG}      = DTPVTA
+--#     ${DB_TRG}      = DTPVTC
+--#     ${DB_COMMON}   = DTPVTC
+--#     ${DB_BASE}     = DTPVTB
+--#     ${DB_AGG_DASH} = DTPVTA_DASH
+--# ----------------------------------------------------------------------
+--# Change Log History:
+--# Changed Date      Changed By             Descriptions
+--# ----------------------------------------------------------------------
+--# 2022-01-21        Watcharin Ko.          Initial Version
+--# 2022-03-01        Watcharin Ko.          SR70468 Postpaid Performance
+--# --------------------------------------------------------------------------
 --##########################################################################--
---# Script        : Transform_OLAP_DASH_DASH_DAIL_PO_SUBR_GA_001.sql       #--
---# Project       :                                                        #--
---# Area Name     : Dashboard (DASH)                                       #--
---# Process name  : DASH_DAIL_PO_SUBR_GA                                   #--
---# Team          : BI                                                     #--
---# SA            :                                                        #--
---# Developer     : Watcharin Ko.                                          #--
---# Description   : Postpaid Gross Add Transaction                         #--
---# ---------------------------------------------------------------------- #--
---# Purpose       : SQL Script to load T3                                  #--
---# Target table  : DTPVTA_DASH.DAIL_PO_SUBR_GA                            #--
---# ---------------------------------------------------------------------- #--
---# DATABASE VARIABLES AND SUBSTITUTE VALUES                               #--
---#     ${DATE_DATE}   = Businessdate                                      #--
---#     ${DB_RUNNING}  = VERTICA                                           #--
---#     ${DB_STAGE}    = DTPVTT                                            #--
---#     ${DB_ODS}      = DTPVTO                                            #--
---#     ${DB_AGG}      = DTPVTA                                            #--
---#     ${DB_TRG}      = DTPVTC                                            #--
---#     ${DB_COMMON}   = DTPVTC                                            #--
---#     ${DB_BASE}     = DTPVTB                                            #--
---#     ${DB_AGG_DASH} = DTPVTA_DASH                                       #--
---# ---------------------------------------------------------------------- #--
---# Change Log History:                                                    #--
---# Changed Date      Changed By             Descriptions                  #--
---# ---------------------------------------------------------------------- #--
---# 2022-01-21        Watcharin Ko.          Initial Version               #--
---# ---------------------------------------------------------------------- #--
+
 --##########################################################################--
+--# Master Caster Province
+--##########################################################################--
+DROP TABLE IF EXISTS TEMP_CLSTR_MAST;
 
 CREATE LOCAL TEMP TABLE TEMP_CLSTR_MAST  ON COMMIT PRESERVE ROWS AS ( 
 SELECT
@@ -40,6 +46,11 @@ GROUP BY 1,2,3,4,5,6,7,8,9
 ORDER BY 1,2,3,4,6,8
 );
 
+--##########################################################################--
+--# Master Partner
+--##########################################################################--
+DROP TABLE IF EXISTS TEMP_MAST_DMS_PRTNR_INFO;
+
 CREATE LOCAL TEMP TABLE TEMP_MAST_DMS_PRTNR_INFO ON COMMIT PRESERVE ROWS AS (
 SELECT DISTINCT
      PRTNR_ID
@@ -47,6 +58,11 @@ SELECT DISTINCT
     ,PRTNR_NM
 FROM ${DB_AGG}.MAST_DMS_PRTNR_INFO
 ) ;
+
+--##########################################################################--
+--# Master Partner By Channel
+--##########################################################################--
+DROP TABLE IF EXISTS TEMP_MAST_DMS_PRTNR_INFO_CHNL;
 
 CREATE LOCAL TEMP TABLE TEMP_MAST_DMS_PRTNR_INFO_CHNL ON COMMIT PRESERVE ROWS AS ( 
 SELECT DISTINCT
@@ -58,24 +74,49 @@ SELECT DISTINCT
 FROM ${DB_AGG}.CLSTR_DMS_PRTNR_MAPP_CHANNEL
 );
 
-CREATE LOCAL TEMP TABLE TEMP_CLSTR_DAIL_NET_ADD ON COMMIT PRESERVE ROWS AS ( 
+--##########################################################################--
+--# CLSTR_DAIL_NET_ADD
+--##########################################################################--
+DROP TABLE IF EXISTS TEMP_CLSTR_DAIL_NET_ADD_1;
+
+CREATE LOCAL TEMP TABLE TEMP_CLSTR_DAIL_NET_ADD_1 ON COMMIT PRESERVE ROWS AS ( 
 SELECT
-     CAST(TO_CHAR(DAY_ID,'YYYYMM') AS INTEGER) AS MNTH_ID
-    ,DAY_ID
-    ,SUBR_ID
-    ,SBSCRPN_ID
-    ,CASE ACCT_CLASS_CD  WHEN 'I' THEN 'Individual' WHEN 'S' THEN 'SME' WHEN 'C' THEN 'Corporate' ELSE 'Individual' END ACCT_CLASS_NM
-    ,CASE WHEN ACTVN > 0 THEN 'Sale' WHEN PORT_IN > 0 THEN 'Port In' WHEN PP2PO > 0 THEN 'Pre to Post' END AS SWON_TYPE
-    ,RTR_ID
-    ,DTR_ID
-    ,PROVNC_CD
-    ,AMPHUR_CD
-    ,TMBN_CD
-    ,CHNL
-    ,SGMT_CD
-    ,CORP_M2M
-    ,DVC_BUNDLED
+     CAST(TO_CHAR(A.DAY_ID,'YYYYMM') AS INTEGER) AS MNTH_ID
+    ,A.DAY_ID
+    ,A.SUBR_ID
+    ,A.SBSCRPN_ID
+    ,CASE A.ACCT_CLASS_CD  WHEN 'I' THEN 'Individual' WHEN 'S' THEN 'SME' WHEN 'C' THEN 'Corporate' ELSE 'Individual' END ACCT_CLASS_NM
+    ,CASE WHEN A.ACTVN > 0 THEN 'Sale' WHEN A.PORT_IN > 0 THEN 'Port In' WHEN A.PP2PO > 0 THEN 'Pre to Post' END AS SWON_TYPE
+    ,A.RTR_ID
+    ,A.DTR_ID
+    ,A.PROVNC_CD
+    ,A.AMPHUR_CD
+    ,A.TMBN_CD
+    ,A.CHNL
+    ,A.SGMT_CD
+    ,A.CORP_M2M
+    ,A.DVC_BUNDLED
+    ,C.PKG_TYPE_GRP_DESC
+    ,CASE WHEN B.PACK_NM LIKE '%dtac%Business%' THEN 'C&S'
+          WHEN B.PACK_NM LIKE '%SME%'           THEN 'C&S'
+          WHEN B.PACK_NM LIKE '%Corp%'          THEN 'C&S'
+          WHEN B.PACK_NM LIKE '%B2C%'           THEN 'C&S'
+          WHEN B.PACK_NM LIKE '%B2B%'           THEN 'C&S'
+          WHEN B.PACK_CD IS NULL                THEN 'Other'
+          ELSE C.MAIN_PKG_GRP
+     END AS MAIN_PKG_GRP
+    ,C.SUB_MAIN_PKG_GRP
+    ,A.PORT_IN
+--  ,CASE WHEN A.PORT_IN > 0 AND C.SUB_MAIN_PKG_GRP = 'dtacGO_SNS' THEN 'Device'
+--        WHEN A.DVC_BUNDLED = '2) Device Bundled' THEN 'Device'
+--        ELSE 'Sim-Only'
+--   END AS SELL_TYPE
 FROM ${DB_AGG}.CLSTR_DAIL_NET_ADD A
+LEFT JOIN ${DB_AGG}.MAPP_PACK AS B
+ON A.OFFER_ID = B.OFFER_ID
+LEFT JOIN ${DB_AGG}.MAST_PKG_INFLOW AS C
+ON C.PKG_CD = B.PACK_CD
+
 WHERE COALESCE(A.ACTVN,0) + COALESCE(A.PORT_IN,0) + COALESCE(A.PP2PO,0) > 0
 AND A.DAY_ID BETWEEN DATE'${DATE_DATE}' - 10 AND DATE'${DATE_DATE}'
 AND A.ACCT_TYPE_CD = 1 /* Postpaid */
@@ -83,26 +124,80 @@ ORDER BY 2,3,4
 );
 
 --##########################################################################--
+--# Device Bundled
+--##########################################################################--
+DROP TABLE IF EXISTS TEMP_SUBR_DVC_BUNDLED_ANLS;
+CREATE LOCAL TEMPORARY TABLE TEMP_SUBR_DVC_BUNDLED_ANLS ON COMMIT PRESERVE ROWS AS (
+SELECT NET_ADD.SBSCRPN_ID,'Y' AS DVC_BUNDLE_FLAG_ANLS
+FROM TEMP_CLSTR_DAIL_NET_ADD_1 AS NET_ADD
+
+INNER JOIN ${DB_AGG}.DIM_PKG_SPLMNTRY AS SPLM
+ON SPLM.SBSCRPN_ID = NET_ADD.SBSCRPN_ID
+
+WHERE SPLM.ACCT_TYPE_NM = 'Postpaid'
+AND SPLM.PKG_CD IN (SELECT PKG_CD FROM ${DB_AGG}.CVM_MASTER_DEVICE WHERE UPPER(BLOCK_TYPE) LIKE UPPER('%DEVICE%'))
+
+AND SPLM.PKG_END_DT > SPLM.PKG_START_DT
+AND CAST(SPLM.PKG_END_DT AS DATE) <> CAST(SPLM.PKG_START_DT AS DATE)
+
+AND CAST(SPLM.PKG_START_DT AS DATE) BETWEEN NET_ADD.DAY_ID AND NET_ADD.DAY_ID + 10
+
+LIMIT 1 OVER (PARTITION BY NET_ADD.SBSCRPN_ID ORDER BY SPLM.PKG_START_DT DESC)
+);
+
+DROP TABLE IF EXISTS TEMP_CLSTR_DAIL_NET_ADD;
+CREATE LOCAL TEMP TABLE TEMP_CLSTR_DAIL_NET_ADD ON COMMIT PRESERVE ROWS AS ( 
+SELECT 
+     A.MNTH_ID
+    ,A.DAY_ID
+    ,A.SUBR_ID
+    ,A.SBSCRPN_ID
+    ,A.ACCT_CLASS_NM
+    ,A.SWON_TYPE
+    ,A.RTR_ID
+    ,A.DTR_ID
+    ,A.PROVNC_CD
+    ,A.AMPHUR_CD
+    ,A.TMBN_CD
+    ,A.CHNL
+    ,A.SGMT_CD
+    ,A.CORP_M2M
+    ,A.DVC_BUNDLED
+    ,A.PKG_TYPE_GRP_DESC
+    ,A.MAIN_PKG_GRP
+    ,A.SUB_MAIN_PKG_GRP
+    ,CASE WHEN A.PORT_IN > 0 AND A.SUB_MAIN_PKG_GRP = 'dtacGO_SNS' THEN 'Device'
+          WHEN B.DVC_BUNDLE_FLAG_ANLS = 'Y' THEN 'Device'
+          ELSE 'Sim-Only'
+     END AS SELL_TYPE
+    ,COALESCE(B.DVC_BUNDLE_FLAG_ANLS,'N') AS DVC_BUNDLE_FLAG_ANLS
+FROM TEMP_CLSTR_DAIL_NET_ADD_1 A
+LEFT JOIN TEMP_SUBR_DVC_BUNDLED_ANLS B
+ON A.SBSCRPN_ID = B.SBSCRPN_ID
+ORDER BY 2,3,4
+);
+
+DROP TABLE IF EXISTS TEMP_CLSTR_DAIL_NET_ADD_1 ;
+
+--##########################################################################--
 --# KNOXGUARD Flag
 --##########################################################################--
+DROP TABLE IF EXISTS TEMP_KNOXGUARD_PKG;
+
 CREATE LOCAL TEMPORARY TABLE TEMP_KNOXGUARD_PKG ON COMMIT PRESERVE ROWS AS (
 SELECT 
      A.DAY_ID
     ,A.SUBR_ID
     ,'Y' AS KNOXGUARD_FLAG
-
 FROM TEMP_CLSTR_DAIL_NET_ADD AS A
-
 INNER JOIN ${DB_AGG}.DIM_PKG_SPLMNTRY AS B
 ON A.SBSCRPN_ID = B.SBSCRPN_ID  
-
 WHERE 1=1
 AND TRIM(B.ACCT_TYPE_NM) = 'Postpaid'
 AND UPPER(B.PKG_NM) LIKE '%KNOX%'
 AND TRIM(B.ACCT_TYPE_NM) = 'Postpaid'
 AND CAST(B.PKG_START_DT AS DATE) BETWEEN A.DAY_ID AND A.DAY_ID + INTERVAL '29' DAY
 AND (CAST(B.PKG_END_DT AS DATE) - CAST (B.PKG_START_DT AS DATE)) >= 2
-
 GROUP BY 1,2
 ORDER BY 1,2
 ) ;
@@ -110,11 +205,32 @@ ORDER BY 1,2
 --##########################################################################--
 --# Package Fee
 --##########################################################################--
+
+CREATE LOCAL TEMP TABLE TEMP_PACK_FEE_GA ON COMMIT PRESERVE ROWS AS ( 
+SELECT 
+    A.DAY_ID
+   ,B.SWTCH_ON_DT ::DATE AS SWTCH_ON_DT
+   ,A.SBSCRPN_ID
+   ,SUM(ZEROIFNULL(C.PACK_FEE)) + SUM(ZEROIFNULL(B.DSCT_AMNT)) AS SUM_OF_PACK_FEE_AMNT
+FROM TEMP_CLSTR_DAIL_NET_ADD AS A
+
+LEFT JOIN ${DB_AGG}.CLSTR_DAIL_PACK_FEE AS B
+ON    A.SBSCRPN_ID = B.SBSCRPN_ID
+AND   A.DAY_ID = B.DAY_ID
+
+LEFT JOIN ${DB_AGG}.ODS_DEF_CLSTR_PACK_FEE AS C
+ON    B.PKGP_CD = C.PKGP_CD
+AND   B.DAY_ID BETWEEN C.REC_START_DT AND C.REC_END_DT
+
+GROUP BY 1,2,3
+);
+
 CREATE LOCAL TEMP TABLE TEMP_PACK_FEE ON COMMIT PRESERVE ROWS AS ( 
 SELECT 
     A.SBSCRPN_ID
    ,A.SWTCH_ON_DT
    ,A.OFFER_ID
+   ,A.PKGP_CD
    ,A.MAIN_PKG_GRP
    ,A.DSCT_AMNT
    ,A.PACK_FEE_AMNT
@@ -135,22 +251,20 @@ SELECT
     A.SBSCRPN_ID
    ,A.SWTCH_ON_DT ::DATE AS SWTCH_ON_DT
    ,A.OFFER_ID
+   ,A.PKGP_CD
    ,C.PKG_GRP AS MAIN_PKG_GRP
    ,MAX(A.DSCT_AMNT) AS DSCT_AMNT
    ,MAX(B.PACK_FEE)  AS PACK_FEE_AMNT
    ,SUM(ZEROIFNULL(B.PACK_FEE)) + SUM(ZEROIFNULL(A.DSCT_AMNT)) AS SUM_OF_PACK_FEE_AMNT
 FROM ${DB_AGG}.CLSTR_DAIL_PACK_FEE AS A
-
 LEFT JOIN ${DB_AGG}.ODS_DEF_CLSTR_PACK_FEE AS B
 ON    A.PKGP_CD = B.PKGP_CD
 AND   A.DAY_ID BETWEEN B.REC_START_DT AND B.REC_END_DT
-
 LEFT JOIN ${DB_AGG}.DIM_OFFER AS C
 ON A.OFFER_ID = C.OFFER_ID
-
 --WHERE A.DAY_ID = DATE'${DATE_DATE}'
 WHERE A.DAY_ID IN (SELECT DAY_ID FROM (SELECT MNTH_ID,MAX(DAY_ID) DAY_ID FROM TEMP_CLSTR_DAIL_NET_ADD GROUP BY 1) A ) /*Support End Month)*/
-GROUP BY 1,2,3,4
+GROUP BY 1,2,3,4,5
 ) A
 ORDER BY 2,1
 );
@@ -159,6 +273,7 @@ CREATE LOCAL TEMP TABLE TEMP_CURR_PACK_FEE ON COMMIT PRESERVE ROWS AS (
 SELECT
     SBSCRPN_ID
    ,SWTCH_ON_DT
+   ,PKGP_CD
    ,OFFER_ID
    ,MAIN_PKG_GRP
    ,DSCT_AMNT
@@ -169,10 +284,40 @@ FROM TEMP_PACK_FEE
 WHERE SWTCH_ON_DT BETWEEN DATE'${DATE_DATE}' - 10 AND DATE'${DATE_DATE}'
 );
 
+DROP TABLE IF EXISTS TEMP_CURR_PACK_FEE_ANLS;
+
+CREATE LOCAL TEMP TABLE TEMP_CURR_PACK_FEE_ANLS ON COMMIT PRESERVE ROWS AS ( 
+SELECT
+    SBSCRPN_ID
+   ,A.DAY_ID
+   ,CASE WHEN ZeroIfNull(A.SUM_OF_PACK_FEE_AMNT) <= 199  THEN 'p) <= 199'
+         WHEN ZeroIfNull(A.SUM_OF_PACK_FEE_AMNT) <= 249  THEN 'o) <= 249'
+         WHEN ZeroIfNull(A.SUM_OF_PACK_FEE_AMNT) <= 299  THEN 'n) <= 299'
+         WHEN ZeroIfNull(A.SUM_OF_PACK_FEE_AMNT) <= 399  THEN 'm) <= 399'
+         WHEN ZeroIfNull(A.SUM_OF_PACK_FEE_AMNT) <= 499  THEN 'l) <= 499'
+         WHEN ZeroIfNull(A.SUM_OF_PACK_FEE_AMNT) <= 599  THEN 'k) <= 599'
+         WHEN ZeroIfNull(A.SUM_OF_PACK_FEE_AMNT) <= 699  THEN 'j) <= 699'
+         WHEN ZeroIfNull(A.SUM_OF_PACK_FEE_AMNT) <= 799  THEN 'i) <= 799'
+         WHEN ZeroIfNull(A.SUM_OF_PACK_FEE_AMNT) <= 899  THEN 'h) <= 899'
+         WHEN ZeroIfNull(A.SUM_OF_PACK_FEE_AMNT) <= 999  THEN 'g) <= 999'
+         WHEN ZeroIfNull(A.SUM_OF_PACK_FEE_AMNT) <= 1099 THEN 'f) <= 1099'
+         WHEN ZeroIfNull(A.SUM_OF_PACK_FEE_AMNT) <= 1299 THEN 'e) <= 1299'
+         WHEN ZeroIfNull(A.SUM_OF_PACK_FEE_AMNT) <= 1499 THEN 'd) <= 1499'
+         WHEN ZeroIfNull(A.SUM_OF_PACK_FEE_AMNT) <= 1999 THEN 'c) <= 1999'
+         WHEN ZeroIfNull(A.SUM_OF_PACK_FEE_AMNT) <= 2499 THEN 'b) <= 2499'
+         WHEN ZeroIfNull(A.SUM_OF_PACK_FEE_AMNT) >  2499 THEN 'a) > 2499'
+         ELSE 'q) other' 
+    END AS SUM_OF_PACK_FEE_BAND
+   ,SUM_OF_PACK_FEE_AMNT
+FROM TEMP_PACK_FEE_GA AS A
+);
+
+
 --##########################################################################--
 --# RRP_PRICE
 --##########################################################################--
 DROP TABLE IF EXISTS TEMP_SBSCRPN_POP;
+
 CREATE LOCAL TEMPORARY TABLE  TEMP_SBSCRPN_POP ON COMMIT PRESERVE ROWS AS (
 SELECT DISTINCT
      A.DAY_ID
@@ -188,19 +333,22 @@ SELECT DISTINCT
     ,F.DLR_CD
     ,F.DLR_NM
     ,C.ID_TYPE
+    ,F.SPCL_TYPE_CD
 FROM TEMP_CLSTR_DAIL_NET_ADD AS A
 INNER JOIN ${DB_AGG}.SNP_SBSCRPN_POP AS F
 ON  A.DAY_ID = F.DAY_ID 
 AND A.SBSCRPN_ID = F.SBSCRPN_ID
-INNER JOIN ${DB_BASE}.DWR_CCB_CS_CUST AS C
+INNER JOIN DTPVTB.DWR_CCB_CS_CUST AS C
 ON  F.ACCT_ID = C.CUST_NUMB
 ) SEGMENTED BY HASH(DAY_ID,SBSCRPN_ID,MSISDN) ALL NODES; ;
 
 DROP TABLE IF EXISTS TEMP_SELL_OUT_IMEI;
+
 CREATE LOCAL TEMPORARY TABLE  TEMP_SELL_OUT_IMEI ON COMMIT PRESERVE ROWS AS (
 SELECT
      A.DAY_ID
     ,A.SBSCRPN_ID
+    ,B.MODEL
     ,CASE WHEN (B.MSISDN IS NOT NULL AND B.MODEL IS NULL) THEN 'OPENMARKET' 
           WHEN ZEROIFNULL(B.UNIT_SELLING_PRICE) <= 4599   THEN '1) <= 4599'
           WHEN ZEROIFNULL(B.UNIT_SELLING_PRICE) <= 5999   THEN '2) > 4599'
@@ -212,25 +360,22 @@ SELECT
      END AS RRP_PRICE_BAND
     ,B.UNIT_SELLING_PRICE AS RRP_PRICE_AMNT
 FROM TEMP_SBSCRPN_POP AS A
-
 LEFT JOIN ${DB_AGG}.DAIL_SELL_OUT_IMEI AS B
 ON  B.MSISDN = A.MSISDN
 AND B.TRAN_TYPE = 'SL' -- SL = Sale
 WHERE  B.DOCUMENT_DATE BETWEEN A.DAY_ID AND A.DAY_ID + 7
 LIMIT 1 OVER (PARTITION BY A.SBSCRPN_ID ORDER BY B.DOCUMENT_DATE DESC) 
 );
-
 DROP TABLE IF EXISTS TEMP_DAIL_PO_SUBR_GA;
+
 CREATE LOCAL TEMP TABLE TEMP_DAIL_PO_SUBR_GA ON COMMIT PRESERVE ROWS AS ( 
 SELECT
-     A.MNTH_ID
-    ,A.DAY_ID
+     A.MNTH_ID AS SWON_MNTH_ID
+    ,A.DAY_ID AS SWON_DT
     ,A.SUBR_ID
     ,A.SBSCRPN_ID
-
     ,A.ACCT_CLASS_NM
     ,A.SWON_TYPE
-
     ,B.PO_ZONE_EN  AS ZONE_EN
     ,B.PO_CLSTR_NM AS CLSTR_NM
     ,B.PROVINCE_CD AS PROVINCE_CD
@@ -239,38 +384,52 @@ SELECT
     ,B.AMPHUR_EN   AS AMPHUR_EN
     ,B.TUMBON_CD   AS TUMBON_CD
     ,B.TUMBON_EN   AS TUMBON_EN
-
     ,D.PRTNR_CD AS DTR_CD
     ,D.PRTNR_NM AS DTR_NM
     ,C.PRTNR_CD AS RTR_CD
     ,C.PRTNR_NM AS RTR_NM
-
-   ,CASE WHEN A.CHNL = 'Call center' THEN 'Call center'
-         WHEN A.CHNL = 'SelfService' THEN 'SelfService'
-         WHEN A.CHNL IN ('OnlineMedia','OnlineStore','Online') THEN 'Digital'
-         WHEN F.MAP_PRTNR_CHNL_TYPE = 'Branded' AND F.MAP_RTR_TYPE = 'dtac center FOFO' THEN 'FOFO'
-         WHEN F.MAP_PRTNR_CHNL_TYPE = 'Branded' AND F.MAP_RTR_TYPE = 'dtac hall' AND F.MAP_RTR_SUB_TYPE <> 'Postpaid VAN' THEN 'dtac Hall'
-         WHEN F.MAP_PRTNR_CHNL_TYPE = 'Branded' AND F.MAP_RTR_TYPE = 'dtac center COCO' THEN 'COCO'
-         WHEN F.MAP_PRTNR_CHNL_TYPE = 'Branded' AND F.MAP_RTR_TYPE = 'dtac express' THEN 'dtac Express'
-         WHEN F.MAP_PRTNR_CHNL_TYPE = 'Retail'  AND ( UPPER(F.MAP_RTR_SUB_TYPE) LIKE '%BLUE SHOP%'
-           OR UPPER(F.MAP_RTR_SUB_TYPE) IN ('FIGHTBACK -  BLUE SHOP','FIGHTBACK -  SIM WHOLESALES','FIGHTBACK & WIN BACK -  BLUE SHOP','FIGHTBACK & WIN BACK -  SIM WHOLESALES','SIM WHOLESALES','WIN BACK -  BLUE SHOP')) THEN 'Blue Shop'
-         WHEN F.MAP_PRTNR_CHNL_TYPE = 'Branded' AND F.MAP_RTR_TYPE = 'dtac hall' AND F.MAP_RTR_SUB_TYPE = 'Postpaid VAN' THEN 'Postpaid VAN'
-         WHEN F.MAP_PRTNR_CHNL_TYPE = 'Consumer Direct Sales' AND F.MAP_RTR_TYPE = 'Van' AND F.MAP_RTR_SUB_TYPE = 'Van' THEN 'Postpaid VAN'
-         WHEN F.MAP_PRTNR_CHNL_TYPE = 'Consumer Direct Sales' AND F.MAP_PRTNR_CHNL_SUB_TYPE = 'Event' THEN 'Key Account'
-         WHEN F.MAP_PRTNR_CHNL_TYPE = 'Partner' AND F.MAP_PRTNR_CHNL_SUB_TYPE = 'Telco Chain Stores  & IT Chain Stores' THEN 'Key Account'
-         WHEN F.MAP_PRTNR_CHNL_TYPE = 'Partner' AND F.MAP_PRTNR_CHNL_SUB_TYPE = 'Moderntrade'  THEN 'Modern Trade'
-         WHEN F.MAP_PRTNR_CHNL_TYPE = 'SME' THEN 'SME'
-         WHEN A.SGMT_CD = 3000 AND COALESCE(A.CORP_M2M,0) = 0 THEN 'SME'
-         WHEN A.SGMT_CD = 1000 AND COALESCE(A.CORP_M2M,0) = 0 THEN 'Corp'
-         WHEN (A.SGMT_CD = 3000 OR A.SGMT_CD = 1000) AND COALESCE(A.CORP_M2M,0) = 1 THEN 'Corp M2M'
-         ELSE 'Other'
+    ,CASE WHEN A.CHNL = 'Call center' THEN 'Call center'
+          WHEN A.CHNL = 'SelfService' THEN 'SelfService'
+          WHEN A.CHNL IN ('OnlineMedia','OnlineStore','Online') THEN 'Digital'
+          WHEN F.MAP_PRTNR_CHNL_TYPE = 'Branded' AND F.MAP_RTR_TYPE = 'dtac center FOFO' THEN 'FOFO'
+          WHEN F.MAP_PRTNR_CHNL_TYPE = 'Branded' AND F.MAP_RTR_TYPE = 'dtac hall' AND F.MAP_RTR_SUB_TYPE <> 'Postpaid VAN' THEN 'dtac Hall'
+          WHEN F.MAP_PRTNR_CHNL_TYPE = 'Branded' AND F.MAP_RTR_TYPE = 'dtac center COCO' THEN 'COCO'
+          WHEN F.MAP_PRTNR_CHNL_TYPE = 'Branded' AND F.MAP_RTR_TYPE = 'dtac express' THEN 'dtac Express'
+          WHEN F.MAP_PRTNR_CHNL_TYPE = 'Retail'  AND ( UPPER(F.MAP_RTR_SUB_TYPE) LIKE '%BLUE SHOP%'
+            OR UPPER(F.MAP_RTR_SUB_TYPE) IN ('FIGHTBACK -  BLUE SHOP','FIGHTBACK -  SIM WHOLESALES','FIGHTBACK & WIN BACK -  BLUE SHOP','FIGHTBACK & WIN BACK -  SIM WHOLESALES','SIM WHOLESALES','WIN BACK -  BLUE SHOP')) THEN 'Blue Shop'
+          WHEN F.MAP_PRTNR_CHNL_TYPE = 'Branded' AND F.MAP_RTR_TYPE = 'dtac hall' AND F.MAP_RTR_SUB_TYPE = 'Postpaid VAN' THEN 'Postpaid VAN'
+          WHEN F.MAP_PRTNR_CHNL_TYPE = 'Consumer Direct Sales' AND F.MAP_RTR_TYPE = 'Van' AND F.MAP_RTR_SUB_TYPE = 'Van' THEN 'Postpaid VAN'
+          WHEN F.MAP_PRTNR_CHNL_TYPE = 'Consumer Direct Sales' AND F.MAP_PRTNR_CHNL_SUB_TYPE = 'Event' THEN 'Key Account'
+          WHEN F.MAP_PRTNR_CHNL_TYPE = 'Partner' AND F.MAP_PRTNR_CHNL_SUB_TYPE = 'Telco Chain Stores  & IT Chain Stores' THEN 'Key Account'
+          WHEN F.MAP_PRTNR_CHNL_TYPE = 'Partner' AND F.MAP_PRTNR_CHNL_SUB_TYPE = 'Moderntrade'  THEN 'Modern Trade'
+          WHEN F.MAP_PRTNR_CHNL_TYPE = 'SME' THEN 'SME'
+          WHEN A.SGMT_CD = 3000 AND COALESCE(A.CORP_M2M,0) = 0 THEN 'SME'
+          WHEN A.SGMT_CD = 1000 AND COALESCE(A.CORP_M2M,0) = 0 THEN 'Corp'
+          WHEN (A.SGMT_CD = 3000 OR A.SGMT_CD = 1000) AND COALESCE(A.CORP_M2M,0) = 1 THEN 'Corp M2M'
+          ELSE 'Other'
      END AS CHANNEL
-
+    ,CASE WHEN A.CHNL = 'Call center' THEN 'l) Call center'
+          WHEN A.CHNL = 'OnlineMedia' THEN 'm) OnlineMedia'
+          WHEN A.CHNL = 'OnlineStore' THEN 'n) OnlineStore'
+          WHEN A.CHNL = 'Online' THEN 'p) Online'
+          WHEN A.CHNL = 'SelfService' THEN 'o) SelfService'
+          WHEN F.MAP_PRTNR_CHNL_TYPE = 'Branded' AND F.MAP_RTR_TYPE = 'dtac center FOFO'  THEN 'a) FOFO'
+          WHEN F.MAP_PRTNR_CHNL_TYPE = 'Branded' AND F.MAP_RTR_TYPE = 'dtac hall' AND F.MAP_RTR_SUB_TYPE <> 'Postpaid VAN' THEN 'b) dtac Hall'
+          WHEN F.MAP_PRTNR_CHNL_TYPE = 'Branded' AND F.MAP_RTR_TYPE = 'dtac center COCO' THEN 'c) COCO'
+          WHEN F.MAP_PRTNR_CHNL_TYPE = 'Branded' AND F.MAP_RTR_TYPE = 'dtac express' THEN 'd) dtac Express'
+          WHEN F.MAP_PRTNR_CHNL_TYPE = 'Retail'  AND (UPPER(F.MAP_RTR_SUB_TYPE) LIKE '%BLUE SHOP%' OR UPPER(F.MAP_RTR_SUB_TYPE) LIKE '%SIM WHOLESALES%') THEN 'e) Blue Shop'
+          WHEN F.MAP_PRTNR_CHNL_TYPE = 'Branded' AND F.MAP_RTR_TYPE = 'dtac hall' AND F.MAP_RTR_SUB_TYPE = 'Postpaid VAN' THEN 'f) Postpaid VAN'
+          WHEN F.MAP_PRTNR_CHNL_TYPE = 'Consumer Direct Sales' AND F.MAP_RTR_TYPE = 'Van' AND F.MAP_RTR_SUB_TYPE = 'Van' THEN 'f) Postpaid VAN'
+          WHEN F.MAP_PRTNR_CHNL_TYPE = 'Consumer Direct Sales' AND F.MAP_PRTNR_CHNL_SUB_TYPE = 'Event' THEN 'g) Key Account'
+          WHEN F.MAP_PRTNR_CHNL_TYPE = 'Partner' AND F.MAP_PRTNR_CHNL_SUB_TYPE = 'Telco Chain Stores  & IT Chain Stores' THEN 'g) Key Account'
+          WHEN F.MAP_PRTNR_CHNL_TYPE = 'Partner' AND F.MAP_PRTNR_CHNL_SUB_TYPE = 'Moderntrade'  THEN 'h) Modern Trade'
+          WHEN F.MAP_PRTNR_CHNL_TYPE = 'Telesales' THEN 'i) Telesale'
+     ELSE 'j) Others' END AS CHANNEL_ANLS
     ,CASE A.CORP_M2M WHEN 1 THEN 'Y' ELSE 'N' END AS M2M_FLAG
     ,CASE WHEN A.DVC_BUNDLED = '2) Device Bundled' THEN 'Y' ELSE 'N' END AS DVC_BUNDLE_FLAG
+    ,A.DVC_BUNDLE_FLAG_ANLS
     ,COALESCE(H.KNOXGUARD_FLAG,'N') AS KNOXGUARD_FLAG
     ,CASE WHEN G.SBSCRPN_ID IS NOT NULL THEN 'Y' ELSE 'N' END ACTIVE_FLAG
-
     ,J.IMEI
     ,J.MODEL
     ,J.ACCT_ID
@@ -278,20 +437,79 @@ SELECT
     ,J.SWON_BY_NM
     ,J.SWON_LOCN_TYPE
     ,J.SWON_LOCN
-    ,J.DLR_CD
-    ,J.DLR_NM
     ,J.ID_TYPE AS IDFCN_TYPE
-    ,COALESCE(I.RRP_PRICE_BAND,'n/a') AS RRP_PRICE_BAND
-    ,COALESCE(I.RRP_PRICE_AMNT,0) AS RRP_PRICE_AMNT
 
+    ,J.SPCL_TYPE_CD
+,(CASE WHEN J.SPCL_TYPE_CD = 'Special Type' THEN 'Description'
+       WHEN J.SPCL_TYPE_CD = 'A79' THEN 'DTN Postpaid Nice SIM'
+       WHEN J.SPCL_TYPE_CD = 'A60' THEN 'Trinet Postpaid SIM'
+       WHEN J.SPCL_TYPE_CD = 'B73' THEN 'Lucky DTN'
+       WHEN J.SPCL_TYPE_CD = 'C09' THEN 'Lucky_12year DTN  Postpaid sim'
+       WHEN J.SPCL_TYPE_CD = 'D91' THEN 'Lucky zodiac - DTN'
+       WHEN J.SPCL_TYPE_CD = 'C22' THEN 'Lucky 599'
+       WHEN J.SPCL_TYPE_CD = 'B43' THEN 'dtac Premium Silver SIM'
+       WHEN J.SPCL_TYPE_CD = 'C04' THEN 'dtac888_999'
+       WHEN J.SPCL_TYPE_CD = 'C11' THEN 'Horo 599 - dtac'
+       WHEN J.SPCL_TYPE_CD = 'C21' THEN 'Co Partner number'
+       WHEN J.SPCL_TYPE_CD = 'E43' THEN 'Platinum'
+       WHEN J.SPCL_TYPE_CD = 'E44' THEN 'Premium Platinum'
+       WHEN J.SPCL_TYPE_CD = 'C13' THEN 'Super Premium Platinum'
+       WHEN J.SPCL_TYPE_CD = 'C14' THEN 'Super Platinum'
+       WHEN J.SPCL_TYPE_CD = 'C16' THEN 'Lucky 5 star-DTN'
+       WHEN J.SPCL_TYPE_CD = 'C12' THEN 'Horo 699 - dtac'
+       WHEN J.SPCL_TYPE_CD = 'C15' THEN 'Lucky 5 star-dtac'
+       WHEN J.SPCL_TYPE_CD = 'B74' THEN 'Lucky Gold  DTN'
+       WHEN J.SPCL_TYPE_CD = 'C23' THEN 'Nice Lucky 899'
+       WHEN J.SPCL_TYPE_CD = 'C01' THEN 'Lucky Gold dtac'
+       ------  N'' Pare add 2020-07-21
+       --WHEN B.SPCL_TYPE_CD = 'C06' THEN 'Super Lucky 499'		-- PRAE CHANGE SINCE 1 JAN 22
+       WHEN J.SPCL_TYPE_CD = 'C07' THEN 'Super Lucky 699'
+       WHEN J.SPCL_TYPE_CD = 'C08' THEN 'Super Lucky 899'
+       WHEN J.SPCL_TYPE_CD = 'C17' THEN 'Super Lucky 1099'
+       WHEN J.SPCL_TYPE_CD = 'C18' THEN 'Super Lucky 1499'
+       WHEN J.SPCL_TYPE_CD = 'C26' THEN 'Premium Nice 599'
+       WHEN J.SPCL_TYPE_CD = 'C27' THEN 'Premium Nice 899'
+       --WHEN B.SPCL_TYPE_CD = 'C28' THEN 'Super Lucky 399'		-- PRAE CHANGE SINCE 1 JAN 22
+       ------  N'' Pare add 2020-08-17
+       --WHEN B.SPCL_TYPE_CD = 'C29' THEN 'dtac Lucky Number'		-- PRAE CHANGE SINCE 1 JAN 22
+       -- P'Keng request on 28 Oct 21
+       WHEN J.SPCL_TYPE_CD = 'C31' THEN 'dtac Lucky Number 1099' 
+       -- 6 JAN 22: PRAE CHANGE SINCE 1 JAN 22
+       WHEN J.SPCL_TYPE_CD = 'C06' THEN 'Super Lucky 399'
+       WHEN J.SPCL_TYPE_CD = 'C28' THEN 'dtac Lucky Number 399'
+       WHEN J.SPCL_TYPE_CD = 'C29' THEN 'dtac Lucky Number 899'
+       -- 12 JAN 22: PRAE CHANGE SINCE 1 JAN 22
+       WHEN J.SPCL_TYPE_CD = 'C10' THEN 'Lucky Horo 499'
+       -- 12 JAN 22: PRAE CHANGE SINCE 1 JAN 22 by Benz
+       WHEN J.SPCL_TYPE_CD = 'C32' THEN 'Fortuneteller Lucky Number 699'
+       -- 9 FEB 22: PRAE CHANGE SINCE 1 FEB 22 
+       WHEN J.SPCL_TYPE_CD = 'C33' THEN 'dtac Lucky Number 349'
+       -- 22 MAR 22: PRAE CHANGE SINCE 1 APR 22 
+       WHEN J.SPCL_TYPE_CD = 'C42' THEN 'dtac Lucky number 699 CC'
+       ELSE 'Mass' END) AS SPCL_TYPE_NM
+
+    ,CASE WHEN J.SPCL_TYPE_CD IN ('A60','C21','B99') THEN 'Normal'
+          WHEN J.SPCL_TYPE_CD IN ('A79','C26','C27','C04','C24','C25','E43','E44') THEN 'Nice'
+          --9 FEB'22 Prae request to add C33 = 'Lucky' effective 1 Feb 22
+          WHEN J.SPCL_TYPE_CD IN ('B73','B74','C06','C07','C08','C17','C18','C28','C29','C09','C10','C16','C22','C23','D91','C31','C32','C33','C42')THEN 'Lucky' ---- P'Keng request on 28 Oct 21
+          ELSE 'Normal' END AS SPCL_TYPE_GRUP
+
+    ,A.PKG_TYPE_GRP_DESC AS PKG_TYPE_GRP_DESC_ANLS
+    ,A.MAIN_PKG_GRP AS MAIN_PKG_GRP_ANLS
+    ,A.SUB_MAIN_PKG_GRP AS SUB_MAIN_PKG_GRP_ANLS
+    ,A.SELL_TYPE
+    ,CASE WHEN I.MODEL IS NOT NULL THEN I.MODEL ELSE 'Unknown' END AS DVC_MODEL
+    ,CASE WHEN A.SELL_TYPE = 'Device' THEN COALESCE(I.RRP_PRICE_BAND,'n/a') ELSE 'n/a' END AS RRP_PRICE_BAND
+    ,CASE WHEN A.SELL_TYPE = 'Device' THEN COALESCE(I.RRP_PRICE_AMNT,0) ELSE 0 END AS RRP_PRICE_AMNT
     ,G.OFFER_ID
     ,G.MAIN_PKG_GRP
     ,G.DSCT_AMNT
     ,G.PACK_FEE_AMNT
     ,G.SUM_OF_PACK_FEE_BAND
     ,G.SUM_OF_PACK_FEE_AMNT
-    ,G.SUM_OF_PACK_FEE_AMNT AS GA_SUM_OF_PACK_FEE_AMNT
-
+    ,K.SUM_OF_PACK_FEE_BAND AS SUM_OF_PACK_FEE_BAND_ANLS
+    ,K.SUM_OF_PACK_FEE_AMNT AS SUM_OF_PACK_FEE_AMNT_ANLS
+    ,K.SUM_OF_PACK_FEE_AMNT AS GA_SUM_OF_PACK_FEE_AMNT
 FROM TEMP_CLSTR_DAIL_NET_ADD AS A
 
 LEFT JOIN TEMP_CLSTR_MAST AS B
@@ -321,10 +539,15 @@ ON A.SBSCRPN_ID = I.SBSCRPN_ID
 AND A.DAY_ID    = I.DAY_ID
 
 LEFT JOIN TEMP_CURR_PACK_FEE AS G
-ON  A.SBSCRPN_ID   = G.SBSCRPN_ID
-AND A.DAY_ID    = G.SWTCH_ON_DT
+ON  A.SBSCRPN_ID = G.SBSCRPN_ID
+AND A.DAY_ID     = G.SWTCH_ON_DT
 
-) SEGMENTED BY HASH(DAY_ID,SUBR_ID) ALL NODES;
+LEFT JOIN TEMP_CURR_PACK_FEE_ANLS AS K
+ON  A.SBSCRPN_ID = K.SBSCRPN_ID
+AND A.DAY_ID     = K.DAY_ID
+
+) SEGMENTED BY HASH(SWON_DT,SUBR_ID) ALL NODES;
+
 
 --##########################################################################--
 --#  Merge data to target 
@@ -339,7 +562,6 @@ INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
     ,SWON_DT
     ,SUBR_ID
     ,SBSCRPN_ID
-    ,ACCT_ID
     ,ACCT_CLASS_NM
     ,SWON_TYPE
     ,ZONE_EN
@@ -355,47 +577,46 @@ INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
     ,RTR_CD
     ,RTR_NM
     ,CHANNEL
+    ,CHANNEL_ANLS
+    ,M2M_FLAG
+    ,DVC_BUNDLE_FLAG
+    ,DVC_BUNDLE_FLAG_ANLS
+    ,KNOXGUARD_FLAG
+    ,ACTIVE_FLAG
+    ,IMEI
+    ,MODEL
+    ,ACCT_ID
     ,SWON_BY
     ,SWON_BY_NM
     ,SWON_LOCN_TYPE
     ,SWON_LOCN
---  ,SIM_TYPE
---  ,SIM_SPCL_TYPE_CD
---  ,SIM_SPCL_TYPE_NM
---  ,SIM_SPCL_TYPE_GRP
---  ,SIM_PROD_PRICE
---  ,SIM_SERVICE_REVN_AMNT
-    ,IMEI
-    ,MODEL
-    ,M2M_FLAG
-    ,DVC_BUNDLE_FLAG
---  ,ADVC_DVC_FLAG
---  ,DTACATHOME_FLAG
---  ,BLACKLIST_SHARING_FLAG
-    ,ACTIVE_FLAG
     ,IDFCN_TYPE
-    ,KNOXGUARD_FLAG
-    ,RRP_PRICE_AMNT
+    ,SPCL_TYPE_CD
+    ,SPCL_TYPE_NM
+    ,SPCL_TYPE_GRUP
+    ,PKG_TYPE_GRP_DESC_ANLS
+    ,MAIN_PKG_GRP_ANLS
+    ,SUB_MAIN_PKG_GRP_ANLS
+    ,SELL_TYPE
+    ,DVC_MODEL
     ,RRP_PRICE_BAND
+    ,RRP_PRICE_AMNT
     ,OFFER_ID
     ,MAIN_PKG_GRP
-    ,SUM_OF_PACK_FEE_BAND
-    ,PACK_FEE_AMNT
     ,DSCT_AMNT
+    ,PACK_FEE_AMNT
+    ,SUM_OF_PACK_FEE_BAND
     ,SUM_OF_PACK_FEE_AMNT
+    ,SUM_OF_PACK_FEE_BAND_ANLS
+    ,SUM_OF_PACK_FEE_AMNT_ANLS
     ,GA_SUM_OF_PACK_FEE_AMNT
---  ,FIRST_BILL_PAYMENT_90D_FLAG
---  ,FIRST_BILL_PAYMENT_120D_FLAG
---  ,SECOND_BILL_PAYMENT_90D_FLAG
---  ,SECOND_BILL_PAYMENT_120D_FLAG
     ,BUSINESS_DATE
 )
 SELECT 
-     MNTH_ID AS SWON_MNTH_ID
-    ,DAY_ID AS SWON_DT
+     SWON_MNTH_ID
+    ,SWON_DT
     ,SUBR_ID
     ,SBSCRPN_ID
-    ,ACCT_ID
     ,ACCT_CLASS_NM
     ,SWON_TYPE
     ,ZONE_EN
@@ -411,41 +632,42 @@ SELECT
     ,RTR_CD
     ,RTR_NM
     ,CHANNEL
+    ,CHANNEL_ANLS
+    ,M2M_FLAG
+    ,DVC_BUNDLE_FLAG
+    ,DVC_BUNDLE_FLAG_ANLS
+    ,KNOXGUARD_FLAG
+    ,ACTIVE_FLAG
+    ,IMEI
+    ,MODEL
+    ,ACCT_ID
     ,SWON_BY
     ,SWON_BY_NM
     ,SWON_LOCN_TYPE
     ,SWON_LOCN
---  ,SIM_TYPE
---  ,SIM_SPCL_TYPE_CD
---  ,SIM_SPCL_TYPE_NM
---  ,SIM_SPCL_TYPE_GRP
---  ,SIM_PROD_PRICE
---  ,SIM_SERVICE_REVN_AMNT
-    ,IMEI
-    ,MODEL
-    ,M2M_FLAG
-    ,DVC_BUNDLE_FLAG
---  ,ADVC_DVC_FLAG
---  ,DTACATHOME_FLAG
---  ,BLACKLIST_SHARING_FLAG
-    ,ACTIVE_FLAG
     ,IDFCN_TYPE
-    ,KNOXGUARD_FLAG
-    ,RRP_PRICE_AMNT
+    ,SPCL_TYPE_CD
+    ,SPCL_TYPE_NM
+    ,SPCL_TYPE_GRUP
+    ,PKG_TYPE_GRP_DESC_ANLS
+    ,MAIN_PKG_GRP_ANLS
+    ,SUB_MAIN_PKG_GRP_ANLS
+    ,SELL_TYPE
+    ,DVC_MODEL
     ,RRP_PRICE_BAND
+    ,RRP_PRICE_AMNT
     ,OFFER_ID
     ,MAIN_PKG_GRP
-    ,SUM_OF_PACK_FEE_BAND
-    ,PACK_FEE_AMNT
     ,DSCT_AMNT
+    ,PACK_FEE_AMNT
+    ,SUM_OF_PACK_FEE_BAND
     ,SUM_OF_PACK_FEE_AMNT
+    ,SUM_OF_PACK_FEE_BAND_ANLS
+    ,SUM_OF_PACK_FEE_AMNT_ANLS
     ,GA_SUM_OF_PACK_FEE_AMNT
---  ,FIRST_BILL_PAYMENT_90D_FLAG
---  ,FIRST_BILL_PAYMENT_120D_FLAG
---  ,SECOND_BILL_PAYMENT_90D_FLAG
---  ,SECOND_BILL_PAYMENT_120D_FLAG
     ,DATE'${DATE_DATE}' AS BUSINESS_DATE
 FROM TEMP_DAIL_PO_SUBR_GA ;
+
 
 UPDATE ${DB_AGG_DASH}.DAIL_PO_SUBR_GA
 SET  ACTIVE_FLAG            = 'N'
