@@ -18,13 +18,15 @@
 -- Change Date  Changed By             Change Description
 -- -----------  ---------------------  ---------------------------------------------------------------------------------
 -- 10-12-2020   Maytavee J.            Create Version 1.0
+-- 14-06-2022   Surasak C.             AEP: Vertica Optimization
 --======================================================================================================================
   
 ---------------------------------------------
 ---------------- MMS ------------------------
 ---------------------------------------------
 CREATE LOCAL TEMPORARY TABLE TMP_MMS 
-  ON COMMIT PRESERVE ROWS AS
+  ON COMMIT PRESERVE ROWS AS 
+(  
 SELECT CAMPAIGNCODE 
       ,OFFERCODE 
       ,CONTACTSTATUS AS STATUS 
@@ -35,7 +37,12 @@ SELECT CAMPAIGNCODE
 FROM  ${DB_ODS}.DWO_CMT_MMS_CONTACTSTATUS
 WHERE FILE_DATE  = '${DATE_DATE}'::DATE
 GROUP BY 1,2,3,4,5,6,7
-LIMIT 1 OVER(PARTITION BY CAMPAIGNCODE,OFFERCODE,MOBILENUMBER,UPDATEDATETIME ORDER BY UPDATEDATETIME DESC) ; 
+LIMIT 1 OVER(PARTITION BY CAMPAIGNCODE,OFFERCODE,MOBILENUMBER,UPDATEDATETIME ORDER BY UPDATEDATETIME DESC)
+
+
+)
+SEGMENTED BY HASH(CAMPAIGNCODE,OFFERCODE) ALL NODES
+;
 
 UPDATE ${DB_TRG}.CMPGN_CONTACT TGT
 SET    CMPGN_CONTACT_STAT = STATUS
