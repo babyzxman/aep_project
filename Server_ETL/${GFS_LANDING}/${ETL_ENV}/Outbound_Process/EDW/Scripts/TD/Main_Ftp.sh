@@ -152,7 +152,7 @@ Func_Set_Cycle()
 Func_Set_BusinessDate_Month()
 {
     FileTempA="${OutboundLogPath}/Outbound_Check_${PROCESS_NAME}.tmp"
-    . ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "SELECT (GREG_MTH_ID - 1)AS '', MOD((GREG_MTH_ID - 1),100) AS '',(GREG_MTH_ID - 2)AS '', MOD((GREG_MTH_ID - 2),100)AS '' FROM ${DB_AGG}.GREG_DT WHERE GREG_DT_DT = DATE'${BUSINESS_DATE}' + 1;" -ef "${FileTempA}" -lf "${LogTemp}"
+    . ${MasterBteq} -db "${DB}" -md "command" -cm "SELECT (GREG_MTH_ID - 1)AS '', MOD((GREG_MTH_ID - 1),100) AS '',(GREG_MTH_ID - 2)AS '', MOD((GREG_MTH_ID - 2),100)AS '' FROM ${DB_AGG}.GREG_DT WHERE GREG_DT_DT = DATE'${BUSINESS_DATE}' + 1;" -ef "${FileTempA}" -lf "${LogTemp}"
 
     G_MNTH=`cat ${FileTempA} | awk '{print $1}'`
     mnth=`cat ${FileTempA} | awk '{print $2}'`
@@ -171,11 +171,11 @@ Func_Set_BusinessDate_Month()
         PREV_G_MNTH=`expr ${PREV_G_MNTH} - 88`
     fi
 
-    . ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "SELECT TO_CHAR(MAX(GREG_DT_DT),'YYYY-MM-DD') FROM ${DB_AGG}.GREG_DT WHERE GREG_MTH_ID = ${G_MNTH};" -ef "${FileTempA}" -lf "${LogTemp}"
+    . ${MasterBteq} -db "${DB}" -md "command" -cm "SELECT TO_CHAR(MAX(GREG_DT_DT),'YYYY-MM-DD') FROM ${DB_AGG}.GREG_DT WHERE GREG_MTH_ID = ${G_MNTH};" -ef "${FileTempA}" -lf "${LogTemp}"
     BUSINESS_DATE=`cat ${FileTempA} | awk '{print $1}'`
     rm -f ${FileTempA}
 
-    . ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "SELECT TO_CHAR(MAX(GREG_DT_DT),'YYYY-MM-DD') FROM ${DB_AGG}.GREG_DT WHERE GREG_MTH_ID = ${PREV_G_MNTH};" -ef "${FileTempA}" -lf "${LogTemp}"
+    . ${MasterBteq} -db "${DB}" -md "command" -cm "SELECT TO_CHAR(MAX(GREG_DT_DT),'YYYY-MM-DD') FROM ${DB_AGG}.GREG_DT WHERE GREG_MTH_ID = ${PREV_G_MNTH};" -ef "${FileTempA}" -lf "${LogTemp}"
     PREV_BUSINESSDATE=`cat ${FileTempA} | awk '{print $1}'`
     rm -f ${FileTempA}
 
