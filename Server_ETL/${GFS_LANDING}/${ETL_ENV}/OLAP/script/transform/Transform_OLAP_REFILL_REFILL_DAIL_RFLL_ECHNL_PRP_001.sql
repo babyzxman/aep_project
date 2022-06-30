@@ -22,6 +22,7 @@
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Apicharn.L            2020-10-08      Initial Version
+#  2.0       Kanokwan R            2022-06-28      Add column APPLCN_CD
 #  ---------------------------------------------------------------------
 ########################################################################*/ 
 
@@ -34,6 +35,7 @@ CREATE TABLE IF NOT EXISTS ${DB_AGG}.DAIL_RFLL_ECHNL_PRP
     SBSCRPN_ID int,
     ACCS_METH_ID varchar(30),
     ACCS_METH_VAL varchar(30),
+	APPLCN_CD varchar(40),
     PRICE_SELL numeric(18,4),
     PRICE_LOAD numeric(18,4),
     DAY_LOAD int,
@@ -72,6 +74,7 @@ INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
  SBSCRPN_ID,
  ACCS_METH_ID,
  ACCS_METH_VAL,
+ APPLCN_CD,
  PRICE_SELL,
  PRICE_LOAD,
  DAY_LOAD,
@@ -96,7 +99,8 @@ SELECT
 	     ,CAST(ACT.ACCT_ID AS INTEGER)  ACCT_ID                      
 	     ,ACT.SBSCRPN_ID SBSCRPN_ID                    
 	     ,ACT.MSISDN  ACCS_METH_ID                  
-	     ,ACT.MSISDN  ACCS_METH_VAL                 
+	     ,ACT.MSISDN  ACCS_METH_VAL    
+         ,ACT.APPLCN_CD APPLCN_CD			 
 	     ,ACT.RECHRG_PRICE_SELL  PRICE_SELL                    
 	     ,ACT.RECHRG_PRICE_LOAD  PRICE_LOAD                    
 	     ,ACT.VLDY_DAY_ADD  DAY_LOAD                      
@@ -130,6 +134,7 @@ GROUP BY ACT.RECHRG_DT
 	     ,ACT.SBSCRPN_ID                 
 	     ,ACT.MSISDN               
 	     ,ACT.MSISDN                
+	     ,ACT.APPLCN_CD	
 	     ,ACT.RECHRG_PRICE_SELL                  
 	     ,ACT.RECHRG_PRICE_LOAD                  
 	     ,ACT.VLDY_DAY_ADD                       
