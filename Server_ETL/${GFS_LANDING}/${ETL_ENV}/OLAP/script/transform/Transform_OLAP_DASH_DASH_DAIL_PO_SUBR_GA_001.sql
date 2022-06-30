@@ -27,6 +27,7 @@
 --# ----------------------------------------------------------------------
 --# 2022-01-21        Watcharin Ko.          Initial Version
 --# 2022-03-01        Watcharin Ko.          SR70468 Postpaid Performance
+--# 2022-06-22        Krailas S		.          SR81473: BIRPT038 Sales survival - Change KNOXGUARD_FLG condition
 --# --------------------------------------------------------------------------
 --##########################################################################--
 
@@ -194,7 +195,8 @@ INNER JOIN ${DB_AGG}.DIM_PKG_SPLMNTRY AS B
 ON A.SBSCRPN_ID = B.SBSCRPN_ID  
 WHERE 1=1
 AND TRIM(B.ACCT_TYPE_NM) = 'Postpaid'
-AND UPPER(B.PKG_NM) LIKE '%KNOX%'
+AND ( UPPER(B.PKG_NM) LIKE '%KNOX%'
+OR B.PKG_CD IN ('31003514', '31003515', '31003201', '31004053', '31004105', '31004138', '31004139', '31004191', '31004179') )
 AND TRIM(B.ACCT_TYPE_NM) = 'Postpaid'
 AND CAST(B.PKG_START_DT AS DATE) BETWEEN A.DAY_ID AND A.DAY_ID + INTERVAL '29' DAY
 AND (CAST(B.PKG_END_DT AS DATE) - CAST (B.PKG_START_DT AS DATE)) >= 2
