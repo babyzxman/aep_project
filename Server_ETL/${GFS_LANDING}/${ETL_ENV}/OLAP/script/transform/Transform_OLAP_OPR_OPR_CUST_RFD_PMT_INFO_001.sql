@@ -35,6 +35,7 @@
 #  ---------------------------------------------------------------------
 #  1.0       Ploykwan N.          2020-10-11      Initial Version
 #  2.0       Watcharin KO.        2021-07-30      Add DISTINCT in temp ACCT_TMP 
+#  3.0       Surasak C.           2022-07-05      AEP: Vertica Optimization 
 ########################################################################
 ***********************************************************************/
 
@@ -93,20 +94,14 @@ CREATE LOCAL TEMPORARY TABLE ACCT_TMP ON COMMIT PRESERVE ROWS AS
  
 
 CREATE LOCAL TEMPORARY TABLE CUST_TMP ON COMMIT PRESERVE ROWS AS
-(
-  SELECT 
-    CUST.CUST_NUMB,
+  SELECT
+  	CUST.CUST_NUMB,
     CUST.TITL,
     CUST.FRST_NAME,
     CUST.LAST_NAME
-  FROM ACCT_TMP ACCT
-  INNER JOIN
-  (
-      SELECT CUST_NUMB, TITL, FRST_NAME, LAST_NAME
-      FROM ${DB_AGG}.ODS_CCB_CS_CUST
-  ) AS CUST
-  ON CUST.CUST_NUMB = ACCT.NEW_ACCOUNTCODE  -- 9
-);
+  FROM ${DB_AGG}.ODS_CCB_CS_CUST CUST 
+  WHERE EXISTS (select 1 from ACCT_TMP where NEW_ACCOUNTCODE = CUST.CUST_NUMB)
+;
 
 
 INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
