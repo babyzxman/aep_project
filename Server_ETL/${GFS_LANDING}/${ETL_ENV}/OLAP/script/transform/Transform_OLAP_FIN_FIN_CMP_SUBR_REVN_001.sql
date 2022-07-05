@@ -27,7 +27,8 @@
 #  3.0       Kanokwan R.      2021-11-19         Modify condition colimn SOS_ELIGIBLE_FLG  
 #                                                1. To change accume usage amount from 150bt to 50 bt. 
 #                                                2. Remove criteria to check usage of current month > 20
-#  4.0       Nathawoot K.     2022-04-28	Modify condition colimn SOS_ELIGIBLE_FLG To change accume usage amount from 50 bt to 150bt
+#  4.0       Nathawoot K.     2022-04-28	     Modify condition colimn SOS_ELIGIBLE_FLG To change accume usage amount from 50 bt to 150bt
+#  5.0       Kanokwan R.      2022-07-05         Modify condition colimn SOS_ELIGIBLE_FLG : Revise T&C Jaidee SOS Accum 150 to 50  & Remove usage 20 in 30 day	
 #  ---------------------------------------------------------------------
 ######################################################################## */ 
 
@@ -166,7 +167,9 @@ CREATE LOCAL TEMPORARY TABLE VOL_SOS_ELIGIBLE ON COMMIT PRESERVE ROWS AS
 		,REVN_CURR_MNTH
         --- 20211119
 		/*----20220428 Modify condition colimn SOS_ELIGIBLE_FLG To change accume usage amount from 50 bt to 150bt*/
-		,CASE WHEN REVN_LAST_3M >=150 AND ( REVN_PREV_MNTH > 20 OR REVN_CURR_MNTH > 20) /*50*/ THEN 'Y' ELSE 'N' END AS SOS_ELIGIBLE_FLG  
+		-- ,CASE WHEN REVN_LAST_3M >=150 AND ( REVN_PREV_MNTH > 20 OR REVN_CURR_MNTH > 20) /*50*/ THEN 'Y' ELSE 'N' END AS SOS_ELIGIBLE_FLG  	
+		---- 20220705 : update Prepaid profile field criteria (SIFT) : Revise T&C Jaidee SOS Accum 150 to 50  & Remove usage 20 in 30 day	
+        ,CASE WHEN REVN_LAST_3M >=50  THEN 'Y' ELSE 'N' END AS SOS_ELIGIBLE_FLG 		
 	FROM(
 		SELECT 
 			  PP_REVN.SUBR_ID
