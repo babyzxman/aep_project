@@ -17,6 +17,7 @@
 #  2021-09-15      Watcharin Ko.               Add Reprot GA
 #  2021-10-14      Watcharin Ko.               Add Topping and split raw data 3 file (Revenue,GA,Topping)
 #  2021-11-03      Watcharin Ko.               Add step update LOADSTATUS = 0 for support process sftp 
+#  2022-07-06      Watcharin Ko.               Change database and add function for setp sftp
 ##################################################################################################
 
 #-- Get Varible Parameter --#
@@ -307,18 +308,101 @@ fi
 
 # Update Loadstatus = 0 for support sftp error #
 
-vsql -c "
-    UPDATE DTPVTL.CTLFW_SYSTEM_FILE_EXTRACT
+# Update Loadstatus = 0 for support sftp error #
+
+   ExpQry="SELECT COUNT(*) AS CNT FROM ${CTLMCDB}.CTLFW_SYSTEM_FILE_EXTRACT
+   WHERE CTL_ID = 52 AND FILE_ID = 786
+   AND BUSINESSDATE = '${BUSINESSDATE}'
+   AND LOADSTATUS IN (2);
+   "
+ . ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "${ExpQry}" -ef "${expdate}" -lf "${LOG_FILE_EXPORT}"
+
+   if [ $? -ne 0 ]
+   then
+      iecho "ERR: Get Data CTLFW_SYSTEM_FILE_EXTRACT fail! Please check log (${LogTemp})" | tee -a ${LOGFILE}
+      exit 1
+   fi
+   
+   InputFile=`awk '{print $1}' ${expdate}`
+
+if [ "${InputFile}" = "0" ] 
+then 
+
+ExpQry="insert into ${CTLMCDB}.CTLFW_SYSTEM_FILE_EXTRACT (
+ CTL_ID
+,FILE_ID
+,BUSINESSDATE
+,DATA_FILENAME
+,ROUND
+,CTL_FILENAME
+,EXTRACTIONDATE
+,DSSTARTTIME
+,DSENDTIME
+,LOADSTATUS
+,COUNTSOURCE
+,COUNTTARGET
+,DATECREATED
+,UPDATE_DATE
+,UPDATE_USER
+,UPDATE_TIME
+) SELECT
+ CTL_ID
+,FILE_ID
+,DATE'${BUSINESSDATE}' AS BUSINESSDATE
+,DATA_FILENAME
+,ROUND
+,CTL_FILENAME
+,EXTRACTIONDATE
+,DSSTARTTIME
+,DSENDTIME
+,0 AS LOADSTATUS
+,COUNTSOURCE
+,COUNTTARGET
+,DATECREATED
+,CURRENT_DATE AS UPDATE_DATE
+,CURRENT_USER AS UPDATE_USER
+,CURRENT_TIME AS UPDATE_TIME
+FROM ${CTLMCDB}.CTLFW_SYSTEM_FILE_EXTRACT
+WHERE CTL_ID = 52 AND FILE_ID = 786
+AND BUSINESSDATE = DATE'${BUSINESSDATE}'-1
+AND LOADSTATUS IN (2);
+
+commit;
+"
+ . ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "${ExpQry}" -ef "${expdate}" -lf "${LOG_FILE_EXPORT}"
+
+   if [ $? -ne 0 ]
+   then
+      iecho "ERR: Register Data CTLFW_SYSTEM_FILE_EXTRACT fail! Please check log (${LogTemp})" | tee -a ${LOGFILE}
+      exit 1
+   fi
+      iecho "INF: Register Data CTLFW_SYSTEM_FILE_EXTRACT finish. Please check log (${LogTemp})" | tee -a ${LOGFILE}
+
+
+else
+
+ExpQry="UPDATE ${CTLMCDB}.CTLFW_SYSTEM_FILE_EXTRACT
     SET LOADSTATUS  = 0    , /* CONSUMED */
         UPDATE_DATE = CURRENT_DATE ,
         UPDATE_TIME = CURRENT_TIME ,
         UPDATE_USER = CURRENT_USER
     WHERE CTL_ID       = 52
       AND FILE_ID      = 786
-      AND BUSINESSDATE = '${BUSINESS_DATE}'
+      AND BUSINESSDATE = DATE'${BUSINESSDATE}'
       AND LOADSTATUS IN (2);
 
-    Commit;"
+commit;
+"
+ . ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "${ExpQry}" -ef "${expdate}" -lf "${LOG_FILE_EXPORT}"
+
+   if [ $? -ne 0 ]
+   then
+      iecho "ERR: Update Data CTLFW_SYSTEM_FILE_EXTRACT fail! Please check log (${LogTemp})" | tee -a ${LOGFILE}
+      exit 1
+   fi
+      iecho "INF: Update Data CTLFW_SYSTEM_FILE_EXTRACT finish. Please check log (${LogTemp})" | tee -a ${LOGFILE}
+
+fi
 
  exit 0
 
