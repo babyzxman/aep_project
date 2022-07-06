@@ -27,7 +27,7 @@
 --# ----------------------------------------------------------------------
 --# 2022-01-21        Watcharin Ko.          Initial Version
 --# 2022-03-01        Watcharin Ko.          SR70468 Postpaid Performance
---# 2022-06-22        Krailas S		.          SR81473: BIRPT038 Sales survival - Change KNOXGUARD_FLG condition
+--# 2022-06-22        Krailas S		.          SR81473: BIRPT038 Sales survival - Change KNOXGUARD_FLG condition -
 --# --------------------------------------------------------------------------
 --##########################################################################--
 

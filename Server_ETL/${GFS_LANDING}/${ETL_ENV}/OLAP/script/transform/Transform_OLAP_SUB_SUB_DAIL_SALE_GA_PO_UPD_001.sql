@@ -25,7 +25,7 @@
 #  1.0		JENJIRA LEACHA.	           28-02-2021	   INITIAL VERSION
 #  2.0      Kanokwan R.             2021-12-05        Add Update Column USER_TYPE,IDCARD_USER_TYPE,IDCARD_PREV_ACCT_TYPE,FRST_PAID_DTLAST_PAID_DT,KPI_STAT_CD
 #  2.0      Kanokwan R.             2022-02-08        Add Update Column ACTV_PREV_USER_TYPE,ACTV_PREV_SBSCRPN_ID,ACTV_PREV_SUBR_STATUS ,PREV_SWON_MNTH_ID
-# 3.0		Krailas	S,					2022-06-22			SR81473: BIRPT038 Sales survival - Change KNOXGUARD_FLG condition
+# 3.0		Krailas	S,					2022-06-22			SR81473: BIRPT038 Sales survival - Change KNOXGUARD_FLG condition -
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
