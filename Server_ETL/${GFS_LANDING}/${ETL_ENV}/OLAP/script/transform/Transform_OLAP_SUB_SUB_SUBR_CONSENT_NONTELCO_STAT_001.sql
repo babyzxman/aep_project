@@ -22,6 +22,7 @@
 #  ---------------------------------------------------------------------
 #  1.0       Kanokwan R.           19-05-2022      Initial Version
 #  2.0       Kanokwan R.           06-07-2022      change condition CONSENT_NONTELCO_FLG
+#  3.0       Kanokwan R.           11-07-2022      Add condition column CONSENT_NONTELCO_FLG from CONSENT_NONTELCO_STAT = 'DECLINE' to CONSENT_NONTELCO_STAT IN ('DECLINE','WITHDRAW')
 ########################################################################*/
 
 /* --------------------------------
@@ -43,10 +44,10 @@ SELECT SUBR.MSISDN
       ,SUBR.CURR_SBSCRPN_ID  AS SBSCRPN_ID
       ,SUBR.SUBR_ID  
       ,CASE WHEN SUBR.ACCT_TYPE_CD = 1 THEN   -- Postpaid
-            CASE WHEN SUBR.CONSENT_NONTELCO_STAT = 'DECLINE' THEN 'N' ELSE 'Y' END 
+            CASE WHEN SUBR.CONSENT_NONTELCO_STAT IN ('DECLINE','WITHDRAW') THEN 'N' ELSE 'Y' END 
             WHEN SUBR.ACCT_TYPE_CD = 0 THEN   -- Prepaid
                  CASE WHEN EXTRACT(YEAR FROM CURRENT_DATE) - EXTRACT(YEAR FROM COALESCE(CUST.DATE_OF_BRTH, DATE'1990-01-01')) < 10 THEN 'N'
-                      ELSE CASE WHEN SUBR.CONSENT_NONTELCO_STAT = 'DECLINE' THEN 'N' ELSE 'Y' END 
+                      ELSE CASE WHEN SUBR.CONSENT_NONTELCO_STAT IN ('DECLINE','WITHDRAW') THEN 'N' ELSE 'Y' END 
                   END 
        END AS CONSENT_NONTELCO_FLG  
 	   
