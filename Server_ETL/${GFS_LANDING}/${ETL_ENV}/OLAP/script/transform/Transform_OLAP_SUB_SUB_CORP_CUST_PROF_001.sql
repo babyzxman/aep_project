@@ -67,7 +67,7 @@ SELECT RELEASE_JVM_MEMORY();
 /* -------------------------------------------------------------
  --TEMPORARY TABLE => TEMP_CORP_CUST_SB_NAME
 ----------------------------------------------------------------*/
-CREATE LOCAL TEMPORARY TABLE TEMP_CORP_CUST_SB_NAME ON COMMIT PRESERVE ROWS AS
+CREATE LOCAL TEMPORARY TABLE TEMP_CORP_CUST_SB_NAME ON COMMIT PRESERVE ROWS AS 
 SELECT  SSD.SBSCRPN_ID            	AS SBSCRPN_ID
        ,SSD.PARTY_ID              	AS PARTY_ID
        ,SSD.SBSCRPN_TITLE_NM   		AS SBSCRPN_TITLE_NM                
@@ -105,12 +105,13 @@ FROM   TEMP_CORP_CUST_SB_NAME_1 SSD
 
 SELECT RELEASE_JVM_MEMORY();
 
+select analyze_statistics('TEMP_PARTY_NAME_2');
 /* -------------------------------------------------------------
  --TEMPORARY TABLE => TEMP_PROFILE_ACCOUNT
 ----------------------------------------------------------------*/
 CREATE LOCAL TEMPORARY TABLE TEMP_PROFILE_ACCOUNT ON COMMIT PRESERVE ROWS AS 
-SELECT  SAD.PARTY_ID                  AS PARTY_ID            
-       ,SAD.ACCT_ID                   AS ACCT_ID
+SELECT  SAD.ACCT_ID                   AS ACCT_ID               
+       ,SAD.PARTY_ID                  AS PARTY_ID                
        ,SAD.ACCT_TYPE_NM              AS ACCT_TYPE_NM             
        ,SAD.ACCT_STAT_CD 	      AS ACCT_STAT_CD			
        ,SAD.ACCT_STAT_NM              AS ACCT_STAT_NM             
@@ -133,7 +134,7 @@ SELECT  SAD.PARTY_ID                  AS PARTY_ID
        ,SAD.GRUP_CODE                 AS GRUP_CODE
        ,SB_NAME_2.PARTY_NM            AS PARTY_NM     
 	   
-FROM (select PARTY_ID, ACCT_ID, ACCT_TYPE_NM, ACCT_STAT_CD, ACCT_STAT_NM, BILL_DAY, ADDR_LINE1, ADDR_LINE2, AMPHUR_DESC, PROVINCE_DESC, COUNTRY_DESC, POSTCODE_CD, DUNNING_GROUP,
+FROM (select ACCT_ID, PARTY_ID, ACCT_TYPE_NM, ACCT_STAT_CD, ACCT_STAT_NM, BILL_DAY, ADDR_LINE1, ADDR_LINE2, AMPHUR_DESC, PROVINCE_DESC, COUNTRY_DESC, POSTCODE_CD, DUNNING_GROUP,
              ACCT_CR_LMT_AMT, ACCT_SGST_CR_LMT_AMT, ACCT_ADTN_CR_LMT_AMT, SEG_NM, COMP_CD, COMP_SHRT_NM, GRUP_CODE 
 	  from ${DB_COMMON}.SUB_D_PROFILE_ACCOUNT_DAILY where DAY_ID = '${DATE_DATE}'::DATE AND ACCT_CLASS_CD IN ('C', 'S')) SAD
 
@@ -149,8 +150,8 @@ LEFT JOIN (SELECT GROUP_CODE, GROUP_NAME
 		     AND COMP_CD='20'
            ) AS DC_GROUP
 ON  SAD.DUNNING_GROUP = DC_GROUP.GROUP_CODE 
-ORDER BY ACCT_ID                                                        
-SEGMENTED BY HASH(ACCT_ID) ALL NODES;                             
+ORDER BY ACCT_ID,PARTY_ID                                                        
+SEGMENTED BY HASH(ACCT_ID,PARTY_ID) ALL NODES;                             
 
 
 /* -------------------------------------------------------------
@@ -170,7 +171,7 @@ SELECT  DISTINCT SCD.CUST_IDFCN_TYPE_CD
        ,SCD.PROVINCE_DESC             
        ,SCD.COUNTRY_DESC              
        ,SCD.POSTCODE_CD 
-       ,SCD.ORG_PARTY_ID
+       ,cast(SCD.ORG_PARTY_ID as int) as ORG_PARTY_ID        
        ,SCD.PARTY_ID 
 
 FROM ${DB_COMMON}.SUB_D_PROFILE_CUSTOMER_PARTY_DAILY SCD 
@@ -202,7 +203,11 @@ WHERE RN = 1 ;
 /* -------------------------------------------------------------
  --TEMPORARY TABLE => TEMP_CORP_CUST_PROF
 ----------------------------------------------------------------*/
-CREATE LOCAL TEMPORARY TABLE TEMP_CORP_CUST_PROF ON COMMIT PRESERVE ROWS AS
+select analyze_statistics('TEMP_PROFILE_ACCOUNT');
+select analyze_statistics('TEMP_PROFILE_CUSTOMER');
+select analyze_statistics('TEMP_MKT_SEG');
+
+CREATE LOCAL TEMPORARY TABLE TEMP_CORP_CUST_PROF ON COMMIT PRESERVE ROWS AS 
 SELECT  MCG.CORP_GRP_CD          	  AS CORP_GRP_CD
        ,SAD.PARTY_ID                  AS PARTY_ID
        ,SAD.PARTY_NM                  AS PARTY_NM  
@@ -263,7 +268,9 @@ SEGMENTED BY HASH(ACCT_ID,PARTY_ID) ALL NODES;
 /* -------------------------------------------------------------
  --TEMPORARY TABLE => TEMP_PROFILE_SUBSCRIPTION
 ----------------------------------------------------------------*/
-CREATE LOCAL TEMPORARY TABLE TEMP_PROFILE_SUBSCRIPTION ON COMMIT PRESERVE ROWS AS
+select analyze_statistics('TEMP_CORP_CUST_SB_NAME_2');
+
+CREATE LOCAL TEMPORARY TABLE TEMP_PROFILE_SUBSCRIPTION ON COMMIT PRESERVE ROWS AS 
 SELECT  SSD.SBSCRPN_ID            	AS SBSCRPN_ID
        ,SSD.SWTCH_ON_DT          	AS SWTCH_ON_DT
        ,SSD.SWTCH_OFF_DT		    AS SWTCH_OFF_DT
@@ -310,6 +317,8 @@ SEGMENTED BY HASH(PARTY_ID) ALL NODES KSAFE 1;
 /* -------------------------------------------------------------
  --TEMPORARY TABLE => TEMP_CORP_CUST_PROF_T1
 ----------------------------------------------------------------*/
+select analyze_statistics('TEMP_CORP_CUST_PROF');
+select analyze_statistics('TEMP_PROFILE_SUBSCRIPTION');
 
 DROP TABLE IF EXISTS ${DB_STAGE}.TEMP_CORP_CUST_PROF_T1;
 
