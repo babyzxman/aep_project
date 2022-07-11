@@ -115,6 +115,9 @@ LIMIT 1 OVER (PARTITION BY NUM.SUBSCRIBERKEY ORDER BY NUM.APPLYTIME DESC)
 /* -------------------------------------------------------------
  --TEMPORARY TABLE => TEMP_CORP_CUST_PROF_T3
 ----------------------------------------------------------------*/
+select analyze_statistics('TEMP_CORP_CUST_PROF_T2');
+select analyze_statistics('TEMP_TS_SUBSCREDIT');
+
 CREATE LOCAL TEMPORARY TABLE TEMP_CORP_CUST_PROF_T3 ON COMMIT PRESERVE ROWS AS 
 SELECT CUST_PROF_T2.*
 	   ,SUBCR.SBSCRPN_IR_CR_LMT_AMT AS SBSCRPN_IR_CR_LMT_AMT
@@ -154,9 +157,7 @@ WHERE SPLIT_PART(GROUPCUSTOMERCODE,'_',1)  = 'OGC'
 AND  DATE '${DATE_DATE}' BETWEEN APPLYTIME AND EXPIRETIME
 AND  DATE '${DATE_DATE}' BETWEEN RCRD_STRT_DT AND RCRD_END_DT
 AND  COMP_CD ='20'   --- DTN
-GROUP BY /*+ GBYTYPE(Pipe) */ 1
-order by 1;
- 
+GROUP BY 1;
 
 /* -------------------------------------------------------------
  --TEMPORARY TABLE => TEMP_CORP_CUST_SB_LEASING
