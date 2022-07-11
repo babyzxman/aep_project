@@ -38,6 +38,7 @@
 #  1.0       Chusakulchat R.       16-11-2020      Initial Version
 #  1.1       Manthana Thongkam     08-03-2020      Revise Script
 #  1.2       Maytavee Jeerasuk     23-06-2021      Edit Condition not Reject NOT EXISTS to Not IN
+#  2.0       Surasak Charoenpoempoonsakul	11-07-2022      AEP: Vertica Optimization
 #
 ########################################################################
 ***********************************************************************/
@@ -271,7 +272,7 @@ CREATE LOCAL TEMPORARY TABLE VOL_ACCT ON COMMIT PRESERVE ROWS AS
 (
 SELECT DISTINCT
       ACCOUNTKEY
-      ,ACCOUNTCODE
+      ,cast(ACCOUNTCODE as int) as ACCOUNTCODE
       ,COMP_CD
       ,CASE WHEN ROW_NUMBER () OVER (PARTITION BY ACCOUNTKEY , COMP_CD ORDER BY APPLYTIME DESC, EXPIRETIME DESC ) = 1 THEN 'Y' ELSE 'N' END AS USE_FLG
   FROM ${DB_BASE}.DWR_CBS_ACCOUNT
@@ -299,7 +300,7 @@ SELECT * FROM
 	ON E.ACCT_ID = ACCT.ACCOUNTKEY
 	AND E.COMP_CD = ACCT.COMP_CD
 	INNER JOIN ${DB_AGG}.ODS_CCB_CS_CUST AS CUST
-	ON CUST.CUST_NUMB = ACCT.ACCOUNTCODE
+	ON CUST.CUST_NUMB = ACCT.ACCOUNTCODE         
 ) CUST
 WHERE CUST.RN = 1
 ); -- 277
