@@ -83,7 +83,7 @@ CREATE LOCAL TEMP TABLE VOL_TEMP_RUN_DATE ON COMMIT PRESERVE ROWS AS
 	FROM MY_CALENDAR
 	WHERE MNTH_ID = '${MONTH_ID}'
 );
-
+/*
 ------------------------------------------------------------------------------------------
 -- List of SIM SPCL_TYPE_CD already have
 ------------------------------------------------------------------------------------------
@@ -169,7 +169,7 @@ CREATE LOCAL TEMP TABLE VOL_UPDT_SPCL_TYPE_LNG_VLDT ON COMMIT PRESERVE ROWS AS
 	FROM VOL_CURR_SPCL_TYPE_MON A
 	WHERE A.SIM_SPCL_TYPE_CD NOT IN ('D77' ,'D78' ,'D98' ,'E90' ,'E94')
 );
-
+*/
 ------------------------------------------------------------------------------------------
 -- GA LONG VALIDITY with average price and cost
 ------------------------------------------------------------------------------------------
@@ -203,8 +203,9 @@ CREATE LOCAL TEMP TABLE TMP_SUBR_GA ON COMMIT PRESERVE ROWS AS
 
 	WHERE A.SWON_DTTM IS NOT NULL
 	AND A.CNCL_DT IS NULL
-	AND COALESCE(A.MAP_SPCL_TYPE_CD, A.SIM_SPCL_TYPE_CD) IN (SELECT SIM_SPCL_TYPE_CD FROM VOL_UPDT_SPCL_TYPE_LNG_VLDT)
+	--AND COALESCE(A.MAP_SPCL_TYPE_CD, A.SIM_SPCL_TYPE_CD) IN (SELECT SIM_SPCL_TYPE_CD FROM VOL_UPDT_SPCL_TYPE_LNG_VLDT)
 	AND CAST(TO_CHAR(ACTY_UPD_DT, 'YYYYMM') AS INT) IN (SELECT MNTH_ID FROM VOL_TEMP_RUN_DATE)
+	--AND A.SIM_PRICE <> '200' OR SIM_SPCL_TYPE_CD <> 'F49'
 );
 
 ------------------------------------------------------------------------------------------

@@ -1,0 +1,415 @@
+/*#######################################################################
+#  Script          :  Transform_OLAP_REFILL_REFILL_ODS_RECN_GW_GATEWAY_001.sql 
+#  Project         :  DTAC - AEP
+#  Process name    :  REFILL_ODS_RECN_GW_GATEWAY.sql
+#  Team            :  BI
+#  Developer       :  Apicharn L.
+#  SA              :  Pui Wilai
+#  --------------------------------------------------------------------
+#  Purpose         :  SQL Script to load T3
+#  Target Table    :  DTPVTC.ODS_RECN_GW_GATEWAY
+#  ---------------------------------------------------------------------
+#  DATABASE VARIABLES AND SUBSTITUTE VALUES
+#      ${DB_RUNNING}  =  VERTICA
+#      ${DB_STAGE}    =  DTPVTT
+#      ${DB_ODS}      =  DTPVTO
+#      ${DB_AGG}      =  DTPVTA
+#      ${DB_TRG}      =  DTPVTC
+#      ${DB_COMMON}   =  DTPVTC
+#      ${DB_BASE}     =  DTPVTB
+#  ---------------------------------------------------------------------
+#  Change History:
+#  Version   Changed By            Date            Descriptions
+#  ---------------------------------------------------------------------
+#  1.0       Apicharn.L            2020-10-08      Initial Version
+#  ---------------------------------------------------------------------
+########################################################################*/ 
+
+
+--STEP 1 CREATE TABLE--
+
+CREATE TABLE IF NOT EXISTS ${DB_TRG}.ODS_RECN_GW_GATEWAY
+(
+    AS_OF_DT date,
+    SEQ int,
+    BANK_CODE varchar(5),
+    REFN_NUMB varchar(100),
+    BANK_BRNC_CODE varchar(10),
+    BANK_REFN_NUMB varchar(32),
+    BANK_TELL_ID varchar(20),
+    PMNT_CHNL varchar(10),
+    SUBR_NUMB varchar(30),
+    PKGP_TYPE varchar(5),
+    PAID_AMNT numeric(10,2),
+    MAIN_AMNT numeric(10,2),
+    BONS_AMNT numeric(10,2),
+    TOTL_AMNT numeric(10,2),
+    DURN_AMNT int,
+    PKG_CAT varchar(1),
+    TRNS_DATE date,
+    PMPT_DTTM timestamp(0),
+    VOCH_NUMB varchar(20),
+    TRNS_STS varchar(1),
+    CRTD_DTTM timestamp(0),
+    RECN_BK varchar(100),
+    RECN_PY varchar(100),
+    RECN_RC varchar(100),
+    TRNS_TYPE_CODE varchar(5),
+    BANK_NAME varchar(300),
+    CHNL_NAME varchar(150),
+    TRNS_ID varchar(32),
+    BANK_BRNC_NAME varchar(300),
+	BUSINESS_DATE date,
+	EXECUTION_ID int,
+    PROCESS_NAME varchar(600),
+    DW_LAST_UPDATE_TIME timestamp(0)
+);
+
+CREATE LOCAL TEMPORARY TABLE T_MAST_TRNS_BANK_POP ON COMMIT PRESERVE ROWS	 
+AS 
+(
+SELECT 
+     	TRIM(MTB.REFN_ID) REFN_ID
+		,MTB.TRNS_ID
+		,MTB.PMNT_CHNL
+		,MTB.SUBR_NUMB
+		,MTB.PRTN_ID
+		,MTB.PAID_AMNT
+		,MTB.MAIN_AMNT
+		,MTB.BONS_AMNT
+		,MTB.TOTL_AMNT
+		,MTB.DURN_AMNT
+		,MTB.SUBR_SNDR
+		,MTB.BRNC
+		,MTB.PRTN_USER
+		,MTB.STTE
+		,MTB.PRTN_VCHR
+		,MTB.TRNS_DTTM
+		,MTB.PMPT_DTTM
+		,MTB.VCHR_NUMB
+		,MTB.TRNS_STTS_ID
+		,MTB.PYMT_DTTM
+		,MTB.SMS_DTTM
+		,MTB.CRTD_DTTM
+		,MTB.LAST_CHNG_DTTM
+		,MTB.RETRY_COUNT
+		,MTB.SYSTEM_ID
+		,MTB.REFILL_NUMB
+		,MTB.COMP_CODE
+	
+FROM DTPVTT.DWO_BANKGW_MAST_TRNS_PRTN AS MTB
+LEFT JOIN DTPVTT.DIM_BANKGW_PRTN_CUT_OFF AS CFGTIME
+  ON  CFGTIME.PRTN_ID = MTB.PRTN_ID
+ AND  CFGTIME.PMNT_ID = MTB.PMNT_CHNL
+ AND CFGTIME.FILE_DATE = '${DATE_DATE}'
+            
+WHERE MTB.PRTN_ID IN ('002','004','006','011','014','015','017','022','024','025','088','907','0CC','0KC','065','030')
+AND  MTB.TRNS_DTTM >= CAST(CAST('${DATE_DATE}' AS DATE) + (CFGTIME.PRTN_CUT_DAY)||' '||TO_CHAR(CAST(CFGTIME.PRTN_CUT_START AS TIMESTAMP(0)),'HH:MI:SS') AS TIMESTAMP(0))
+AND  MTB.TRNS_DTTM <= CAST(CAST('${DATE_DATE}' AS DATE) ||' '||TO_CHAR(CAST(CFGTIME.PRTN_CUT_END AS TIMESTAMP(0)),'HH:MI:SS') AS TIMESTAMP(0))
+ AND  MTB.TRNS_STTS_ID IN ('S','R')
+) SEGMENTED BY hash(PRTN_ID, TRNS_DTTM) ALL NODES;
+
+CREATE LOCAL TEMPORARY TABLE T_MAST_TRNS_PRTN_POP ON COMMIT PRESERVE ROWS	
+AS (
+SELECT 
+          TRIM(MTP.REFN_ID) REFN_ID
+		,MTP.TRNS_ID
+		,MTP.PMNT_CHNL
+		,MTP.SUBR_NUMB
+		,MTP.PRTN_ID
+		,MTP.PAID_AMNT
+		,MTP.MAIN_AMNT
+		,MTP.BONS_AMNT
+		,MTP.TOTL_AMNT
+		,MTP.DURN_AMNT
+		,MTP.SUBR_SNDR
+		,MTP.BRNC
+		,MTP.PRTN_USER
+		,MTP.STTE
+		,MTP.PRTN_VCHR
+		,MTP.TRNS_DTTM
+		,MTP.PMPT_DTTM
+		,MTP.VCHR_NUMB
+		,MTP.TRNS_STTS_ID
+		,MTP.PYMT_DTTM
+		,MTP.SMS_DTTM
+		,MTP.CRTD_DTTM
+		,MTP.LAST_CHNG_DTTM
+		,MTP.RETRY_COUNT
+		,MTP.SYSTEM_ID
+		,MTP.REFILL_NUMB
+		,MTP.COMP_CODE
+FROM DTPVTT.DWO_BANKGW_MAST_TRNS_PRTN AS MTP
+LEFT JOIN DTPVTT.DIM_BANKGW_PRTN_CUT_OFF AS CFGTIME
+  ON  CFGTIME.PRTN_ID = MTP.PRTN_ID
+ AND  CFGTIME.PMNT_ID = MTP.PMNT_CHNL
+ AND CFGTIME.FILE_DATE = '${DATE_DATE}'
+ 
+WHERE MTP.PRTN_ID IN ('074', '918', 'HCD', '1003')
+ AND  MTP.TRNS_DTTM >= CAST(CAST('${DATE_DATE}' AS DATE) + (CFGTIME.PRTN_CUT_DAY)||' '||TO_CHAR(CAST(CFGTIME.PRTN_CUT_START AS TIMESTAMP(0)),'HH:MI:SS') AS TIMESTAMP(0))
+ AND  MTP.TRNS_DTTM <= CAST(CAST('${DATE_DATE}' AS DATE) ||' '||TO_CHAR(CAST(CFGTIME.PRTN_CUT_END AS TIMESTAMP(0)),'HH:MI:SS') AS TIMESTAMP(0))
+ AND  MTP.TRNS_STTS_ID IN ('S', 'R')
+ 
+ UNION ALL
+
+ SELECT 
+        TRIM(MTP.REFN_ID) REFN_ID
+		,MTP.TRNS_ID
+		,MTP.PMNT_CHNL
+		,MTP.SUBR_NUMB
+		,MTP.PRTN_ID
+		,MTP.PAID_AMNT
+		,MTP.MAIN_AMNT
+		,MTP.BONS_AMNT
+		,MTP.TOTL_AMNT
+		,MTP.DURN_AMNT
+		,MTP.SUBR_SNDR
+		,MTP.BRNC
+		,MTP.PRTN_USER
+		,MTP.STTE
+		,MTP.PRTN_VCHR
+		,MTP.TRNS_DTTM
+		,MTP.PMPT_DTTM
+		,MTP.VCHR_NUMB
+		,MTP.TRNS_STTS_ID
+		,MTP.PYMT_DTTM
+		,MTP.SMS_DTTM
+		,MTP.CRTD_DTTM
+		,MTP.LAST_CHNG_DTTM
+		,MTP.RETRY_COUNT
+		,MTP.SYSTEM_ID
+		,MTP.REFILL_NUMB
+		,MTP.COMP_CODE
+FROM DTPVTT.DWO_BANKGW_MAST_TRNS_PRTN AS MTP
+LEFT JOIN DTPVTT.DIM_BANKGW_PRTN_CUT_OFF AS CFGTIME
+  ON  CFGTIME.PRTN_ID = MTP.PRTN_ID
+ AND  CFGTIME.PMNT_ID = MTP.PMNT_CHNL 
+ AND CFGTIME.FILE_DATE = '${DATE_DATE}'
+WHERE MTP.PRTN_ID = '075' /*BIG C*/
+ AND  MTP.TRNS_DTTM >= CAST(CAST('${DATE_DATE}' AS DATE) + (CFGTIME.PRTN_CUT_DAY)||' '||TO_CHAR(CAST(CFGTIME.PRTN_CUT_START AS TIMESTAMP(0)),'HH:MI:SS') AS TIMESTAMP(0))
+AND  MTP.TRNS_DTTM <= CAST(CAST('${DATE_DATE}' AS DATE) + 1 ||' '||TO_CHAR(CAST(CFGTIME.PRTN_CUT_END AS TIMESTAMP(0)),'HH:MI:SS') AS TIMESTAMP(0))
+ AND  MTP.TRNS_STTS_ID IN ('S', 'R')
+ ) SEGMENTED BY hash(PRTN_ID, TRNS_DTTM) ALL NODES;
+ 
+ CREATE LOCAL TEMPORARY TABLE T_MAST_TRNS_POP  ON COMMIT PRESERVE ROWS	
+AS (
+ SELECT * FROM T_MAST_TRNS_BANK_POP 
+ UNION ALL
+ SELECT * FROM T_MAST_TRNS_PRTN_POP
+) SEGMENTED BY hash(PRTN_ID, TRNS_DTTM) ALL NODES;
+
+ CREATE LOCAL TEMPORARY TABLE T_GATEWAY ON COMMIT PRESERVE ROWS	
+AS
+(
+SELECT  AS_OF_DT,
+        ROW_NUMBER() OVER (PARTITION BY RECN_BK ORDER BY CRTD_DTTM) AS SEQ,
+        BANK_CODE,
+        REFN_NUMB,
+        BANK_BRNC_CODE,
+        BANK_REFN_NUMB,
+        BANK_TELL_ID,
+        PMNT_CHNL,
+        SUBR_NUMB,
+        PKGP_TYPE,
+        PAID_AMNT,
+        MAIN_AMNT,
+        BONS_AMNT,
+        TOTL_AMNT,
+        DURN_AMNT,
+        PKG_CAT,
+        TRNS_DATE,
+        PMPT_DTTM,
+        VOCH_NUMB,
+        TRNS_STS,
+        CRTD_DTTM,
+        RECN_BK,
+        RECN_PY,
+        RECN_RC,
+        TRNS_TYPE_CODE,
+        BANK_NAME,
+        CHNL_NAME,
+        TRAN_REF AS TRNS_ID,
+        BANK_BRNC_NAME
+    FROM 
+    (
+SELECT  
+    CAST('${DATE_DATE}' AS DATE ) AS AS_OF_DT
+    ,A.PRTN_ID AS BANK_CODE
+    ,LPAD(TO_CHAR(A.PRTN_ID),3,'0') AS BANK_CODE_3
+    ,TRIM(A.REFN_ID) AS REFN_NUMB
+    ,TRIM(A.BRNC) AS BANK_BRNC_CODE
+    ,TRIM(A.TRNS_ID) AS BANK_REFN_NUMB
+    ,TRIM(A.PRTN_VCHR) AS BANK_TELL_ID
+    ,A.PMNT_CHNL
+    ,A.SUBR_NUMB
+    ,A.PRTN_ID AS PKGP_TYPE
+    ,A.PAID_AMNT
+    ,B.MAIN_AMNT
+    ,B.BONS_AMNT
+    ,A.TOTL_AMNT
+    ,B.DURN_AMNT
+    ,'T' AS PKG_CAT 
+    ,A.TRNS_DTTM AS TRNS_DATE
+    ,A.PMPT_DTTM
+    ,A.VCHR_NUMB AS VOCH_NUMB
+    ,A.TRNS_STTS_ID AS TRNS_STS
+    ,A.CRTD_DTTM
+   ,CAST(CASE WHEN LPAD(TO_CHAR(A.PRTN_ID),3,'0') IN 
+               ('015',  --SCIB
+                   '022',  --BT
+                   '074',  --Tesco
+                   '088',  --KTC
+                   '065',  --TBANK
+                   '918',   --Paysbuy
+                   '075',    --BIGC
+				   '1003'    --Counterservice
+               )
+          THEN
+               TRIM(A.TRNS_ID)
+          WHEN 
+	       LPAD(TO_CHAR(A.PRTN_ID),3,'0') IN ('0CC')
+	  THEN
+               SUBSTR(A.TRNS_ID,9,12) --Happy Web 
+          ELSE
+               TRIM(A.SUBR_NUMB)||'#'||TRIM(A.PMNT_CHNL)||'#'||LPAD(TO_CHAR(CAST(A.PAID_AMNT*100 AS INTEGER)),6,'0')
+      
+          END AS VARCHAR(32))
+    AS TRAN_REF 
+    ,LPAD(TO_CHAR(A.PRTN_ID),3,'0')||'-'||TO_CHAR( CAST('${DATE_DATE}' AS DATE ),'YYYYMMDD')||'-'||CAST(CASE WHEN LPAD(TO_CHAR(A.PRTN_ID),3,'0') IN 
+               ('015',  --SCIB
+                   '022',  --BT
+                   '074',  --Tesco
+                   '088',  --KTC
+                   '065',  --TBANK
+                   '918',   --Paysbuy
+                   '075',    --BIGC
+				   '1003'    --Counterservice
+               )
+          THEN
+               TRIM(A.TRNS_ID)
+          WHEN 
+	       LPAD(TO_CHAR(A.PRTN_ID),3,'0') IN ('0CC')
+	  THEN
+               SUBSTR(A.TRNS_ID,9,12) --Happy Web 
+          ELSE
+               TRIM(A.SUBR_NUMB)||'#'||TRIM(A.PMNT_CHNL)||'#'||LPAD(TO_CHAR(CAST(A.PAID_AMNT AS INTEGER) *100),6,'0')
+      
+          END AS VARCHAR(32)) AS RECN_BK
+    ,LPAD(TO_CHAR(A.PRTN_ID),3,'0')||'-'||TO_CHAR( CAST('${DATE_DATE}' AS DATE ),'YYYYMMDD')||'-'||TRIM(A.REFILL_NUMB) AS RECN_PY
+    ,LPAD(TO_CHAR(A.PRTN_ID),3,'0')||'-'||TO_CHAR( CAST('${DATE_DATE}' AS DATE ),'YYYYMMDD')||'-'||TRIM(A.SUBR_NUMB)||'#'||TRIM(A.PMNT_CHNL)||'#'||LPAD(TO_CHAR(CAST(A.PAID_AMNT AS INTEGER)* 100),6,'0') AS RECN_RC
+   ,C.TRNS_TYPE_MANL AS TRNS_TYPE_CODE
+    ,D.PRTN_NAME AS BANK_NAME
+    ,E.PMNT_NAME AS CHNL_NAME
+    ,MBB.BANK_BRCH_NM AS BANK_BRNC_NAME
+    ,CAST(A.TRNS_DTTM AS DATE) AS TRNS_DT
+    ,ROW_NUMBER() OVER(PARTITION BY A.REFN_ID,A.SUBR_NUMB ORDER BY A.CRTD_DTTM DESC) AS RN
+
+    FROM T_MAST_TRNS_POP AS A
+
+LEFT JOIN (
+   SELECT 
+    DISTINCT
+             LPAD(TO_CHAR(PARENT_BANK_CODE),3,'0')  BANK_CD,
+             RS.RESOURCEKEY AS BANK_BRCH_CD ,
+             RS.NAME_RESOURCE AS BANK_BRCH_NM
+   FROM DTPVTT.DWR_CBS_AR_DIC_BANK_INFO AS A
+   LEFT JOIN DTPVTT.DWR_CBS_AR_TS_I18N_RESOURCE AS RS
+   ON  A.BANK_CODE =RS.RESOURCEKEY
+   AND A.COMP_CD = RS.COMP_CD
+   AND RS.TABLENAME = 'DIC_BANK_INFO'
+   AND RS.NAME_LANG = '4'
+   WHERE A.PARENT_BANK_CODE IS NOT NULL
+             ) AS MBB
+ ON  A.PRTN_ID = MBB.BANK_CD 
+ AND CAST(LPAD(TRIM(MBB.BANK_BRCH_CD), 4, '0') AS CHAR(4)) = CAST(LPAD(TRIM(A.BRNC), 4, '0') AS CHAR(4))
+LEFT JOIN DTPVTT.DIM_BANKGW_TPUP_PKG AS B                                         
+ ON  B.PMNT_ID   =  A.PMNT_CHNL
+ AND B.PRTN_ID   =  A.PRTN_ID
+ AND B.PAID_AMNT =  A.PAID_AMNT
+ AND B.STAT_DATE <= CAST(A.TRNS_DTTM AS DATE)
+ AND B.END_DATE  >= CAST(A.TRNS_DTTM AS DATE)
+ AND B.ACT_FLAG  =  'A'
+ AND B.FILE_DATE = '${DATE_DATE}'
+
+LEFT JOIN DTPVTT.DIM_BANKGW_CONFIG_PAYMENT_CHANNEL AS C
+ ON  C.BANK_CD = A.PRTN_ID
+ AND C.CHNL_CD = A.PMNT_CHNL
+  AND C.FILE_DATE = '${DATE_DATE}'
+
+LEFT JOIN DTPVTT.DIM_BANKGW_PRTN_DETL AS D
+ ON  D.PRTN_ID = A.PRTN_ID
+  AND D.FILE_DATE = '${DATE_DATE}'
+
+LEFT JOIN DTPVTT.DIM_BANKGW_PMNT_CHNL AS E
+ ON  E.PMNT_ID = A.PMNT_CHNL
+ AND E.FILE_DATE = '${DATE_DATE}'
+ ) GW_3
+ WHERE RN = 1
+)  SEGMENTED BY hash(AS_OF_DT, PMPT_DTTM, RECN_BK) ALL NODES;
+
+SELECT DROP_PARTITIONS('DTPVTT.ODS_RECN_GW_GATEWAY_SIT','${DATE_DATE}'::DATE,'${DATE_DATE}'::DATE) ;
+		
+INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
+(
+        AS_OF_DT,
+        SEQ,
+        BANK_CODE,
+        REFN_NUMB,
+        BANK_BRNC_CODE,
+        BANK_REFN_NUMB,
+        BANK_TELL_ID,
+        PMNT_CHNL,
+        SUBR_NUMB,
+        PKGP_TYPE,
+        PAID_AMNT,
+        MAIN_AMNT,
+        BONS_AMNT,
+        TOTL_AMNT,
+        DURN_AMNT,
+        PKG_CAT,
+        TRNS_DATE,
+        PMPT_DTTM,
+        VOCH_NUMB,
+        TRNS_STS,
+        CRTD_DTTM,
+        RECN_BK,
+        RECN_PY,
+        RECN_RC,
+        TRNS_TYPE_CODE,
+        BANK_NAME,
+        CHNL_NAME,
+        TRNS_ID,
+        BANK_BRNC_NAME,
+		BUSINESS_DATE
+)
+SELECT  AS_OF_DT,
+        SEQ,
+        BANK_CODE,
+        REFN_NUMB,
+        BANK_BRNC_CODE,
+        BANK_REFN_NUMB,
+        BANK_TELL_ID,
+        PMNT_CHNL,
+        SUBR_NUMB,
+        PKGP_TYPE,
+        PAID_AMNT,
+        MAIN_AMNT,
+        BONS_AMNT,
+        TOTL_AMNT,
+        DURN_AMNT,
+        PKG_CAT,
+        TRNS_DATE,
+        PMPT_DTTM,
+        VOCH_NUMB,
+        TRNS_STS,
+        CRTD_DTTM,
+        RECN_BK,
+        RECN_PY,
+        RECN_RC,
+        TRNS_TYPE_CODE,
+        BANK_NAME,
+        CHNL_NAME,
+        TRNS_ID,
+        BANK_BRNC_NAME,
+	'${DATE_DATE}' :: DATE AS BUSINESS_DATE
+FROM T_GATEWAY;

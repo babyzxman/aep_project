@@ -18,6 +18,7 @@
 -- Change Date  Changed By             Change Description
 -- -----------  ---------------------  ---------------------------------------------------------------------------------
 -- 10-11-2020   Sunis N.               Create Version 1.0
+-- 10-11-2021   Sunis N.               Add New Column : TRANS_TYPE
 -- =====================================================================================================================
  
 ---------------------------------------------------------------------------------------------------------
@@ -61,6 +62,7 @@ INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
       ,UPD_PROC_NAME
       ,UPD_TXF_BATCHID
       ,BUSINESS_DATE
+      ,TRANS_TYPE
 )
 SELECT OFFER_ID AS CMPGN_OFFER_ID
       ,OFFER_ID AS CMPGN_OFFER_CD
@@ -100,6 +102,7 @@ SELECT OFFER_ID AS CMPGN_OFFER_ID
       ,NULL AS UPD_PROC_NAME
       ,NULL AS UPD_TXF_BATCHID
       ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
+      ,'REALTIME' AS TRANS_TYPE
 FROM ${DB_ODS}.DIM_CMP_SIFT_OFFER_MASTER
 WHERE FILE_DATE  = '${DATE_DATE}'::DATE ;
 

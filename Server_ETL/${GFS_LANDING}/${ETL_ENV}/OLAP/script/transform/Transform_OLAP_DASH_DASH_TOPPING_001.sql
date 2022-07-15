@@ -23,6 +23,7 @@
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Wasin P.         11-11-2021         Initial Version
+#  2.0       Naruebej H.      21-06-2022         Add USSD212 for sub Chanel
 ########################################################################*/
 
 
@@ -881,6 +882,7 @@ INSERT INTO DTPVTA_DASH.DSB_PP_SUBR_TOPPING_LST6M
        WHEN CHNL_CAT = 'Digital' AND UPPER(CHNL_TYPE) LIKE '%SEM%' THEN 'SEM' 
        WHEN CHNL_CAT = 'CMT+CMP' AND CHNL_TYPE = 'PDCMPMKT' THEN '*500' 
        WHEN CHNL_CAT = 'CMT+CMP' AND CHNL_TYPE = 'USD103MM' THEN 'UMB' 
+       WHEN CHNL_CAT = 'CMT+CMP' AND CHNL_TYPE = 'USSD212'  THEN '*212'
        WHEN CHNL_CAT = 'CMT+CMP' AND CHNL_TYPE = 'USSD222'  THEN '*222' 
        ELSE 'Other' 
      END AS SUB_CHNL

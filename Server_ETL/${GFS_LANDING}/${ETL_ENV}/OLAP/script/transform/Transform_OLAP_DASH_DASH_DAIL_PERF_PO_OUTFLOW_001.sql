@@ -25,6 +25,7 @@
 #  Changed By       Date               Descriptions
 #  ---------------------------------------------------------------------
 #  Krailas s.       2022-01-19         Initial Version
+#  Watcharin Ko.    2022-04-04         Fix condition bill join CLSTR_MAST
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
@@ -308,9 +309,9 @@ ON B.SUBR_ID = C.SUBR_ID
 AND CAST(C.SWTCH_OFF_DT AS DATE) <> DATE'9999-12-31'
 
 LEFT JOIN TEMP_CLSTR_MAST AS D
-ON  B.MOST_USED_TMBN_CD   = D.PROVINCE_CD
+ON  B.MOST_USED_PROVNC_CD = D.PROVINCE_CD
 AND B.MOST_USED_AMPHUR_CD = D.AMPHUR_CD
-AND B.MOST_USED_PROVNC_CD = D.TUMBON_CD
+AND B.MOST_USED_TMBN_CD   = D.TUMBON_CD
 
 WHERE A.STOP_BILL_FLAG IS NOT NULL
 AND A.DT = '${DATE_DATE}'::DATE

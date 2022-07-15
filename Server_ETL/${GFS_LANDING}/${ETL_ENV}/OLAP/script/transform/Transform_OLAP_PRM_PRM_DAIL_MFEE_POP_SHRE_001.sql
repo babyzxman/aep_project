@@ -23,6 +23,7 @@
 #  Version   Changed By       Date               Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Gun.T            2020-08-17         Initial Version
+#  2.0       Surasak C.       2022-06-14         AEP: Vertica Optimization 
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
@@ -112,11 +113,11 @@ FROM (select BILL_DAY_ID,COMP_CD,SUBR_CLASSF_CD,PRTNR_CD,USG_SRVC_TYPE_CD,SRVC_P
              NO_OF_TXN,ACTL_CHRG_AMT,PRTNR_SHRE_AMT,ACTL_PRTNR_SHRE_AMT,SUBR_TYPE,ACCT_ID 
 	  from ${DB_COMMON}.PRM_A_REV_SHARE_DAILY 		 
       WHERE SUBR_TYPE = 'Postpaid' AND CHRG_TYPE_DESC <> 'Refund fees offline' AND SRVC_TYPE_DESC = 'Rental' AND BUSINESS_DATE = '${DATE_DATE}'::DATE) AS A 
-LEFT JOIN ${DB_COMMON}.PRM_D_PRODUCT_SERVICE AS B
-   ON A.SRVC_PROD_CD = B.SRVC_PROD_CD
-  AND A.SUBR_TYPE = B.SUBR_TYPE
-LEFT JOIN ${DB_BASE}.DWR_CCB_CS_CUST AS D
+LEFT JOIN ${DB_COMMON}.PRM_D_PRODUCT_SERVICE AS B 
+   ON A.SRVC_PROD_CD = B.SRVC_PROD_CD 
+  AND A.SUBR_TYPE = B.SUBR_TYPE 
+LEFT JOIN ${DB_BASE}.DWR_CCB_CS_CUST AS D 
    ON cast(A.ACCT_ID as int) = D.CUST_NUMB 
-LEFT JOIN ${DB_BASE}.DWR_CCB_CS_CORP_MAST AS E
-   ON D.GRUP_CODE = E.GRUP_CODE
+LEFT JOIN ${DB_BASE}.DWR_CCB_CS_CORP_MAST AS E 
+   ON D.GRUP_CODE = E.GRUP_CODE 
 GROUP BY 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,25 ;

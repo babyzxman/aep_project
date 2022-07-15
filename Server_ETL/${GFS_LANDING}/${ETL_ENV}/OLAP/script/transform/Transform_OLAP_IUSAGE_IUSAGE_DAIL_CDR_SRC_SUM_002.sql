@@ -23,6 +23,7 @@
 #  Version   Changed By              Date                    Descriptions
 #  ---------------------------------------------------------------------
 #  1.0     Thanyalak S.            2020-10-23         Initial Version
+#  2.0     Anon Y.                 2022-05-16         Change length column CHRG_VOLUME DECIMAL(19,4)) to DECIMAL(20,4))
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
@@ -623,7 +624,7 @@ INSERT INTO  ${DB_STAGE}.IUSAGE_DAIL_CDR_SRC_SUM(
     CAST(DEBT_AMNT AS DECIMAL(18,4)) AS DEBT_AMNT,
     CAST(FEE_AMNT AS DECIMAL(18,4)) AS FEE_AMNT,
     CAST(CHRG_DURATION AS DECIMAL(19,4)) AS CHRG_DURATION,
-    CAST(CHRG_VOLUME AS DECIMAL(19,4)) AS CHRG_VOLUME,
+    CAST(CHRG_VOLUME AS DECIMAL(20,4)) AS CHRG_VOLUME,
     CAST('${DATE_DATE} 00:00:00' AS TIMESTAMP) AS REC_START_DT,
     CAST('9999-12-31 23:59:59' AS TIMESTAMP)       AS REC_END_DT,
     CAST('${DATE_DATE}' AS VARCHAR(10)) AS BUSINESS_DATE
