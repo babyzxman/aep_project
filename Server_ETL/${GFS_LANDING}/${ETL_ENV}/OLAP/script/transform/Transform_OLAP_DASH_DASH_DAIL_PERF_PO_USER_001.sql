@@ -24,6 +24,7 @@
 #  Changed By       Date               Descriptions
 #  ---------------------------------------------------------------------
 #  Krailas s.       2022-01-19         Initial Version
+#  Watcharin Ko.    2022-05-05         Change condition join TEMP_CLSTR_MAST
 #  ---------------------------------------------------------------------
 ########################################################################*/
 -- {{ (>_<) }} --
@@ -146,9 +147,9 @@ ON A.SUBR_ID = B.SUBR_ID
 AND CAST(B.SWTCH_OFF_DT AS DATE) <> DATE'9999-12-31'
 
 LEFT JOIN TEMP_CLSTR_MAST AS D
-ON  A.MOST_USED_TMBN_CD   = D.PROVINCE_CD
+ON  A.MOST_USED_PROVNC_CD = D.PROVINCE_CD
 AND A.MOST_USED_AMPHUR_CD = D.AMPHUR_CD
-AND A.MOST_USED_PROVNC_CD = D.TUMBON_CD
+AND A.MOST_USED_TMBN_CD   = D.TUMBON_CD
 
 LEFT JOIN TEMP_REVN AS E
 ON  A.SUBR_ID = E.SUBR_ID

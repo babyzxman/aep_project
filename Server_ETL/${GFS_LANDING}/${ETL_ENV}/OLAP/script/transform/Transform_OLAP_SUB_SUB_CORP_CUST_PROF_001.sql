@@ -105,13 +105,15 @@ FROM   TEMP_CORP_CUST_SB_NAME_1 SSD
 
 SELECT RELEASE_JVM_MEMORY();
 
+select analyze_statistics('${DB_COMMON}.SUB_D_PROFILE_ACCOUNT_DAILY');
 select analyze_statistics('TEMP_PARTY_NAME_2');
+select analyze_statistics('${DB_ODS}.DIM_CBS_DC_COLLECT_GROUP');
 /* -------------------------------------------------------------
  --TEMPORARY TABLE => TEMP_PROFILE_ACCOUNT
 ----------------------------------------------------------------*/
 CREATE LOCAL TEMPORARY TABLE TEMP_PROFILE_ACCOUNT ON COMMIT PRESERVE ROWS AS 
-SELECT  SAD.ACCT_ID                   AS ACCT_ID               
-       ,SAD.PARTY_ID                  AS PARTY_ID                
+SELECT  SAD.ACCT_ID                  AS ACCT_ID               ---dong change
+       ,SAD.PARTY_ID                   AS PARTY_ID                ---dong change
        ,SAD.ACCT_TYPE_NM              AS ACCT_TYPE_NM             
        ,SAD.ACCT_STAT_CD 	      AS ACCT_STAT_CD			
        ,SAD.ACCT_STAT_NM              AS ACCT_STAT_NM             
@@ -171,7 +173,7 @@ SELECT  DISTINCT SCD.CUST_IDFCN_TYPE_CD
        ,SCD.PROVINCE_DESC             
        ,SCD.COUNTRY_DESC              
        ,SCD.POSTCODE_CD 
-       ,cast(SCD.ORG_PARTY_ID as int) as ORG_PARTY_ID        
+       ,cast(SCD.ORG_PARTY_ID as int) as ORG_PARTY_ID        ----dong change 
        ,SCD.PARTY_ID 
 
 FROM ${DB_COMMON}.SUB_D_PROFILE_CUSTOMER_PARTY_DAILY SCD 
@@ -203,6 +205,7 @@ WHERE RN = 1 ;
 /* -------------------------------------------------------------
  --TEMPORARY TABLE => TEMP_CORP_CUST_PROF
 ----------------------------------------------------------------*/
+select analyze_statistics('${DB_COMMON}.CORP_D_MAST_CORP_GROUP');
 select analyze_statistics('TEMP_PROFILE_ACCOUNT');
 select analyze_statistics('TEMP_PROFILE_CUSTOMER');
 select analyze_statistics('TEMP_MKT_SEG');
@@ -268,7 +271,14 @@ SEGMENTED BY HASH(ACCT_ID,PARTY_ID) ALL NODES;
 /* -------------------------------------------------------------
  --TEMPORARY TABLE => TEMP_PROFILE_SUBSCRIPTION
 ----------------------------------------------------------------*/
+--10m58s not see analyze,not clear jvm
+--6m20s analyze,not clear jvm  
+--13m34s analyze,clear jvm
+---สรุปว่า ควรจะ analyze table ก่อนรันโดยอาจจะฝังโค้ดเข้าไป
+select analyze_statistics('${DB_COMMON}.SUB_D_PROFILE_SUBSCRIPTION_DAILY');
 select analyze_statistics('TEMP_CORP_CUST_SB_NAME_2');
+select analyze_statistics('${DB_BASE}.DWR_CCB_CS_SUBR_PCN');
+select analyze_statistics('dtpvto.dim_ccb_rd_bill_prdt');
 
 CREATE LOCAL TEMPORARY TABLE TEMP_PROFILE_SUBSCRIPTION ON COMMIT PRESERVE ROWS AS 
 SELECT  SSD.SBSCRPN_ID            	AS SBSCRPN_ID

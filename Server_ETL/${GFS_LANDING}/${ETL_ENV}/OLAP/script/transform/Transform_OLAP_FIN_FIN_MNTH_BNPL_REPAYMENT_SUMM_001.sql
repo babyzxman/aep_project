@@ -69,7 +69,8 @@ SELECT
                      THEN 'Active' 
                      ELSE 'Close' 
                 END  
-           ELSE 'Force churn'
+           WHEN BNPL.CONTRACT_STATUS = 3 THEN 'Canceled'
+           WHEN BNPL.CONTRACT_STATUS = 4 THEN 'Terminated'
      END AS UOB_APPROVAL_CONTRACT_STATUS
 FROM  ${DB_AGG}.DIM_BNPL_ELIGIBLE_LIST AS EGBL
 INNER JOIN ${DB_AGG}.DAIL_BNPL_DVC_SELL_OUT AS BNPL

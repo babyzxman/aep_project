@@ -2,10 +2,10 @@
 #######################################################################
 #
 #  Project         :  DTAC - AEP
-#  Process name    :  Transform_OLAP_SCD1_SCD1_DWR_CCB_CS_PMPT_RWRD_001.sql
+#  Process name    :  Transform_OLAP_SCD1_SCD1_DWR_CCB_CS_CONS_BATCH_001.sql
 #  Team            :  BI
 #  --------------------------------------------------------------------
-#  Purpose         :  SQL Script to load T3 To maintain daily master Sale Profile
+#  Purpose         :  SQL Script to load T3 To To maintain transaction partner person.
 #
 #  DATABASE VARIABLES AND SUBSTITUTE VALUES
 #      ${DEVDB}    =  DTDVTT    ** TO READ FROM T2 TABLE              **
@@ -17,113 +17,56 @@
 #  Change History:
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
-#  1.0  Sasipin  s.           	 21-08-2020    Initial Version
+#  1.0		Krailas S.	           16-03-2022	   Initial Version
 
 ########################################################################
 ***********************************************************************/
 /* -------------------------------------------------------------
- --TRUNCATE => DWR_CCB_CS_PTRG_DETL
+ --Insert/Update => DWR_CCB_CS_CONS_BATCH
 ----------------------------------------------------------------*/
 
-TRUNCATE TABLE ${DB_STAGE}.${RTG_TABLE_NAME} ;
-
-/* -------------------------------------------------------------
- --Insert/Update => DWR_CCB_CS_PTRG_DETL 
-----------------------------------------------------------------*/
-
-INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}(
+INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
+(
+SEQN,
+SBSCRPN_ID,
+REFN_SEQN,
+TRNS_DTTM,
+PRET_CUST_NUMB,
+PRET_SUBR_NUMB,
+CHLD_CUST_NUMB,
+CHLD_SUBR_NUMB,
+UPDT_CUST_FLAG,
+TRNS_STTS,
+MSSG_CODE,
+REMARK,
+CRTD_DTTM,
+CRTD_BY,
+LAST_CHNG_DTTM,
+LAST_CHNG_BY,
+FILE_NAME,
+FILE_DATE,
+BUSINESS_DATE
+  )
+SELECT
+	SEQN,
+	SBSCRPN_ID,
 	REFN_SEQN,
-	TITL,
-	FRST_NAME,
-	LAST_NAME,
-	ID_TYPE,
-	ID_NUMB,
-	GNDR,
-	DATE_OF_BRTH,
-	EMAL_ADDR,
+	TRNS_DTTM,
+	PRET_CUST_NUMB,
+	PRET_SUBR_NUMB,
+	CHLD_CUST_NUMB,
+	CHLD_SUBR_NUMB,
+	UPDT_CUST_FLAG,
+	TRNS_STTS,
+	MSSG_CODE,
+	REMK,
 	CRTD_DTTM,
 	CRTD_BY,
 	LAST_CHNG_DTTM,
 	LAST_CHNG_BY,
 	FILE_NAME,
 	FILE_DATE,
-	BUSINESS_DATE 
-	--,EXECUTION_ID,
-        --PROCESS_NAME,
-        --DW_LAST_UPDATE_TIME
-)
-
-SELECT
-	REFN_SEQN,
-        TITL,
-        FRST_NAME,
-        LAST_NAME,
-        ID_TYPE,
-        ID_NUMB,
-        GNDR,
-        DATE_OF_BRTH,
-        EMAL_ADDR,
-        CRTD_DTTM,
-        CRTD_BY,
-        LAST_CHNG_DTTM,
-        LAST_CHNG_BY,
-	FILE_NAME,
-        FILE_DATE,
 	'${DATE_DATE}'::DATE AS BUSINESS_DATE
-        --,PMPT.EXECUTION_ID AS EXECUTION_ID
-        --,PMPT.PROCESS_NAME AS PROCESS_NAME
-        --,PMPT.DW_LAST_UPDATE_TIME AS DW_LAST_UPDATE_TIME
-FROM ${DB_ODS}.DWO_CCB_CS_PTRG_DETL
-WHERE FILE_DATE = '${DATE_DATE}'::date 
-AND ID_NUMB IS NOT NULL; 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+FROM ${DB_ODS}.DWO_CCB_CS_CONS_BTCH
+WHERE FILE_DATE = '${DATE_DATE}'::date
+;

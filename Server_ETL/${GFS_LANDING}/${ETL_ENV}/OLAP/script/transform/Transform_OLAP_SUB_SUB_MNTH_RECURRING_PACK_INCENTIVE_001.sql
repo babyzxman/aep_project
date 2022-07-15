@@ -21,14 +21,17 @@
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Wasin P.         	14-02-2022         Initial Version
+#  1.1       NARUEBEJ H.         	28-03-2022         Call Center and Bradned
 ########################################################################*/
-
-
 
 /* -------------------------------------------------------------
  -- Check Validate
 ----------------------------------------------------------------*/
-SELECT CASE WHEN NO_OF_DAY < DAYOFMONTH('${DATE_DATE}'::DATE) THEN THROW_ERROR('DAIL_RECURRING_PACK_INCENTIVE incomplete number of days') END
+SELECT CASE WHEN NO_OF_DAY < DAYOFMONTH('${DATE_DATE}'::DATE) 
+    THEN THROW_ERROR(
+             '=> Table: ${DB_AGG}.DAIL_RECURRING_PACK_INCENTIVE not completed data for Month: "' || '${MONTH_ID}' || '", It has only "' || NO_OF_DAY || '" day(s).'
+    ) ELSE '=> Table: ${DB_AGG}.DAIL_RECURRING_PACK_INCENTIVE, Contain data: ' || NO_OF_DAY || ' day(s).'
+      END CHECH_DATA
 FROM
 (
 SELECT COUNT(DISTINCT BUSINESS_DATE) AS NO_OF_DAY
@@ -36,9 +39,6 @@ FROM ${DB_AGG}.DAIL_RECURRING_PACK_INCENTIVE
 WHERE to_char(BUSINESS_DATE,'YYYYMM') = '${MONTH_ID}'::INT
 LIMIT 1
 ) DAIL_RECURRING_PACK_INCENTIVE ;
-
-
-
 
 
 
@@ -52,6 +52,7 @@ SELECT
     USER_CD,
     USER_LOCN_CD,
     USER_LOCN_NM,
+    USER_CHNL,
     SBSCRPN_CHNL,
     ACCT_ID,
     SBSCRPN_ID,
@@ -85,6 +86,7 @@ INSERT INTO TMP_MNTH_RECURR_PACK(
 ,USER_CD
 ,USER_LOCN_CD
 ,USER_LOCN_NM
+,USER_CHNL
 ,SBSCRPN_CHNL
 ,ACCT_ID
 ,SBSCRPN_ID
@@ -111,6 +113,7 @@ SELECT
 ,TMRP.USER_CD
 ,TMRP.USER_LOCN_CD
 ,TMRP.USER_LOCN_NM
+,TMRP.USER_CHNL
 ,TMRP.SBSCRPN_CHNL
 ,TMRP.ACCT_ID
 ,TMRP.SBSCRPN_ID
@@ -129,7 +132,7 @@ SELECT
 ,1
 ,'${DATE_DATE}'::DATE
 FROM ${DB_AGG}.DAIL_RECURRING_PACK_INCENTIVE AS TMRP
-WHERE TMRP.BUSINESS_DATE BETWEEN ADD_MONTHS('${DATE_DATE}'::DATE,-1)+1 AND '${DATE_DATE}'::DATE
+WHERE TMRP.PACK_STRT_DT BETWEEN ADD_MONTHS('${DATE_DATE}'::DATE,-1)+1 AND '${DATE_DATE}'::DATE
 --GROUP BY 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,22
 ;
 
@@ -143,6 +146,7 @@ SELECT
 ,TMP.USER_CD
 ,TMP.USER_LOCN_CD
 ,TMP.USER_LOCN_NM
+,TMP.USER_CHNL
 ,TMP.SBSCRPN_CHNL
 ,TMP.ACCT_ID
 ,TMP.SBSCRPN_ID
@@ -151,7 +155,7 @@ SELECT
 ,TMP.ACCT_TYPE_NM
 ,TMP.SBSCRPN_STTS_APPLY
 ,SSP.SBSCRPN_STAT_NM AS SBSCRPN_STTS_END_MNTH
-,TMP.SWOF_DT
+,SSP.SWTCH_OFF_DT AS SWOF_DT
 ,TMP.PACK_CD
 ,TMP.PACK_NM
 ,TMP.PAKC_FEE
@@ -182,6 +186,7 @@ MNTH_ID
 ,USER_CD
 ,USER_LOCN_CD
 ,USER_LOCN_NM
+,USER_CHNL
 ,SBSCRPN_CHNL
 ,ACCT_ID
 ,SBSCRPN_ID
@@ -209,9 +214,10 @@ MNTH_ID
 	,USER_CD
 	,USER_LOCN_CD
 	,USER_LOCN_NM
+  ,USER_CHNL
 	,SBSCRPN_CHNL
 	,ACCT_ID
-        ,SBSCRPN_ID
+  ,SBSCRPN_ID
 	,MSISDN
 	,ACCT_TYPE_CD
 	,ACCT_TYPE_NM
