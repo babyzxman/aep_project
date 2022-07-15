@@ -25,6 +25,7 @@
 -- -----------  ---------------------  ---------------------------------------------------------------------------------
 -- 10-11-2020   Sunisa N.              Create Version 1.0
 -- 10-03-2021   Sunisa N.              Add column PKG_CD to support Dynamic Offer
+-- 22-11-2021   Naruebej.            Add Column CMP_SYSTEM , TRANS_TYPE Support Project Pelatro 
 -- ======================================================================================================================
 
 ------------------------------------
@@ -259,6 +260,8 @@ INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
       ,UPD_PROC_NAME
       ,UPD_TXF_BATCHID
       ,BUSINESS_DATE
+      ,CMP_SYSTEM
+      ,TRANS_TYPE
 )
 SELECT
        FLOWID
@@ -305,5 +308,7 @@ SELECT
       ,NULL AS UPD_PROC_NAME
       ,NULL AS UPD_TXF_BATCHID
       ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
+      ,'SIFT' AS CMP_SYSTEM
+      ,'REALTIME' AS TRANS_TYPE
 FROM  TMP_SIFT_CONTACT ;
 

@@ -25,6 +25,10 @@
 #  Changed By       Date               Descriptions
 #  ---------------------------------------------------------------------
 #  Kanokwan R.      2022-01-19         Initial Version
+#  Naruebej H.      2022-06-08         Modified where condition to
+#                                         AND   A.UPSL_PKG_TYPE in ( 'Main' ,'Discount Only')
+#                                         AND (A.MEASURE_FLAG ISNULL OR A.MEASURE_FLAG = 'Y')
+#                                         AND   COALESCE(AGENT_CD,'N/A') not in ('VDTECHM219' ,'CMPROEND')
 ########################################################################*/
 
 --Master Region
@@ -68,12 +72,23 @@ AND (A.CURR_PKG_GRP_CD = E.RET_OFFER_CD1
  OR  A.CURR_PKG_GRP_CD = E.RET_OFFER_CD2
  OR  A.CURR_PKG_GRP_CD = E.RET_OFFER_CD3
  OR  A.CURR_PKG_GRP_CD = E.RET_OFFER_CD4
- OR  A.CURR_PKG_GRP_CD = E.RET_OFFER_CD5)
-AND (RET_TYPE_DESC IN ('MNP Port Out', '151 Request pin') OR RET_TYPE_DESC LIKE 'Switch Off/%MNP')
+ OR  A.CURR_PKG_GRP_CD = E.RET_OFFER_CD5
+ 
+ OR  A.TOPPING_PKG_CD = E.RET_OFFER_CD1
+ OR  A.TOPPING_PKG_CD = E.RET_OFFER_CD2
+ OR  A.TOPPING_PKG_CD = E.RET_OFFER_CD3
+ OR  A.TOPPING_PKG_CD = E.RET_OFFER_CD4
+ OR  A.TOPPING_PKG_CD = E.RET_OFFER_CD5
+ )
+AND (RET_TYPE_DESC IN ('MNP Port Out', 
+       '151 Request pin') 
+      OR RET_TYPE_DESC LIKE 'Switch Off/%MNP')
 AND TRIM(UPPER(E.RET_STTS)) IN ('RETAIN')
 
-WHERE A.UPSL_PKG_TYPE = 'Main'
-AND A.MEASURE_FLAG = 'Y'
+WHERE  /*A.UPSL_PKG_TYPE = 'Main'
+AND A.MEASURE_FLAG = 'Y' */
+     A.UPSL_PKG_TYPE in ( 'Main' ,'Discount Only')
+AND (A.MEASURE_FLAG ISNULL OR A.MEASURE_FLAG = 'Y')
 AND A.DAY_ID BETWEEN LAST_DAY(ADD_MONTHS(DATE '${DATE_DATE}' - 1,-1))+1 AND DATE '${DATE_DATE}' - 1
 GROUP BY 1,2
 )
@@ -184,10 +199,12 @@ ON  A.DAY_ID  = E.DAY_ID
 AND A.SUBR_ID = E.SUBR_ID
 
 WHERE A.DAY_ID BETWEEN LAST_DAY(ADD_MONTHS(DATE '${DATE_DATE}' - 1,-1))+1 AND DATE '${DATE_DATE}' - 1
-AND   A.UPSL_PKG_TYPE = 'Main'
+/*AND   A.UPSL_PKG_TYPE = 'Main'
 AND   A.MEASURE_FLAG  = 'Y'
-AND   COALESCE(AGENT_CD,'N/A') <> 'VDTECHM219'
-
+AND   COALESCE(AGENT_CD,'N/A') <> 'VDTECHM219'*/
+AND   A.UPSL_PKG_TYPE in ( 'Main' ,'Discount Only')
+AND (A.MEASURE_FLAG ISNULL OR A.MEASURE_FLAG = 'Y')
+AND   COALESCE(AGENT_CD,'N/A') not in ('VDTECHM219' ,'CMPROEND')
 GROUP BY 1,2,3,4,5,6,7,8,9,10,11,12,13
 ;
 

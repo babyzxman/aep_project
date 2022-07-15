@@ -24,6 +24,7 @@
 #  Changed By       Date               Descriptions
 #  -----------------------------------------------------------
 #  Kanokwan R.      2022-01-19         Initial Version
+#  Naruebej H.      2022-06-21         Add USSD212 for SUB-Channel
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
@@ -132,6 +133,7 @@ SELECT
           WHEN A.CHNL_CAT = 'Digital' AND UPPER(A.CHNL_TYPE) LIKE '%SEM%'       THEN 'SEM'
           WHEN A.CHNL_CAT = 'CMT+CMP' AND A.CHNL_TYPE = 'PDCMPMKT'              THEN '*500'
           WHEN A.CHNL_CAT = 'CMT+CMP' AND A.CHNL_TYPE = 'USD103MM'              THEN 'UMB'
+          WHEN A.CHNL_CAT = 'CMT+CMP' AND A.CHNL_TYPE = 'USSD212'               THEN '*212'
           WHEN A.CHNL_CAT = 'CMT+CMP' AND A.CHNL_TYPE = 'USSD222'               THEN '*222'
           WHEN A.CHNL_CAT = 'Branded'                                           THEN A.CHNL_TYPE
           ELSE 'Other'

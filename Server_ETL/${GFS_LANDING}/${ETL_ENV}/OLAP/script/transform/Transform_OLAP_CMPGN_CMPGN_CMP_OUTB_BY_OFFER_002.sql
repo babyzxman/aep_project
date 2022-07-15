@@ -1,0 +1,138 @@
+-- ======================================================================================================================
+-- Script Name    : Transform_OLAP_CMPGN_CMPGN_CMP_OUTB_BY_OFFER_002.sql
+-- Project        :
+-- Area           : Campaign
+-- Source table   : DTPVTA.CMP_CMPGN_CONTACT
+--                  DTPVTA.CMP_CMPGN_RESP
+--                  DTPVTA.CMP_CMPGN_OFFER
+-- Target table   : DTPVTA.CMP_OUTB_BY_OFFER
+--
+-- VARIABLE {DB_RUNNING} -> VERTICA
+-- VARIABLE {DB_STAGE}   -> DTPVTT
+-- VARIABLE {DB_ODS}     -> DTPVTO
+-- VARIABLE {DB_AGG}     -> DTPVTA
+-- VARIABLE {DB_TRG}     -> DTPVTC
+-- VARIABLE {DB_COMMON}  -> DTPVTC
+-- VARIABLE {DB_BASE}    -> DTPVTB
+--
+-- Author         : Naruebej 
+-- Change History :
+-- Change Date  Changed By             Change Description
+-- -----------  ---------------------  ---------------------------------------------------------------------------------
+-- 27-11-2020   Naruebej                Create Version 1.0
+-- 29-06-2022   Maytavee J.             Pelatro : Add Column CMPGN_PROD_TYPE , CMPGN_GRP_NM
+--======================================================================================================================
+
+CREATE LOCAL TEMPORARY TABLE TMP_CMP_OUTB_BY_OFFER
+ ON COMMIT PRESERVE ROWS AS
+SELECT TO_CHAR(C.CONTACT_DT,'YYYYMM')::INT AS MNTH_ID
+      ,C.CONTACT_DT
+      ,I.CMPGN_CD AS CMPGN_CD
+      ,I.CMPGN_NM AS CMPGN_NM
+      ,NULL AS EVENT_TRIGGER_NM
+      ,C.CMPGN_CELL_NM
+      ,C.SEL_OFFER_CAT
+      ,CASE WHEN O.OFFER_GRP LIKE '%Refill%'  THEN 'Refill'
+            WHEN O.OFFER_GRP = 'Package' THEN 'Revenue'
+       END AS OFFER_GROUP
+      ,O.CMPGN_OFFER_CD  --PACK_CODE
+      ,O.CMPGN_OFFER_NM
+      ,COALESCE(O.OFFER_VAL,0.00) AS PRICE
+--      ,COALESCE(O.OFFER_VAL::INT,0.00) AS PRICE
+      ,C.CMP_SYSTEM
+      ,C.TRANS_TYPE
+      ,C.ACCT_TYPE_NM AS CMPGN_PROD_TYPE
+      ,I.CMPGN_GRP_NM AS CMPGN_GRP_NM
+      ,COUNT(*) CNT_ALL
+      ,SUM(CASE WHEN R.CONTACT_ID IS NOT NULL THEN 1 ELSE 0 END) CNT_RESP
+      ,SUM(CASE WHEN R.CONTACT_ID IS NOT NULL AND R.FULFIL_STAT_CD = 'SUCCESS' THEN 1 ELSE 0 END) CNT_RESP_SUCCESS
+      ,SUM(CASE WHEN R.CONTACT_ID IS NOT NULL AND R.FULFIL_STAT_CD = 'SUCCESS' AND O.OFFER_GRP = 'Package' THEN --O.OFFER_VAL
+				CASE WHEN O.OFFER_VAL::INT = '0' OR O.OFFER_VAL IS NULL THEN PROD.PKG_FEE_EXCL_VAT ELSE O.OFFER_VAL END
+                WHEN R.CONTACT_ID IS NOT NULL AND R.FULFIL_STAT_CD = 'SUCCESS' AND O.OFFER_GRP = 'Prepaid Refill' THEN --O.OFFER_VAL/1.07
+				CASE WHEN O.OFFER_VAL::INT = '0' OR O.OFFER_VAL IS NULL THEN PROD.PKG_FEE_INCL_VAT/1.07 ELSE O.OFFER_VAL END
+                ELSE 0
+               END) TOTAL_AMOUNT
+FROM  ${DB_AGG}.CMP_CMPGN_CONTACT C
+INNER JOIN ${DB_AGG}.CMP_CMPGN_INFO AS I
+   ON C.CMPGN_CD = I.CMPGN_CD
+LEFT  JOIN ${DB_AGG}.CMP_CMPGN_OFFER O
+ON    C.CMPGN_OFFER_CD = O.CMPGN_OFFER_CD
+LEFT  JOIN ${DB_AGG}.CMP_CMPGN_RESP R
+ON    C.CONTACT_ID = R.CONTACT_ID
+AND   O.CMPGN_OFFER_CD = R.CMPGN_OFFER_CD
+AND   C.CONTACT_DTTM <= R.RESP_DTTM
+AND   C.MSISDN = R.MSISDN
+AND   R.RESP_STTS IN ('Response','Accept')
+LEFT JOIN ${DB_AGG}.DIM_PROD PROD
+ON    C.PKG_CD = PROD.PKG_CD
+WHERE C.CMPGN_TYPE = 'Outbound'
+  AND C.CTRL_FLG = 'N' 
+  AND C.CONTACT_DTTM::DATE  BETWEEN '${DATE_DATE}'::DATE - 2  AND '${DATE_DATE}'::DATE
+  AND C.CMP_SYSTEM = 'PELATRO'
+GROUP BY 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15;
+
+
+---------------------------------------------------------------------------------------------------------
+-- INSERT TO TEMP OUTPUT TABLE
+---------------------------------------------------------------------------------------------------------
+INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
+(
+       MNTH_ID
+      ,CONTACT_DT
+      ,CMPGN_CD
+      ,CMPGN_NM
+      ,EVENT_TRIGGER_NM
+      ,CMPGN_CELL_NM
+      ,SEL_OFFER_CAT
+      ,OFFER_GROUP
+      ,PACK_CODE
+      ,CMPGN_OFFER_NM
+      ,PRICE
+      ,CNT_ALL
+      ,CNT_RESP
+      ,CNT_RESP_SUCCESS
+      ,TOTAL_AMOUNT
+      ,REC_START_DT
+      ,REC_END_DT
+      ,REC_DELETED_FLAG
+      ,CTL_ID
+      ,INS_PROC_NAME
+      ,INS_TXF_BATCHID
+      ,UPD_PROC_NAME
+      ,UPD_TXF_BATCHID
+      ,BUSINESS_DATE
+      ,CMP_SYSTEM
+      ,TRANS_TYPE
+      ,CMPGN_PROD_TYPE
+      ,CMPGN_GRP_NM
+)
+SELECT
+       MNTH_ID
+      ,CONTACT_DT
+      ,CMPGN_CD
+      ,CMPGN_NM
+      ,EVENT_TRIGGER_NM
+      ,CMPGN_CELL_NM
+      ,SEL_OFFER_CAT
+      ,OFFER_GROUP
+      ,CMPGN_OFFER_CD
+      ,CMPGN_OFFER_NM
+      ,PRICE
+      ,CNT_ALL
+      ,CNT_RESP
+      ,CNT_RESP_SUCCESS
+      ,TOTAL_AMOUNT
+      ,'${DATE_DATE} 00:00:00'::TIMESTAMP(0) AS REC_START_DT
+      ,'9999-12-31 23:59:59' AS REC_END_DT
+      ,0 AS REC_DELETED_FLAG
+      ,'0' AS CTL_ID
+      ,NULL AS INS_PROC_NAME
+      ,NULL AS INS_TXF_BATCHID
+      ,NULL AS UPD_PROC_NAME
+      ,NULL AS UPD_TXF_BATCHID
+      ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
+      ,CMP_SYSTEM
+      ,TRANS_TYPE
+      ,CMPGN_PROD_TYPE
+      ,CMPGN_GRP_NM
+FROM  TMP_CMP_OUTB_BY_OFFER;

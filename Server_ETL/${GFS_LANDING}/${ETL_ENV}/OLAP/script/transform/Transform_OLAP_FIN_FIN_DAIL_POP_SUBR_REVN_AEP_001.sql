@@ -29,6 +29,7 @@
 #                                                - add condition AND A.CHRG_TYPE_DESC IN ('Fixed Pay - 3BB', 'Non S&T-Google Workspace', 'Non S&T-Other Cloud')
 #                                                - update CDR_TYPE to populate A.CHRG_TYPE_DESC instead fix value and CDR_TYPE = 'FIXPAY_3BB' to CDR_TYPE = 'Fixed Pay - 3BB'
 #                                                - add column GOOGLE_WORKSPACE_AMT,OTH_CLOUD_AMT 
+#  1.4       Anon Y.          2022-06-01         - Change Data type table DTPVTT.T_DAIL_SUBR_REVN_FIN_DPSR_AEP column CDR_TYPE
 #  ---------------------------------------------------------------------
 ######################################################################## */ 
 
@@ -106,7 +107,7 @@ CREATE TABLE ${DB_STAGE}.T_DAIL_SUBR_REVN_FIN_DPSR_AEP (
    RERD_AMNT NUMERIC(18,4),
    FEE_AMNT NUMERIC(18,4),
    COMP_CD VARCHAR(50),
-   CDR_TYPE VARCHAR(20),
+   CDR_TYPE VARCHAR(24),
    MAIN_PACK_FLAG VARCHAR(1)
 ) SEGMENTED BY HASH(ACCT_ID, MSISDN) ALL NODES;
 

@@ -53,7 +53,7 @@ SELECT   SAP.ACCT_ID
         ,SAP.ACCT_CLASS_NM
         ,SAP.BILL_CYC AS BILL_CYC_ID
         ,CASE
-            WHEN TRIM(SSP.SWON_RSN_TYPE_CD) = '45' --เน€เธโฌเน€เธยเน€เธเธ”เน€เธโ€เน€เธยเน€เธเธ’เน€เธย Postpaid 1800 to 3G ,เน€เธโฌเน€เธยเน€เธเธ”เน€เธโ€เน€เธยเน€เธเธ’เน€เธย Postpaid 1800 to 3G (OTA)
+            WHEN TRIM(SSP.SWON_RSN_TYPE_CD) = '45' --เน€เธเธดเธ”เธเธฒเธ Postpaid 1800 to 3G ,เน€เธเธดเธ”เธเธฒเธ Postpaid 1800 to 3G (OTA)
                 THEN CAST(SSP.PREV_DTAC_SWON_DT AS DATE)
             WHEN TRIM(SSP.SWON_RSN_CD) = '11000007' --Normal swap nice no.
                 THEN CAST(QOTA.SWTCH_ON_DT  AS DATE)
@@ -144,7 +144,7 @@ SELECT   SAP.ACCT_ID
         ,SAP.ACCT_CLASS_CD
         ,SAP.ACCT_CLASS_NM
         ,SAP.BILL_CYC AS BILL_CYC_ID
-        ,CASE WHEN TRIM(SSP.SWON_RSN_TYPE_CD) = '45' --เน€เธโฌเน€เธยเน€เธเธ”เน€เธโ€เน€เธยเน€เธเธ’เน€เธย Postpaid 1800 to 3G ,เน€เธโฌเน€เธยเน€เธเธ”เน€เธโ€เน€เธยเน€เธเธ’เน€เธย Postpaid 1800 to 3G (OTA)
+        ,CASE WHEN TRIM(SSP.SWON_RSN_TYPE_CD) = '45' --เน€เธเธดเธ”เธเธฒเธ Postpaid 1800 to 3G ,เน€เธเธดเธ”เธเธฒเธ Postpaid 1800 to 3G (OTA)
               THEN CAST(SSP.PREV_DTAC_SWON_DT AS  DATE)
               ELSE CAST(SSP.SWON_DT AS  DATE)
          END SWITCH_ON_DATE
@@ -917,7 +917,6 @@ LEFT JOIN DTPVTA.DIM_PKG_SPLMNTRY AS DPS
      ON SSP.SBSCRPN_ID = DPS.SBSCRPN_ID
      AND '${DATE_DATE} 23:59:59' BETWEEN DPS.PKG_START_DT AND DPS.PKG_END_DT
      AND DPS.PKG_NM LIKE '%DV_KnoxGuard%'
-     AND DPS.PKG_CD IN ('31003514', '31003515', '31003201', '31004053', '31004105', '31004138', '31004139', '31004191', '31004179') 
 WHERE SAP.DAY_ID = DATE'${DATE_DATE}'
 AND SSP.DAY_ID = DATE'${DATE_DATE}'
 AND SAP.ACCT_CLASS_CD = 'I' -- Individual
@@ -970,7 +969,7 @@ SELECT SAP.ACCT_ID
       ,SAP.ACCT_CLASS_CD
       ,SAP.COMP_CD
       ,SAP.BILL_CYC AS BILL_CYC_ID
-      ,CASE WHEN TRIM(SSP.SWON_RSN_TYPE_CD) = '45'  --เน€เธโฌเน€เธยเน€เธเธ”เน€เธโ€เน€เธยเน€เธเธ’เน€เธย Postpaid 1800 to 3G ,เน€เธโฌเน€เธยเน€เธเธ”เน€เธโ€เน€เธยเน€เธเธ’เน€เธย Postpaid 1800 to 3G (OTA)
+      ,CASE WHEN TRIM(SSP.SWON_RSN_TYPE_CD) = '45'  --เน€เธเธดเธ”เธเธฒเธ Postpaid 1800 to 3G ,เน€เธเธดเธ”เธเธฒเธ Postpaid 1800 to 3G (OTA)
             THEN CAST(SSP.PREV_DTAC_SWON_DT AS DATE)
             ELSE CAST(SSP.SWON_DT AS DATE)
        END SWITCH_ON_DATE
