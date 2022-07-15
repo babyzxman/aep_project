@@ -24,6 +24,7 @@
 #  Version   Changed By       Date               Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       NARUEBEJ H.          2021-08-26         Initial Version
+#  2.0       NARUEBEJ H.          2022-06-21         Add USSD212 Sub-Channel
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
@@ -184,6 +185,7 @@ INSERT INTO ${DB_AGG_DASH}.PERF_PO_TOPPING_DAIL
      WHEN CHNL_CAT = 'Digital' AND UPPER(CHNL_TYPE) LIKE '%SEM%' THEN 'SEM'
      WHEN CHNL_CAT = 'CMT+CMP' AND CHNL_TYPE = 'PDCMPMKT' THEN '*500'
      WHEN CHNL_CAT = 'CMT+CMP' AND CHNL_TYPE = 'USD103MM' THEN 'UMB'
+     WHEN CHNL_CAT = 'CMT+CMP' AND CHNL_TYPE = 'USSD212'  THEN '*212'
      WHEN CHNL_CAT = 'CMT+CMP' AND CHNL_TYPE = 'USSD222'  THEN '*222'
 	 --##20210219
 	 WHEN CHNL_CAT = 'Branded' THEN CHNL_TYPE

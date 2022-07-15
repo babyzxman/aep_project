@@ -1,0 +1,428 @@
+/*#######################################################################
+#
+#  Project         :  DTAC - AEP
+#  Process name    :  SUB_MNTH_SALE_GA_PO
+#  Team            :  BI
+#
+#  --------------------------------------------------------------------
+#  Purpose         :  SQL Script to load T3 
+#  Target Table    :  DTPVTA.MNTH_SALE_GA_PO
+#  ---------------------------------------------------------------------
+#  DATABASE VARIABLES AND SUBSTITUTE VALUES
+#      ${DB_RUNNING}  =  VERTICA
+#      ${DB_STAGE}    =  DTPVTT
+#      ${DB_ODS}      =  DTPVTO
+#      ${DB_AGG}      =  DTPVTA
+#      ${DB_TRG}      =  DTPVTC
+#      ${DB_COMMON}   =  DTPVTC
+#      ${DB_BASE}     =  DTPVTB
+#  ---------------------------------------------------------------------
+#  Change History:
+#  Version   Changed By            Date            Descriptions
+#  ---------------------------------------------------------------------
+#  1.0        Watcharin KO.        2022-05-01      Initial Version
+#  ---------------------------------------------------------------------
+########################################################################*/
+
+
+-------------------------------------------------------------
+-------------------- Merge data to target -------------------
+-------------------------------------------------------------
+INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
+(
+      SRC_MNTH_ID
+     ,MNTH_ID
+     ,DAY_ID
+     ,DAY_NO
+     ,SUBR_ID
+     ,SBSCRPN_ID
+     ,ACCT_ID
+     ,MSISDN
+     ,SUBR_TITL
+     ,SUBR_FRST_NAME
+     ,SUBR_LAST_NAME
+     ,CUST_TITL
+     ,CUST_FRST_NAME
+     ,CUST_LAST_NAME
+     ,SWTCH_ON_DT
+     ,SWTCH_ON_ANLS_NM
+     ,SWTCH_ON_RSN_CD
+     ,SWTCH_ON_RSN_NM
+     ,SWTCH_ON_RSN_TYPE_NM
+     ,SWTCH_ON_ANLS_GRP_NM
+     ,SWTCH_ON_TYPE
+     ,MNP_PORT_IN_FLG
+     ,SWTCH_OFF_DT
+     ,SWTCH_OFF_RSN_CD
+     ,SWTCH_OFF_RSN_NM
+     ,SWTCH_OFF_RSN_ANLS_NM
+     ,SWTCH_OFF_RSN_TYPE_NM
+     ,SWTCH_OFF_TYPE
+     ,SWTCH_OFF_30DAYS_FLG
+     ,CURR_SBSCRPN_STAT_CD
+     ,CURR_SBSCRPN_STAT_NM
+     ,CURR_SBSCRPN_STAT_DT
+     ,SBSCRPN_LAST_SSPND_DT
+     ,SBSCRPN_LAST_SSPND_CD
+     ,SBSCRPN_LAST_SSPND_NM
+     ,SBSCRPN_LAST_SSPND_TYPE
+     ,FRST_PKG_CD
+     ,FRST_PKG_NM
+     ,FRST_PKG_GRP_CD
+     ,FRST_PKG_GRP_NM
+     ,CURR_PKG_CD
+     ,CURR_PKG_NM
+     ,CURR_PKG_GRP_CD
+     ,CURR_PKG_GRP_NM
+     ,CURR_PKG_FEE
+     ,CURR_PKG_FEE_BAND
+     ,NO_WORRY_PKG_FLG
+     ,FRST_PAID_DT
+     ,LAST_PAID_DT
+     ,KPI_STAT_CD
+     ,KPI_PKG_GRP_CD
+     ,KPI_PKG_GRP_NM
+     ,KPI_PKG_CD
+     ,KPI_PKG_NM
+     ,KPI_PKG_START_DT
+     ,KPI_PKG_END_DT
+     ,KPI_PKG_FEE
+     ,KPI_PKG_FEE_NRML
+     ,KPI_FLG_SHARE_PKG
+     ,COMP_CD
+     ,SPCL_TYPE_CD
+     ,SPCL_TYPE_NM
+     ,SIM_SERIAL_NUM
+     ,SIM_FAC_SERIAL
+     ,IMEI
+     ,IMEI_RNG
+     ,SWTCH_ON_BY
+     ,SWTCH_ON_BY_NM
+     ,MNP_SWTCH_ON_BY
+     ,SWTCH_ON_CHNL
+     ,SWTCH_ON_LOCN_CD
+     ,SWTCH_ON_LOCN_NM
+     ,SWTCH_ON_LOCN_TYPE
+     ,SWTCH_ON_BRNC
+     ,DLR_CD
+     ,DLR_NM
+     ,ACCT_CLASS_CD_OPEN
+     ,ACCT_CLASS_NM_OPEN
+     ,CURR_ACCT_CLASS
+     ,DATE_CHG_ACCT_CLASS
+     ,CUST_BIRTH_DT
+     ,CUST_AGE
+     ,CUST_IDFCN_NUM
+     ,CUST_IDFCN_TYPE_NM
+     ,CUST_IDFCN_SRC_TYPE_CD
+     ,CUST_TYPE_CD
+     ,ORG_ACCT_CRTD_DT
+     ,CUSTOMER_GROUP
+     ,ORG_NM
+     ,CORP_SGMT
+     ,SLMN_CD
+     ,SLMN_NM
+     ,SLTM_NM
+     ,SLMN_CD_REGIS
+     ,SLMN_NM_REGIS
+     ,KPI_FLG_SME
+     ,OLD_CUST_NUMB
+     ,OLD_SUBR_NUMB
+     ,NEW_CUST_NUMB
+     ,NEW_SUBR_NUMB
+     ,NSIM_SAME_IDCARD_IN_DTAC
+     ,NSIM_SAME_IDCARD_IN_GA_MNTH
+     ,FLG_NEW_IDCARD
+     ,RTR_CD_SELL_OUT
+     ,RTR_NM_SELL_OUT
+     ,SALE_CHANNEL_SELL_OUT
+     ,RTR_CD_SELL_IN
+     ,RTR_NM_SELL_IN
+     ,RTR_CD
+     ,RTR_NM
+     ,DTR_CD
+     ,DTR_NM
+     ,ZONE_EN
+     ,AMPHUR_EN
+     ,PROVINCE_EN
+     ,CHANNEL
+     ,ZBH
+     ,CBH
+     ,MGR
+     ,BC
+     ,USSD999_SELLER_ID
+     ,USSD999_CMD
+     ,USSD778_CSCI_SELLER_ID
+     ,USSD778_CSCI_CMD
+     ,SELL_OUT_DT
+     ,DVC_SELL_BY
+     ,DVC_SELL_PRTNR_CD
+     ,DVC_SELL_PRTNR_NM
+     ,DVC_SEL_IMEI_NUMB
+     ,DVC_SEL_BRAND
+     ,DVC_SEL_MODEL
+     ,USSD_DVC_SELL
+     ,USSD_DVC_SELL_DT
+     ,USSD_OB_P2P
+     ,USSD_OB_P2P_DT
+     ,P2P_SOURCE_TYPE
+     ,PP_AOU_DAYS
+     ,LEASING_CD
+     ,LEASING_DESC
+     ,LEASING_START_DT
+     ,LEASING_EXPR_DT
+     ,LEASING_DVC_BRAND_NM
+     ,LEASING_DVC_MODEL_NM
+     ,PKG_DVC_START_DT
+     ,PKG_DVC_CD
+     ,PKG_DVC_NM
+     ,PKG_KNOXGUARD_FLG
+     ,PKG_ADV_CD
+     ,PKG_ADV_NM
+     ,WITH_DVC_FLG
+     ,CNT_DVC_FLG
+     ,USG_TYPE
+     ,USG_EVENTS
+     ,USG_CPA_FLG
+     ,DISC_PKG_CD
+     ,DISC_PKG_NM
+     ,DISC_PKG_FEE
+     ,APPROVE_DOC_STATUS
+     ,APPROVE_DOC_STATUS_DESC
+     ,APPROVE_DOC_DT
+     ,APPROVE_DOC_INCMPLT
+     ,BILL_PROVN
+     ,BILL_AMPHR
+     ,BILL_TMBN
+     ,BILL_DETAIL
+     ,INV_MNTH_1ST
+     ,PAID_FLG_1ST
+     ,INV_AMT_1ST
+     ,PAYMENT_AMT_1ST
+     ,INV_DT_1ST
+     ,PAYMENT_DT_1ST
+     ,INV_MNTH_2ND
+     ,PAID_FLG_2ND
+     ,INV_AMT_2ND
+     ,PAYMENT_AMT_2ND
+     ,INV_DT_2ND
+     ,PAYMENT_DT_2ND
+     ,USER_TYPE
+     ,IDCARD_USER_TYPE
+     ,IDCARD_PREV_ACCT_TYPE
+     ,NICE_NUMBER_FLG
+     ,DEVICE_BUNDLE_FLG
+     ,ACTV_PREV_USER_TYPE
+     ,ACTV_PREV_SBSCRPN_ID
+     ,ACTV_PREV_SUBR_STATUS
+     ,PREV_SWON_MNTH_ID
+     ,REC_START_DT
+     ,REC_END_DT
+     ,REC_DELETED_FLAG
+     ,CTL_ID
+     ,INS_PROC_NAME
+     ,INS_TXF_BATCHID
+     ,UPD_PROC_NAME
+     ,UPD_TXF_BATCHID
+     ,BUSINESS_DATE
+)
+SELECT
+      CAST('${MONTH_ID}' AS INTEGER) AS SRC_MNTH_ID
+     ,MNTH_ID
+     ,DAY_ID
+     ,DAY_NO
+     ,SUBR_ID
+     ,SBSCRPN_ID
+     ,ACCT_ID
+     ,MSISDN
+     ,SUBR_TITL
+     ,SUBR_FRST_NAME
+     ,SUBR_LAST_NAME
+     ,CUST_TITL
+     ,CUST_FRST_NAME
+     ,CUST_LAST_NAME
+     ,SWTCH_ON_DT
+     ,SWTCH_ON_ANLS_NM
+     ,SWTCH_ON_RSN_CD
+     ,SWTCH_ON_RSN_NM
+     ,SWTCH_ON_RSN_TYPE_NM
+     ,SWTCH_ON_ANLS_GRP_NM
+     ,SWTCH_ON_TYPE
+     ,MNP_PORT_IN_FLG
+     ,SWTCH_OFF_DT
+     ,SWTCH_OFF_RSN_CD
+     ,SWTCH_OFF_RSN_NM
+     ,SWTCH_OFF_RSN_ANLS_NM
+     ,SWTCH_OFF_RSN_TYPE_NM
+     ,SWTCH_OFF_TYPE
+     ,SWTCH_OFF_30DAYS_FLG
+     ,CURR_SBSCRPN_STAT_CD
+     ,CURR_SBSCRPN_STAT_NM
+     ,CURR_SBSCRPN_STAT_DT
+     ,SBSCRPN_LAST_SSPND_DT
+     ,SBSCRPN_LAST_SSPND_CD
+     ,SBSCRPN_LAST_SSPND_NM
+     ,SBSCRPN_LAST_SSPND_TYPE
+     ,FRST_PKG_CD
+     ,FRST_PKG_NM
+     ,FRST_PKG_GRP_CD
+     ,FRST_PKG_GRP_NM
+     ,CURR_PKG_CD
+     ,CURR_PKG_NM
+     ,CURR_PKG_GRP_CD
+     ,CURR_PKG_GRP_NM
+     ,CURR_PKG_FEE
+     ,CURR_PKG_FEE_BAND
+     ,NO_WORRY_PKG_FLG
+     ,FRST_PAID_DT
+     ,LAST_PAID_DT
+     ,KPI_STAT_CD
+     ,KPI_PKG_GRP_CD
+     ,KPI_PKG_GRP_NM
+     ,KPI_PKG_CD
+     ,KPI_PKG_NM
+     ,KPI_PKG_START_DT
+     ,KPI_PKG_END_DT
+     ,KPI_PKG_FEE
+     ,KPI_PKG_FEE_NRML
+     ,KPI_FLG_SHARE_PKG
+     ,COMP_CD
+     ,SPCL_TYPE_CD
+     ,SPCL_TYPE_NM
+     ,SIM_SERIAL_NUM
+     ,SIM_FAC_SERIAL
+     ,IMEI
+     ,IMEI_RNG
+     ,SWTCH_ON_BY
+     ,SWTCH_ON_BY_NM
+     ,MNP_SWTCH_ON_BY
+     ,SWTCH_ON_CHNL
+     ,SWTCH_ON_LOCN_CD
+     ,SWTCH_ON_LOCN_NM
+     ,SWTCH_ON_LOCN_TYPE
+     ,SWTCH_ON_BRNC
+     ,DLR_CD
+     ,DLR_NM
+     ,ACCT_CLASS_CD_OPEN
+     ,ACCT_CLASS_NM_OPEN
+     ,CURR_ACCT_CLASS
+     ,DATE_CHG_ACCT_CLASS
+     ,CUST_BIRTH_DT
+     ,CUST_AGE
+     ,CUST_IDFCN_NUM
+     ,CUST_IDFCN_TYPE_NM
+     ,CUST_IDFCN_SRC_TYPE_CD
+     ,CUST_TYPE_CD
+     ,ORG_ACCT_CRTD_DT
+     ,CUSTOMER_GROUP
+     ,ORG_NM
+     ,CORP_SGMT
+     ,SLMN_CD
+     ,SLMN_NM
+     ,SLTM_NM
+     ,SLMN_CD_REGIS
+     ,SLMN_NM_REGIS
+     ,KPI_FLG_SME
+     ,OLD_CUST_NUMB
+     ,OLD_SUBR_NUMB
+     ,NEW_CUST_NUMB
+     ,NEW_SUBR_NUMB
+     ,NSIM_SAME_IDCARD_IN_DTAC
+     ,NSIM_SAME_IDCARD_IN_GA_MNTH
+     ,FLG_NEW_IDCARD
+     ,RTR_CD_SELL_OUT
+     ,RTR_NM_SELL_OUT
+     ,SALE_CHANNEL_SELL_OUT
+     ,RTR_CD_SELL_IN
+     ,RTR_NM_SELL_IN
+     ,RTR_CD
+     ,RTR_NM
+     ,DTR_CD
+     ,DTR_NM
+     ,ZONE_EN
+     ,AMPHUR_EN
+     ,PROVINCE_EN
+     ,CHANNEL
+     ,ZBH
+     ,CBH
+     ,MGR
+     ,BC
+     ,USSD999_SELLER_ID
+     ,USSD999_CMD
+     ,USSD778_CSCI_SELLER_ID
+     ,USSD778_CSCI_CMD
+     ,SELL_OUT_DT
+     ,DVC_SELL_BY
+     ,DVC_SELL_PRTNR_CD
+     ,DVC_SELL_PRTNR_NM
+     ,DVC_SEL_IMEI_NUMB
+     ,DVC_SEL_BRAND
+     ,DVC_SEL_MODEL
+     ,USSD_DVC_SELL
+     ,USSD_DVC_SELL_DT
+     ,USSD_OB_P2P
+     ,USSD_OB_P2P_DT
+     ,P2P_SOURCE_TYPE
+     ,PP_AOU_DAYS
+     ,LEASING_CD
+     ,LEASING_DESC
+     ,LEASING_START_DT
+     ,LEASING_EXPR_DT
+     ,LEASING_DVC_BRAND_NM
+     ,LEASING_DVC_MODEL_NM
+     ,PKG_DVC_START_DT
+     ,PKG_DVC_CD
+     ,PKG_DVC_NM
+     ,PKG_KNOXGUARD_FLG
+     ,PKG_ADV_CD
+     ,PKG_ADV_NM
+     ,WITH_DVC_FLG
+     ,CNT_DVC_FLG
+     ,USG_TYPE
+     ,USG_EVENTS
+     ,USG_CPA_FLG
+     ,DISC_PKG_CD
+     ,DISC_PKG_NM
+     ,DISC_PKG_FEE
+     ,APPROVE_DOC_STATUS
+     ,APPROVE_DOC_STATUS_DESC
+     ,APPROVE_DOC_DT
+     ,APPROVE_DOC_INCMPLT
+     ,BILL_PROVN
+     ,BILL_AMPHR
+     ,BILL_TMBN
+     ,BILL_DETAIL
+     ,INV_MNTH_1ST
+     ,PAID_FLG_1ST
+     ,INV_AMT_1ST
+     ,PAYMENT_AMT_1ST
+     ,INV_DT_1ST
+     ,PAYMENT_DT_1ST
+     ,INV_MNTH_2ND
+     ,PAID_FLG_2ND
+     ,INV_AMT_2ND
+     ,PAYMENT_AMT_2ND
+     ,INV_DT_2ND
+     ,PAYMENT_DT_2ND
+     ,USER_TYPE
+     ,IDCARD_USER_TYPE
+     ,IDCARD_PREV_ACCT_TYPE
+     ,NICE_NUMBER_FLG
+     ,DEVICE_BUNDLE_FLG
+     ,ACTV_PREV_USER_TYPE
+     ,ACTV_PREV_SBSCRPN_ID
+     ,ACTV_PREV_SUBR_STATUS
+     ,PREV_SWON_MNTH_ID
+     ,'${DATE_DATE} 00:00:00'::timestamp AS REC_START_DT
+     ,'9999-12-31 23:59:59'::timestamp AS REC_END_DT
+     ,'0'::INTEGER AS REC_DELETED_FLAG
+     ,'0'::INTEGER AS CTL_ID
+     ,'SUB_MNTH_SALE_GA_PO' AS INS_PROC_NAME
+     ,NULL AS INS_TXF_BATCHID
+     ,NULL AS UPD_PROC_NAME
+     ,NULL AS UPD_TXF_BATCHID
+     ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
+FROM ${DB_AGG}.DAIL_SALE_GA_PO;
+
+SELECT DROP_PARTITIONS('${DB_AGG}.MNTH_SALE_GA_PO',CAST('${MONTH_ID}' AS INTEGER),CAST('${MONTH_ID}' AS INTEGER),'true');
+

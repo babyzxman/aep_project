@@ -20,7 +20,7 @@
 -- 27/08/2020   Sunisa N.              Create Version 1.0
 --======================================================================================================================
 
-SELECT CASE WHEN COUNT(*) > 0  THEN THROW_ERROR('Failure 9999 : Table ${DB_AGG}.MNTH_BILL_CHRG_DETL Data is not ready.') END
+SELECT CASE WHEN COUNT(*) > 0  THEN THROW_ERROR('Failure 9999 : Table ${DB_AGG}.MNTH_BILL_BNPL_DETL Data is not ready.') END
 FROM 
 (
 SELECT CYC.BILL_CYC_ID,COUNT(BLL.INV_MNTH)

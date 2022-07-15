@@ -23,6 +23,7 @@
 #  Version   Changed By              Date                    Descriptions
 #  ---------------------------------------------------------------------
 #  1.0     Thanyalak S.            2020-10-23         Initial Version
+#  2.0     Anon Y.                 2022-05-16         Change length column CHRG_VOLUME DECIMAL(19,4)) to DECIMAL(20,4))
 #  ---------------------------------------------------------------------
 ########################################################################*/
 -- VOL_DAIL_REVN 24
@@ -41,7 +42,7 @@ CREATE TABLE ${DB_STAGE}.IUSAGE_DAIL_CDR_SRC_SUM_T001(
 	,DEBT_AMNT DECIMAL(18,4)
 	,FEE_AMNT DECIMAL(18,4)
 	,CHRG_DURATION DECIMAL(19,4)
-	,CHRG_VOLUME DECIMAL(19,4))
+	,CHRG_VOLUME DECIMAL(20,4))
 ROW FORMAT DELIMITED FIELDS TERMINATED BY '|'
 WITH SERDEPROPERTIES ('field.delim'='|', 'serialization.format'='|')
 STORED AS PARQUET;
@@ -325,7 +326,7 @@ SELECT 	USG.file_date_p AS START_DATE
 	         	    WHEN USG.DATACHARGINGTYPE = '1' THEN USG.TOTALCHARGEFLUX 
 			 END
 		)  AS DECIMAL(19,4)) AS CHRG_DURATION 
-	,CAST(SUM(USG.TOTALFLUX ) AS DECIMAL(19,4)) AS CHRG_VOLUME
+	,CAST(SUM(USG.TOTALFLUX ) AS DECIMAL(20,4)) AS CHRG_VOLUME
 FROM ${DB_STAGE}.IUSAGE_DAIL_CDR_SRC_SUM_T04 AS USG
 INNER JOIN ${DB_STAGE}.IUSAGE_DAIL_CDR_SRC_SUM_T05  AS CHRG
 ON USG.NTWK_ACTY_ID=CHRG.NTWK_ACTY_ID

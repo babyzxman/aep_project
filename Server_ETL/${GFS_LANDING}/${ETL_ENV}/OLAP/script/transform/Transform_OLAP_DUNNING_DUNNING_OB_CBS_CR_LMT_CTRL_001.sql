@@ -42,7 +42,7 @@
 
 DROP TABLE IF EXISTS ${DB_STAGE}.QOTA;
 CREATE TABLE ${DB_STAGE}.QOTA AS (
---คนที่เปิด Lucky Number แล้วเปลี่ยนจาก post to pre ยังต้องเอา swon มาคิดอยู่ ซึ่งต้องเอาจากตอนเป็น post มาคิด
+--������Դ Lucky Number ��������¹�ҡ post to pre �ѧ��ͧ��� swon �ҤԴ���� ��觵�ͧ��Ҩҡ�͹�� post �ҤԴ
 SELECT SSP.SBSCRPN_ID
        ,OLD_CS_SUBR_PCN.swon_dttm AS SWTCH_ON_DT
 FROM  ${DB_AGG}.SNP_SBSCRPN_POP AS SSP
@@ -64,7 +64,7 @@ SELECT   SAP.ACCT_ID
         ,SAP.ACCT_CLASS_NM
         ,SAP.BILL_CYC AS BILL_CYC_ID
         ,CASE
-            WHEN TRIM(SSP.SWON_RSN_TYPE_CD) = '45' --เปิดจาก Postpaid 1800 to 3G ,เปิดจาก Postpaid 1800 to 3G (OTA)
+            WHEN TRIM(SSP.SWON_RSN_TYPE_CD) = '45' --�Դ�ҡ Postpaid 1800 to 3G ,�Դ�ҡ Postpaid 1800 to 3G (OTA)
                 THEN CAST(SSP.PREV_DTAC_SWON_DT AS DATE)
             WHEN TRIM(SSP.SWON_RSN_CD) = '11000007' --Normal swap nice no.
                 THEN CAST(QOTA.SWTCH_ON_DT  AS DATE)
@@ -155,7 +155,7 @@ SELECT   SAP.ACCT_ID
         ,SAP.ACCT_CLASS_CD
         ,SAP.ACCT_CLASS_NM
         ,SAP.BILL_CYC AS BILL_CYC_ID
-        ,CASE WHEN TRIM(SSP.SWON_RSN_TYPE_CD) = '45' --เปิดจาก Postpaid 1800 to 3G ,เปิดจาก Postpaid 1800 to 3G (OTA)
+        ,CASE WHEN TRIM(SSP.SWON_RSN_TYPE_CD) = '45' --�Դ�ҡ Postpaid 1800 to 3G ,�Դ�ҡ Postpaid 1800 to 3G (OTA)
               THEN CAST(SSP.PREV_DTAC_SWON_DT AS  DATE)
               ELSE CAST(SSP.SWON_DT AS  DATE)
          END SWITCH_ON_DATE
@@ -991,7 +991,7 @@ SELECT SAP.ACCT_ID
       ,SAP.ACCT_CLASS_CD
       ,SAP.COMP_CD
       ,SAP.BILL_CYC AS BILL_CYC_ID
-      ,CASE WHEN TRIM(SSP.SWON_RSN_TYPE_CD) = '45'  --เปิดจาก Postpaid 1800 to 3G ,เปิดจาก Postpaid 1800 to 3G (OTA)
+      ,CASE WHEN TRIM(SSP.SWON_RSN_TYPE_CD) = '45'  --�Դ�ҡ Postpaid 1800 to 3G ,�Դ�ҡ Postpaid 1800 to 3G (OTA)
             THEN CAST(SSP.PREV_DTAC_SWON_DT AS DATE)
             ELSE CAST(SSP.SWON_DT AS DATE)
        END SWITCH_ON_DATE

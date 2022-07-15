@@ -2,10 +2,10 @@
 #######################################################################
 #
 #  Project         :  DTAC - AEP
-#  Process name    :  Transform_OLAP_SUB_MOCK_SOURCE_TEST_001.sql
+#  Process name    :  Transform_OLAP_SCD1_SCD1_DWR_CCB_CS_CONS_PROF_001.sql
 #  Team            :  BI
 #  --------------------------------------------------------------------
-#  Purpose         :  SQL Script to load T3 To maintain daily master Sale Profile
+#  Purpose         :  SQL Script to load T3 To To maintain transaction partner person.
 #
 #  DATABASE VARIABLES AND SUBSTITUTE VALUES
 #      ${DEVDB}    =  DTDVTT    ** TO READ FROM T2 TABLE              **
@@ -17,23 +17,56 @@
 #  Change History:
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
-#  1.0  Krailas s.            22-12-2020    Initial Version
+#  1.0		Krailas S.	           16-03-2022	   Initial Version
 
 ########################################################################
 ***********************************************************************/
+/* -------------------------------------------------------------
+ --Insert/Update => DWR_CCB_CS_CONS_PROF
+----------------------------------------------------------------*/
 
-
-INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}(
-DATE,
-TRAN_TYPE,
-SULR_TRAN ,
-ID
-)
+INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
+(
+SEQN,
+SBSCRPN_ID,
+CUST_NUMB,
+SUBR_NUMB,
+CONS_FLAG,
+TRNS_STTS,
+MSSG_CODE,
+REGS_DTTM,
+REGS_TYPE,
+RETL_CODE,
+RETL_NAME,
+ID_NUMB,
+CRTD_DTTM,
+CRTD_BY,
+LAST_CHNG_DTTM,
+LAST_CHNG_BY,
+FILE_NAME,
+FILE_DATE,
+BUSINESS_DATE
+  )
 SELECT
-SST.DATE,
-SST.TRAN_TYPE,
-CASE WHEN SST.TRAN_TYPE = 'A' THEN 'START'
-	when SST.TRAN_TYPE = 'B' THEN 'LAST' end as SULR_TRAN ,
-SST.ID
-FROM DTPVTC.MOCK_SOURCE_TEST SST
-WHERE DATE = '${DATE_DATE}'::date ;
+	SEQN,
+	SBSCRPN_ID,
+	CUST_NUMB,
+	SUBR_NUMB,
+	CONS_FLAG,
+	TRNS_STTS,
+	MSSG_CODE,
+	REGS_DTTM,
+	REGS_TYPE,
+	RETL_CODE,
+	RETL_NAME,
+	ID_NUMB,
+	CRTD_DTTM,
+	CRTD_BY,
+	LAST_CHNG_DTTM,
+	LAST_CHNG_BY,
+	FILE_NAME,
+	FILE_DATE,
+	'${DATE_DATE}'::DATE AS BUSINESS_DATE
+FROM ${DB_ODS}.DWO_CCB_CS_CONS_PRFL
+WHERE FILE_DATE = '${DATE_DATE}'::date
+;

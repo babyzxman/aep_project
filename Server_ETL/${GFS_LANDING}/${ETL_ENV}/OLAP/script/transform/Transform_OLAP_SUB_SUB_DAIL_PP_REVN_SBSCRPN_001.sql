@@ -23,7 +23,8 @@
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
 #  1.0					           2021-01-18	   Initial Version
-#  1.1	    Kosin Y.			   2021-11-12	   Delete Condition : where FILE_DATE from DIM_DEF_MAST_LONGVALIDITY_SIM
+#  1.1	    Kosin Y.			           2021-11-12	   Delete Condition : where FILE_DATE from DIM_DEF_MAST_LONGVALIDITY_SIM
+#  1.2      Anon Y.                                2022-04-22      Add Condition : where FILE_DATE from DIM_DEF_MAST_LONGVALIDITY_SIM
 #  ---------------------------------------------------------------------
 ########################################################################*/
 /* -------------------------------------------------------------
@@ -74,7 +75,7 @@ JOIN  (
 		      ,VALD_DAY
 		      ,DAIL_REV
 		from ${DB_ODS}.DIM_DEF_MAST_LONGVALIDITY_SIM
-		--where file_date =  DATE'${DATE_DATE}'
+		where file_date =  DATE'${DATE_DATE}'
 	  )AS SCP  
 ON LOCN.SIM_SPCL_TYPE_CD = SCP.SIM_SPCL_TYPE_CD
 
