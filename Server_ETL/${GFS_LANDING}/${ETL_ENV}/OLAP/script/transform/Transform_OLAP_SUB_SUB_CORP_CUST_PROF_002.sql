@@ -21,6 +21,7 @@
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
 #  1.0        Kanokwan R.        29-01-2021       Initial Version
+#  2.0        Surasak C.         26-07-2022       AEP: Vertica Optimization
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
@@ -155,7 +156,7 @@ LEFT JOIN ${DB_BASE}.DWR_ACCT_DUNNING_GROUP_HIST ADGH
 ON        ADGH.ACCT_ID = CUST_PROF_T2.ACCT_ID
 AND       ADGH.DUNNING_GROUP_CODE = CUST_PROF_T2.ACCT_ARRRS_PLAN_CD
 AND       ADGH.RCRD_STRT_DT <= CAST('${DATE_DATE}'||' 23:59:59' AS TIMESTAMP(0))
-AND       ADGH.RCRD_END_DT  >= CAST('${DATE_DATE}'||' 23:59:59' AS TIMESTAMP(0)))T3  
+AND       ADGH.RCRD_END_DT  >= CAST('${DATE_DATE}'||' 23:59:59' AS TIMESTAMP(0)))PROF_T3 
 ORDER BY CORP_GRP_CD
 SEGMENTED BY HASH(CORP_GRP_CD) ALL NODES;
 

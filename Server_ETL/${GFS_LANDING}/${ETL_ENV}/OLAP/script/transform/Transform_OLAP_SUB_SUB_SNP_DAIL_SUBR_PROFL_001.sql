@@ -26,6 +26,7 @@
 #  4.0       Kanokwan R.           09-05-2022      Add Column CONSENT_TELCO_FLG ,CONSENT_NONTELCO_FLG ,CONSENT_NONTELCO_STRT_DTTM ,CONSENT_NONTELCO_STAT,CONSENT_NONTELCO_VRSN,
 #                                                             DOB_TELENOR_SEGMENT ,DOB_TELENOR_FLG
 #  5.0       Sunisa N.             08-06-2022      Modify condition for CONSENT_NONTELCO_FLG,CONSENT_NONTELCO_STAT
+#  6.0       Surasak C.            26-07-2022      AEP: Vertica Optimization
 ########################################################################*/
 
 /* --------------

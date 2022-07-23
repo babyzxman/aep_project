@@ -22,8 +22,9 @@
 #  Change History:
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
-#  1.0		Nattawut K.	   29-09-2020	   INITIAL VERSION
-#  2.0          Sunisa N.          12-05-2021      Flexy Project : Add column PKG_SNRO_ID
+#  1.0		Nattawut K.	       29-09-2020	   INITIAL VERSION
+#  2.0      Sunisa N.          12-05-2021      Flexy Project : Add column PKG_SNRO_ID
+#  3.0      Surasak C.         26-07-2022      AEP: Vertica Optimization
 #  ---------------------------------------------------------------------
 ########################################################################*/
 /*
@@ -54,8 +55,8 @@ segmented by hash(SBSCRPN_ID) all nodes;
 create projection IF NOT EXISTS ${DB_BASE}.DWR_CBS_EVENTSTORE_SUSP_HIST_sp2 as 
 select * 
 from ${DB_BASE}.DWR_CBS_EVENTSTORE_SUSP_HIST 
-order by SPKD_SEQN,SBSCRPN_ID
-segmented by hash(SPKD_SEQN,SBSCRPN_ID) all nodes;
+order by SPKD_SEQN, SBSCRPN_ID
+segmented by hash(SPKD_SEQN, SBSCRPN_ID) all nodes;
 
 create projection IF NOT EXISTS ${DB_BASE}.DWR_CCB_SC_USER_2 as
 select USER_CODE, USER_NAME, USER_CHNL 
@@ -192,7 +193,7 @@ AND CAST(SUSP.RCRD_END_DT AS DATE) = '9999-12-31'
 LEFT JOIN ${DB_AGG}.SBSCRPN_LOGIC AS LOGIC 
 ON SPKD_PCN.SBSCRPN_ID = LOGIC.CURR_SBSCRPN_ID 
 
-WHERE KEY_M.DAY_ID = '${DATE_DATE}'::DATE) as SPLMNTRY  
+WHERE KEY_M.DAY_ID = '${DATE_DATE}'::DATE)SPLMNTRY 
 ORDER BY SBSCRPN_ID 
 SEGMENTED BY HASH(SBSCRPN_ID) ALL NODES 
 

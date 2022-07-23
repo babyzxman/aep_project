@@ -38,7 +38,7 @@
 #  1.0       Chusakulchat R.       16-11-2020      Initial Version
 #  1.1       Manthana Thongkam     08-03-2020      Revise Script
 #  1.2       Maytavee Jeerasuk     23-06-2021      Edit Condition not Reject NOT EXISTS to Not IN
-#  2.0       Surasak Charoenpoempoonsakul	11-07-2022      AEP: Vertica Optimization
+#  2.0       Surasak Charoenpoempoonsakul	26-07-2022      AEP: Vertica Optimization
 #
 ########################################################################
 ***********************************************************************/
@@ -316,7 +316,7 @@ SELECT * FROM
 ) CUST
 WHERE CUST.RN = 1)CUST_INFO  
 order by ACCOUNTKEY, COMP_CD  		
-SEGMENTED BY HASH(ACCOUNTKEY,COMP_CD) ALL NODES 
+SEGMENTED BY HASH(ACCOUNTKEY, COMP_CD) ALL NODES 
 ;
 
 select analyze_statistics('VOL_CUST_INFO');
@@ -347,7 +347,7 @@ select analyze_statistics('VOL_SUM_INVOICE');
 select analyze_statistics('VOL_CANC_DOC');
 select analyze_statistics('VOL_CUST');
 
-CREATE LOCAL TEMPORARY TABLE VOL_AB ON COMMIT PRESERVE ROWS AS
+CREATE LOCAL TEMPORARY TABLE VOL_AB ON COMMIT PRESERVE ROWS AS 
 select * from 
 (
 SELECT DISTINCT
