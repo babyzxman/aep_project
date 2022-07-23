@@ -21,15 +21,15 @@
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
 #  1.0        Kanokwan R.        29-01-2021       Initial Version
-#  2.0        Surasak C.         07-06-2022       AEP: Vertica Optimization
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
 /* -------------------------------------------------------------
  --TEMPORARY TABLE => TEMP_CORP_CUST_PROF_T2
 ----------------------------------------------------------------*/
-CREATE LOCAL TEMPORARY TABLE TEMP_CORP_CUST_PROF_T2 ON COMMIT PRESERVE ROWS AS
-SELECT CUST_PROF_T1.*
+CREATE LOCAL TEMPORARY TABLE TEMP_CORP_CUST_PROF_T2 ON COMMIT PRESERVE ROWS AS 
+select * from 
+(SELECT CUST_PROF_T1.*
       ,CCDM.SCND_TITL                AS SB_SEC_CUST_PREFX           -- Secondary Customer Title
       ,CCDM.SCND_FRST_NAME           AS SB_SEC_CUST_FN              -- Secondary Customer First name
       ,CCDM.SCND_LAST_NAME           AS SB_SEC_CUST_LN              -- Secondary Customer Last name
@@ -50,7 +50,7 @@ SELECT CUST_PROF_T1.*
       ,ADAH.CNTRY_NM                 AS ACCT_SEC_MAIL_CNTRY_NM                                 
       ,ADAH.PSTL_CD                  AS ACCT_SEC_MAIL_POST_CD       
         
-FROM    ${DB_STAGE}.TEMP_CORP_CUST_PROF_T1 CUST_PROF_T1
+FROM    ${DB_STAGE}.TEMP_CORP_CUST_PROF_T1 CUST_PROF_T1 
 
 LEFT JOIN ${DB_BASE}.DWR_CCB_CS_DUAL_MAST CCDM 
 ON   CCDM.CUST_NUMB  = CUST_PROF_T1.ACCT_ID
@@ -65,25 +65,27 @@ LEFT JOIN ${DB_BASE}.DWR_ACCT_DUAL_BILLING_ADDR_HIST ADAH
 ON   ADAH.ACCT_ID = CUST_PROF_T1.ACCT_ID
 AND  ADAH.RCRD_STRT_DT <= CAST('${DATE_DATE}'||' 23:59:59' AS TIMESTAMP(0))
 AND  ADAH.RCRD_END_DT  >= CAST('${DATE_DATE}'||' 23:59:59' AS TIMESTAMP(0))
-ORDER BY CORP_GRP_CD,ACCT_ID 
-SEGMENTED BY HASH(CORP_GRP_CD,ACCT_ID) ALL NODES
-
+)PROF_T2 
+order by ACCT_ID, SUBR_NUMB 
+segmented by hash(ACCT_ID, SUBR_NUMB) ALL NODES
 ;
+
 
 /* -------------------------------------------------------------
  --TEMPORARY TABLE => TEMP_TS_SUBSCREDIT
 ----------------------------------------------------------------*/
 CREATE LOCAL TEMPORARY TABLE TEMP_TS_SUBSCREDIT ON COMMIT PRESERVE ROWS AS 
+select * from 
 SELECT  CAST(ACC.ACCOUNTCODE as int) AS CUST_NUMB                              
        ,NUM.SERVICENUMBER AS SUBR_NUMB
 	   ,CAST(SUBCR.APPLYTIME  AS DATE) AS APPLYTIME 
        ,CAST(SUBCR.EXPIRETIME AS DATE) AS EXPIRETIME
        ,COALESCE(SUBCR.CREDITAMOUNT/10000,0) AS SBSCRPN_IR_CR_LMT_AMT	
        
-FROM  (select SUBSCRIBERKEY, APPLYTIME, EXPIRETIME, CREDITAMOUNT 
-       from ${DB_BASE}.DWR_CBS_TS_SUBSCREDIT 
-	   WHERE CREDITTYPE = '3811' AND RESERVE1 = '4001' AND APPLYTIME  <= CAST('${DATE_DATE}'||' 23:59:59' AS TIMESTAMP(0)) 
-	   AND EXPIRETIME >= CAST('${DATE_DATE}'||' 23:59:59' AS TIMESTAMP(0))) SUBCR
+																 
+FROM  ${DB_BASE}.DWR_CBS_TS_SUBSCREDIT SUBCR
+
+
     -----------------------------------------------
         /*  Find  ACCOUNT_CODE AS CUST_NUMB */
 	 
@@ -109,19 +111,34 @@ AND NUM.EXPIRETIME > '${DATE_DATE} 23:59:59'::TIMESTAMP
 AND NUM.COMP_CD ='20'
 AND NUM.FILE_DATE = '${NEXT_DATE_DATE}'
 
-LIMIT 1 OVER (PARTITION BY NUM.SUBSCRIBERKEY ORDER BY NUM.APPLYTIME DESC)
+WHERE   SUBCR.CREDITTYPE = '3811'  
+AND     SUBCR.RESERVE1 = '4001'
+AND     SUBCR.APPLYTIME  <= CAST('${DATE_DATE}'||' 23:59:59' AS TIMESTAMP(0))
+AND     SUBCR.EXPIRETIME >= CAST('${DATE_DATE}'||' 23:59:59' AS TIMESTAMP(0))
+
+LIMIT 1 OVER (PARTITION BY NUM.SUBSCRIBERKEY ORDER BY NUM.APPLYTIME DESC))SUBSCREDIT 
+order by CUST_NUMB, SUBR_NUMB 
+segmented by hash(CUST_NUMB, SUBR_NUMB) ALL NODES;
 ;
 
 /* -------------------------------------------------------------
  --TEMPORARY TABLE => TEMP_CORP_CUST_PROF_T3
 ----------------------------------------------------------------*/
-----dong must tune
+create projection IF NOT EXISTS ${DB_BASE}.DWR_ACCT_DUNNING_GROUP_HIST_2 as 
+select ACCT_ID, DUNNING_GROUP_CODE, RCRD_STRT_DT, RCRD_END_DT
+from ${DB_BASE}.DWR_ACCT_DUNNING_GROUP_HIST 
+order by ACCT_ID, DUNNING_GROUP_CODE 
+segmented by hash(ACCT_ID, DUNNING_GROUP_CODE) ALL NODES;
+
 select analyze_statistics('TEMP_CORP_CUST_PROF_T2');
 select analyze_statistics('TEMP_TS_SUBSCREDIT');
+select refresh('${DB_BASE}.DWR_ACCT_DUNNING_GROUP_HIST');
 select analyze_statistics('${DB_BASE}.DWR_ACCT_DUNNING_GROUP_HIST');
 
+
 CREATE LOCAL TEMPORARY TABLE TEMP_CORP_CUST_PROF_T3 ON COMMIT PRESERVE ROWS AS 
-SELECT CUST_PROF_T2.*
+select * from  
+(SELECT CUST_PROF_T2.*
 	   ,SUBCR.SBSCRPN_IR_CR_LMT_AMT AS SBSCRPN_IR_CR_LMT_AMT
 	   ,SUBCR.APPLYTIME AS SB_ADD_CR_LMT_START_DT
 	   ,SUBCR.EXPIRETIME AS SB_ADD_CR_LMT_END_DT
@@ -134,14 +151,13 @@ LEFT JOIN TEMP_TS_SUBSCREDIT SUBCR
 ON        SUBCR.CUST_NUMB = CUST_PROF_T2.ACCT_ID
 AND       SUBCR.SUBR_NUMB = CUST_PROF_T2.SUBR_NUMB
 
-LEFT JOIN ${DB_BASE}.DWR_ACCT_DUNNING_GROUP_HIST ADGH      ----see table partition,segment??
+LEFT JOIN ${DB_BASE}.DWR_ACCT_DUNNING_GROUP_HIST ADGH 
 ON        ADGH.ACCT_ID = CUST_PROF_T2.ACCT_ID
 AND       ADGH.DUNNING_GROUP_CODE = CUST_PROF_T2.ACCT_ARRRS_PLAN_CD
 AND       ADGH.RCRD_STRT_DT <= CAST('${DATE_DATE}'||' 23:59:59' AS TIMESTAMP(0))
-AND       ADGH.RCRD_END_DT  >= CAST('${DATE_DATE}'||' 23:59:59' AS TIMESTAMP(0)) 
-ORDER BY CORP_GRP_CD,ACCT_ID
-SEGMENTED BY HASH(CORP_GRP_CD,ACCT_ID) ALL NODES;
-
+AND       ADGH.RCRD_END_DT  >= CAST('${DATE_DATE}'||' 23:59:59' AS TIMESTAMP(0)))T3  
+ORDER BY CORP_GRP_CD
+SEGMENTED BY HASH(CORP_GRP_CD) ALL NODES;
 
 DROP TABLE IF EXISTS ${DB_STAGE}.TEMP_CORP_CUST_PROF_T1;
 DROP TABLE IF EXISTS TEMP_CORP_CUST_PROF_T2 ;
@@ -150,7 +166,7 @@ DROP TABLE IF EXISTS TEMP_TS_SUBSCREDIT ;
 -----------------------------------------------------------------------------------------
 -- FOR POPULATING WTH_SRVC_FLG (Withholding Tax)
 -----------------------------------------------------------------------------------------
-CREATE LOCAL TEMPORARY TABLE ACCT_WTH_SRVC ON COMMIT PRESERVE ROWS AS
+CREATE LOCAL TEMPORARY TABLE ACCT_WTH_SRVC ON COMMIT PRESERVE ROWS AS 
 SELECT   TRIM(SPLIT_PART(GROUPCUSTOMERCODE,'_',2)) AS GRP_CD
         ,MAX(CASE WHEN WHTSERVICEFLAG = '1' THEN 'Y' ELSE 'N' END ) AS  WTH_SRVC_FLG
 	 
@@ -159,9 +175,7 @@ WHERE SPLIT_PART(GROUPCUSTOMERCODE,'_',1)  = 'OGC'
 AND  DATE '${DATE_DATE}' BETWEEN APPLYTIME AND EXPIRETIME
 AND  DATE '${DATE_DATE}' BETWEEN RCRD_STRT_DT AND RCRD_END_DT
 AND  COMP_CD ='20'   --- DTN
-GROUP BY /*+ GBYTYPE(Pipe) */ 1
-order by 1;
- 
+GROUP BY 1;
 
 /* -------------------------------------------------------------
  --TEMPORARY TABLE => TEMP_CORP_CUST_SB_LEASING
@@ -204,7 +218,7 @@ AND   LEAS.LEASING_EXPR_DT  >= CAST('${DATE_DATE}'||' 23:59:59' AS TIMESTAMP(0))
 /* -------------------------------------------------------------
  --Insert/Update => CORP_CUST_PROF
 ----------------------------------------------------------------*/
-INSERT /*+ direct */ INTO ${DB_STAGE}.${RTG_TABLE_NAME}
+INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME} 
 (CORP_GRP_CD
 ,PARTY_ID
 ,PARTY_NM
