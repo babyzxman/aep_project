@@ -43,6 +43,7 @@ fi
 # Export Path Name: /PROD/EDW/OUTPUT/TEMP                                            #
 # Export File Name: YYYYMM_CUST_COLOR_PO.txt                                     #
 # ================================================================================== #
+CUR_MONTH=`date -d "${BUSINESSDATE} +1 day" +%Y%m`
 YYYY=`echo ${BUSINESSDATE} | awk -F'-' '{print $1}'`
 MM=`echo ${BUSINESSDATE} | awk -F'-' '{print $2}'`
 DD=`echo ${BUSINESSDATE} | awk -F'-' '{print $3}'`
@@ -52,7 +53,7 @@ YYYYMMDD="${YYYY}${MM}${DD}"
 T_TIME=$(date +"%Y%m%d %H:%M:%S")
 
 filenpath=$(dirname "${EXPORT_FILE_NAME}")
-filename=${YYYYMM}_CUST_COLOR_PO.TXT
+filename=${CUR_MONTH}_CUST_COLOR_PO.TXT
 
 #ctlname=${YYYYMM}_CUST_COLOR_PO.ctl
 #EXPORT_CTL_NAME=${filenpath}/${ctlname}

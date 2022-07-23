@@ -1,13 +1,23 @@
 #!/bin/ksh
-#=================================================================================================
-# DESCRIPTION  : Generate Output File For Process P_OB_DGTL_CHNL_PERF_D
-# AUTHOR       : Krailas S.
-# CREATED DATE : 2022-02-03
-# USAGE        : Export_Digital_Channel_Performance.sh [ProcessName] [DatabaseName] [TableName] [ExportFile] [LogFile] [BusinessDate]
+##################################################################################################
+# DESCRIPTION     : Export_OB_HOUR_KPI_RPT.sh
+# PROCESS NAME    : P_OB_HOUR_KPI_RPT_D
+# AUTHOR          : Watcharin Ko.
+# CREATED DATE    : 2021-08-25
+# USAGE           : 
+# VARIABLE      
+#   Business Date : ${BUSINESSDATE}
+#   Database Name : ${DB_AGG} : DTPVTA
 #-------------------------------------------------------------------------------------------------
 # CHANGED REVISION
-# 2020-02-03         Krailas S.                    Initial Version
-#=================================================================================================
+#  Date            Changed By                  Descriptions
+#  2021-08-25      Watcharin Ko.               Initial Version
+#  2021-09-05      Watcharin Ko.               Add Attach File
+#  2021-09-09      Watcharin Ko.               Add Check Validity Source
+#  2021-09-15      Watcharin Ko.               Add Reprot GA
+#  2021-10-14      Watcharin Ko.               Add Topping and split raw data 3 file (Revenue,GA,Topping)
+#  2021-11-03      Watcharin Ko.               Add step update LOADSTATUS = 0 for support process sftp 
+##################################################################################################
 
 #-- Get Varible Parameter --#
 . ~${LOGNAME}/EDW.cfg
@@ -44,283 +54,357 @@ ACTIVITY_COUNT=0
 
 BD_Year=`echo ${BUSINESS_DATE} | cut -c1-4`
 BD_Month=`echo ${BUSINESS_DATE} | cut -c6-7`
-BD_Day=`echo ${BUSINESS_DATE} | cut -c9-10`
-FullFileName=""
-
 Output_path=$(dirname "${EXPORT_FILE_NAME}")
-Output_DGTL_PERF="${Output_path}/DigitalPerformance.csv"
+Output_file="${EXPORT_FILE_NAME}"
+HOURLY_REVENUE="${Output_path}/HOURLY_REVENUE.csv"
+HOURLY_GA="${Output_path}/HOURLY_GA.csv"
+HOURLY_TOPPING="${Output_path}/HOURLY_TOPPING.csv"
+FullFileName="${HOURLY_REVENUE} ${HOURLY_GA} ${HOURLY_TOPPING}"
+expdate="${OutboundLogPath}/Notify_Check_${PROCESS_NAME}.tmp"
+
+rm -f ${Output_file}
+
+##################################################################################################
+#-- Get houry id
+##################################################################################################
+rm -f ${expdate}
 
 ExpQry=`echo "
-SELECT 'Account Type,Date,Hour,Transaction,Revenue Amount';
-
-SELECT TYPE_PROCESS||','||DAY_ID||','||HOUR_ID||','||NO_OF_TRANS||','||REVN_AMT AS ''
-FROM (
 SELECT 
-       'Postpaid' as TYPE_PROCESS
-       ,A.DAY_ID 
-       ,CASE 
-                      WHEN A.DAY_ID = A.CALL_DATE THEN A.HOUR_ID 
-                      WHEN A.DAY_ID <> A.CALL_DATE AND A.HOUR_ID < A.BUSINESS_HOUR::INT THEN A.HOUR_ID  
-                      ELSE A.BUSINESS_HOUR::INT
-        END AS HOUR_ID
-       ,SUM(NO_OF_TRANS) AS NO_OF_TRANS
-       ,SUM(CHARGE_IN_MAIN_AMNT)::decimal(10,2) AS REVN_AMT 
-FROM DTPVTC.FINANCE_A_POS_REVENUE_HOURLY AS A
-INNER JOIN DTPVTB.DWR_CCB_SC_USER AS B
-       ON A.CRTD_BY = B.USER_CODE
-INNER JOIN DTPVTO.DIM_CCB_SC_USER_CHNL AS C
-       ON B.USER_CHNL = C.USER_CHNL 
-       AND C.FILE_DATE = DATE '${BUSINESSDATE}'-1 
- 
-WHERE 1=1 
-AND A.DAY_ID BETWEEN DATE'2022-02-01' AND DATE'${BUSINESSDATE}'
-and TRIM(C.USER_CHNL_DESC) = 'E-Service Web'
-AND A.CHARGE_IN_MAIN_AMNT <> 0 
-AND A.SRVC_GRUP = 'CHARGE' 
-AND USG_SRVC_TYPE_CD <> '2004' 
-GROUP BY 1,2,3
-
-UNION ALL
-
-SELECT 'Prepaid' as TYPE_PROCESS
-       ,A.DAY_ID 
-       ,CASE 
-                      WHEN A.DAY_ID = A.CALL_DATE THEN A.HOUR_ID 
-                      WHEN A.DAY_ID <> A.CALL_DATE AND A.HOUR_ID < A.BUSINESS_HOUR::INT THEN A.HOUR_ID  
-                      ELSE A.BUSINESS_HOUR::INT
-        END AS HOUR_ID
-       ,SUM(NO_OF_TRANS) AS NO_OF_TRANS
---     ,SUM(CHARGE_IN_MAIN_AMNT)::decimal(10,2) AS REVN_AMT 
-       ,SUM(CAST(CHARGE_IN_MAIN_AMNT/1.07 AS decimal(18,4))) AS REVN_AMT
-FROM DTPVTC.FINANCE_A_PRE_REVENUE_HOURLY AS A
-INNER JOIN DTPVTB.DWR_CCB_SC_USER AS B
-       ON A.CRTD_BY = B.USER_CODE
-INNER JOIN DTPVTO.DIM_CCB_SC_USER_CHNL AS C
-       ON B.USER_CHNL = C.USER_CHNL 
-       AND C.FILE_DATE = DATE '${BUSINESSDATE}'-1 
- 
-WHERE 1=1 
-AND A.DAY_ID BETWEEN DATE'2022-02-01' AND DATE'${BUSINESSDATE}'
-and TRIM(C.USER_CHNL_DESC) = 'E-Service Web'
-AND A.CHARGE_IN_MAIN_AMNT <> 0 
-AND A.SRVC_GRUP = 'CHARGE'
-GROUP BY 1,2,3 
-) A
-ORDER BY TYPE_PROCESS ASC,DAY_ID,HOUR_ID
-;"`
+CASE WHEN HOUR_CK IN (8,9,10)   THEN 8
+     WHEN HOUR_CK IN (11,12,13) THEN 11
+     WHEN HOUR_CK IN (14,15,16) THEN 14
+     WHEN HOUR_CK IN (17,18,19) THEN 17
+     WHEN HOUR_CK IN (20,21,22) THEN 20
+     WHEN HOUR_CK IN (23,0,1,2,3,4,5,6,7) THEN 23
+END ||'|'||
+CASE WHEN HOUR_CK IN (8,9,10)   THEN 5
+     WHEN HOUR_CK IN (11,12,13) THEN 8
+     WHEN HOUR_CK IN (14,15,16) THEN 11
+     WHEN HOUR_CK IN (17,18,19) THEN 14
+     WHEN HOUR_CK IN (20,21,22) THEN 17
+     WHEN HOUR_CK IN (23,0,1,2,3,4,5,6,7) THEN 20
+END AS ''
+FROM (SELECT HOUR(NOW()) AS HOUR_CK FROM DUAL ) A;
+"`
 
 # ======================================================== #
-# Call FastExport Mode for Export data from vertica table  #
+# Call Bteq Mode for Export data from vertica table        #
 # ======================================================== #
-. ${MasterFxp} -tb "${TABLE_NAME}" -db "${DB}" -md "command" -cm "${ExpQry}" -ef "${Output_DGTL_PERF}" -lf "${LOG_FILE_EXPORT}"
+ . ${MasterBteq} -db "${DB}" -md "command" -cm "${ExpQry}" -ef "${expdate}" -lf "${LOG_FILE_EXPORT}"
 
- RETURN_CODE=$?
+HOUR=`awk -F"|" '{print $1}' ${expdate}`
+HOUR_ID=`awk -F"|" '{print $2}' ${expdate}`
+echo "HOUR=${HOUR}"
+echo "HOUR_ID=${HOUR_ID}"
 
- 
-if [ ${RETURN_CODE} -ne 0 ]
-then
-    iecho "ERR: Export file Fail" | tee -a ${LOGFILE}
-    iecho "ERR: See Log File (${LOG_FILE_EXPORT})" | tee -a ${LOGFILE}
-    return 9
-fi
 
-#-- Generate Data to html 
+##################################################################################################
+#-- Check Validity Source 
+##################################################################################################
+#-- Check hour running is match --#
+rm -f ${expdate}
+
 ExpQry=`echo "
-SELECT 'Postpaid' as Type_process
-       ,A.DAY_ID 
-       ,MAX(CASE 
-                      WHEN A.DAY_ID = A.CALL_DATE THEN A.HOUR_ID 
-                      WHEN A.DAY_ID <> A.CALL_DATE AND A.HOUR_ID < A.BUSINESS_HOUR::INT THEN A.HOUR_ID  
-                      ELSE A.BUSINESS_HOUR::INT
-       END) AS MAX_HOUR_ID
-       ,to_char(SUM(NO_OF_TRANS), '9,999,999,999') AS NO_OF_TRANS
-       ,to_char(SUM(CHARGE_IN_MAIN_AMNT)::decimal(10,2), '9,999,999,999.99') AS REVN_AMT 
-FROM DTPVTC.FINANCE_A_POS_REVENUE_HOURLY AS A
-INNER JOIN DTPVTB.DWR_CCB_SC_USER AS B
-       ON A.CRTD_BY = B.USER_CODE
-INNER JOIN DTPVTO.DIM_CCB_SC_USER_CHNL AS C
-       ON B.USER_CHNL = C.USER_CHNL 
-       AND C.FILE_DATE = DATE '${BUSINESSDATE}'-1 
- 
-WHERE 1=1 
-and A.DAY_ID  = DATE '${BUSINESSDATE}' 
-and TRIM(C.USER_CHNL_DESC) = 'E-Service Web'
-AND A.CHARGE_IN_MAIN_AMNT <> 0 
-AND A.SRVC_GRUP = 'CHARGE' 
-AND USG_SRVC_TYPE_CD <> '2004' 
-GROUP BY 1,2
-
-union
-
-SELECT 'Prepaid' as Type_process
-       ,A.DAY_ID 
-       ,MAX(CASE 
-                      WHEN A.DAY_ID = A.CALL_DATE THEN A.HOUR_ID 
-                      WHEN A.DAY_ID <> A.CALL_DATE AND A.HOUR_ID < A.BUSINESS_HOUR::INT THEN A.HOUR_ID  
-                      ELSE A.BUSINESS_HOUR::INT
-       END) AS MAX_HOUR_ID
-       ,to_char(SUM(NO_OF_TRANS), '9,999,999,999') AS NO_OF_TRANS
---     ,to_char(SUM(CHARGE_IN_MAIN_AMNT)::decimal(10,2), '9,999,999,999.99') AS REVN_AMT 
-       ,to_char(SUM(CAST(CHARGE_IN_MAIN_AMNT/1.07 AS decimal(18,4))) , '9,999,999,999.99') AS REVN_AMT
-FROM DTPVTC.FINANCE_A_PRE_REVENUE_HOURLY AS A
-INNER JOIN DTPVTB.DWR_CCB_SC_USER AS B
-       ON A.CRTD_BY = B.USER_CODE
-INNER JOIN DTPVTO.DIM_CCB_SC_USER_CHNL AS C
-       ON B.USER_CHNL = C.USER_CHNL 
-       AND C.FILE_DATE = DATE '${BUSINESSDATE}'-1 
- 
-WHERE 1=1 
-and A.DAY_ID  = DATE '${BUSINESSDATE}' 
-and TRIM(C.USER_CHNL_DESC) = 'E-Service Web'
-AND A.CHARGE_IN_MAIN_AMNT <> 0 
-AND A.SRVC_GRUP = 'CHARGE' 
-GROUP BY 1,2 ;"`
+SELECT DAY_ID||'|'||HOUR_ID||'|'||HOUR_CK
+FROM (
+SELECT DAY_ID,HOUR_CK,HOUR_ID,COUNT(DISTINCT KPI_GROUP) AS CN_KPI_GROUP
+FROM (
+SELECT
+TO_CHAR(DAY_ID,'DD/MM/YYYY') AS DAY_ID,
+KPI_GROUP,
+HOUR(NOW()) AS HOUR_CK,
+TRIM(TO_CHAR(MAX(HOUR_ID),'99D00')) AS HOUR_ID
+FROM  ${DB_AGG}.OB_HOUR_KPI_RPT
+WHERE DAY_ID = '${BUSINESSDATE}' ::DATE
+AND KPI_GROUP NOT ilike '%Topping%'
+GROUP BY 1,2,3
+) A 
+GROUP BY 1,2,3
+) B
+WHERE CN_KPI_GROUP = 3 
+AND ((HOUR_CK IN (8,9,10)  AND HOUR_ID = 5)
+OR (HOUR_CK IN (11,12,13)  AND HOUR_ID = 8)
+OR (HOUR_CK IN (14,15,16)  AND HOUR_ID = 11)
+OR (HOUR_CK IN (17,18,19)  AND HOUR_ID = 14)
+OR (HOUR_CK IN (20,21,22)  AND HOUR_ID = 17)
+OR (HOUR_CK IN (23,0,1,2,3,4,5,6,7) AND HOUR_ID = 20));
+"`
 
 # ======================================================== #
-# Call FastExport Mode for Export data from Vertica table #
+# Call Bteq Mode for Export data from vertica table        #
 # ======================================================== #
+ . ${MasterBteq} -db "${DB}" -md "command" -cm "${ExpQry}" -ef "${expdate}" -lf "${LOG_FILE_EXPORT}"
 
-. ${MasterFxp} -tb "${TABLE_NAME}" -db "${DB}" -md "command" -cm "${ExpQry}" -ef "${EXPORT_FILE_NAME}" -lf "${LOG_FILE_EXPORT}"
-RETURN_CODE=$?
+##################################################################################################
+#-- Get Variable Day id & Hour id & Hour Check Validity 
+##################################################################################################
+DAY_ID=`awk -F"|" '{print $1}' ${expdate}`
+HOUR_ID=`awk -F"|" '{print $2}' ${expdate}`
+HOUR_CHK=`awk -F"|" '{print $3}' ${expdate}`
+
+##################################################################################################
+#-- Check %DoD < -10
+##################################################################################################
+ExpQry=`echo "
+SELECT 
+DAY_ID||'|'||HOUR_ID||'|'||DOD||'|'||CASE WHEN DOD < -10 THEN 'Y' ELSE 'N' END AS ''
+FROM (
+SELECT
+    DAY_ID,MAX(HOUR_ID) AS HOUR_ID,SUM(DOD_PERCENT_VALUE) ::DECIMAL(10,2) AS DOD
+FROM ${DB_AGG}.OB_HOUR_KPI_RPT
+WHERE DAY_ID = '${BUSINESSDATE}' ::DATE
+AND KPI_GROUP = 'Revenue'
+AND REGION = 'Nationwide'
+GROUP BY 1
+) A;
+"`
+
+# ======================================================== #
+# Call Bteq Mode for Export data from vertica table        #
+# ======================================================== #
+ . ${MasterBteq} -db "${DB}" -md "command" -cm "${ExpQry}" -ef "${expdate}" -lf "${LOG_FILE_EXPORT}"
+
+##################################################################################################
+#-- Get Variable Hour %DoD & Value %DoD & Flag %DoD (Y:Data incomplete;N:Data complete)
+##################################################################################################
+DATE_DOD=`awk -F"|" '{print $1}' ${expdate}`
+HOUR_DOD=`awk -F"|" '{print $2}' ${expdate}`
+P_DOD=`awk -F"|" '{print $3}' ${expdate}`
+FLAG_DOD=`awk -F"|" '{print $4}' ${expdate}`
+
+##################################################################################################
+#-- Checking Variable Flag %DoD = Y or Variable Hour Check Validity data is missing
+##################################################################################################
+
+#HOUR_CHK=""
+#FLAG_DOD="Y"
+if [ "${FLAG_DOD}" = "Y" ] || [ "z${HOUR_CHK}" = "z" ]
+then 
+
+#RED='\033[0;31m'
+#NC='\033[0m' # No Color
+#echo -e "`date +[%Y-%m-%d][%H:%M:%S]`: ${RED}WRN: Process \"${PROCESS_NAME}\" data as of ${HOUR}:00 incomplete !!${NC}" | tee -a ${LOGFILE}
+
+iecho "WRN: Process \"${PROCESS_NAME}\" data as of ${HOUR}:00 incomplete !!" | tee -a ${LOGFILE}
+
+#-- Send Email to Operations Team & BI Team --#
+ mailsubj="Warning Process \"${PROCESS_NAME}\" - data as of ${HOUR}:00 incomplete !!"
+#mailsubj="Warning Process \"P_OB_HOUR_KPI_RPT_D\" - data as of ${HOUR}:00 incomplete !!"
+ message_body="${OutboundLogPath}/Warning_Message.html"
+ #TO_EMAIL="SGM Group <58fea590.telenorgroup.com@emea.teams.ms>"
+ BB_EMAIL="watcharin.kn@diserve.co.th"
+ #GROUP_OPER="Thanid Thampaisarn <thanid.thampaisarn@dtac.co.th>,TechM DTAC AEP <TechMDTACAEP@TechMahindra.com>,BI Operation Support Team <BIOperationSupportTeam@dtac.co.th>,anon.y <anon.y@ppbk-it.com>"
+ #GROUP_BI="Manthana Thongkam <manthana.thongkam@dtac.co.th>,Porntip Soponchai <PorntipS@dtac.co.th>,Kosin Yodped <kosin.yodped@dtac.co.th>"
+ GROUP_OPER="watcharin.kn@diserve.co.th"
+
+#-- Warning Message --#
+if [ "${FLAG_DOD}" = "Y" ] 
+then 
+(
+echo "<html>"
+echo "<body>"
+echo "Dear all,"
+echo "<br/>"
+echo "<p>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Please check the warning below.</p>"
+echo "<p style=\"color:red\">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Warning: %DoD lower than threshold (-10%)</p>"
+echo ""
+echo "<table style=\"margin-left: 25pt; border: 1px solid black; border-collapse: collapse; width: 20%;\">"
+echo "  <tr style=\"border: 1px solid black; border-collapse: collapse; background-color: #D8D8D8; text-align: center; height:5px;\">"
+echo "    <th style=\"border: 1px solid black; border-collapse: collapse;\">Date</th>"
+echo "    <th style=\"border: 1px solid black; border-collapse: collapse;\">Hour Id</th>"
+echo "    <th style=\"border: 1px solid black; border-collapse: collapse;\">%DoD</th>"
+echo "  </tr>"
+echo "  <tr style=\"border: 1px solid black; border-collapse: collapse;\">"
+echo "    <td style=\"border: 1px solid black; border-collapse: collapse; text-align: center;\">${DATE_DOD}</td>"
+echo "    <td style=\"border: 1px solid black; border-collapse: collapse; text-align: right;\">${HOUR_DOD}&nbsp;</td>"
+echo "    <td style=\"border: 1px solid black; border-collapse: collapse; text-align: right;\">${P_DOD}&nbsp;%&nbsp;</td>"
+echo "  </tr>"
+echo "</table>"
+echo ""
+echo "<br/>"
+echo "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<b style=\"color:red\">Action</b><br/>"
+echo "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;1. Check CDR ODS Process on Talend run complete every round or not.<br/>"
+echo "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;2. Check status of dependency process dependency process<br/>"
+echo "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;a. FIN_OB_HOUR_KPI_RPT_[HH]<br/>"
+echo "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;b. FIN_HOURLY_REVN_SUMMARY_[HH]<br/>"
+echo "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;c. IFIN_CHRG_A_PRE_REVENUE_HOURLY_[HH]<br/>"
+echo "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;d. IFIN_USG_A_PRE_REVENUE_HOURLY_[HH]<br/>"
+echo "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;e. IFIN_BONS_A_PRE_REVENUE_HOURLY_[HH<br/>"
+echo "<br/>"
+echo ""
+echo "<br/>"
+echo "<p>Best Regards,<br/>"
+echo "BI Data Management Team.<br/></p>"
+echo ""
+echo "</body>"
+echo "</html>"
+) > ${message_body}
+fi
+
+if [ "z${HOUR_CHK}" = "z" ]
+then 
+(
+echo "<html>"
+echo "<body>"
+echo "Dear all,"
+echo "<br/>"
+echo "<p>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Please check the warning below.</p>"
+echo "<p style=\"color:red\">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Warning: Period time mismatch or No Data</p>"
+echo ""
+echo "<table style=\"margin-left: 25pt; border: 1px solid black; border-collapse: collapse; width: 30%;\">"
+echo "  <tr   style=\"border: 1px solid black; border-collapse: collapse;\">"
+echo "    <th style=\"border: 1px solid black; border-collapse: collapse; background-color: #D8D8D8; text-align: center; height:5px;\">Period Time</th>"
+echo "    <th style=\"border: 1px solid black; border-collapse: collapse; background-color: #D8D8D8; text-align: center; height:5px;\">Hour Id</th>"
+echo "  </tr>"
+echo "  <tr   style=\"border: 1px solid black; border-collapse: collapse;\">"
+echo "    <td style=\"border: 1px solid black; border-collapse: collapse; text-align: center;\">8-10</td>"
+echo "    <td style=\"border: 1px solid black; border-collapse: collapse; text-align: center;\">5</td>"
+echo "  </tr>"
+echo "  <tr   style=\"border: 1px solid black; border-collapse: collapse;\">"
+echo "    <td style=\"border: 1px solid black; border-collapse: collapse; text-align: center;\">11-13</td>"
+echo "    <td style=\"border: 1px solid black; border-collapse: collapse; text-align: center;\">8</td>"
+echo "  </tr>"
+echo "  <tr   style=\"border: 1px solid black; border-collapse: collapse;\">"
+echo "    <td style=\"border: 1px solid black; border-collapse: collapse; text-align: center;\">14-16</td>"
+echo "    <td style=\"border: 1px solid black; border-collapse: collapse; text-align: center;\">11</td>"
+echo "  </tr>"
+echo "  <tr   style=\"border: 1px solid black; border-collapse: collapse;\">"
+echo "    <td style=\"border: 1px solid black; border-collapse: collapse; text-align: center;\">17-19</td>"
+echo "    <td style=\"border: 1px solid black; border-collapse: collapse; text-align: center;\">14</td>"
+echo "  </tr>"
+echo "  <tr   style=\"border: 1px solid black; border-collapse: collapse;\">"
+echo "    <td style=\"border: 1px solid black; border-collapse: collapse; text-align: center;\">20-22</td>"
+echo "    <td style=\"border: 1px solid black; border-collapse: collapse; text-align: center;\">17</td>"
+echo "  </tr>"
+echo "  <tr   style=\"border: 1px solid black; border-collapse: collapse;\">"
+echo "    <td style=\"border: 1px solid black; border-collapse: collapse; text-align: center;\">23-7</td>"
+echo "    <td style=\"border: 1px solid black; border-collapse: collapse; text-align: center;\">20</td>"
+echo "  </tr>"
+echo "</table>"
+echo ""
+echo "<br/>"
+#echo "<b>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;SQL:</b> SELECT HOUR(NOW()) AS 'Period Time',MAX(HOUR_ID) AS 'Hour Id' FROM ${DB_AGG}.OB_HOUR_KPI_RPT WHERE DAY_ID = '${BUSINESSDATE}' ::DATE;"
+echo "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<b style=\"color:red\">Action</b><br/>"
+echo "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;1. Check CDR ODS Process on Talend run complete every round or not.<br/>"
+echo "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;2. Check status of dependency process dependency process<br/>"
+echo "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;a. FIN_OB_HOUR_KPI_RPT_[HH]<br/>"
+echo "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;b. FIN_HOURLY_REVN_SUMMARY_[HH]<br/>"
+echo "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;c. IFIN_CHRG_A_PRE_REVENUE_HOURLY_[HH]<br/>"
+echo "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;d. IFIN_USG_A_PRE_REVENUE_HOURLY_[HH]<br/>"
+echo "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;e. IFIN_BONS_A_PRE_REVENUE_HOURLY_[HH<br/>"
+echo "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;f. SUB_HOUR_NET_ADD_[HH]<br/>"
+echo "<br/>"
+echo ""
+echo "<br/>"
+echo "<p>Best Regards,<br/>"
+echo "BI Data Management Team.<br/></p>"
+) > ${message_body}  
+fi
+ #Test
+ #TO_EMAIL="${BB_EMAIL}"
+ #mutt -e "set content_type=text/html" -s "${mailsubj}" "${TO_EMAIL}" -b "${BB_EMAIL}" < ${message_body}
+ mutt -e "set content_type=text/html" -s "${mailsubj}" "${GROUP_OPER}" -c "${GROUP_BI}" -b "${BB_EMAIL}" < ${message_body}
+
+# Update Loadstatus = 0 for support sftp error #
+
+   ExpQry="SELECT COUNT(*) AS CNT FROM ${CTLMCDB}.CTLFW_SYSTEM_FILE_EXTRACT
+   WHERE CTL_ID = 52 AND FILE_ID = 786
+   AND BUSINESSDATE = '${BUSINESSDATE}'
+   AND LOADSTATUS IN (2);
+   "
+ . ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "${ExpQry}" -ef "${expdate}" -lf "${LOG_FILE_EXPORT}"
+
+   if [ $? -ne 0 ]
+   then
+      iecho "ERR: Get Data CTLFW_SYSTEM_FILE_EXTRACT fail! Please check log (${LogTemp})" | tee -a ${LOGFILE}
+      exit 1
+   fi
+   
+   InputFile=`awk '{print $1}' ${expdate}`
+
+if [ "${InputFile}" = "0" ] 
+then 
+
+ExpQry="insert into ${CTLMCDB}.CTLFW_SYSTEM_FILE_EXTRACT (
+ CTL_ID
+,FILE_ID
+,BUSINESSDATE
+,DATA_FILENAME
+,ROUND
+,CTL_FILENAME
+,EXTRACTIONDATE
+,DSSTARTTIME
+,DSENDTIME
+,LOADSTATUS
+,COUNTSOURCE
+,COUNTTARGET
+,DATECREATED
+,UPDATE_DATE
+,UPDATE_USER
+,UPDATE_TIME
+) SELECT
+ CTL_ID
+,FILE_ID
+,DATE'${BUSINESSDATE}' AS BUSINESSDATE
+,DATA_FILENAME
+,ROUND
+,CTL_FILENAME
+,EXTRACTIONDATE
+,DSSTARTTIME
+,DSENDTIME
+,0 AS LOADSTATUS
+,COUNTSOURCE
+,COUNTTARGET
+,DATECREATED
+,CURRENT_DATE AS UPDATE_DATE
+,CURRENT_USER AS UPDATE_USER
+,CURRENT_TIME AS UPDATE_TIME
+FROM ${CTLMCDB}.CTLFW_SYSTEM_FILE_EXTRACT
+WHERE CTL_ID = 52 AND FILE_ID = 786
+AND BUSINESSDATE = DATE'${BUSINESSDATE}'-1
+AND LOADSTATUS IN (2);
+
+commit;
+"
+ . ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "${ExpQry}" -ef "${expdate}" -lf "${LOG_FILE_EXPORT}"
+
+   if [ $? -ne 0 ]
+   then
+      iecho "ERR: Register Data CTLFW_SYSTEM_FILE_EXTRACT fail! Please check log (${LogTemp})" | tee -a ${LOGFILE}
+      exit 1
+   fi
+      iecho "INF: Register Data CTLFW_SYSTEM_FILE_EXTRACT finish. Please check log (${LogTemp})" | tee -a ${LOGFILE}
 
 
-if [ ${RETURN_CODE} -ne 0 ]
-then
-    iecho "ERR: Export file Fail" | tee -a ${LOGFILE}
-    iecho "ERR: See Log File (${LOG_FILE_EXPORT})" | tee -a ${LOGFILE}
-    return 9
+else
+
+ExpQry="UPDATE ${CTLMCDB}.CTLFW_SYSTEM_FILE_EXTRACT
+    SET LOADSTATUS  = 0    , /* CONSUMED */
+        UPDATE_DATE = CURRENT_DATE ,
+        UPDATE_TIME = CURRENT_TIME ,
+        UPDATE_USER = CURRENT_USER
+    WHERE CTL_ID       = 52
+      AND FILE_ID      = 786
+      AND BUSINESSDATE = DATE'${BUSINESSDATE}'
+      AND LOADSTATUS IN (2);
+
+commit;
+"
+ . ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "${ExpQry}" -ef "${expdate}" -lf "${LOG_FILE_EXPORT}"
+
+   if [ $? -ne 0 ]
+   then
+      iecho "ERR: Update Data CTLFW_SYSTEM_FILE_EXTRACT fail! Please check log (${LogTemp})" | tee -a ${LOGFILE}
+      exit 1
+   fi
+      iecho "INF: Update Data CTLFW_SYSTEM_FILE_EXTRACT finish. Please check log (${LogTemp})" | tee -a ${LOGFILE}
+
 fi
 
 
-START_DAY=`head -1 ${EXPORT_FILE_NAME}| awk  -F"|" '{print $2}'`
-Max_Hourly_PO=`cat ${EXPORT_FILE_NAME}| awk  -F"|" '($1=="Postpaid") {print $3}'`
-Max_Hourly_PP=`cat ${EXPORT_FILE_NAME}| awk  -F"|" '($1=="Prepaid") {print $3}'`
+ exit 0
 
-  mailsubj="Digital Channel Performance as of ${START_DAY} "
-  message_body="Please find Digital Channel Performance report."
-  htmlfile=/gfs_landing1/dtac/Outbound_Process/EDW/TEMP/TD/Mail_content_Digital_Channel_Performance.html
-  Prepaid_Hourly="Prepaid as of ${Max_Hourly_PP}"
-  Postpaid_Hourly="Postpaid as of ${Max_Hourly_PO}"
+fi
 
-# #iecho "INF: generate notify information ..."
-# (
-#   echo "<html>"
-#   echo "<head> <style> table, tr, td { border: 1px solid black; border-collapse: collapse;}  tr, td { padding: 5px; } </style> </head>"
-#   echo "<body>"
-#   echo "<strong>Dear All,</strong>"
-#   echo "<br/><br/>"
-#   echo "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;${message_body}"
-#
-#   echo "<br/><br/>"
-#   echo "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;${Prepaid_Hourly}:00"
-#   echo "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<table style=\"border: 1px solid black; border-collapse: collapse\">"
-#   ##--echo "<tr style=\"background-color: #5dade2; color: #ffffff; text-align: center\"><td>DAY_ID</td><td>No. of Old Campaign Card</td><td>No. of Old Fraud Card</td><td>No. of Need Investigated Card</td></tr>"
-#   cat ${EXPORT_FILE_NAME}| awk  -F"|" '($1=="Prepaid") {print "<tr style=\"background-color: #5dade2; color: #ffffff; text-align: left\"><td>No. of transaction</td><td style=\"background-color: #ffffff; color: #000000; text-align:right\">"$4"</td></tr>"}'
-#   cat ${EXPORT_FILE_NAME}| awk  -F"|" '($1=="Prepaid") {print "<tr style=\"background-color: #5dade2; color: #ffffff; text-align: left\"><td>Revenue (Baht)</td><td style=\"background-color: #ffffff; color: #000000; text-align:right\">"$5"</td></tr>"}'
-#   echo "</table>"
-#
-#   echo "<br/><br/>"
-#   echo "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;${Postpaid_Hourly}:00"
-#   echo "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<table style=\"border: 1px solid black; border-collapse: collapse\">"
-#   cat ${EXPORT_FILE_NAME}| awk  -F"|" '($1=="Postpaid") {print "<tr style=\"background-color: #5dade2; color: #ffffff; text-align: left\"><td>No. of transaction</td><td style=\"background-color: #ffffff; color: #000000; text-align:right\">"$4"</td></tr>"}'
-#   cat ${EXPORT_FILE_NAME}| awk  -F"|" '($1=="Postpaid") {print "<tr style=\"background-color: #5dade2; color: #ffffff; text-align: left\"><td>Revenue (Baht)</td><td style=\"background-color: #ffffff; color: #000000; text-align:right\">"$5"</td></tr>"}'
-#   
-#
-#   echo "</table>"
-#
-#   echo "<br/>"
-#   echo "This email has been generated automatically from BI System. Please do not reply to this email. Any questions, please contact BIOperationSupportTeam@dtac.co.th. "
-#   echo "<br/><br/>"
-#   echo "<strong>Best Regards,</strong>"
-#   echo "<br/>"
-#   echo "<strong>BI Data Management Team.</strong>"
-#
-#   echo "</body>"
-#   echo "</html>"
-# ) > ${htmlfile}
-
-
-  (
-    echo "<html>"
-    echo "<body>"
-    echo "<b>&nbsp;Dear All,</b>"
-    echo "<br/>"
-    echo "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;${message_body}<p></p>"
-    echo "<br/>"
-    echo "<p></p>"
-    echo "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;${Prepaid_Hourly}:00 <p></p>"
-    echo "<table style=\"border: 1px solid black;border-collapse: collapse; margin-left: 30px\">"
-    echo "<tr style=\"border: 1px solid black;border-collapse: collapse;\">"
-    echo "<td style=\"border: 1px solid black;border-collapse: collapse; background-color: #5dade2; color: #ffffff; text-align: left;width: 150;\">No. of transaction</td>"
-    echo "<td style=\"border: 1px solid black;border-collapse: collapse; background-color: #ffffff; color: #000000; text-align:right;width: 100;\">$(cat ${EXPORT_FILE_NAME}| awk  -F"|" '($1=="Prepaid") {print $4}')</td>"
-    echo "</tr>"
-    echo "<tr>"
-    echo "<td style=\"border: 1px solid black;border-collapse: collapse; background-color: #5dade2; color: #ffffff; text-align: left;width: 150;\">Revenue (Baht)</td>"
-    echo "<td style=\"border: 1px solid black;border-collapse: collapse; background-color: #ffffff; color: #000000; text-align:right;width: 100;\">$(cat ${EXPORT_FILE_NAME}| awk  -F"|" '($1=="Prepaid") {print $5}')</td>"
-    echo "</tr>"
-    echo "</table>"
-#   echo "<br/><br/>"
-    echo "<br/>"
-    echo "<p></p>"
-    echo "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;${Postpaid_Hourly}:00<p></p>"
-    echo "<table style=\"border: 1px solid black;border-collapse: collapse; margin-left: 30px\">"
-    echo "<tr style=\"border: 1px solid black;border-collapse: collapse;\">"
-    echo "<td style=\"border: 1px solid black;border-collapse: collapse; background-color: #5dade2; color: #ffffff; text-align: left;width: 150;\">No. of transaction</td>"
-    echo "<td style=\"border: 1px solid black;border-collapse: collapse; background-color: #ffffff; color: #000000; text-align:right;width: 100;\">$(cat ${EXPORT_FILE_NAME}| awk  -F"|" '($1=="Postpaid") {print $4}')</td>"
-    echo "</tr>"
-    echo "<tr style=\"border: 1px solid black;border-collapse: collapse;\">"
-    echo "<td style=\"border: 1px solid black;border-collapse: collapse; background-color: #5dade2; color: #ffffff; text-align: left;width: 150;\">Revenue (Baht)</td>"
-    echo "<td style=\"border: 1px solid black;border-collapse: collapse; background-color: #ffffff; color: #000000; text-align:right;width: 100;\">$(cat ${EXPORT_FILE_NAME}| awk  -F"|" '($1=="Postpaid") {print $5}')</td>"
-    echo "</tr>"
-    echo "</table>"
-    echo ""
-    echo "<br/>"
-    echo "This email has been generated automatically from BI System. Please do not reply to this email. Any questions, please contact BIOperationSupportTeam@dtac.co.th."
-    echo "<br/><br/>"
-    echo "<b>Best Regards,</b>"
-    echo "<p></p>"
-    echo "<b>BI Data Management Team.</b>"
-    echo "</body>"
-    echo "</html>"
-  ) > ${htmlfile}
-
-    #iecho "INF: sending ..."
-
-    ##TO_EMAIL="krailas.s@ppbk-it.com"
-    #TO_EMAIL="e1572fe2.telenorgroup.com@emea.teams.ms,sunloo@dtac.co.th,tiparpa.suksathit@dtac.co.th,orraphan.saengsawat@dtac.co.th,pattaravadee.Leekulpitak@dtac.co.th,SivapornR@dtac.co.th,lada-on.lertsuwanakul@dtac.co.th,ChatsudS@dtac.co.th,Werawan@dtac.co.th,kanuengha.poputtaprasit@dtac.co.th,wittaya.settawat@dtac.co.th"
-    #CC_EMAIL="BIOperationSupportTeam@dtac.co.th"
-    #BCC_EMAIL=""
-    
-    TO_EMAIL="Digital Channel Performance <58fea590.telenorgroup.com@emea.teams.ms>"
-    CC_EMAIL="Porntip Soponchai <PorntipS@dtac.co.th>"
-    BCC_EMAIL="Watcharin Komanan <watcharin.kn@diserve.co.th>"
-
-
-#-- Send Email Olny --#
-#mutt -e "set content_type=text/html" -s "${SUBJ_EMAIL}" "${TO_EMAIL}" < ${HTML_EMAIL}
-
-#-- Send Email and Attach File --#
-mutt -e "set content_type=text/html" -s "${mailsubj}" -c "${CC_EMAIL}" -b "${BCC_EMAIL}" -a "${Output_DGTL_PERF}" -- "${TO_EMAIL}" < ${htmlfile}
-
-#-- Send Email and Multiple Attach File --#
-#attach_file="${Output_path}/DownSell_*_BI_Report_Performance_${BD_Day}${BD_Month}${BD_Year}.csv"
-#multiple_file=$(printf -- '-a %q ' ${attach_file})
-#mutt -s "${SUBJ_EMAIL}" -c "${CC_EMAIL}" ${multiple_file} -- "${TO_EMAIL}" < ${MAIL_FILE}
-
-    RETURN_CODE=$?
-
-    if [ "${RETURN_CODE}" -ne "0" ]
-    then
-      iecho "ERR: Send Mail Digital_Channel_Performance NOT SEND, failed" | tee -a ${LOGFILE}
-      iecho  "ERR: Return code $RETURN_CODE"
-      iecho "+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++" | tee -a ${LOGFILE}
-      return 9
-
-    else
-
-      iecho "+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++" | tee -a ${LOGFILE}
-      iecho "INF: Send Mail OK" | tee -a ${LOGFILE}
-      iecho "INF: ${htmlfile}" | tee -a ${LOGFILE}
-      iecho "+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++" | tee -a ${LOGFILE}
-    
-    fi
+rm -f ${expdate}

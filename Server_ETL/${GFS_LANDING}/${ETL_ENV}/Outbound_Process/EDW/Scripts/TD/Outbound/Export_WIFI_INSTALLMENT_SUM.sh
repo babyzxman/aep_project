@@ -7,6 +7,7 @@
 # CHANGE LOG       : 
 # 2020-09-08       : Nattapon B. On Header remove system table migration to Vertica
 # 2022-04-01       : Watcharin KO. Change condition SBSCRPN_CLASS_NM = 'STAFF ' to 'STAFF'
+# 2022-07-05       : Kanokwan R.   Header remove -- FROM ${CTLVWDB}.CTLFW_PROCESS WHERE PROCESS_NAME = 'P_OB_WIFI_INSTALLMENT_SUM_D'
 #################################################################################################
 
 
@@ -246,8 +247,8 @@ ExpQry="
 SELECT
        CAST('Company' AS VARCHAR(255))||','||
        CAST('Cycle 7' AS VARCHAR(255)) AS TXT
-FROM ${CTLVWDB}.CTLFW_PROCESS
-WHERE PROCESS_NAME = 'P_OB_WIFI_INSTALLMENT_SUM_D'
+-- FROM ${CTLVWDB}.CTLFW_PROCESS
+-- WHERE PROCESS_NAME = 'P_OB_WIFI_INSTALLMENT_SUM_D'
 ;
 
 SELECT
