@@ -10,6 +10,9 @@
 # 2022-02-17         Watcharin Ko.                 Add mail "ChatsudS@dtac.co.th,Werawan@dtac.co.th,kanuengha.poputtaprasit@dtac.co.th,wittaya.settawat@dtac.co.th"
 #                                                  Add Prepaid exclude VAT 
 #                                                  Add Attach file
+# 2022-04-18         Watcharin Ko.                 Remove mail "sunloo@dtac.co.th,tiparpa.suksathit@dtac.co.th,orraphan.saengsawat@dtac.co.th,
+#                                                               pattaravadee.Leekulpitak@dtac.co.th,SivapornR@dtac.co.th,lada-on.lertsuwanakul@dtac.co.th,ChatsudS@dtac.co.th,
+#                                                               Werawan@dtac.co.th,kanuengha.poputtaprasit@dtac.co.th,wittaya.settawat@dtac.co.th"
 #=================================================================================================
 
 #-- Get Varible Parameter --#
@@ -293,7 +296,8 @@ Max_Hourly_PP=`cat ${EXPORT_FILE_NAME}| awk  -F"|" '($1=="Prepaid") {print $3}'`
     #CC_EMAIL="BIOperationSupportTeam@dtac.co.th"
     #BCC_EMAIL=""
 
-    TO_EMAIL="e1572fe2.telenorgroup.com@emea.teams.ms,sunloo@dtac.co.th,tiparpa.suksathit@dtac.co.th,orraphan.saengsawat@dtac.co.th,pattaravadee.Leekulpitak@dtac.co.th,SivapornR@dtac.co.th,lada-on.lertsuwanakul@dtac.co.th,ChatsudS@dtac.co.th,Werawan@dtac.co.th,kanuengha.poputtaprasit@dtac.co.th,wittaya.settawat@dtac.co.th"
+    #TO_EMAIL="e1572fe2.telenorgroup.com@emea.teams.ms,sunloo@dtac.co.th,tiparpa.suksathit@dtac.co.th,orraphan.saengsawat@dtac.co.th,pattaravadee.Leekulpitak@dtac.co.th,SivapornR@dtac.co.th,lada-on.lertsuwanakul@dtac.co.th,ChatsudS@dtac.co.th,Werawan@dtac.co.th,kanuengha.poputtaprasit@dtac.co.th,wittaya.settawat@dtac.co.th"
+    TO_EMAIL="e1572fe2.telenorgroup.com@emea.teams.ms, kanuengha.poputtaprasit@dtac.co.th, Werawan@dtac.co.th, KomsonS@dtac.co.th, trinnakorn.sinnthateeyakorn@dtac.co.th, Akkaranee@dtac.co.th, sunloo@dtac.co.th, tiparpa.suksathit@dtac.co.th, pattaravadee.Leekulpitak@dtac.co.th"
     CC_EMAIL="BIOperationSupportTeam@dtac.co.th"
 
     #Test 
