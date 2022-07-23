@@ -1,34 +1,12 @@
 #!/bin/ksh
 ##################################################################################################
-# SCRIPT NAME      : Export_OB_CMP_POST_CMPGN_PROF.sh
+# SCRIPT NAME      : Export_OB_PTRO_CMP_POST_SUBR_PROF.sh
 # DESCRIPTION      : Run Outbound for Campaign
 # AUTHOR           : Maytavee J.
-# CREATED DATE     : 2018-05-28
+# CREATED DATE     : 2022-03-01
 ##################################################################################################
 # CHANGED REVISION
-# 2018-07-10 Maytavee J.     IM273908 : Add Condition UNBILL_CURR_DT <= UNBILL_END_DT and Change Schema Column
-# 2018-08-07 Maytavee J.     SR293886 : Change field  from [MNTH1-3]_VC_ONNET_DOM_MOU to [MNTH1-3]_VC_DOM_MOU
-# 2018-08_28 Watcharin Ko.   Q106793  : Promotion End Project : Add table 'MN_MODEL_NEWBIES_PO', 'MN_MODEL_PKG_END'
-# 2018-09-13 Watcharin Ko.   IM278657 : Change column 'MODEL_PKG_GRP_CD' to 'MODEL_PKG_CD'
-# 2018-10-16 Khachornpop W.  SR302228 : Change column 'DOM_REV' to get data from FCT_MNTH_BILL_SUBR
-# 2018-11-30 Khachornpop W.  Q107615  : Modify main package offer of promo end model:
-# 2019-02-15 Sunisa N.       Q107755  : Tuning Profile for CMP 
-# 2019-10-29 Sasipa T.       SR339332 : Modify Postpaid Campaign Profile outbound
-# 2019-11-04 Watcharin Ko.   SR339785 : Add Device OS
-# 2019-11-12 Watcharin Ko.   SR340672 : SR340603 Add Device Brand & SIM Special Type
-# 2019-11-12 Nattawut K.     SR341640 : Topping GoTravel : Model & SIFT Process - FUP
-# 2019-12-18 Maytavee J.     SR343482 : Merge Table MN_MODEL_MAIN_PKG_PO , MN_MODEL_NEWBIES_PO , MN_MODEL_PKG_END , MN_MODEL_DOWNSELL_PO to MN_MODEL_MAIN_PKG_PO_RPA and Change Columns
-# 2020-02-26 Nattawut K.     SR348824 : Add new 3 column MIN_SMP_FEE,MIN_VOICE_FEE,MIN_DATA_FEE
-# 2020-05-13 Sunisa N.       SR356763 : Request 2 new postpaid subr profile to support new model NBA. State Recommend Main
-# 2020-05-20 Sunisa N.       SRxxxxxx : Global consent - Add column CONSENT_NONTELCO_SERVICE 
-# 2020-06-19 Naurebej H.     SR359204 : [Personalize Branding] - Add 8 empty columns on tail for next future
-# 2020-07-06 Sunisa N.       SRxxxxxx : [Personalize Branding] - Add column NEXT_UPSELL_PKG_FLG,BD_SEGMENT,AOU_SEGMENT,DIGITAL_PAYMENT_FLG,RECURRING_PAYMENT_FLG,LIFESTYLE_SEGMENT ,FIRST_SWTCHON_DATE,BIRTHDAY_DATE
-# 2020-08-10 Sunisa N.       SR363599 : Remove column AOU_SEGMENT, BD_SEGMENT
-# 2020-09-25 Watcharin Ko.   SR367416 : Add Column RETENTION_ONTOP_PKG_CD ref (OFFER_ONTOP_R_PKGCD_1,OFFER_ONTOP_R_PKGCD_2)
-# 2020-10-22 Maytavee J.   SR369611 : Add Column CREDIT_SCORE , BUY_DEVICE_FLAG
-# 2021-01-13 Suebsakul A              : Migration to Vertica
-# 2021-03-16 Anon Y.                  : Add Column
-# 2021-08-10 NattawutK.      SR35430  : Add Column SEGMENT_VC_TYPE,SEGMENT_DATA_TYPE,SWEET_HEART_FLAG
+# 2022-05-31 Maytavee J.     Pelatro : Add New 3 Column : DOB_TELENOR_SEGMENT , DOB_TELENOR_ACTV_30D_FLG , BNPL_SEGMENT
 ##################################################################################################
 #PDUVREDW --- ${TGTVDB}
 #PDUVRCMN --- ${TODSDB}
@@ -258,9 +236,9 @@ do
         A.OFFER_R_PKGGRP_3,
         A.OFFER_ONTOP_R_PKGCD_1,
         A.OFFER_ONTOP_R_PKGCD_2,
-        '' AS DUMMY129,
-        '' AS DUMMY130,
-        '' AS DUMMY131,
+        A.DOB_TELENOR_SEGMENT AS DOB_TELENOR_SEGMENT,
+        A.DOB_TELENOR_ACTV_30D_FLG AS DOB_TELENOR_ACTV_30D_FLG,
+        A.BNPL_SEGMENT AS BNPL_SEGMENT,
         '' AS DUMMY132,
         '' AS DUMMY133,
         '' AS DUMMY134,

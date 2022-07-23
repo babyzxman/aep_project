@@ -8,6 +8,7 @@
 #  Change History:
 #  Version      Changed By         Date            Descriptions
 #  1.0          Watcharin Ko.      2021-10-07      Add column BAR_NET_FLAG
+#  1.1          Maytavee J.        2022 03-28      Add column : DOB_TELENOR_SEGMENT , DOB_TELENOR_ACTV_30D_FLG , DOB_TELENOR_REV_LAST_30D , CCB_STATUS_CD
 ##################################################################################################
 
 #-- Get Varible Parameter --#
@@ -89,7 +90,7 @@ do
 
     ExpQry=$(echo "
 SELECT COALESCE(CAST(SUBR_ID AS VARCHAR (20)), '') || '|' ||
-       COALESCE(CAST(TRIM(DTPVTB.SECUREACCESS('AlphaNumeric',MSISDN)) AS VARCHAR (15)), '') || '|' ||
+       COALESCE(CAST(TRIM(${DB_BASE}.SECUREACCESS('AlphaNumeric',MSISDN)) AS VARCHAR (15)), '') || '|' ||
        COALESCE(CAST(ACCT_ID AS VARCHAR (20)), '') || '|' ||
        COALESCE(CAST(TRIM(ACCT_CLASS_CD) AS VARCHAR (2)), '') || '|' ||
        COALESCE(CAST(TRIM(CASE WHEN SBSCRPN_CLASS_CD = 'N' THEN NULL ELSE SBSCRPN_CLASS_CD END) AS VARCHAR (2)), '') || '|' ||
@@ -174,7 +175,11 @@ SELECT COALESCE(CAST(SUBR_ID AS VARCHAR (20)), '') || '|' ||
        COALESCE(CAST(TRIM(TOPP_DROP_STOP_FLG) AS VARCHAR (1)), 'N') || '|' ||
        COALESCE(TRIM(TO_CHAR(MAX_LONG_VALD_DATA_COMBO_PKG_END_DT::TIMESTAMP(6),'YYYY-MM-DD hh:mi:ss')),'') || '|' ||
        COALESCE(CAST(TRIM(SWEET_HEART_FLAG) AS VARCHAR (1)), 'N') || '|' ||
-       COALESCE(CAST(TRIM(BAR_NET_FLAG) AS VARCHAR (1)), 'N') 
+       COALESCE(CAST(TRIM(BAR_NET_FLAG) AS VARCHAR (1)), 'N') || '|' ||
+       COALESCE(CAST(TRIM(DOB_TELENOR_SEGMENT) AS VARCHAR (100)), 'Non-DOB') || '|' ||
+       COALESCE(CAST(TRIM(CCB_STAT_CD) AS VARCHAR (50)), 'N') || '|' ||
+       COALESCE(CAST(DOB_TELENOR_REV_LAST_30D AS VARCHAR (10)), '0') || '|' ||
+       COALESCE(CAST(TRIM(CASE WHEN DOB_TELENOR_ACTV_30D_FLG = 1 THEN 'Y' ELSE 'N' END) AS VARCHAR (1)), 'N') 
        AS TxT
 FROM ${DB_AGG}.OB_CMP_PREPAID_PROF
 WHERE MOD(SUBR_ID,10) =  (${SEQ} - 1)

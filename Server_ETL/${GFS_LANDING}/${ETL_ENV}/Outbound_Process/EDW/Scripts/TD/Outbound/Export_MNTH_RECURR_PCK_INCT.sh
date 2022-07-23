@@ -77,7 +77,8 @@ fi
 				,USER_LOCN_NM
 				,SBSCRPN_CHNL
 				,ACCT_ID
-				,MSISDN
+				--,MSISDN
+                                ,${DB_BASE}.SECUREACCESS('Alphanumeric',MSISDN) AS MSISDN
 				,SBSCRPN_STTS_APPLY
 				,SBSCRPN_STTS_END_MNTH
 				,SWOF_DT
