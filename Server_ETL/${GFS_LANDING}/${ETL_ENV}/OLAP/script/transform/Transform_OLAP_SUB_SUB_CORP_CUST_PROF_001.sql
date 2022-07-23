@@ -21,7 +21,6 @@
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
 #  1.0        Kanokwan R.        29-01-2021       Initial Version
-#  2.0        Surasak C.         07-06-2022       AEP: Vertica Optimization
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
@@ -105,15 +104,14 @@ FROM   TEMP_CORP_CUST_SB_NAME_1 SSD
 
 SELECT RELEASE_JVM_MEMORY();
 
-select analyze_statistics('${DB_COMMON}.SUB_D_PROFILE_ACCOUNT_DAILY');
 select analyze_statistics('TEMP_PARTY_NAME_2');
-select analyze_statistics('${DB_ODS}.DIM_CBS_DC_COLLECT_GROUP');
 /* -------------------------------------------------------------
  --TEMPORARY TABLE => TEMP_PROFILE_ACCOUNT
 ----------------------------------------------------------------*/
 CREATE LOCAL TEMPORARY TABLE TEMP_PROFILE_ACCOUNT ON COMMIT PRESERVE ROWS AS 
-SELECT  SAD.ACCT_ID                  AS ACCT_ID               ---dong change
-       ,SAD.PARTY_ID                   AS PARTY_ID                ---dong change
+select * from 
+(SELECT  SAD.PARTY_ID                  AS PARTY_ID            
+       ,SAD.ACCT_ID                   AS ACCT_ID
        ,SAD.ACCT_TYPE_NM              AS ACCT_TYPE_NM             
        ,SAD.ACCT_STAT_CD 	      AS ACCT_STAT_CD			
        ,SAD.ACCT_STAT_NM              AS ACCT_STAT_NM             
@@ -134,33 +132,35 @@ SELECT  SAD.ACCT_ID                  AS ACCT_ID               ---dong change
        ,SAD.COMP_CD       	      AS COMP_CD
        ,SAD.COMP_SHRT_NM  	      AS COMP_SHRT_NM
        ,SAD.GRUP_CODE                 AS GRUP_CODE
-       ,SB_NAME_2.PARTY_NM            AS PARTY_NM     
+       ,SB_NAME_2.PARTY_NM            AS PARTY_NM       
 	   
-FROM (select ACCT_ID, PARTY_ID, ACCT_TYPE_NM, ACCT_STAT_CD, ACCT_STAT_NM, BILL_DAY, ADDR_LINE1, ADDR_LINE2, AMPHUR_DESC, PROVINCE_DESC, COUNTRY_DESC, POSTCODE_CD, DUNNING_GROUP,
-             ACCT_CR_LMT_AMT, ACCT_SGST_CR_LMT_AMT, ACCT_ADTN_CR_LMT_AMT, SEG_NM, COMP_CD, COMP_SHRT_NM, GRUP_CODE 
-	  from ${DB_COMMON}.SUB_D_PROFILE_ACCOUNT_DAILY where DAY_ID = '${DATE_DATE}'::DATE AND ACCT_CLASS_CD IN ('C', 'S')) SAD
+FROM ${DB_COMMON}.SUB_D_PROFILE_ACCOUNT_DAILY SAD
 
 LEFT JOIN TEMP_PARTY_NAME_2 SB_NAME_2
 ON        SAD.ACCT_ID = SB_NAME_2.ACCT_ID
 
-LEFT JOIN (SELECT GROUP_CODE, GROUP_NAME 
+LEFT JOIN (SELECT GROUP_CODE, GROUP_NAME  
            FROM ${DB_ODS}.DIM_CBS_DC_COLLECT_GROUP 
            WHERE FILE_DATE = ( SELECT MAX(FILE_DATE) 
                                FROM ${DB_ODS}.DIM_CBS_DC_COLLECT_GROUP
                                WHERE FILE_DATE <= DATE '${DATE_DATE}'
-		    	               AND COMP_CD='20') 
-		     AND COMP_CD='20'
+		    	       AND COMP_CD='20')
+					   
            ) AS DC_GROUP
-ON  SAD.DUNNING_GROUP = DC_GROUP.GROUP_CODE 
-ORDER BY ACCT_ID,PARTY_ID                                                        
-SEGMENTED BY HASH(ACCT_ID,PARTY_ID) ALL NODES;                             
+ON  SAD.DUNNING_GROUP = DC_GROUP.GROUP_CODE
+AND DC_GROUP.COMP_CD='20'
 
+WHERE SAD.DAY_ID      = '${DATE_DATE}'::DATE
+AND   SAD.ACCT_CLASS_CD IN ('C', 'S'))PROFILE_ACCOUNT  
+order by GRUP_CODE 
+segmented by hash(GRUP_CODE) ALL NODES;
 
 /* -------------------------------------------------------------
  --TEMPORARY TABLE => TEMP_PROFILE_CUSTOMER
 ----------------------------------------------------------------*/
-CREATE LOCAL TEMPORARY TABLE TEMP_PROFILE_CUSTOMER ON COMMIT PRESERVE ROWS AS
-SELECT  DISTINCT SCD.CUST_IDFCN_TYPE_CD     
+CREATE LOCAL TEMPORARY TABLE TEMP_PROFILE_CUSTOMER ON COMMIT PRESERVE ROWS AS 
+select * from 
+(SELECT  DISTINCT SCD.CUST_IDFCN_TYPE_CD     
        ,SCD.CUST_IDFCN_NUM         
        ,SCD.HOME_TEL                      
        ,SCD.HOME_FAX 				     
@@ -173,17 +173,20 @@ SELECT  DISTINCT SCD.CUST_IDFCN_TYPE_CD
        ,SCD.PROVINCE_DESC             
        ,SCD.COUNTRY_DESC              
        ,SCD.POSTCODE_CD 
-       ,cast(SCD.ORG_PARTY_ID as int) as ORG_PARTY_ID        ----dong change 
+       ,cast(SCD.ORG_PARTY_ID as int) as ORG_PARTY_ID        
        ,SCD.PARTY_ID 
-
+	   
 FROM ${DB_COMMON}.SUB_D_PROFILE_CUSTOMER_PARTY_DAILY SCD 
-WHERE SCD.DAY_ID = '${DATE_DATE}'::DATE ;
+WHERE SCD.DAY_ID = '${DATE_DATE}'::DATE)PROFILE_CUSTOMER 
+order by ORG_PARTY_ID, PARTY_ID
+segmented by hash(ORG_PARTY_ID, PARTY_ID) ALL NODES;
 
 /* -------------------------------------------------------------
  --TEMPORARY TABLE => TEMP_MKT_SEG
 ----------------------------------------------------------------*/
 CREATE LOCAL TEMPORARY TABLE TEMP_MKT_SEG ON COMMIT PRESERVE ROWS AS 
-SELECT  MS.SEG_GRP_CD                 AS ACCT_GRADE_CD 	   
+select * from 
+(SELECT  MS.SEG_GRP_CD                 AS ACCT_GRADE_CD 	   
        ,MS.SEG_SRC_ID                 AS ACCT_GRADE_SRC_CD
        ,MS.SEG_DESC                   AS ACCT_GRADE_DESC  
 	   ,MS.SEG_NM                     AS SEG_NM
@@ -200,18 +203,20 @@ FROM ( SELECT  SEG_GRP_CD
 	   WHERE REC_END_DT = TIMESTAMP '9999-12-31 23:59:59'
        AND   SEG_GRP_CD = 3 -- ACCT_GRDE
      ) MS	 
-WHERE RN = 1 ;
+WHERE RN = 1)MKT_SEG 
+order by SEG_NM 
+segmented by hash(SEG_NM) ALL NODES  ;
 
 /* -------------------------------------------------------------
  --TEMPORARY TABLE => TEMP_CORP_CUST_PROF
 ----------------------------------------------------------------*/
-select analyze_statistics('${DB_COMMON}.CORP_D_MAST_CORP_GROUP');
 select analyze_statistics('TEMP_PROFILE_ACCOUNT');
 select analyze_statistics('TEMP_PROFILE_CUSTOMER');
 select analyze_statistics('TEMP_MKT_SEG');
 
 CREATE LOCAL TEMPORARY TABLE TEMP_CORP_CUST_PROF ON COMMIT PRESERVE ROWS AS 
-SELECT  MCG.CORP_GRP_CD          	  AS CORP_GRP_CD
+select * from 
+(SELECT  MCG.CORP_GRP_CD          	  AS CORP_GRP_CD
        ,SAD.PARTY_ID                  AS PARTY_ID
        ,SAD.PARTY_NM                  AS PARTY_NM  
 	   --,SAD.SB_CUST_NM                AS SB_CUST_NM   
@@ -253,7 +258,7 @@ SELECT  MCG.CORP_GRP_CD          	  AS CORP_GRP_CD
        ,MS.ACCT_GRADE_SRC_CD          AS ACCT_GRADE_SRC_CD
        ,MS.ACCT_GRADE_DESC            AS ACCT_GRADE_DESC  
         
-FROM    (select CORP_GRP_CD, CORP_START_DTTM from ${DB_COMMON}.CORP_D_MAST_CORP_GROUP where BUSINESS_DATE = '${DATE_DATE}'::DATE) MCG 
+FROM    ${DB_COMMON}.CORP_D_MAST_CORP_GROUP MCG 
 
 INNER JOIN TEMP_PROFILE_ACCOUNT SAD 
 ON      MCG.CORP_GRP_CD =  SAD.GRUP_CODE
@@ -263,25 +268,47 @@ ON      MCG.CORP_GRP_CD = SCD.ORG_PARTY_ID
 AND     SAD.PARTY_ID    = SCD.PARTY_ID 
 
 LEFT JOIN TEMP_MKT_SEG MS
-ON      SAD.ACCT_GRADE_NM = MS.SEG_NM 
-ORDER BY ACCT_ID,PARTY_ID 
-SEGMENTED BY HASH(ACCT_ID,PARTY_ID) ALL NODES;   
-
+ON      SAD.ACCT_GRADE_NM = MS.SEG_NM 	
+      
+WHERE   MCG.BUSINESS_DATE = '${DATE_DATE}'::DATE)CUST_PROF 
+order by PARTY_ID
+segmented by hash(PARTY_ID) ALL NODES; 
+;
 
 /* -------------------------------------------------------------
  --TEMPORARY TABLE => TEMP_PROFILE_SUBSCRIPTION
 ----------------------------------------------------------------*/
---10m58s not see analyze,not clear jvm
---6m20s analyze,not clear jvm  
---13m34s analyze,clear jvm
----สรุปว่า ควรจะ analyze table ก่อนรันโดยอาจจะฝังโค้ดเข้าไป
-select analyze_statistics('${DB_COMMON}.SUB_D_PROFILE_SUBSCRIPTION_DAILY');
 select analyze_statistics('TEMP_CORP_CUST_SB_NAME_2');
+
+create projection IF NOT EXISTS ${DB_COMMON}.SUB_D_PROFILE_SUBSCRIPTION_DAILY_SP2 as 
+select * 
+from ${DB_COMMON}.SUB_D_PROFILE_SUBSCRIPTION_DAILY 
+order by ACCT_ID 
+segmented by hash(ACCT_ID) ALL NODES; 
+
+create projection IF NOT EXISTS ${DB_COMMON}.SUB_D_PROFILE_SUBSCRIPTION_DAILY_SP3 as 
+select * 
+from ${DB_COMMON}.SUB_D_PROFILE_SUBSCRIPTION_DAILY 
+order by SBSCRPN_ID 
+segmented by hash(SBSCRPN_ID) ALL NODES;
+
+select refresh('${DB_COMMON}.SUB_D_PROFILE_SUBSCRIPTION_DAILY');
+select analyze_statistics('${DB_COMMON}.SUB_D_PROFILE_SUBSCRIPTION_DAILY');
+
+create projection IF NOT EXISTS ${DB_BASE}.DWR_CCB_CS_SUBR_PCN_2 as 
+select SBSCRPN_ID, HRDW_NUMB, BLPD_CODE
+from  ${DB_BASE}.DWR_CCB_CS_SUBR_PCN 
+order by SBSCRPN_ID 
+segmented by hash(SBSCRPN_ID) ALL NODES;
+
+select refresh('${DB_BASE}.DWR_CCB_CS_SUBR_PCN');
 select analyze_statistics('${DB_BASE}.DWR_CCB_CS_SUBR_PCN');
-select analyze_statistics('dtpvto.dim_ccb_rd_bill_prdt');
 
 CREATE LOCAL TEMPORARY TABLE TEMP_PROFILE_SUBSCRIPTION ON COMMIT PRESERVE ROWS AS 
-SELECT  SSD.SBSCRPN_ID            	AS SBSCRPN_ID
+
+select * from 
+(SELECT  SSD.SBSCRPN_ID            	AS SBSCRPN_ID
+											  
        ,SSD.SWTCH_ON_DT          	AS SWTCH_ON_DT
        ,SSD.SWTCH_OFF_DT		    AS SWTCH_OFF_DT
        ,SSD.SBSCRPN_TITLE_NM   		AS SB_CUST_TITLE                
@@ -306,28 +333,28 @@ SELECT  SSD.SBSCRPN_ID            	AS SBSCRPN_ID
        ,MAPP.PROD_NM                AS PROD_NM
 	   ,SB_NAME.SB_CUST_NM          AS SB_CUST_NM  
       
-		
-FROM    (select SBSCRPN_ID, SWTCH_ON_DT, SWTCH_OFF_DT,SBSCRPN_TITLE_NM, SBSCRPN_FIRST_NM, SBSCRPN_LAST_NM, SBSCRPN_CLASS_CD, SBSCRPN_CLASS_NM, SBSCRPN_STAT_CD, SBSCRPN_STAT_NM, 
-         SWTCH_ON_RSN_CD, SWTCH_ON_RSN_TYPE_CD, MSISDN, CURR_PKG_ID, DLR_CD, IMEI, IMEI_RNG, SIM_SRL_NUM, IMSI_NUM, PARTY_ID 
-		 from ${DB_COMMON}.SUB_D_PROFILE_SUBSCRIPTION_DAILY where DAY_ID = '${DATE_DATE}'::DATE) SSD  
+FROM    ${DB_COMMON}.SUB_D_PROFILE_SUBSCRIPTION_DAILY SSD  
 
-LEFT JOIN TEMP_CORP_CUST_SB_NAME_2 SB_NAME
+LEFT JOIN DTPVTT.TEMP_CORP_CUST_SB_NAME_2 SB_NAME
 ON        SSD.SBSCRPN_ID  = SB_NAME.SBSCRPN_ID
 AND       SSD.PARTY_ID    = SB_NAME.PARTY_ID
 
-LEFT JOIN ${DB_BASE}.DWR_CCB_CS_SUBR_PCN SUBR
+LEFT JOIN ${DB_BASE}.DWR_CCB_CS_SUBR_PCN SUBR /*+PROJS('${DB_BASE}.DWR_CCB_CS_SUBR_PCN_2')*/
 ON        SUBR.SBSCRPN_ID = SSD.SBSCRPN_ID
 
 LEFT JOIN ${DB_AGG}.MAPP_BILL_PROD MAPP
 ON        SUBR.BLPD_CODE = MAPP.PROD_ID 
 
-ORDER BY PARTY_ID                                                        
-SEGMENTED BY HASH(PARTY_ID) ALL NODES KSAFE 1;                            
+WHERE     SSD.DAY_ID = '${DATE_DATE}'::DATE)SUBSCRIPTION 
+order by PARTY_ID 
+segmented by hash(PARTY_ID) ALL NODES;
 
 /* -------------------------------------------------------------
  --TEMPORARY TABLE => TEMP_CORP_CUST_PROF_T1
 ----------------------------------------------------------------*/
+select refresh('TEMP_CORP_CUST_PROF');
 select analyze_statistics('TEMP_CORP_CUST_PROF');
+select refresh('TEMP_PROFILE_SUBSCRIPTION');
 select analyze_statistics('TEMP_PROFILE_SUBSCRIPTION');
 
 DROP TABLE IF EXISTS ${DB_STAGE}.TEMP_CORP_CUST_PROF_T1;
@@ -363,8 +390,8 @@ FROM    TEMP_CORP_CUST_PROF CUST_PROF
 
 LEFT JOIN TEMP_PROFILE_SUBSCRIPTION SSD 
 ON      CUST_PROF.PARTY_ID = SSD.PARTY_ID 
-ORDER BY ACCT_ID,PARTY_ID 
-SEGMENTED BY HASH(ACCT_ID,PARTY_ID) ALL NODES;
+ORDER BY ACCT_ID, PARTY_ID 
+SEGMENTED BY HASH(ACCT_ID, PARTY_ID) ALL NODES;
 
 DROP TABLE IF EXISTS TEMP_PARTY_NAME ;          
 DROP TABLE IF EXISTS TEMP_PARTY_NAME_1 ;        
