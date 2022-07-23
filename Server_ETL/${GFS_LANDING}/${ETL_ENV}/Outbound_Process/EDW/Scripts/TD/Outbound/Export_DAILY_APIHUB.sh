@@ -7,6 +7,7 @@
 ##################################################################################################
 # CHANGED REVISION
 # 2021-03-17 Anon Y.         SR14659 : Remove codition and Add column  
+# 2022-07-05 Kanokwan R.     SR84830 : Modify codition column DOM_REV  
 ##################################################################################################
 
 #-- Get Variable Parameter --#
@@ -109,7 +110,7 @@ FilePrefix=`echo $(basename ${EXPORT_FILE_NAME})|cut -d . -f1`
       ,COALESCE(CAST((DATE '${BUSINESSDATE}' - CAST(COALESCE(DSP.FIRST_SWTCH_ON_DT,SUBR.SWON_DTTM) AS DATE)) + 2 AS VARCHAR(100)),'0')  AS SWTCH_ON_DT
       ,COALESCE(CAST(TDD.SGMT_CODE AS VARCHAR(100)),'') AS SGMT_CODE
 --      ,COALESCE(to_char(BLL.DOM_AVG3_REVN_AMT::DECIMAL(18,2),'FM9999999999999999999.99'),'0.00') AS DOM_AVG3_REVN_AMT
-      ,COALESCE(to_char(PKG.DOM_REV::DECIMAL(18,2),'FM9999999999999999999.99'),'0.00') AS DOM_REV
+      ,COALESCE(to_char(PKG.DOM_REV::DECIMAL(18,2),'FM9999999999999999999.99'),to_char(P2P.DOM_REV_MNTH_AVG::DECIMAL(18,2)),'0.00') AS DOM_REV
     FROM
       ${TGTVDB}.ODS_CCB_CS_SUBR_PCN SUBR
       LEFT JOIN
@@ -128,7 +129,8 @@ FilePrefix=`echo $(basename ${EXPORT_FILE_NAME})|cut -d . -f1`
                   ACCT_ID  ,
                   MSISDN   ,
                   COLOR_FLG,
-                  CAMPAIGN_FLG
+                  CAMPAIGN_FLG,
+				  DOM_REV_MNTH_AVG
               FROM
                   ${MN_TGTVDB}.MN_MODEL_PP2PO_RPA
               WHERE

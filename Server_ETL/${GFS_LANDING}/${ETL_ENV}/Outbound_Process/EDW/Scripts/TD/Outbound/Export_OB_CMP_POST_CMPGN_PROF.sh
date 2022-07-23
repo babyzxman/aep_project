@@ -30,6 +30,7 @@
 # 2021-03-16 Anon Y.                  : Add Column
 # 2021-08-10 NattawutK.      SR35430  : Add Column SEGMENT_VC_TYPE,SEGMENT_DATA_TYPE,SWEET_HEART_FLAG
 # 2021-12-20 Krailas S.               : Add Column VOLUME_DATA_REMAIN_MB
+# 2022-03-28 Maytavee J.               : Add Column DOB_TELENOR_SEGMENT , DOB_TELENOR_ACTV_30D_FLG 
 ##################################################################################################
 #PDUVREDW --- ${TGTVDB}
 #PDUVRCMN --- ${TODSDB}
@@ -233,7 +234,9 @@ do
         A.SEGMENT_VC_TYPE,
         A.SEGMENT_DATA_TYPE,
         A.SWEET_HEART_FLAG,
-        A.VOLUME_DATA_REMAIN_MB
+        A.VOLUME_DATA_REMAIN_MB,
+        A.DOB_TELENOR_SEGMENT,
+        CASE WHEN A.DOB_TELENOR_ACTV_30D_FLG = 1 THEN 'Y' ELSE 'N' END AS DOB_TELENOR_ACTV_30D_FLG
     FROM ${DB_AGG}.OB_CMP_POSTPAID_PROF AS A
     WHERE MOD(A.SUBR_ID::INT,10) = (${SEQ} - 1)
     AND BUSINESS_DATE = '${BUSINESSDATE}'::DATE;"

@@ -297,7 +297,7 @@ echo ${htmlfile}
 
 #mutt -e "my_hdr Content-Type: text/html" -s "${mailsubj}" "BIOperationSupportTeam@dtac.co.th" "TechMDTACAEP@TechMahindra.com"  -c "AphichartP@dtac.co.th" -c "bussakorn.wanthatham@dtac.co.th" -c "wittaya.settawat@dtac.co.th" -c "BIDevelopmentUnit@dtac.co.th" -c "BISolution&ServiceUnit@dtac.co.th" -b "nathawoot.k@ppbk-it.com" < ${htmlfile}
 
-mutt -e "my_hdr Content-Type: text/html" -s "${mailsubj}" "BIOperationSupportTeam@dtac.co.th; TechMDTACAEP@TechMahindra.com; " -c "wittaya.settawat@dtac.co.th; bussakorn.wanthatham@dtac.co.th; AphichartP@dtac.co.th; BISolution&ServiceUnit@dtac.co.th; BIDevelopmentUnit@dtac.co.th;" -b "nathawoot.k@ppbk-it.com" < ${htmlfile}
+mutt -e "my_hdr Content-Type: text/html" -s "${mailsubj}" "BIOperationSupportTeam@dtac.co.th; TechMDTACAEP@TechMahindra.com; " -c "wittaya.settawat@dtac.co.th; AphichartP@dtac.co.th; BISolution&ServiceUnit@dtac.co.th; BIDevelopmentUnit@dtac.co.th;" -b "nathawoot.k@ppbk-it.com" < ${htmlfile}
 
 if [ ${TOTAL_ROWS} -eq 0 ]
 then
