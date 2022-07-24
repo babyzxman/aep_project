@@ -21,6 +21,7 @@
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
 #  1.0        Kanokwan R.        29-01-2021       Initial Version
+#  2.0        Surasak C.         26-07-2022       AEP: Vertica Optimization
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
@@ -139,7 +140,7 @@ FROM ${DB_COMMON}.SUB_D_PROFILE_ACCOUNT_DAILY SAD
 LEFT JOIN TEMP_PARTY_NAME_2 SB_NAME_2
 ON        SAD.ACCT_ID = SB_NAME_2.ACCT_ID
 
-LEFT JOIN (SELECT GROUP_CODE, GROUP_NAME  
+LEFT JOIN (SELECT GROUP_CODE, COMP_CD, GROUP_NAME  
            FROM ${DB_ODS}.DIM_CBS_DC_COLLECT_GROUP 
            WHERE FILE_DATE = ( SELECT MAX(FILE_DATE) 
                                FROM ${DB_ODS}.DIM_CBS_DC_COLLECT_GROUP
@@ -360,7 +361,8 @@ select analyze_statistics('TEMP_PROFILE_SUBSCRIPTION');
 DROP TABLE IF EXISTS ${DB_STAGE}.TEMP_CORP_CUST_PROF_T1;
 
 CREATE TABLE ${DB_STAGE}.TEMP_CORP_CUST_PROF_T1 AS 
-SELECT  CUST_PROF.*
+select * from 
+(SELECT  CUST_PROF.*
        ,SSD.SBSCRPN_ID           AS SBSCRPN_ID
 	   ,CASE WHEN CUST_PROF.CORP_START_DTTM < SSD.SWTCH_ON_DT THEN CUST_PROF.CORP_START_DTTM ELSE SSD.SWTCH_ON_DT END AS CREATED_DT 
        ,SSD.SWTCH_ON_DT 		 AS SWTCH_ON_DT
@@ -389,7 +391,7 @@ SELECT  CUST_PROF.*
 FROM    TEMP_CORP_CUST_PROF CUST_PROF
 
 LEFT JOIN TEMP_PROFILE_SUBSCRIPTION SSD 
-ON      CUST_PROF.PARTY_ID = SSD.PARTY_ID 
+ON      CUST_PROF.PARTY_ID = SSD.PARTY_ID)PROF_T1  
 ORDER BY ACCT_ID, PARTY_ID 
 SEGMENTED BY HASH(ACCT_ID, PARTY_ID) ALL NODES;
 
