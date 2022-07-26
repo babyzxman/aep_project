@@ -60,8 +60,8 @@ segmented by hash(ACCT_ID) ALL NODES;
 create projection IF NOT EXISTS ${DB_AGG}.DAIL_NET_ADD_SUBR_sp2 as 
 select * 
 from ${DB_AGG}.DAIL_NET_ADD_SUBR
-order by SBSCRPN_ID 
-segmented by hash(SBSCRPN_ID) ALL NODES;
+order by CURR_SBSCRPN_ID 
+segmented by hash(CURR_SBSCRPN_ID) ALL NODES;
 
 select refresh('${DB_TRG}.SUB_D_PROFILE_SUBSCRIPTION_DAILY');
 select analyze_statistics('${DB_TRG}.SUB_D_PROFILE_SUBSCRIPTION_DAILY');
