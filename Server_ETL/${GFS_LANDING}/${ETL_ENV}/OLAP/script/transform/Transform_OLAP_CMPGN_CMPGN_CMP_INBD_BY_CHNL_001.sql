@@ -22,7 +22,7 @@
 -- -----------  ---------------------  ---------------------------------------------------------------------------------
 -- 27-11-2020   Sunis N.               Create Version 1.0
 -- 11-30-2021   Maytavee J.            Pelatro : Add Column CMP_SYSTEM , TRANS_TYPE Support Project Pelatro 
--- 11-05-2022   Anon Y.                Change condtion CREATE table TMP_CMP_INBD CC.PKG_CD = PROD.PKG_CD To '02'||CC.PKG_CD = PROD.PROD_ID ---
+-- 11-05-2022   Anon Y.                Change condtion CREATE table TMP_CMP_INBD CC.PKG_CD = PROD.PKG_CD To '02'||CC.PKG_CD = PROD.PROD_ID ---ABC ---
 --======================================================================================================================
 
 CREATE LOCAL TEMPORARY TABLE TMP_CMP_INBD
