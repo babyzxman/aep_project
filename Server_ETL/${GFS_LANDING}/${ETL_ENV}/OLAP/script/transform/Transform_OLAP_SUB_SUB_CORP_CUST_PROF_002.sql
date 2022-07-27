@@ -77,7 +77,7 @@ segmented by hash(ACCT_ID, SUBR_NUMB) ALL NODES
 ----------------------------------------------------------------*/
 CREATE LOCAL TEMPORARY TABLE TEMP_TS_SUBSCREDIT ON COMMIT PRESERVE ROWS AS 
 select * from 
-SELECT  CAST(ACC.ACCOUNTCODE as int) AS CUST_NUMB                              
+(SELECT  CAST(ACC.ACCOUNTCODE as int) AS CUST_NUMB                              
        ,NUM.SERVICENUMBER AS SUBR_NUMB
 	   ,CAST(SUBCR.APPLYTIME  AS DATE) AS APPLYTIME 
        ,CAST(SUBCR.EXPIRETIME AS DATE) AS EXPIRETIME
@@ -124,18 +124,6 @@ segmented by hash(CUST_NUMB, SUBR_NUMB) ALL NODES;
 /* -------------------------------------------------------------
  --TEMPORARY TABLE => TEMP_CORP_CUST_PROF_T3
 ----------------------------------------------------------------*/
-create projection IF NOT EXISTS ${DB_BASE}.DWR_ACCT_DUNNING_GROUP_HIST_2 as 
-select ACCT_ID, DUNNING_GROUP_CODE, RCRD_STRT_DT, RCRD_END_DT
-from ${DB_BASE}.DWR_ACCT_DUNNING_GROUP_HIST 
-order by ACCT_ID, DUNNING_GROUP_CODE 
-segmented by hash(ACCT_ID, DUNNING_GROUP_CODE) ALL NODES;
-
-select analyze_statistics('TEMP_CORP_CUST_PROF_T2');
-select analyze_statistics('TEMP_TS_SUBSCREDIT');
-select refresh('${DB_BASE}.DWR_ACCT_DUNNING_GROUP_HIST');
-select analyze_statistics('${DB_BASE}.DWR_ACCT_DUNNING_GROUP_HIST');
-
-
 CREATE LOCAL TEMPORARY TABLE TEMP_CORP_CUST_PROF_T3 ON COMMIT PRESERVE ROWS AS 
 select * from  
 (SELECT CUST_PROF_T2.*
