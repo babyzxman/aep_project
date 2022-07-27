@@ -105,7 +105,6 @@ FROM   TEMP_CORP_CUST_SB_NAME_1 SSD
 
 SELECT RELEASE_JVM_MEMORY();
 
-select analyze_statistics('TEMP_PARTY_NAME_2');
 /* -------------------------------------------------------------
  --TEMPORARY TABLE => TEMP_PROFILE_ACCOUNT
 ----------------------------------------------------------------*/
@@ -211,10 +210,6 @@ segmented by hash(SEG_NM) ALL NODES  ;
 /* -------------------------------------------------------------
  --TEMPORARY TABLE => TEMP_CORP_CUST_PROF
 ----------------------------------------------------------------*/
-select analyze_statistics('TEMP_PROFILE_ACCOUNT');
-select analyze_statistics('TEMP_PROFILE_CUSTOMER');
-select analyze_statistics('TEMP_MKT_SEG');
-
 CREATE LOCAL TEMPORARY TABLE TEMP_CORP_CUST_PROF ON COMMIT PRESERVE ROWS AS 
 select * from 
 (SELECT  MCG.CORP_GRP_CD          	  AS CORP_GRP_CD
@@ -279,32 +274,6 @@ segmented by hash(PARTY_ID) ALL NODES;
 /* -------------------------------------------------------------
  --TEMPORARY TABLE => TEMP_PROFILE_SUBSCRIPTION
 ----------------------------------------------------------------*/
-select analyze_statistics('TEMP_CORP_CUST_SB_NAME_2');
-
-create projection IF NOT EXISTS ${DB_COMMON}.SUB_D_PROFILE_SUBSCRIPTION_DAILY_SP2 as 
-select * 
-from ${DB_COMMON}.SUB_D_PROFILE_SUBSCRIPTION_DAILY 
-order by ACCT_ID 
-segmented by hash(ACCT_ID) ALL NODES; 
-
-create projection IF NOT EXISTS ${DB_COMMON}.SUB_D_PROFILE_SUBSCRIPTION_DAILY_SP3 as 
-select * 
-from ${DB_COMMON}.SUB_D_PROFILE_SUBSCRIPTION_DAILY 
-order by SBSCRPN_ID 
-segmented by hash(SBSCRPN_ID) ALL NODES;
-
-select refresh('${DB_COMMON}.SUB_D_PROFILE_SUBSCRIPTION_DAILY');
-select analyze_statistics('${DB_COMMON}.SUB_D_PROFILE_SUBSCRIPTION_DAILY');
-
-create projection IF NOT EXISTS ${DB_BASE}.DWR_CCB_CS_SUBR_PCN_2 as 
-select SBSCRPN_ID, HRDW_NUMB, BLPD_CODE
-from  ${DB_BASE}.DWR_CCB_CS_SUBR_PCN 
-order by SBSCRPN_ID 
-segmented by hash(SBSCRPN_ID) ALL NODES;
-
-select refresh('${DB_BASE}.DWR_CCB_CS_SUBR_PCN');
-select analyze_statistics('${DB_BASE}.DWR_CCB_CS_SUBR_PCN');
-
 CREATE LOCAL TEMPORARY TABLE TEMP_PROFILE_SUBSCRIPTION ON COMMIT PRESERVE ROWS AS 
 
 select * from 
@@ -336,7 +305,7 @@ select * from
       
 FROM    ${DB_COMMON}.SUB_D_PROFILE_SUBSCRIPTION_DAILY SSD  
 
-LEFT JOIN DTPVTT.TEMP_CORP_CUST_SB_NAME_2 SB_NAME
+LEFT JOIN TEMP_CORP_CUST_SB_NAME_2 SB_NAME
 ON        SSD.SBSCRPN_ID  = SB_NAME.SBSCRPN_ID
 AND       SSD.PARTY_ID    = SB_NAME.PARTY_ID
 
@@ -353,11 +322,6 @@ segmented by hash(PARTY_ID) ALL NODES;
 /* -------------------------------------------------------------
  --TEMPORARY TABLE => TEMP_CORP_CUST_PROF_T1
 ----------------------------------------------------------------*/
-select refresh('TEMP_CORP_CUST_PROF');
-select analyze_statistics('TEMP_CORP_CUST_PROF');
-select refresh('TEMP_PROFILE_SUBSCRIPTION');
-select analyze_statistics('TEMP_PROFILE_SUBSCRIPTION');
-
 DROP TABLE IF EXISTS ${DB_STAGE}.TEMP_CORP_CUST_PROF_T1;
 
 CREATE TABLE ${DB_STAGE}.TEMP_CORP_CUST_PROF_T1 AS 
