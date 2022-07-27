@@ -46,57 +46,6 @@ AND (cast(SPKD_PCN.PACK_STRT_DTTM as date) = '${DATE_DATE}'::DATE
      OR cast(SPKD_PCN.LAST_CHNG_DTTM as date)  ='${DATE_DATE}'::DATE)
 SEGMENTED BY HASH (SPKD_SEQN,SUBR_NUMB) ALL NODES;x
 */
-create projection IF NOT EXISTS ${DB_BASE}.DWR_CCB_CS_SPKD_PCN_sp2 as 
-select * 
-from ${DB_BASE}.DWR_CCB_CS_SPKD_PCN
-order by SBSCRPN_ID
-segmented by hash(SBSCRPN_ID) all nodes;
-
-create projection IF NOT EXISTS ${DB_BASE}.DWR_CBS_EVENTSTORE_SUSP_HIST_sp2 as 
-select * 
-from ${DB_BASE}.DWR_CBS_EVENTSTORE_SUSP_HIST 
-order by SPKD_SEQN, SBSCRPN_ID
-segmented by hash(SPKD_SEQN, SBSCRPN_ID) all nodes;
-
-create projection IF NOT EXISTS ${DB_BASE}.DWR_CCB_SC_USER_2 as
-select USER_CODE, USER_NAME, USER_CHNL 
-from ${DB_BASE}.DWR_CCB_SC_USER 
-order by (USER_CODE)
-segmented by hash(USER_CODE) all nodes;
-
-create projection IF NOT EXISTS ${DB_BASE}.DWR_CCB_CS_PKPL_PCN_2 as 
-select PACK_CODE,PACK_DESC,TELP_TYPE
-from ${DB_BASE}.DWR_CCB_CS_PKPL_PCN
-order by PACK_CODE 
-segmented by hash(PACK_CODE) all nodes;
-
-create projection IF NOT EXISTS ${DB_ODS}.DIM_CCB_CS_PKGP_TYPE_2 as 
-select pkgp_type,PKGP_TYPE_DESC,file_date
-from ${DB_ODS}.DIM_CCB_CS_PKGP_TYPE 
-order by pkgp_type
-segmented by hash(pkgp_type) all nodes;
-
-create projection IF NOT EXISTS ${DB_ODS}.DIM_CCB_CS_PACK_TYPE_2 as 
-select PACK_TYPE, PACK_TYPE_DESC, file_date
-from ${DB_ODS}.DIM_CCB_CS_PACK_TYPE  
-order by PACK_TYPE
-segmented by hash(PACK_TYPE) all nodes;
-
-
-select refresh('${DB_BASE}.DWR_CCB_CS_SPKD_PCN');
-select refresh('${DB_BASE}.DWR_CCB_SC_USER');
-select refresh('${DB_ODS}.DIM_CCB_CS_PACK_TYPE'); 
-select refresh('${DB_ODS}.DIM_CCB_CS_PKGP_TYPE'); 
-select refresh('${DB_BASE}.DWR_CCB_CS_PKPL_PCN'); 
-select refresh('${DB_BASE}.DWR_CBS_EVENTSTORE_SUSP_HIST'); 
-
-
-select analyze_statistics('${DB_BASE}.DWR_CCB_CS_SPKD_PCN');
-select analyze_statistics('${DB_BASE}.DWR_CCB_SC_USER');
-select analyze_statistics('${DB_ODS}.DIM_CCB_CS_PACK_TYPE'); 
-select analyze_statistics('${DB_ODS}.DIM_CCB_CS_PKGP_TYPE'); 
-select analyze_statistics('${DB_BASE}.DWR_CCB_CS_PKPL_PCN'); 
-select analyze_statistics('${DB_BASE}.DWR_CBS_EVENTSTORE_SUSP_HIST'); 
 
 
 CREATE LOCAL TEMPORARY TABLE TEMP_DIM_PKG_SPLMNTRY
