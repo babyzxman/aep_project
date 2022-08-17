@@ -39,6 +39,7 @@
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Chusakulchat R.       20-10-2020      Initial Version
+#  2.0       Anon Y.               09-08-2022      Add Condition J.ORGID = PRG.ORGID 
 #
 ########################################################################
 ***********************************************************************/
@@ -384,6 +385,7 @@ AND E.COMP_CD = J.COMP_CD
 
 LEFT JOIN ${DB_AGG}_OPR.ODS_LOCN  AS PRG
 ON J.COMP_CD = PRG.COMP_CD
+AND J.ORGID = PRG.ORGID 
 
 LEFT JOIN ${DB_BASE}.DWR_CBS_BLL_T_BME_ORGANIZATION AS J1
 ON V.DEPT_ID =  J1.ORGNAME
@@ -695,6 +697,7 @@ AND E.COMP_CD = J.COMP_CD
 
 LEFT JOIN ${DB_AGG}_OPR.ODS_LOCN  AS PRG
 ON J.COMP_CD = PRG.COMP_CD
+AND J.ORGID = PRG.ORGID 
 
 LEFT JOIN ${DB_BASE}.DWR_CBS_BLL_T_BME_ORGANIZATION AS J1
 ON V.DEPT_ID =  J1.ORGNAME
@@ -1040,6 +1043,7 @@ AND E.COMP_CD = J.COMP_CD
 
 LEFT OUTER JOIN ${DB_AGG}.ODS_LOCN  AS PRG
 ON J.COMP_CD = PRG.COMP_CD
+AND J.ORGID = PRG.ORGID 
 
 LEFT JOIN ${DB_BASE}.DWR_CBS_BLL_T_BME_ORGANIZATION AS J1
 ON E.SRC_TRANS_DEPT_ID =  J1.ORGNAME
@@ -1370,6 +1374,7 @@ AND E.COMP_CD = J.COMP_CD
 
 LEFT OUTER JOIN ${DB_AGG}.ODS_LOCN  AS PRG
 ON J.COMP_CD = PRG.COMP_CD    
+AND J.ORGID = PRG.ORGID 
 
 LEFT JOIN ${DB_BASE}.DWR_CBS_BLL_T_BME_ORGANIZATION AS J1
 ON E.SRC_TRANS_DEPT_ID =  J1.ORGNAME
