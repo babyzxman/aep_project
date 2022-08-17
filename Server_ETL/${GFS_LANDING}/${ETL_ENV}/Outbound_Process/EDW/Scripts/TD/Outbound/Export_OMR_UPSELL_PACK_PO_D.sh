@@ -13,6 +13,7 @@
 #-- 2022-05-16 : Naruebej H. : Add Retention discount condition (FEE - RETENTION DISCOUNT)
 #                              Changed from SQL to Sh file
 #-- 2022-07-23 : Watcharin KO. : Change VoltageSecureAccess To SecureAccess
+# 2022-08-17 : Nattawoot K.    : Change   SecureAccess To VoltageSecureAccess
 #------------------------------------------------------------------------------*/
 #
 
@@ -388,8 +389,8 @@ SELECT CAST('' AS VARCHAR(10))
 	-- Subscriber information
 	,COALESCE(TO_CHAR(A.ACCT_TYPE_NM),'')
 	,COALESCE(TO_CHAR(A.ACCT_ID),'')
-        -- ,COALESCE(TO_CHAR(VoltageSecureAccess(SSP.MSISDN USING PARAMETERS format='AlphaNumeric', config_dfs_path='/voltagesecure/conf')),'')
-        ,COALESCE(TO_CHAR(${DB_BASE}.SECUREACCESS('Alphanumeric', SSP.MSISDN) ),'')
+    ,COALESCE(TO_CHAR(VoltageSecureAccess(SSP.MSISDN USING PARAMETERS format='AlphaNumeric', config_dfs_path='/voltagesecure/conf')),'')
+    --,COALESCE(TO_CHAR(${DB_BASE}.SECUREACCESS('Alphanumeric', SSP.MSISDN) ),'')
 	,COALESCE(TO_CHAR(SSP.SWON_DT,'YYYY-MM-DD'),'')
 	,COALESCE(CAST(CASE WHEN SSP.SBSCRPN_STAT_CD = 'O' THEN TO_DATE(SSP.SWOF_DT::VARCHAR(30), 'YYYY-MM-DD')||'' END  AS VARCHAR(10)),'') 
 	,COALESCE(TO_CHAR(SSP.SBSCRPN_STAT_CD),'')
@@ -557,8 +558,8 @@ SELECT CAST('' AS VARCHAR(10))
 	-- Subscriber information
 	,COALESCE(TO_CHAR(A.ACCT_TYPE_NM),'')
 	,COALESCE(TO_CHAR(A.ACCT_ID),'')
-        -- ,COALESCE(TO_CHAR(VoltageSecureAccess(SSP.MSISDN USING PARAMETERS format='AlphaNumeric', config_dfs_path='/voltagesecure/conf')),'')
-        ,COALESCE(TO_CHAR(${DB_BASE}.SECUREACCESS('Alphanumeric', SSP.MSISDN) ),'')
+    ,COALESCE(TO_CHAR(VoltageSecureAccess(SSP.MSISDN USING PARAMETERS format='AlphaNumeric', config_dfs_path='/voltagesecure/conf')),'')
+    --,COALESCE(TO_CHAR(${DB_BASE}.SECUREACCESS('Alphanumeric', SSP.MSISDN) ),'')
 	,COALESCE(TO_CHAR(SSP.SWON_DT,'YYYY-MM-DD'),'')
 	,COALESCE(CAST(CASE WHEN SSP.SBSCRPN_STAT_CD = 'O' THEN TO_DATE(SSP.SWOF_DT::VARCHAR(30), 'YYYY-MM-DD')||'' END  AS VARCHAR(10)),'') 
 	,COALESCE(TO_CHAR(SSP.SBSCRPN_STAT_CD),'')

@@ -11,6 +11,7 @@
 # 2020-06-11 : Kosin Y.		  : Add -30 days in where condition Period of (Contact Date - 4) -30
 # 2020-09-08 : Nattapon B. On Header remove system table migration to Vertica
 # 2022-07-23 : Watcharin KO.    : Change VoltageSecureAccess To SecureAccess
+# 2022-08-17 : Nattawoot K.    : Change   SecureAccess To VoltageSecureAccess
 ########################################
 
 
@@ -302,8 +303,8 @@ SELECT COALESCE(TO_CHAR(A.RTR_CD),'') AS 'RTR/HOL Code'
     ,COALESCE(TRIM(CAST(CASE WHEN A.RESP_STTS = 'Accept' THEN 'Take' ELSE 'Not Take' END  AS VARCHAR(255))),'') AS 'Apply Status'
     ,COALESCE(TO_CHAR(A.ACCT_TYPE_NM),'') AS 'Telephone Type'
     ,COALESCE(TO_CHAR(A.ACCT_ID),'') AS 'Account Number'
-    ,COALESCE(TO_CHAR(${DB_BASE}.SECUREACCESS('AlphaNumeric',A.MSISDN)),'') AS 'Mobile Number'
-    --,COALESCE(TO_CHAR(VoltageSecureAccess(A.MSISDN USING PARAMETERS format='AlphaNumeric', config_dfs_path='/voltagesecure/conf')),'') AS 'Mobile Number'
+    --,COALESCE(TO_CHAR(${DB_BASE}.SECUREACCESS('AlphaNumeric',A.MSISDN)),'') AS 'Mobile Number'
+    ,COALESCE(TO_CHAR(VoltageSecureAccess(A.MSISDN USING PARAMETERS format='AlphaNumeric', config_dfs_path='/voltagesecure/conf')),'') AS 'Mobile Number'
     ,COALESCE(TO_CHAR(PP.SWON_DT,'YYYY-MM-DD HH:MI:SS'),'') AS 'Switch On Date'
     ,COALESCE(TRIM(CAST((CASE WHEN PP.SBSCRPN_STAT_CD = 'O' THEN PP.SWOF_DT END) AS VARCHAR(19))),'') AS 'Switch off date'
     ,COALESCE(TO_CHAR(PP.SBSCRPN_STAT_CD),'') AS 'Current subscriber Status'
@@ -467,8 +468,8 @@ SELECT
     ,COALESCE(TRIM(CAST(CASE WHEN A.RESP_STTS = 'Accept' THEN 'Take' ELSE 'Not Take' END  AS VARCHAR(255))),'') AS 'Apply Status'
     ,COALESCE(TO_CHAR(A.ACCT_TYPE_NM),'') AS 'Telephone Type'
     ,COALESCE(TO_CHAR(A.ACCT_ID),'') AS 'Account Number'
---    ,COALESCE(TO_CHAR(VoltageSecureAccess(A.MSISDN USING PARAMETERS format='AlphaNumeric', config_dfs_path='/voltagesecure/conf')),'') AS 'Mobile Number'
-    ,COALESCE(TO_CHAR(${DB_BASE}.SECUREACCESS('Alphanumeric', A.MSISDN) ),'') AS 'Mobile Number'
+    ,COALESCE(TO_CHAR(VoltageSecureAccess(A.MSISDN USING PARAMETERS format='AlphaNumeric', config_dfs_path='/voltagesecure/conf')),'') AS 'Mobile Number'
+--    ,COALESCE(TO_CHAR(${DB_BASE}.SECUREACCESS('Alphanumeric', A.MSISDN) ),'') AS 'Mobile Number'
     ,COALESCE(TO_CHAR(PP.SWON_DT,'YYYY-MM-DD HH:MI:SS'),'') AS 'Switch On Date'
     ,COALESCE(TRIM(CAST((CASE WHEN PP.SBSCRPN_STAT_CD = 'O' THEN PP.SWOF_DT END) AS VARCHAR(19))),'') AS 'Switch off date'
     ,COALESCE(TO_CHAR(PP.SBSCRPN_STAT_CD),'') AS 'Current subscriber Status'

@@ -1,5 +1,5 @@
 -- ======================================================================================================================
--- Script Name    : Transform_OLAP_SUB_SUB_HOUR_NET_ADD_002.sql
+-- Script Name    : Transform_OLAP_FIN_FIN_HOUR_SALE_PROSERM_001.sql
 -- Project        :
 -- Area           : Profile
 -- Source table   : DTPVTT.HOUR_NET_ADD_SUBR
@@ -22,6 +22,8 @@
 -- -----------  ---------------------  ---------------------------------------------------------------------------------
 -- 15-01-2021   Sunisa N.              Create Version 1.0
 -- 27-05-2022   Sunisa N.              Modify add condition EVENT_DATE for tunning
+-- 23-07-2022   Watcharin KO.          Change VoltageSecureAccess To SecureAccess
+-- 2022-08-17 : Nattawoot K.           Change SecureAccess to VoltageSecureAccess
 -- ======================================================================================================================
 ------------------------------------
 -- Get prepaid subscriber
@@ -43,7 +45,8 @@ SELECT
 FROM 
 (
 SELECT CAST(SUBR.SWON_DTTM AS DATE) AS DAY_ID
-      ,(SUBR.CUST_NUMB||public.VoltageSecureProtect(SUBSTRING(public.VoltageSecureAccess(SUBR.SUBR_NUMB USING PARAMETERS format='ALPHANUMERIC', config_dfs_path='/voltagesecure/conf'),3) USING PARAMETERS format='NUMERIC', config_dfs_path='/voltagesecure/conf'))::INT AS SBSCRPN_ID
+    ,(SUBR.CUST_NUMB||public.VoltageSecureProtect(SUBSTRING(public.VoltageSecureAccess(SUBR.SUBR_NUMB USING PARAMETERS format='ALPHANUMERIC', config_dfs_path='/voltagesecure/conf'),3) USING PARAMETERS format='NUMERIC', config_dfs_path='/voltagesecure/conf'))::INT AS SBSCRPN_ID
+--      ,(SUBR.CUST_NUMB||${DB_BASE}.SECUREACCESS('Numeric',SUBSTRING(${DB_BASE}.SECUREACCESS('Alphanumeric', SUBR.SUBR_NUMB),3)))::INT AS SBSCRPN_ID
 FROM  ${DB_ODS}.STREAM_SWITCH_ON_OFF AS SUBR
 WHERE CAST(SUBR.SWON_DTTM AS DATE) = DATE '${DATE_DATE}'
 AND   SUBR.EVENT_DATE = DATE '${DATE_DATE}'
@@ -102,7 +105,7 @@ FROM
 (
 SELECT MAX(HOUR_ID) AS MAX_HOUR_ID  FROM VOL_SALE_PROSERM 
 ) VLD
-WHERE MAX_HOUR_ID >= ${HOUR_KEY} - 3 ;
+WHERE COALESCE(MAX_HOUR_ID,0) >= ${HOUR_KEY} - 3 ;
 
 ------------------------------------
 -- Validate target
