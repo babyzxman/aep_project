@@ -18,6 +18,8 @@
 -- Change Date  Changed By             Change Description
 -- -----------  ---------------------  ---------------------------------------------------------------------------------
 -- 27/08/2020   Sunisa N.              Create Version 1.0
+-- 23/07/2022   Watcharin KO.          Change VoltageSecureAccess To SecureAccess
+-- 17/08/2022   Nattawoot K.           Change SecureAccess to VoltageSecureAccess
 --====================================================================================================================== 
 SELECT RELEASE_JVM_MEMORY();
 -----------------------------------------------------------
@@ -37,6 +39,7 @@ SELECT BNPL.SALE_ORDER_DATE
       ,CUST.CUST_LAST_NM
       --,LENGTH(${DB_BASE}.SECUREACCESS('alphanumeric',CUST.CUST_IDFCN_NUM)) AS CUST_IDFCN_LEN
       ,LENGTH(public.VoltageSecureAccess(CUST.CUST_IDFCN_NUM USING PARAMETERS format='ALPHANUMERIC', config_dfs_path='/voltagesecure/conf')) AS CUST_IDFCN_LEN
+      --,LENGTH(${DB_BASE}.SECUREACCESS('Alphanumeric',CUST.CUST_IDFCN_NUM)) AS CUST_IDFCN_LEN
       ,CUST.CUST_IDFCN_NUM
       ,CUST.CUST_IDFCN_SRC_TYPE_CD
       ,CUST.CUST_IDFCN_TYPE_NM
@@ -363,7 +366,7 @@ WHERE PKG_CD IN ('37003019','37003020') /*Supplementary_BNPL_UOB20_630day,Supple
 AND   CREATE_DT::DATE = DATE '${DATE_DATE}'
 ) UOB
 WHERE TGT.SBSCRPN_ID = UOB.SBSCRPN_ID
-AND   TGT.SALE_ORDER_DATE BETWEEN LAST_DAY(ADD_MONTHS(LAST_DAY(DATE '${DATE_DATE}'),-7))+1 AND LAST_DAY(ADD_MONTHS(LAST_DAY(DATE '${DATE_DATE}'),-6))
+AND   TGT.SALE_ORDER_DATE::DATE BETWEEN LAST_DAY(ADD_MONTHS(LAST_DAY(DATE '${DATE_DATE}'),-7))+1 AND LAST_DAY(ADD_MONTHS(LAST_DAY(DATE '${DATE_DATE}'),-6))
 AND   TGT.ELIGIBLE_SEND_UOB_FLG = 'Y'
 ;
 

@@ -19,8 +19,11 @@
 -- Change History :
 -- Change Date  Changed By             Change Description
 -- -----------  ---------------------  ---------------------------------------------------------------------------------
--- 11/03/2021 : Create Version 1.0
---
+-- 11/03/2021 :                        Create Version 1.0
+-- 23/07/2022 : Watcharin Ko.          Change Function VoltageSecureAccess to SecureAccess
+--                                                     VoltageSecureProtect to SecureProtect
+-- 2022-08-17 : Nattawoot K.           Change SecureAccess to VoltageSecureAccess
+--                                            SecureProtect to VoltageSecureProtect
 --======================================================================================================================
 
 --------------------------------------------------------
@@ -44,7 +47,8 @@ SELECT DISTINCT TIME_STAMP
       ,FUNTION
       ,SUBRNUMB
       ,CASE WHEN SUBRNUMB IS NOT NULL THEN public.VoltageSecureAccess(SUBRNUMB USING PARAMETERS config_dfs_path='/voltagesecure/conf'
-                                                                      , format='AlphaNumeric') END AS SUBRNUMB_DECR
+                                                                    , format='AlphaNumeric') END AS SUBRNUMB_DECR
+      --,CASE WHEN SUBRNUMB IS NOT NULL THEN ${DB_BASE}.SECUREACCESS('Alphanumeric',SUBRNUMB) END AS SUBRNUMB_DECR 
       ,SALE_CODE
       ,SALE_MOBL  --CASE WHEN SALE_MOBL IS NOT NULL THEN '0'||SUBSTR(SALE_MOBL,3) END AS SALE_MOBL
       ,RTR_CODE
@@ -86,6 +90,11 @@ SELECT DISTINCT USSD.TIME_STAMP
                       ELSE public.VoltageSecureProtect('66'||CAST(CAST(USSD.OTHER_SUBRNUMB AS INT) AS VARCHAR)
                                  USING PARAMETERS config_dfs_path='/voltagesecure/conf',format='AlphaNumeric') END
             ELSE USSD.SUBRNUMB END SUBRNUMB
+      --,CASE WHEN USR.USERNAME LIKE '%_STV' AND USSD.OTHER_SUBRNUMB IS NOT NULL
+      --      THEN CASE WHEN LENGTH(USSD.OTHER_SUBRNUMB) > 10
+      --                THEN ${DB_BASE}.SECUREPROTECT('Alphanumeric',USSD.OTHER_SUBRNUMB)
+      --                ELSE ${DB_BASE}.SECUREPROTECT('Alphanumeric','66'||CAST(CAST(USSD.OTHER_SUBRNUMB AS INT) AS VARCHAR))END
+      --      ELSE USSD.SUBRNUMB END SUBRNUMB
       ,USSD.SUBRNUMB AS RTR_SUBR_NUMB
       ,CASE WHEN USR.USERNAME LIKE '%_STV'
             THEN CASE WHEN LENGTH(USSD.OTHER_SUBRNUMB) > 10 THEN USSD.OTHER_SUBRNUMB ELSE '66'||CAST(CAST(USSD.OTHER_SUBRNUMB AS INT) AS VARCHAR) END

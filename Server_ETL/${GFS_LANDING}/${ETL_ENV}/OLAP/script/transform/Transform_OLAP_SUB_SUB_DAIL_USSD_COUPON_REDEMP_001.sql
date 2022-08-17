@@ -22,7 +22,9 @@
 #  Change History:
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
-#  1.0		Kanokwan R.           02-10-2020	   INITIAL VERSION
+#  1.0		Kanokwan R.           02-10-2020   INITIAL VERSION
+#  2.0          Watcharin KO.         23-07-2022   Change VoltageSecureAccess To SecureAccess
+#  3.0          Nattawoot K.          17-08-2022   Change SecureAccess to VoltageSecureAccess
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
@@ -58,6 +60,7 @@ SELECT REDEMP.REDEMP_DT AS REDEMP_DT
       ,REDEMP.CMPGN_TYPE AS CMPGN_TYPE
       ,REDEMP.IMEI_NUM AS IMEI_NUM
       ,CASE WHEN REDEMP.IMEI_NUM IS NOT NULL THEN SUBSTR(public.VoltageSecureAccess(REDEMP.IMEI_NUM USING PARAMETERS config_dfs_path='/voltagesecure/conf', format='AlphaNumeric'),1,8) END AS IMEI_RNG
+--      ,CASE WHEN REDEMP.IMEI_NUM IS NOT NULL THEN SUBSTR(${DB_BASE}.SECUREACCESS('Alphanumeric',REDEMP.IMEI_NUM),1,8) END AS IMEI_RNG
       ,REDEMP.SALE_CD AS SALE_CD
       ,REDEMP.SALE_GRP AS SALE_GRP
       ,REDEMP.DEVICE_BRAND AS DEVICE_BRAND

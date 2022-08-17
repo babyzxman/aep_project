@@ -50,6 +50,10 @@
 -- 05-12-2021   Sunisa N.              Modify condition for map van location (change from ssv direct sale to mast_drs_sales_hrcy)
 -- 17-02-2022   Kanokwan R.            Modify column TUMBON_CD,AMPHUR_CD,PROVINCE_CD (change from mast_drs_sales_hrcy_hist to mast_dms_prtnr_addr)
 -- 27-05-2022   Sunisa N.              Modify add condition EVENT_DATE for tunning
+-- 23-07-2022   Watcharin Ko.          Change Function VoltageSecureAccess To SecureAccess
+--                                                     VoltageSecureProtect To SecureProtect
+-- 2022-08-17 : Nattawoot K.           Change SecureAccess to VoltageSecureAccess
+--                                            SecureProtect to VoltageSecureProtect
 -- ======================================================================================================================
 ------------------------------------
 -- Validate source for last hour
@@ -79,6 +83,7 @@ GROUP  BY 1
 CREATE LOCAL TEMPORARY TABLE VOL_SBSCRPN_SWON
  ON COMMIT PRESERVE ROWS AS
 SELECT (SUBR.CUST_NUMB||public.VoltageSecureProtect(SUBSTRING(public.VoltageSecureAccess(SUBR.SUBR_NUMB USING PARAMETERS format='ALPHANUMERIC', config_dfs_path='/voltagesecure/conf'),3) USING PARAMETERS format='NUMERIC', config_dfs_path='/voltagesecure/conf'))::INT AS SBSCRPN_ID
+       --(SUBR.CUST_NUMB||${DB_BASE}.SECUREPROTECT('Numeric',SUBSTRING(${DB_BASE}.SECUREACCESS('Alphanumeric',SUBR.SUBR_NUMB),3)))::INT AS SBSCRPN_ID
       ,SUBR.CUST_NUMB AS ACCT_ID
       ,SUBR.SUBR_NUMB AS MSISDN
       ,TRIM(COALESCE(SUBR.SUBR_TYPE,'N')) AS SBSCRPN_CLASS_CD

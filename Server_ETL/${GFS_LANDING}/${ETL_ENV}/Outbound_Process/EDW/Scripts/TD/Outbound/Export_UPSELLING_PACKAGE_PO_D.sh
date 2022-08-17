@@ -14,6 +14,7 @@
 #-- 2020-08-10 : Kosin Y.   : Q111282 : Add Condition OFFER_CHNL ='OMR_BRANDAPP' for CMP (In-Basket)
 #-- 2022-05-16 : Naruebej H. : Add Retention discount condition (FEE - RETENTION DISCOUNT
 #-- 2022-07-23 : Watcharin KO.    : Change VoltageSecureAccess To SecureAccess
+#-- 2022-08-17 : Nattawoot K.    : Change   SecureAccess To VoltageSecureAccess
 #------------------------------------------------------------------------------*/
 
 #-- Get Varible Parameter --#
@@ -302,8 +303,8 @@ SELECT COALESCE(TO_CHAR(A.RTR_CD),'')
     ,COALESCE(TO_CHAR(A.ACCT_TYPE_NM),'')
     ,COALESCE(TO_CHAR(A.ACCT_ID),'')
     --,COALESCE(TO_CHAR(DTPVTB.SECUREACCESS('AlphaNumeric',A.MSISDN)),'')
-    --,COALESCE(TO_CHAR(VoltageSecureAccess(A.MSISDN USING PARAMETERS format='AlphaNumeric', config_dfs_path='/voltagesecure/conf')),'')
-    ,COALESCE(TO_CHAR(${DB_BASE}.SECUREACCESS('Alphanumeric', A.MSISDN) ),'')
+    ,COALESCE(TO_CHAR(VoltageSecureAccess(A.MSISDN USING PARAMETERS format='AlphaNumeric', config_dfs_path='/voltagesecure/conf')),'')
+    --,COALESCE(TO_CHAR(${DB_BASE}.SECUREACCESS('Alphanumeric', A.MSISDN) ),'')
     ,COALESCE(TO_CHAR(PO.SWON_DT,'YYYY-MM-DD HH:MI:SS'),'')
     ,COALESCE(TRIM(CAST((CASE WHEN PO.SBSCRPN_STAT_CD = 'O' THEN PO.SWOF_DT END) AS VARCHAR(19))),'')
     ,COALESCE(TO_CHAR(PO.SBSCRPN_STAT_CD),'')
@@ -474,8 +475,8 @@ SELECT COALESCE(TO_CHAR(A.RTR_CD),'')
     ,COALESCE(TO_CHAR(EMP.LOCN_CODE),'')
     ,COALESCE(TO_CHAR(A.ACCT_TYPE_NM),'')
     ,COALESCE(TO_CHAR(A.ACCT_ID),'')
-    --,COALESCE(TO_CHAR(VoltageSecureAccess(A.MSISDN USING PARAMETERS format='AlphaNumeric', config_dfs_path='/voltagesecure/conf')),'')
-    ,COALESCE(TO_CHAR(${DB_BASE}.SECUREACCESS('Alphanumeric', A.MSISDN) ),'')
+    ,COALESCE(TO_CHAR(VoltageSecureAccess(A.MSISDN USING PARAMETERS format='AlphaNumeric', config_dfs_path='/voltagesecure/conf')),'')
+    --,COALESCE(TO_CHAR(${DB_BASE}.SECUREACCESS('Alphanumeric', A.MSISDN) ),'')
     ,COALESCE(TO_CHAR(PO.SWON_DT,'YYYY-MM-DD HH:MI:SS'),'')
     ,COALESCE(TRIM(CAST((CASE WHEN PO.SBSCRPN_STAT_CD = 'O' THEN PO.SWOF_DT END) AS VARCHAR(19))),'')
     ,COALESCE(TO_CHAR(PO.SBSCRPN_STAT_CD),'')
