@@ -28,6 +28,8 @@
 --# ----------------------------------------------------------------------
 --# 2022-03-16        Watcharin Ko.          Initial Version
 --# 2022-06-15        Watcharin Ko.          SR81473: BIRPT038 Sales survival - Change KNOXGUARD_FLG condition
+--# 2022-08-16        Watcharin KO.          Fix bug : column DVC_BUNDLE
+--#                                          Fix issue : column MODEL
 --# ----------------------------------------------------------------------
 --########################################################################
 
@@ -458,8 +460,11 @@ SELECT
     ,CASE WHEN GA.CHANNEL = 'd) dtac Express' THEN 'a) FOFO' ELSE GA.CHANNEL END AS CHNL
     ,CAST(TO_CHAR(CAST(CURR_PROF.SWTCH_OFF_DT AS DATE),'YYYYMM') AS INT) AS SWOF_NMNTH
     ,GA.ZONE_EN AS ZONE_NM
-    ,CASE WHEN GA.CHANNEL = 'e) Blue Shop' AND DVC_BLCK.SBSCRPN_ID IS NOT NULL THEN 'Device bundle'
-          WHEN DVC_BUNDLE_PKG.SBSCRPN_ID IS NOT NULL THEN 'Device bundle'
+--  ,CASE WHEN GA.CHANNEL = 'e) Blue Shop' AND DVC_BLCK.SBSCRPN_ID IS NOT NULL THEN 'Device bundle'
+--        WHEN DVC_BUNDLE_PKG.SBSCRPN_ID IS NOT NULL THEN 'Device bundle'
+--        ELSE 'Non device bundle' END AS DVC_BUNDLE
+    ,CASE WHEN GA.CHANNEL = 'e) Blue Shop' AND DVC_BUNDLE_PKG.SBSCRPN_ID IS NOT NULL THEN 'Device bundle'
+          WHEN DVC_BLCK.SBSCRPN_ID IS NOT NULL THEN 'Device bundle'
           ELSE 'Non device bundle' END AS DVC_BUNDLE
 --  ,CASE WHEN GA.DEVICE_BUNDLE_FLG = 'Y' THEN 'Device bundle' ELSE 'Non device bundle' END AS DVC_BUNDLE
     ,CASE WHEN GA.CURR_PKG_CD IN ('12099621','12099631','12099071','12099081','12105231','12105241','12105901','12105911') THEN 'DTAC@HOME' ELSE 'Non-DTAC@HOME' END AS DTACATHOME
@@ -496,7 +501,8 @@ SELECT
                                                    ELSE 'q) other'
      END AS PACK_FEE_BAND
 
-    ,SELL_OUT.MODEL AS MODEL
+    --,SELL_OUT.MODEL AS MODEL
+    ,CASE WHEN SELL_OUT.MODEL IS NOT NULL THEN SELL_OUT.MODEL ELSE 'Unknown' END AS MODEL
     ,CASE WHEN (CASE WHEN GA.CHANNEL = 'e) Blue Shop' AND DVC_BUNDLE_PKG.SBSCRPN_ID IS NOT NULL THEN 'Device bundle'
                      WHEN DVC_BLCK.SBSCRPN_ID IS NOT NULL THEN 'Device bundle'
                      ELSE 'Non device bundle' END) = 'Non device bundle' THEN 'Non device bundle'
