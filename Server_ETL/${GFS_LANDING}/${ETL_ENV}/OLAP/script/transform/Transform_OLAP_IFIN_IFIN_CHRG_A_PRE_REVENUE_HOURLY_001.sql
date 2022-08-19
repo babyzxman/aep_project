@@ -25,7 +25,8 @@
 #  1.0       Sasipin S.     2021-07-19         Initial Version
 #  2.0       Sasipin S.     2021-07-23         Comment $HOUR_ID
 #  3.0       Sasipin S.     2021-08-05         Add condition where HOUR_KEY_P = ${HOUR_KEY} AND LOAD_DATE_P = ${DATE_DATE}
-#  4.0       Kosin Y.     	${DATE_DATE}         Change Condition of V.3.0 to LOAD_DATE from ${HOUR_KEY}-2 to ${HOUR_KEY}
+#  4.0       Kosin Y.       ${DATE_DATE}         Change Condition of V.3.0 to LOAD_DATE from ${HOUR_KEY}-2 to ${HOUR_KEY}
+#  5.0       Sunisa N.      2022-08-19         Add filter condition FILE_DATE
 #  ---------------------------------------------------------------------
 ######################################################################## */
 SET MEM_LIMIT=10gb;
@@ -225,6 +226,7 @@ FROM ${DB_ODS}.DWO_CBS_CDR_MON
 WHERE 1=1 
 AND to_timestamp(LOAD_DATE_P, 'yyyy-MM-dd') between date_add(to_timestamp('${DATE_DATE}', 'yyyy-MM-dd'),-1) AND to_timestamp('${DATE_DATE}', 'yyyy-MM-dd') 
 AND LOAD_DATE BETWEEN (HOURS_ADD(CONCAT('${DATE_DATE}',' ','${HOUR_KEY}:00:00'),-5)) AND CONCAT('${DATE_DATE}',' ','${HOUR_KEY}:59:59') 
+AND FILE_DATE  = '${DATE_DATE}'
 ) ; 
 
 REFRESH ${DB_STAGE}.DWO_CBS_CDR_MON_FAPRHC;
@@ -287,6 +289,7 @@ FROM ${DB_ODS}.DWO_CBS_CDR_MGR
 WHERE 1=1 
 AND to_timestamp(LOAD_DATE_P, 'yyyy-MM-dd') between date_add(to_timestamp('${DATE_DATE}', 'yyyy-MM-dd'),-1) AND to_timestamp('${DATE_DATE}', 'yyyy-MM-dd')  
 AND LOAD_DATE BETWEEN (HOURS_ADD(CONCAT('${DATE_DATE}',' ','${HOUR_KEY}:00:00'),-5)) AND CONCAT('${DATE_DATE}',' ','${HOUR_KEY}:59:59') 
+AND FILE_DATE  = '${DATE_DATE}'
 ) ; 
 
 REFRESH ${DB_STAGE}.DWO_CBS_CDR_MGR_FAPRHC;
@@ -905,6 +908,7 @@ FROM ${DB_ODS}.DWO_CBS_CDR_FILL_FEE AS A
 WHERE 1=1
 AND to_timestamp(A.LOAD_DATE_P, 'yyyy-MM-dd') between date_add(to_timestamp('${DATE_DATE}', 'yyyy-MM-dd'),-1) AND to_timestamp('${DATE_DATE}', 'yyyy-MM-dd') 
 AND LOAD_DATE BETWEEN (HOURS_ADD(CONCAT('${DATE_DATE}',' ','${HOUR_KEY}:00:00'),-5)) AND CONCAT('${DATE_DATE}',' ','${HOUR_KEY}:59:59') 
+AND A.FILE_DATE  = '${DATE_DATE}'
 ;
 
 REFRESH ${DB_STAGE}.HOURLY_CDR_TRANSACTION_FAPRHC;
@@ -1001,6 +1005,7 @@ WHERE 1=1
 AND to_timestamp(A.LOAD_DATE_P, 'yyyy-MM-dd') between date_add(to_timestamp('${DATE_DATE}', 'yyyy-MM-dd'),-1) AND to_timestamp('${DATE_DATE}', 'yyyy-MM-dd') 
 AND A.LOANTYPE IN ('1','2') 
 AND LOAD_DATE BETWEEN (HOURS_ADD(CONCAT('${DATE_DATE}',' ','${HOUR_KEY}:00:00'),-5)) AND CONCAT('${DATE_DATE}',' ','${HOUR_KEY}:59:59') 
+AND A.FILE_DATE  = '${DATE_DATE}'
 ;
 
 REFRESH ${DB_STAGE}.HOURLY_CDR_TRANSACTION_FAPRHC;

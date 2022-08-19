@@ -25,6 +25,7 @@
 #  1.0       Kosin Y.	     2021-09-15         Initial Version
 #  2.0       Kanokwan R.     2022-04-01         SR62344 : Exclude product rang Service Cloud 
 #                                                         Add condition PRODUCTID/PRODUCTIDLIST NOT BETWEEN 2370000 AND 2371999
+#  3.0       Sunisa N.       2022-08-19         Add filter condition FILE_DATE
 #  ---------------------------------------------------------------------
 ######################################################################## */
 SET MEM_LIMIT=10gb;
@@ -225,6 +226,7 @@ WHERE 1=1
 AND to_timestamp(LOAD_DATE_P, 'yyyy-MM-dd') between date_add(to_timestamp('${DATE_DATE}', 'yyyy-MM-dd'),-1) AND to_timestamp('${DATE_DATE}', 'yyyy-MM-dd') 
 AND LOAD_DATE BETWEEN (HOURS_ADD(CONCAT('${DATE_DATE}',' ','${HOUR_KEY}:00:00'),-5)) AND CONCAT('${DATE_DATE}',' ','${HOUR_KEY}:59:59') 
 AND PRODUCTID NOT BETWEEN '2370000' AND '2371999' -- SR62344
+AND FILE_DATE  = '${DATE_DATE}'
 ) ; 
 
 REFRESH ${DB_STAGE}.DWO_CBS_CDR_OMON_FAPOHC;
@@ -289,6 +291,7 @@ WHERE 1=1
 AND to_timestamp(LOAD_DATE_P, 'yyyy-MM-dd') between date_add(to_timestamp('${DATE_DATE}', 'yyyy-MM-dd'),-1) AND to_timestamp('${DATE_DATE}', 'yyyy-MM-dd')  
 AND LOAD_DATE BETWEEN (HOURS_ADD(CONCAT('${DATE_DATE}',' ','${HOUR_KEY}:00:00'),-5)) AND CONCAT('${DATE_DATE}',' ','${HOUR_KEY}:59:59') 
 AND PRODUCTIDLIST NOT BETWEEN '2370000' AND '2371999' -- SR62344
+AND FILE_DATE  = '${DATE_DATE}'
 ) ; 
 
 REFRESH ${DB_STAGE}.DWO_CBS_CDR_OMGR_FAPOHC;

@@ -25,6 +25,7 @@
 #  1.0       Khachornpop W.        2020-10-26         Initial Version
 #  2.0       Naruebej H.           2022-02-21         Add VALID_MSISDN_FLAG Column
 #  3.0       Sunisa N.             2022-03-26         Add column XXX_OUTG_NSUBR,XXX_OUTG_MINS
+#  4.0       Sunisa N.             2022-08-02         Adjust condition DTAC_OUTG_MINS & DTAC_OUTG_NSUBR
 #  ---------------------------------------------------------------------
 ######################################################################## */
 DROP TABLE IF EXISTS  ${DB_STAGE}.TEMP_IC_CALLER_DAIL_SBSCRPN ;
@@ -412,7 +413,7 @@ AS
     WHERE IO_TYPE = 'O'
     AND  ((OPTR_CD IN ('AIS','TM') AND INCMNG_OUTGNG_IND = 'Incoming')
           OR
-          (OPTR_CD IN ('DTAC') AND INCMNG_OUTGNG_IND = 'Outgoing'))
+          (OPTR_CD IN ('DTAC') AND DTAC_TO_OPTR IN ('DTAC-AIS','DTAC-TM') AND INCMNG_OUTGNG_IND = 'Outgoing'))
     GROUP BY 1,2,3
 );
 
