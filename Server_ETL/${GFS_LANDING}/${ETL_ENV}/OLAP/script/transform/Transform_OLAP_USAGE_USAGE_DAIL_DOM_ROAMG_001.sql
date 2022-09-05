@@ -23,6 +23,7 @@
 #  Version   Changed By              Date                    Descriptions
 #  ---------------------------------------------------------------------
 #  1.0     Thanyalak S.            2020-11-19              Initial Version
+#  2.0     Watcharin Ko.           2022-08-31              Add condition PLMN = 52099 to INOP0002 --TRUE MOVE
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
@@ -30,54 +31,54 @@ DROP TABLE IF EXISTS ${DB_STAGE}.USAGE_DAIL_DOM_ROAMG_T01_EXT;
 
 DROP TABLE IF EXISTS ${DB_STAGE}.USAGE_DAIL_DOM_ROAMG_T01;
 
-CREATE EXTERNAL TABLE ${DB_STAGE}.USAGE_DAIL_DOM_ROAMG_T01_EXT(
-	file_id INT,
-	file_name VARCHAR(600),
-	original_filename VARCHAR(600),
-	rcrd_type INT,
-	a_numb VARCHAR(128),
-	b_numb VARCHAR(128),
-	artm_type INT,
-	strt_call_dttm TIMESTAMP,
-	durn DECIMAL(10,0),
-	up_volumn DECIMAL(12,0),
-	down_volumn DECIMAL(12,0),
-	imsi_numb VARCHAR(64),
-	imei_numb VARCHAR(80),
-	lac VARCHAR(40),
-	cell_id VARCHAR(40),
-	sgsn_addr VARCHAR(60),
-	pdp_addr VARCHAR(60),
-	cdr_stts VARCHAR(4),
-	plmn VARCHAR(20),
-	rattype INT,
-	enode_b VARCHAR(40),
-	source_file_name VARCHAR(40),
-	file_rcrd_seqn INT,
-	file_date VARCHAR(50),
-	execution_id INT,
-	load_date TIMESTAMP,
-	load_user VARCHAR(80),
-	process_name VARCHAR(600),
-	load_date_p VARCHAR(50),
-	file_date_p VARCHAR(50),
-	hour_key_p int
+CREATE EXTERNAL TABLE ${DB_STAGE}.USAGE_DAIL_DOM_ROAMG_T01_EXT (
+    file_id INT,
+    file_name VARCHAR(600),
+    original_filename VARCHAR(600),
+    rcrd_type INT,
+    a_numb VARCHAR(128),
+    b_numb VARCHAR(128),
+    artm_type INT,
+    strt_call_dttm TIMESTAMP,
+    durn DECIMAL(10,0),
+    up_volumn DECIMAL(12,0),
+    down_volumn DECIMAL(12,0),
+    imsi_numb VARCHAR(64),
+    imei_numb VARCHAR(80),
+    lac VARCHAR(40),
+    cell_id VARCHAR(40),
+    sgsn_addr VARCHAR(60),
+    pdp_addr VARCHAR(60),
+    cdr_stts VARCHAR(4),
+    plmn VARCHAR(20),
+    rattype INT,
+    enode_b VARCHAR(40),
+    source_file_name VARCHAR(40),
+    file_rcrd_seqn INT,
+    file_date VARCHAR(50),
+    execution_id INT,
+    load_date TIMESTAMP,
+    load_user VARCHAR(80),
+    process_name VARCHAR(600),
+    load_date_p VARCHAR(50),
+    file_date_p VARCHAR(50),
+    hour_key_p int
 ) AS
 COPY 
 FROM 'hdfs://dtacprodnamenode/user/hive/warehouse/dtphto.db/dwo_md_data_roaming/*/*/*/*'
 PARQUET (hive_partition_cols='LOAD_DATE_P,FILE_DATE_P,HOUR_KEY_P',allow_no_match='true');
 
-CREATE TABLE ${DB_STAGE}.USAGE_DAIL_DOM_ROAMG_T01(
-	a_numb VARCHAR(128),
-	b_numb VARCHAR(128),
-	strt_call_dttm TIMESTAMP,
-	durn DECIMAL(10,0),
-	up_volumn DECIMAL(12,0),
-	down_volumn DECIMAL(12,0),
-	lac VARCHAR(40),
-	cell_id VARCHAR(40),
-	plmn VARCHAR(20),
-	file_date VARCHAR(50));
+CREATE TABLE ${DB_STAGE}.USAGE_DAIL_DOM_ROAMG_T01 (
+    a_numb VARCHAR(128),
+    b_numb VARCHAR(128),
+    strt_call_dttm TIMESTAMP,
+    durn DECIMAL(10,0),
+    up_volumn DECIMAL(12,0),
+    down_volumn DECIMAL(12,0),
+    lac VARCHAR(40),
+    cell_id VARCHAR(40),
+    plmn VARCHAR(20),
+    file_date VARCHAR(50));
 
 INSERT INTO ${DB_STAGE}.USAGE_DAIL_DOM_ROAMG_T01
 SELECT A_NUMB
@@ -97,76 +98,76 @@ AND CAST(FILE_DATE_P AS DATE) BETWEEN '${DATE_DATE}'::DATE AND '${NEXT_DATE_DATE
 --AND hour_key_p BETWEEN 0 AND 3;
 /*
 INSERT INTO ${DB_STAGE}.USAGE_DAIL_DOM_ROAMG_T01
-SELECT	a_numb,
-	b_numb,
-	strt_call_dttm,
-	durn,
-	up_volumn,
-	down_volumn,
-	lac,
-	cell_id,
-	plmn,
-	file_date
+SELECT    a_numb,
+    b_numb,
+    strt_call_dttm,
+    durn,
+    up_volumn,
+    down_volumn,
+    lac,
+    cell_id,
+    plmn,
+    file_date
 FROM ${DB_STAGE}.USAGE_DAIL_DOM_ROAMG_T01_EXT
 WHERE strt_call_dttm BETWEEN '${DATE_DATE} 00:00:00'::TIMESTAMP - 1 AND '${DATE_DATE} 23:59:59'::TIMESTAMP
 AND hour_key_p BETWEEN 4 AND 7;
 
 INSERT INTO ${DB_STAGE}.USAGE_DAIL_DOM_ROAMG_T01
-SELECT	a_numb,
-	b_numb,
-	strt_call_dttm,
-	durn,
-	up_volumn,
-	down_volumn,
-	lac,
-	cell_id,
-	plmn,
-	file_date
+SELECT    a_numb,
+    b_numb,
+    strt_call_dttm,
+    durn,
+    up_volumn,
+    down_volumn,
+    lac,
+    cell_id,
+    plmn,
+    file_date
 FROM ${DB_STAGE}.USAGE_DAIL_DOM_ROAMG_T01_EXT
 WHERE strt_call_dttm BETWEEN '${DATE_DATE} 00:00:00'::TIMESTAMP - 1 AND '${DATE_DATE} 23:59:59'::TIMESTAMP
 AND hour_key_p BETWEEN 8 AND 11;
 
 INSERT INTO ${DB_STAGE}.USAGE_DAIL_DOM_ROAMG_T01
-SELECT	a_numb,
-	b_numb,
-	strt_call_dttm,
-	durn,
-	up_volumn,
-	down_volumn,
-	lac,
-	cell_id,
-	plmn,
-	file_date
+SELECT    a_numb,
+    b_numb,
+    strt_call_dttm,
+    durn,
+    up_volumn,
+    down_volumn,
+    lac,
+    cell_id,
+    plmn,
+    file_date
 FROM ${DB_STAGE}.USAGE_DAIL_DOM_ROAMG_T01_EXT
 WHERE strt_call_dttm BETWEEN '${DATE_DATE} 00:00:00'::TIMESTAMP - 1 AND '${DATE_DATE} 23:59:59'::TIMESTAMP
 AND hour_key_p BETWEEN 12 AND 15;
 
 INSERT INTO ${DB_STAGE}.USAGE_DAIL_DOM_ROAMG_T01
-SELECT	a_numb,
-	b_numb,
-	strt_call_dttm,
-	durn,
-	up_volumn,
-	down_volumn,
-	lac,
-	cell_id,
-	plmn,
-	file_date
+SELECT    a_numb,
+    b_numb,
+    strt_call_dttm,
+    durn,
+    up_volumn,
+    down_volumn,
+    lac,
+    cell_id,
+    plmn,
+    file_date
 FROM ${DB_STAGE}.USAGE_DAIL_DOM_ROAMG_T01_EXT
 WHERE strt_call_dttm BETWEEN '${DATE_DATE} 00:00:00'::TIMESTAMP - 1 AND '${DATE_DATE} 23:59:59'::TIMESTAMP
 AND hour_key_p BETWEEN 16 AND 19;
 
 INSERT INTO ${DB_STAGE}.USAGE_DAIL_DOM_ROAMG_T01
-SELECT	a_numb,
-	b_numb,
-	strt_call_dttm,
-	durn,
-	up_volumn,
-	down_volumn,
-	lac,
-	cell_id,
-	plmn,
-	file_date
+SELECT    a_numb,
+    b_numb,
+    strt_call_dttm,
+    durn,
+    up_volumn,
+    down_volumn,
+    lac,
+    cell_id,
+    plmn,
+    file_date
 FROM ${DB_STAGE}.USAGE_DAIL_DOM_ROAMG_T01_EXT
 WHERE strt_call_dttm BETWEEN '${DATE_DATE} 00:00:00'::TIMESTAMP - 1 AND '${DATE_DATE} 23:59:59'::TIMESTAMP
 AND hour_key_p BETWEEN 20 AND 23;
@@ -181,7 +182,9 @@ SELECT ROAM.STRT_CALL_DTTM AS NTWK_ACTY_START_DTTM
       ,TRIM(ROAM.PLMN)||TRIM(ROAM.LAC)||TRIM(ROAM.CELL_ID) AS ORIGNG_CELL_SITE_ID
       ,LKP.SKEY_SUB_ID AS ORIGNG_SBSCRPN_ID
       ,ROAM.UP_VOLUMN + ROAM.DOWN_VOLUMN AS TTL_DATA_VOL_NUM
-      ,CASE WHEN ROAM.PLMN = '52047' THEN 'INOP0005' ELSE 'INOP0099' END AS ORIGNG_ROAMG_NTWK_OPR_ID
+      ,CASE  ROAM.PLMN WHEN '52047' THEN 'INOP0005' /*TOT*/
+                       WHEN '52099' THEN 'INOP0002' /*TrueMove*/
+                       ELSE 'INOP0099' /*DTAC to DTN*/ END AS ORIGNG_ROAMG_NTWK_OPR_ID
 /*    (Coalesce(Trim(A_NUMB),'') || '_' || Coalesce(Trim(B_NUMB),'') || '_' ||
     Coalesce(Cast(STRT_CALL_DTTM AS DATE)||'','') || '_'  ||
     Coalesce(Trim(Cast(STRT_CALL_DTTM AS CHAR(8))),'')  || '_'  ||
@@ -315,7 +318,7 @@ SELECT CALL_START_DT,
     TUMBON_CD,
     'DATA' AS SRVC_TYPE_NM,
     COMP_CD,
-    CAST(ACCT_TYPE_CD AS INT),
+    CAST(ACCT_TYPE_CD AS INT) AS ACCT_TYPE_CD,
     ACCT_CLASS_CD,
     AOU_SEG,
     VOL,
@@ -323,18 +326,18 @@ SELECT CALL_START_DT,
     CAST(NULL AS numeric(18,4)) AS RATE,
     ROAMG_NTWK_OPR_ID,
     ROAMG_NTWK_CONN,
-    CAST('${DATE_DATE} 00:00:00' AS TIMESTAMP) 	AS REC_START_DT,
-    CAST('9999-12-31 23:59:59' AS TIMESTAMP)	AS REC_END_DT,
-    0           		AS REC_DELETED_FLAG,
-    NULL        		AS CTL_ID,
-    NULL        		AS INS_PROC_NAME,
-    NULL        		AS INS_TXF_BATCHID,
-    NULL        		AS UPD_PROC_NAME,
-    NULL        		AS UPD_TXF_BATCHID ,
-    DATE '${DATE_DATE}'  	AS BUSINESS_DATE,
-    '${EXECUTION_ID}'		AS EXECUTION_ID,
-    '${PROCESS_NAME}'		AS PROCESS_NAME,
-    CURRENT_TIMESTAMP(0) 	AS DW_LAST_UPDATE_TIME
+    CAST('${DATE_DATE} 00:00:00' AS TIMESTAMP)  AS REC_START_DT,
+    CAST('9999-12-31 23:59:59' AS TIMESTAMP)    AS REC_END_DT,
+    0                   AS REC_DELETED_FLAG,
+    NULL                AS CTL_ID,
+    NULL                AS INS_PROC_NAME,
+    NULL                AS INS_TXF_BATCHID,
+    NULL                AS UPD_PROC_NAME,
+    NULL                AS UPD_TXF_BATCHID ,
+    DATE '${DATE_DATE}'      AS BUSINESS_DATE,
+    '${EXECUTION_ID}'        AS EXECUTION_ID,
+    '${PROCESS_NAME}'        AS PROCESS_NAME,
+    CURRENT_TIMESTAMP(0)     AS DW_LAST_UPDATE_TIME
 FROM ${DB_STAGE}.USAGE_DAIL_DOM_ROAMG_T05
 ;
 
