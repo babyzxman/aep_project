@@ -4,7 +4,7 @@
 #  Process name  :  FIN_MNTH_SUBR_CNTRB_MRGN
 #  Team          :  BI
 #  Developer     :  
-#  SA            :  Kosin Yodped
+#  SA            :  
 #  Description   :  
 #  --------------------------------------------------------------------
 #  Purpose       :  SQL Script to Vertica for Preparing T3
@@ -23,7 +23,7 @@
 #  Version   Changed By       Date               Descriptions
 #  ---------------------------------------------------------------------
 #  1.0                        2020-10-01         Initial Version
-#  2.0                        2022-08-01         Remove table DAIL_DOM_ROAM_DTL 
+#  2.0       Watcharin KO.    2022-08-01         Remove table DAIL_DOM_ROAM_DTL 
 #                                                and replace fix database to varibles
 #  ---------------------------------------------------------------------
 ######################################################################## */
