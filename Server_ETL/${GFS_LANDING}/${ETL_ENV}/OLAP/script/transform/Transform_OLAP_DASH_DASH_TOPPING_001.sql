@@ -23,6 +23,8 @@
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Wasin P.         11-11-2021         Initial Version
+#  2.0       Naruebej H.      21-06-2022         Add USSD212 for sub Chanel
+#  3.0		 Nattawut K.	  19-07-2022		 Add new column APP_ID,APP_NAME Table DTPVTA_DASH.DSB_TOPPING_REVN
 ########################################################################*/
 
 
@@ -351,6 +353,8 @@ insert into DTPVTA_DASH.DSB_TOPPING_REVN
 ,cnt
 ,revn_amnt
 ,PROC_DT
+,MDD_APP_ID
+,APP_NAME
 ,BUSINESS_DATE
 ,EXECUTION_ID   
 ,PROCESS_NAME   
@@ -415,17 +419,22 @@ select Z.ACCT_TYPE AS SUBR_TYPE
 , SUM(Z.NO_TXN) AS CNT
 , SUM(Z.REVN_AMT) AS REVN_AMNT
 , 'XXXX_XXXX' as PROC_DT 
+--## add MDD_APP_ID,APP_NAME Ref: SR86565
+, z.MDD_APP_ID
+, im.APP_NAME
 ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
 ,${EXECUTION_ID}::INT AS EXECUTION_ID   
 ,'DASH_TOPPING'    AS PROCESS_NAME   
 ,CURRENT_TIMESTAMP    AS DW_LAST_UPDATE_TIME
 FROM DTPVTA.FCT_DAIL_TOPPING AS z 
+left join DTPVTA.IM_DGT_MDD_APP_MASTER im
+on z.MDD_APP_ID = im.APP_ID
 WHERE 1= 1
 AND z.dt BETWEEN (SELECT MIN(start_dt) FROM p_date) AND  (SELECT MAX(end_dt) FROM p_date)
 AND (UPPER(Z.PKG_NM) NOT LIKE ('%INSTALLMENT%') AND UPPER(Z.PKG_NM) NOT LIKE ('%DV_FINANCING%'))
 				
 AND Z.REVN_AMT <> 0
-GROUP BY 1,2, 3, 4, 5, 6, 7, 8 ,9 ,10, 11, 12, 13, 14, 15, 16, 17, 18,19,20,21,22,23,26,27,28,29,30
+GROUP BY 1,2, 3, 4, 5, 6, 7, 8 ,9 ,10, 11, 12, 13, 14, 15, 16, 17, 18,19,20,21,22,23,26,27,28,29,30,31,32
 ;
 
 ------------------------------------------------------
@@ -881,6 +890,7 @@ INSERT INTO DTPVTA_DASH.DSB_PP_SUBR_TOPPING_LST6M
        WHEN CHNL_CAT = 'Digital' AND UPPER(CHNL_TYPE) LIKE '%SEM%' THEN 'SEM' 
        WHEN CHNL_CAT = 'CMT+CMP' AND CHNL_TYPE = 'PDCMPMKT' THEN '*500' 
        WHEN CHNL_CAT = 'CMT+CMP' AND CHNL_TYPE = 'USD103MM' THEN 'UMB' 
+       WHEN CHNL_CAT = 'CMT+CMP' AND CHNL_TYPE = 'USSD212'  THEN '*212'
        WHEN CHNL_CAT = 'CMT+CMP' AND CHNL_TYPE = 'USSD222'  THEN '*222' 
        ELSE 'Other' 
      END AS SUB_CHNL

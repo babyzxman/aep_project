@@ -104,7 +104,7 @@ fi
 # ======================================================== #
 mail_to="wiruhn.kupruchiwong@dtac.co.th; nittcha@dtac.co.th; worachatr.Chavalitporn@dtac.co.th"
 mail_subj="BNPL – Cancel Payment Report as of ${BUSINESSDATE}"
-mutt -s "${mail_subj}" "${mail_to}" -a ${Output_file} -b "vdsunisa@dtac.co.th" <  /dev/null
+mutt -s "${mail_subj}" "${mail_to}" -a ${Output_file} -b "wison.thongmun@dtac.co.th; vdsunisa@dtac.co.th" <  /dev/null
 
 RETURN_CODE=$?
 iecho  "+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++" | tee -a ${LOGFILE}

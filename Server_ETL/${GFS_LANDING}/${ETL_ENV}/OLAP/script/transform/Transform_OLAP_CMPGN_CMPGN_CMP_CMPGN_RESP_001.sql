@@ -26,6 +26,7 @@
 -- 10-11-2020   Sunis N.               Create Version 1.0
 -- 17-03-2022	Kosin Y.			   Fix DOM_AVG3_REVN_AMNT in case SIFT send 0 or
 --										 by get data from DTPVTA_MN.MN_MODEL_MAIN_PKG_PO_RPA
+-- 25-03-2022   Maytavee J.            Add Column CMP_SYSTEM,TRANS_TYPE Support Project Pelatro 
 -- =====================================================================================================================
 
 ------------------------------------
@@ -385,6 +386,8 @@ INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
       ,UPD_PROC_NAME
       ,UPD_TXF_BATCHID
       ,BUSINESS_DATE
+      ,CMP_SYSTEM
+      ,TRANS_TYPE
 )
 SELECT
        RESP.FLOWID
@@ -435,6 +438,8 @@ SELECT
       ,NULL AS UPD_PROC_NAME
       ,NULL AS UPD_TXF_BATCHID
       ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
+      ,'SIFT' AS CMP_SYSTEM
+      ,'REALTIME' AS TRANS_TYPE
 FROM TMP_CMP_RESP RESP;
 
 

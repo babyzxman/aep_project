@@ -1,0 +1,661 @@
+########################################
+# Script Name    : Export_UPSELLING_PRFRME_PO_D.sh
+# Description    : export file to landing zone for commission
+# Script Author  : Kosin Y
+# Created Date   : 2018-10-04
+# Change Log :
+# 2018-10-04 : Kosin Y        : Initiated
+# 2019-05-27 : Khachornpop W.    : Q108551 Copper : Modify semantic & outbound - SR325667
+# 2019-08-16 : Anon Y.           : Tuning Condition LEFT JOIN PDUVREDW.CMP_CMPGN_CONTACT,PDUVRCMN.SNP_SBSCRPN_POP
+# 2020-01-06 : Sunisa N.         : SR344458 : IR Go-Travel reporting  - add condition for IR Go Travel Package
+# 2020-06-11 : Kosin Y.		  : Add -30 days in where condition Period of (Contact Date - 4) -30
+# 2020-09-08 : Nattapon B. On Header remove system table migration to Vertica
+# 2022-07-23 : Watcharin KO.    : Change VoltageSecureAccess To SecureAccess
+# 2022-08-17 : Nattawoot K.    : Change   SecureAccess To VoltageSecureAccess
+########################################
+
+
+#-- Get Varible Parameter --#
+. ~${LOGNAME}/EDW.cfg
+
+#-- Get Configuration file --#
+. ${TDENV}/EDW/CONF/TD/Global_Configuration.inc
+
+#-- Get Configuration file --#
+. ${TDENV}/EDW/CONF/TD/Database_Component.inc
+
+
+TOTAL_ROWS=0
+
+Usage()
+{
+  echo "usage: ${PROGNAME} [ProcessName] [DatabaseName] [TableName] [ExportFile] [LogFile] [BusinessDate]"
+}
+
+if [ $# -eq 6 ]
+then
+  PROCESS_NAME=$1
+  DB=$2
+  TABLE_NAME=$3
+  EXPORT_FILE_NAME=$4
+  LOG_FILE_EXPORT=$5
+  BUSINESSDATE=$6
+else
+  Usage
+  return 9
+fi
+
+# ================================================================================== #
+# Export Path Name: /PROD/EDW/OUTPUT/OUTBOUND/YYYYMMDD/                              #
+# Export File Name: Top20All_<YYYYMM>.txt                                            #
+# ================================================================================== #
+
+#FileTemp="${OutboundLogPath}/Outbound_GetMnth_${PROCESS_NAME}.tmp"
+LogFileTemp="${OutboundLogPath}/Outbound_${PROCESS_NAME}_Find_Retention_Disc.log"
+
+DISC_SQL=$(echo "
+
+
+DROP TABLE IF EXISTS ${STGDB}.TEMP_OB_DAIL_CMPGN_TRNS_UPSLL_PREFRME_PKG_PO_D;
+
+CREATE TABLE ${STGDB}.TEMP_OB_DAIL_CMPGN_TRNS_UPSLL_PREFRME_PKG_PO_D
+AS
+SELECT DISTINCT
+    A.ACCT_ID, 
+    A.CURR_SBSCRPN_ID, 
+    TO_DATE(A.UPSLL_PACK_STRT_DTTM::VARCHAR(30), 'YYYY-MM-DD') AS UPSLL_PACK_STRT_DT,
+    A.CURR_OFFER_ID,
+    CURR_PKG.FEE_RATE AS CURR_PKG_FEE,
+    PREV_PKG.FEE_RATE AS PREV_MNTH_PKG_FEE,
+    CAST(SOSH.PACK_STRT_DTTM AS TIMESTAMP(6)) AS PREV_MNTH_PKG_STRT_DTTM,
+    CAST(SOSH.PACK_END_DTTM AS TIMESTAMP(6)) AS PREV_MNTH_PKG_END_DTTM,
+    CURR_PKG.PACK_CD,
+    CURR_PKG.OFFER_CLASS_NM,
+    PREV_PKG.PACK_CD AS PREV_MNTH_PKG_CD,
+    CURR_PKG.PACK_TYPE_GRP_CD AS CURR_PKG_EIS,
+    PREV_PKG.PACK_TYPE_GRP_CD AS PREV_MNTH_PKG_EIS
+FROM ${TGTVDB}.DAIL_CMPGN_TRNS A
+INNER JOIN ${TGTVDB}.CMP_CMPGN_OFFER AS CCO
+    ON CCO.CMPGN_OFFER_CD = A.CMPGN_OFFER_CD
+INNER JOIN ${TGTVDB}.MAPP_PACK AS CURR_PKG
+    ON CURR_PKG.OFFER_ID = A.CURR_OFFER_ID
+
+LEFT OUTER JOIN ${TGTVDB}.ODS_CCB_SC_USER AS EMP
+ON EMP.USER_CODE = A.USERCODE
+
+LEFT OUTER JOIN ${TGTVDB}.ODS_CCB_SC_USER_CHNL AS UCHNL
+ON EMP.USER_CHNL = UCHNL.USER_CHNL
+
+/* FIND PREVIOUS MAIN PACK */
+LEFT JOIN ${DB_BASE}.DWR_CCB_CS_SPKD_PCN SOSH
+ON A.CURR_SBSCRPN_ID = SOSH.SBSCRPN_ID
+AND SOSH.PACK_TYPE = 10
+AND CAST(SOSH.PACK_STRT_DTTM AS DATE) <= LAST_DAY(ADD_MONTHS(A.UPSLL_PACK_STRT_DTTM, -1))    
+LEFT JOIN ${DB_AGG}.MAPP_PACK AS PREV_PKG
+ON SOSH.PACK_CODE = PREV_PKG.PACK_CD
+WHERE TO_DATE(A.RESP_DTTM::VARCHAR(30), 'YYYY-MM-DD') = DATE'${BUSINESSDATE}' -1
+    AND Upper(A.CMPGN_TYPE) = 'INBOUND'
+    AND Upper(A.ACCT_TYPE_NM) = 'POSTPAID'
+    AND Upper(A.FULFIL_STAT_CD) = 'SUCCESS'
+    AND  UCHNL.CHNL_TYPE = '03'
+    AND A.RESP_STTS IN ('Accept' , 'Reject') ;
+
+UPDATE ${STGDB}.TEMP_OB_DAIL_CMPGN_TRNS_UPSLL_PREFRME_PKG_PO_D
+SET CURR_PKG_FEE = FEE_RATE_X
+FROM
+(
+	SELECT   
+		A.CURR_SBSCRPN_ID AS CURR_SBSCRPN_ID_X
+		,A.PACK_CD AS CURR_PKG_CD_X
+	 	,D.FEE_RATE AS FEE_RATE_X
+	FROM ${STGDB}.TEMP_OB_DAIL_CMPGN_TRNS_UPSLL_PREFRME_PKG_PO_D AS A 
+	INNER JOIN ${DB_AGG}.DIM_PKG_MAIN AS C
+		ON A.ACCT_ID = C.ACCT_ID
+		AND  (DATE '${BUSINESSDATE}' -1) BETWEEN (CAST(C.PKG_START_DT AS DATE) -1) AND COALESCE(CAST(C.PKG_END_DT AS DATE), DATE'9999-12-31')
+	LEFT JOIN ${DB_AGG}.MAPP_PACK AS D
+		ON C.PKG_ID = D.OFFER_ID
+	WHERE A.CURR_PKG_EIS  = 'W9' 
+	AND C.PKG_TYPE_GRP_CD = 'W8' 
+	AND A.OFFER_CLASS_NM = 'Main'  
+	LIMIT 1 OVER (PARTITION BY  A.CURR_SBSCRPN_ID  ORDER BY C.PKG_START_DT DESC)
+) AS P
+WHERE CURR_SBSCRPN_ID = P.CURR_SBSCRPN_ID_X
+AND PACK_CD = P.CURR_PKG_CD_X ; 
+
+DROP TABLE IF EXISTS ${STGDB}.TEMP_OB_DAIL_CMPGN_TRNS_SHRE_UPSL_PRFRME_PKG_PO_D;
+
+CREATE  TABLE ${STGDB}.TEMP_OB_DAIL_CMPGN_TRNS_SHRE_UPSL_PRFRME_PKG_PO_D  AS  (
+SELECT CURR_SBSCRPN_ID 
+	,ACCT_ID	
+	,PACK_CD
+ 	,CURR_PKG_FEE 
+ 	,NSUBR
+ 	,PKG_FEE_SHRE/  NSUBR  AS PKG_FEE_SHRE
+FROM (
+	SELECT  DISTINCT 
+		A.CURR_SBSCRPN_ID 
+		,A.ACCT_ID	
+		,A.PACK_CD
+		,A.CURR_PKG_FEE 
+		,A.CURR_PKG_FEE  AS PKG_FEE_SHRE
+		,COALESCE(NULLIFZERO(COUNT(DISTINCT B.SBSCRPN_ID)),1) AS NSUBR
+	FROM ${STGDB}.TEMP_OB_DAIL_CMPGN_TRNS_UPSLL_PREFRME_PKG_PO_D AS A 
+	LEFT JOIN ${DB_BASE}.DWR_CCB_CS_SUBR_PCN AS B
+	ON A.ACCT_ID = B.CUST_NUMB 
+	AND  (DATE '${BUSINESSDATE}' -1) BETWEEN CAST(SWON_DTTM AS DATE) AND COALESCE(CAST(SWOF_DTTM AS DATE), DATE'9999-12-31')
+	WHERE A.CURR_PKG_EIS IN ('W8', 'W9') 
+	AND A.OFFER_CLASS_NM = 'Main'
+	GROUP BY 1,2,3,4,5 
+	) t1
+);
+
+DROP TABLE IF EXISTS ${STGDB}.TMP_OB_PKG_RETENTION_DISC_PKG_PRFRME_PO;
+
+CREATE TABLE ${STGDB}.TMP_OB_PKG_RETENTION_DISC_PKG_PRFRME_PO
+AS
+SELECT
+ A.SBSCRPN_ID
+,P.CURR_OFFER_ID
+,B.DISC_PERCENT
+,P.CURR_PKG_FEE
+,B.PKG_FEE_EXCL_VAT
+,B.PKG_CD 
+,B.PROD_NM 
+,B.CYCL_TYPE
+,A.PKG_START_DT
+,A.PKG_END_DT
+,A.LAST_CHNGD_BY
+,A.EXPR_FLAG
+,ROW_NUMBER() OVER(PARTITION BY A.SBSCRPN_ID,P.CURR_OFFER_ID ORDER BY A.PKG_START_DT) ROW_SEQ
+FROM (SELECT DISTINCT A.CURR_SBSCRPN_ID, 
+             A.UPSLL_PACK_STRT_DT,
+             A.CURR_OFFER_ID,
+             COALESCE(SHR_PKG.PKG_FEE_SHRE,A.CURR_PKG_FEE) CURR_PKG_FEE
+    FROM ${STGDB}.TEMP_OB_DAIL_CMPGN_TRNS_UPSLL_PREFRME_PKG_PO_D AS A
+    LEFT JOIN ${STGDB}.TEMP_OB_DAIL_CMPGN_TRNS_SHRE_UPSL_PRFRME_PKG_PO_D AS SHR_PKG 
+      ON A.ACCT_ID = SHR_PKG.ACCT_ID
+     AND A.CURR_SBSCRPN_ID = SHR_PKG.CURR_SBSCRPN_ID
+     )AS P
+INNER JOIN ${TODSDB}.DIM_PKG_SPLMNTRY AS A
+ ON P.CURR_SBSCRPN_ID = A.SBSCRPN_ID
+INNER JOIN ${TODSDB}.DIM_PROD AS B
+ ON A.PKG_CD = B.PKG_CD
+AND B.PROD_CAT = 'DISCOUNT'
+AND B.PROD_SUB_CAT = 'RETENTION'
+AND CAST(B.PKG_EXPR_DT AS DATE) >= CAST(A.PKG_START_DT AS DATE)  -- fix DIM_PROD dup
+WHERE 1=1
+AND (DATE '${BUSINESSDATE}' -1) BETWEEN CAST(A.PKG_START_DT AS DATE) AND CAST(A.PKG_END_DT AS DATE)
+AND TO_CHAR(A.PKG_START_DT,'YYYYMM')::INT < TO_CHAR(P.UPSLL_PACK_STRT_DT,'YYYYMM')::INT  -- Choose Retention Package which has start package before main package
+;   
+
+CREATE LOCAL TEMP TABLE VOL_PKG_RETENTION_DISC_RECURS ON COMMIT PRESERVE ROWS AS
+WITH RECURSIVE VOL_ADDI_PKG_DISC_RECURS(SBSCRPN_ID, CURR_OFFER_ID, PKG_FEE_AFTER_DISC,  DISCOUNT_AMNT, ROW_SEQ) AS (
+SELECT SBSCRPN_ID
+,CURR_OFFER_ID
+,CURR_PKG_FEE - (CASE WHEN DISC_PERCENT > 0 THEN (CURR_PKG_FEE*(DISC_PERCENT/100)) ELSE PKG_FEE_EXCL_VAT END) AS PKG_FEE_AFTER_DISC
+,CASE WHEN DISC_PERCENT > 0 THEN (CURR_PKG_FEE*(DISC_PERCENT/100)) ELSE PKG_FEE_EXCL_VAT END AS DISCOUNT_AMNT
+,ROW_SEQ
+FROM ${STGDB}.TMP_OB_PKG_RETENTION_DISC_PKG_PRFRME_PO
+WHERE ROW_SEQ = 1
+UNION
+SELECT A.SBSCRPN_ID
+,A.CURR_OFFER_ID
+,B.PKG_FEE_AFTER_DISC - (CASE WHEN A.DISC_PERCENT > 0 THEN (B.PKG_FEE_AFTER_DISC*(A.DISC_PERCENT/100)) ELSE A.PKG_FEE_EXCL_VAT END)
+,CASE WHEN A.DISC_PERCENT > 0 THEN (B.PKG_FEE_AFTER_DISC*(A.DISC_PERCENT/100)) ELSE A.PKG_FEE_EXCL_VAT END AS DISCOUNT_AMNT
+,A.ROW_SEQ
+FROM ${STGDB}.TMP_OB_PKG_RETENTION_DISC_PKG_PRFRME_PO A
+JOIN VOL_ADDI_PKG_DISC_RECURS B
+  ON A.SBSCRPN_ID = B.SBSCRPN_ID
+ AND A.CURR_OFFER_ID = B.CURR_OFFER_ID
+ AND A.ROW_SEQ = B.ROW_SEQ + 1
+)
+SELECT *
+FROM VOL_ADDI_PKG_DISC_RECURS
+;
+
+
+DROP TABLE IF EXISTS   ${STGDB}.TMP_OB_PKG_DISC_UPSELLING_PRFRME;
+
+CREATE  TABLE ${STGDB}.TMP_OB_PKG_DISC_UPSELLING_PRFRME  AS  (
+SELECT SBSCRPN_ID
+     ,CURR_OFFER_ID
+     ,SUM(DISCOUNT_AMNT) AS DISCOUNT_AMNT
+ FROM VOL_PKG_RETENTION_DISC_RECURS
+ GROUP BY 1,2
+);
+")
+
+
+#. ${MasterBteq} -db "${DB}" -md "command" -cm "${DISC_SQL}" -ef "${LogFileTemp}" -lf "${LogFileTemp}"
+vsql -qtc "${DISC_SQL}" >  ${LogFileTemp}  2>&1
+
+if [ $? -ne 0 ]
+then
+    iecho "ERR: See Log File (${LogFileTemp})" | tee -a ${LOGFILE}
+    return 9
+else
+    rm -f ${LogFileTemp}    
+fi
+
+EXPORT_SQL=$(echo "
+--Header
+SELECT
+    'RTR/HOL Code'                           ,
+    'Sale Code'                              ,
+    'Agent Name'                             ,
+    'OMR User Code'                          ,
+    'User Location Code'                     ,
+    'Group Channel'                          ,
+    'Channel'                                ,
+    'Sub Channel'                            ,
+    'Shelf Type'                             ,
+    'Apply Status'                           ,
+    'Telephone Type'                         ,
+    'Account Number'                         ,
+    'Mobile Number'                          ,
+    'Switch On Date'                         ,
+    'Switch off date'                        ,
+    'Current subscriber Status'              ,
+    'Company Code'                           ,
+    'Current Package Group Code'             ,
+    'Current Package Group Name'             ,
+    'Current Package Code'                   ,
+    'Current Package Name'                   ,
+    'Current Package Fee'                    ,
+    'Upsell Package Group Code'              ,
+    'Upsell Package Code'                    ,
+    'Upsell Package Name'                    ,
+    'Upsell Package Type'                    ,
+    'Upsell Package type One time/Recurring' ,
+    'Upsell Package Category'                ,
+    'Upsell Package Fee'                     ,
+    'Upsell Package Effective Date Time'     ,
+    'Upsell Package End Date Time'           ,
+    'Upsell Package Apply Date Time'         ,
+    'Upsell Package Expire Date'             ,
+    'Upsell Package Expire by'               ,
+    'Domestic ARPU avg. 3M'                  ,
+    'Transaction Date'                       ,
+    'BI Business Date'                       ,
+    'Sales Type'                             ,
+------------ Retention Disc --------------
+    'Upsell Package Fee with discount & PK sharing',
+    'Inct dom ARPU avg3M to Fee with discount',
+    'Retention Discount flag'
+;
+
+
+--Data
+SELECT COALESCE(TO_CHAR(A.RTR_CD),'') AS 'RTR/HOL Code'
+    ,COALESCE(TO_CHAR(A.SALEAGENTCODE),'') AS 'Sale Code'
+    ,COALESCE(TO_CHAR(EMP.USER_NAME),'') AS 'Agent Name'
+    ,COALESCE(TO_CHAR(A.USERCODE),'') AS 'OMR User Code'
+    ,COALESCE(TO_CHAR(EMP.LOCN_CODE),'') AS 'User Location Code'
+    ,COALESCE(TO_CHAR(A.OFFER_CHNL),'') AS 'Group Channel'
+    ,COALESCE(TO_CHAR(CCC.INTRCT_CHNL),'') AS 'Channel'
+    ,COALESCE(TRIM(CAST((CASE WHEN A.USERCODE = 'ESVDBCMP' THEN 'ESV_DASHBOARD'
+                              WHEN A.USERCODE = 'ESVCMP' THEN 'ESV_PACKAGE'
+                              WHEN A.USERCODE = 'DTCMP' THEN 'DTACWEB_HOME'
+                              WHEN A.USERCODE = 'DTSHCMP' THEN 'DTACWEB_SHELF'
+                              WHEN A.USERCODE = 'DTLDPCMP' THEN 'DTACWEB_LDP'
+                              ELSE UCHNL.USER_CHNL_DESC END) AS VARCHAR(255))),'') AS 'Sub Channel'
+    ,COALESCE(TRIM(CAST(CCC.INTRC_POINT  AS VARCHAR(255))),'') AS 'Shelf Type'
+    ,COALESCE(TRIM(CAST(CASE WHEN A.RESP_STTS = 'Accept' THEN 'Take' ELSE 'Not Take' END  AS VARCHAR(255))),'') AS 'Apply Status'
+    ,COALESCE(TO_CHAR(A.ACCT_TYPE_NM),'') AS 'Telephone Type'
+    ,COALESCE(TO_CHAR(A.ACCT_ID),'') AS 'Account Number'
+    --,COALESCE(TO_CHAR(${DB_BASE}.SECUREACCESS('AlphaNumeric',A.MSISDN)),'') AS 'Mobile Number'
+    ,COALESCE(TO_CHAR(VoltageSecureAccess(A.MSISDN USING PARAMETERS format='AlphaNumeric', config_dfs_path='/voltagesecure/conf')),'') AS 'Mobile Number'
+    ,COALESCE(TO_CHAR(PP.SWON_DT,'YYYY-MM-DD HH:MI:SS'),'') AS 'Switch On Date'
+    ,COALESCE(TRIM(CAST((CASE WHEN PP.SBSCRPN_STAT_CD = 'O' THEN PP.SWOF_DT END) AS VARCHAR(19))),'') AS 'Switch off date'
+    ,COALESCE(TO_CHAR(PP.SBSCRPN_STAT_CD),'') AS 'Current subscriber Status'
+    ,COALESCE(TO_CHAR(PP.COMP_CD),'') AS 'Company Code'
+    ,COALESCE(TO_CHAR(A.PACK_GRP_CD),'') AS 'Current Package Group Code'
+    ,COALESCE(TO_CHAR(A.PACK_GRP_NM),'') AS 'Current Package Group Name'
+    ,COALESCE(TO_CHAR(CURR_PKG.PACK_CD),'') AS 'Current Package Code'
+    ,COALESCE(TO_CHAR(CURR_PKG.PACK_NM),'') AS 'Current Package Name'
+    ,COALESCE(TO_CHAR(CURR_PKG.FEE_RATE::DECIMAL(10,2)),'') AS 'Current Package Fee'
+    ,COALESCE(TRIM(CAST(NullIf(CCO.PACK_GRP_CD,'NULL') AS VARCHAR(255))),'') AS 'Upsell Package Group Code'
+    ,COALESCE(TO_CHAR(UPSLL_PKG.PACK_CD),'') AS 'Upsell Package Code'
+    ,COALESCE(TO_CHAR(UPSLL_PKG.PACK_NM),'') AS 'Upsell Package Name'
+    ,COALESCE(TO_CHAR(UPSLL_PKG.OFFER_CLASS_NM),'') AS 'Upsell Package Type'
+    ,COALESCE(TO_CHAR(UPSLL_PRD.CYCL_TYPE),'-') AS 'Upsell Package type One time/Recurring'
+    ,COALESCE(TO_CHAR(UPSLL_PKG.PDTP_NM),'') AS 'Upsell Package Category'
+    ,COALESCE(TO_CHAR(UPSLL_PKG.FEE_RATE::DECIMAL(10,2)),'') AS 'Upsell Package Fee'
+    ,COALESCE(TO_CHAR(A.UPSLL_PACK_STRT_DTTM,'YYYY-MM-DD HH:MI:SS'),'') AS 'Upsell Package Effective Date Time'
+    ,COALESCE(TO_CHAR(A.UPSLL_PACK_END_DTTM,'YYYY-MM-DD HH:MI:SS'),'') AS 'Upsell Package End Date Time'
+    ,COALESCE(TO_CHAR(A.RESP_DTTM,'YYYY-MM-DD HH:MI:SS'),'') AS 'Upsell Package Apply Date Time'
+    ,COALESCE(TO_CHAR(COALESCE(PKG_M.PKG_END_DT,PKG_A.PKG_END_DT),'YYYY-MM-DD HH:MI:SS'),'') AS 'Upsell Package Expire Date'
+    ,COALESCE(TRIM(CAST(COALESCE(PKG_M.LAST_CHNGD_BY,PKG_A.LAST_CHNGD_BY) AS VARCHAR(255))),'') AS 'Upsell Package Expire by'
+    ,COALESCE(TO_CHAR(A.DOM_AVG3_REVN_AMNT::DECIMAL(10,2)),'') AS 'Domestic ARPU avg. 3M'
+    ,COALESCE(TO_CHAR(A.RESP_DTTM,'YYYY-MM-DD'),'') AS 'Transaction Date'
+    ,COALESCE(TO_CHAR(Current_Timestamp(0),'YYYY-MM-DD HH:MI:SS'),'') AS 'BI Business Date'
+    ,CAST(CASE WHEN UPPER(CCC.INTRC_POINT)  LIKE ('%DOWNSELL') THEN 'Downsell' WHEN UPPER(CCC.INTRC_POINT)  LIKE ('DOWNSELL') THEN 'Downsell'
+               WHEN UPPER(CCC.INTRC_POINT) LIKE 'DOWNSELL%' THEN 'Downsell-Retention'
+               ELSE 'Upsell'
+          END AS VARCHAR(50))
+    ,COALESCE(CASE WHEN UPSLL_PKG.OFFER_CLASS_NM = 'Main' 
+                       THEN TO_CHAR((COALESCE(SHR_PKG.PKG_FEE_SHRE, UPSLL_PKG.FEE_RATE) - COALESCE(PKG_DISC.DISCOUNT_AMNT,0))::DECIMAL(10,2))
+                   WHEN UPPER(UPSLL_PKG.OFFER_CLASS_NM) = 'SUPPLEMENTARY' AND UPSLL_PKG.PDTP_NM = 'DISCOUNT_RETENTION'
+                       THEN TO_CHAR(((CASE WHEN UPSLL_PRD.DISC_PERCENT > 0 THEN (CURR_PKG.FEE_RATE*(UPSLL_PRD.DISC_PERCENT/100)) ELSE UPSLL_PRD.PKG_FEE_EXCL_VAT END)*-1)::DECIMAL(10,2)) END,'')
+   -- main only - dom
+    ,COALESCE(TO_CHAR((CASE WHEN UPSLL_PKG.OFFER_CLASS_NM = 'Main' 
+                                           THEN ((COALESCE(SHR_PKG.PKG_FEE_SHRE, UPSLL_PKG.FEE_RATE) - COALESCE(PKG_DISC.DISCOUNT_AMNT,0))  - ZEROIFNULL(A.DOM_AVG3_REVN_AMNT))::DECIMAL(10,2)
+                                           END::DECIMAL(10,2))
+                     )
+              ,'')
+    ,CASE WHEN UPPER(UPSLL_PKG.OFFER_CLASS_NM) = 'SUPPLEMENTARY' AND UPSLL_PKG.PDTP_NM = 'DISCOUNT_RETENTION'
+              THEN 'Y'
+              ELSE 'N' END 
+    FROM ${TGTVDB}.DAIL_CMPGN_TRNS AS A
+    --LEFT OUTER JOIN ${TGTVDB}.CMP_CMPGN_CONTACT AS CCC	
+	LEFT OUTER JOIN 
+	(
+	  SELECT CCC.* 
+	  FROM  ${TGTVDB}.CMP_CMPGN_CONTACT AS CCC
+      WHERE CCC.CONTACT_DTTM::DATE BETWEEN (DATE'${BUSINESSDATE}' -4)-30 AND DATE'${BUSINESSDATE}' -1
+      AND CCC.CONTACT_ID IN  ( SELECT CONTACT_ID FROM  ${TGTVDB}.DAIL_CMPGN_TRNS A
+      WHERE TO_DATE(A.RESP_DTTM::VARCHAR(30), 'YYYY-MM-DD') = DATE'${BUSINESSDATE}' -1
+	  	AND Upper(A.CMPGN_TYPE) = 'INBOUND'
+	  	AND Upper(A.ACCT_TYPE_NM) = 'POSTPAID'
+	  	AND Upper(A.FULFIL_STAT_CD) = 'SUCCESS'
+	  	AND A.RESP_STTS IN ('Accept' , 'Reject')  ) 
+	) AS CCC	
+    ON  CCC.CONTACT_ID = A.CONTACT_ID
+	AND CCC.SUBR_ID = A.SUBR_ID
+	AND CCC.CONTACT_DTTM = A.CONTACT_DTTM
+	--AND CCC.CONTACT_DTTM BETWEEN (DATE'${BUSINESSDATE}' -4) AND DATE'${BUSINESSDATE}' -1
+    --LEFT OUTER JOIN ${TODSDB}.SNP_SBSCRPN_POP AS PP	
+    LEFT OUTER JOIN 
+	(    
+      SELECT DISTINCT PP.* 
+	  FROM ${TODSDB}.SNP_SBSCRPN_POP AS PP  
+	  JOIN ${TGTVDB}.DAIL_CMPGN_TRNS A
+      ON  PP.ACCT_ID = A.ACCT_ID
+      AND PP.MSISDN = A.MSISDN
+      AND PP.DAY_ID = CAST(A.RESP_DTTM AS DATE)
+      AND PP.DAY_ID BETWEEN (DATE'${BUSINESSDATE}' -4) AND DATE'${BUSINESSDATE}' -1
+      AND TO_DATE(A.RESP_DTTM::VARCHAR(30), 'YYYY-MM-DD') = DATE'${BUSINESSDATE}' -1
+	  	AND Upper(A.CMPGN_TYPE) = 'INBOUND'
+	  	AND Upper(A.ACCT_TYPE_NM) = 'POSTPAID'
+	  	AND Upper(A.FULFIL_STAT_CD) = 'SUCCESS'
+	  	AND A.RESP_STTS IN ('Accept' , 'Reject')       
+    ) AS PP			
+    ON  PP.ACCT_ID = A.ACCT_ID
+    AND PP.MSISDN = A.MSISDN
+    AND PP.DAY_ID = CAST(A.RESP_DTTM AS DATE)
+    --ND PP.DAY_ID BETWEEN (DATE'${BUSINESSDATE}' -4) AND DATE'${BUSINESSDATE}' -1
+
+    LEFT OUTER JOIN ${TGTVDB}.ODS_CCB_SC_USER AS EMP
+    ON EMP.USER_CODE = A.USERCODE
+
+    LEFT OUTER JOIN ${TGTVDB}.ODS_CCB_SC_USER_CHNL AS UCHNL
+    ON EMP.USER_CHNL = UCHNL.USER_CHNL
+
+    LEFT OUTER JOIN ${TGTVDB}.MAPP_PACK AS CURR_PKG
+    ON CURR_PKG.OFFER_ID = A.CURR_OFFER_ID
+
+    LEFT OUTER JOIN ${TGTVDB}.CMP_CMPGN_OFFER AS CCO
+    ON CCO.CMPGN_OFFER_CD = A.CMPGN_OFFER_CD
+
+    LEFT OUTER JOIN (SELECT * FROM (
+                     SELECT *
+                            ,Row_Number() Over(PARTITION BY PACK_CD ORDER BY REC_START_DT DESC) as Row_Numb
+                     FROM ${TGTVDB}.MAPP_PACK
+                    --  QUALIFY Row_Number() Over(PARTITION BY PACK_CD ORDER BY REC_START_DT DESC) = 1
+                    ) T
+                    WHERE T.Row_Numb=1
+                     ) AS UPSLL_PKG
+    ON CCO.PACK_CD = UPSLL_PKG.PACK_CD
+
+    LEFT OUTER JOIN (SELECT * FROM (
+                     SELECT *
+                        ,Row_Number() Over(PARTITION BY PKG_CD ORDER BY PROD_ID DESC) As Row_Numb
+                    FROM ${OLPDB}.DIM_PROD
+                    -- QUALIFY Row_Number() Over(PARTITION BY PKG_CD ORDER BY PROD_ID DESC) = 1
+                    ) T
+                    WHERE T.Row_Numb=1
+                    ) AS UPSLL_PRD
+    ON CCO.PACK_CD = UPSLL_PRD.PKG_CD
+
+    LEFT OUTER JOIN ${TODSDB}.DIM_PKG_MAIN AS PKG_M
+    ON PKG_M.SBSCRPN_ID = A.CURR_SBSCRPN_ID
+    AND PKG_M.PKG_CD = CCO.PACK_CD
+    AND PKG_M.PKG_START_DT BETWEEN A.UPSLL_PACK_STRT_DTTM - INTERVAL '5' SECOND  AND A.UPSLL_PACK_STRT_DTTM + INTERVAL '5' SECOND
+
+    LEFT OUTER JOIN ${TODSDB}.DIM_PKG_SPLMNTRY AS PKG_A
+    ON PKG_A.SBSCRPN_ID = A.CURR_SBSCRPN_ID
+    AND PKG_A.PKG_CD = CCO.PACK_CD
+    AND PKG_A.PKG_START_DT BETWEEN A.UPSLL_PACK_STRT_DTTM - INTERVAL '5' SECOND  AND A.UPSLL_PACK_STRT_DTTM + INTERVAL '5' SECOND
+    -- G-Able Table
+    -- LEFT JOIN ${TGTVDB}.MAST_IR_GO_TRVL AS MIR
+	LEFT JOIN ${DB_BASE}.DEF_MAST_IR_GO_TRVL AS MIR
+    ON  CCO.PACK_CD = MIR.PKG_CD_A
+
+    /* Retetion Discount */
+    LEFT JOIN ${STGDB}.TMP_OB_PKG_DISC_UPSELLING_PRFRME  AS PKG_DISC
+    ON  A.CURR_SBSCRPN_ID = PKG_DISC.SBSCRPN_ID
+    AND A.CURR_OFFER_ID = PKG_DISC.CURR_OFFER_ID
+
+    LEFT JOIN ${STGDB}.TEMP_OB_DAIL_CMPGN_TRNS_SHRE_UPSL_PRFRME_PKG_PO_D AS SHR_PKG 
+      ON SHR_PKG.PACK_CD = UPSLL_PKG.PACK_CD
+     AND A.CURR_SBSCRPN_ID = SHR_PKG.CURR_SBSCRPN_ID
+
+    WHERE TO_DATE(A.RESP_DTTM::VARCHAR(30), 'YYYY-MM-DD') = DATE'${BUSINESSDATE}' -1
+    AND Upper(A.CMPGN_TYPE) = 'INBOUND'
+    AND Upper(A.ACCT_TYPE_NM) = 'POSTPAID'
+    AND Upper(A.FULFIL_STAT_CD) = 'SUCCESS'
+    AND  UCHNL.CHNL_TYPE = '03'
+    AND A.RESP_STTS IN ('Accept' , 'Reject') 
+	AND MIR.PKG_CD_A IS NULL /*Exclude IR Go travel package*/;
+
+/*-- SR344458 : IR Go-Travel reporting */
+
+SELECT 
+     COALESCE(TO_CHAR(A.RTR_CD),'') AS 'RTR/HOL Code'
+    ,COALESCE(TO_CHAR(A.SALEAGENTCODE),'') AS 'Sale Code'
+    ,COALESCE(TO_CHAR(EMP.USER_NAME),'') AS 'Agent Name'
+    ,COALESCE(TO_CHAR(A.USERCODE),'') AS 'OMR User Code'
+    ,COALESCE(TO_CHAR(EMP.LOCN_CODE),'') AS 'User Location Code'
+    ,COALESCE(TO_CHAR(A.OFFER_CHNL),'') AS 'Group Channel'
+    ,COALESCE(TO_CHAR(CCC.INTRCT_CHNL),'') AS 'Channel'
+    ,COALESCE(TRIM(CAST((CASE WHEN A.USERCODE = 'ESVDBCMP' THEN 'ESV_DASHBOARD'
+                            WHEN A.USERCODE = 'ESVCMP' THEN 'ESV_PACKAGE'
+                            WHEN A.USERCODE = 'DTCMP' THEN 'DTACWEB_HOME'
+                            WHEN A.USERCODE = 'DTSHCMP' THEN 'DTACWEB_SHELF'
+                            WHEN A.USERCODE = 'DTLDPCMP' THEN 'DTACWEB_LDP'
+                            ELSE UCHNL.USER_CHNL_DESC END) AS VARCHAR(255))),'') AS 'Sub Channel'
+    ,COALESCE(TRIM(CAST(CCC.INTRC_POINT  AS VARCHAR(255))),'') AS 'Shelf Type'
+    ,COALESCE(TRIM(CAST(CASE WHEN A.RESP_STTS = 'Accept' THEN 'Take' ELSE 'Not Take' END  AS VARCHAR(255))),'') AS 'Apply Status'
+    ,COALESCE(TO_CHAR(A.ACCT_TYPE_NM),'') AS 'Telephone Type'
+    ,COALESCE(TO_CHAR(A.ACCT_ID),'') AS 'Account Number'
+    ,COALESCE(TO_CHAR(VoltageSecureAccess(A.MSISDN USING PARAMETERS format='AlphaNumeric', config_dfs_path='/voltagesecure/conf')),'') AS 'Mobile Number'
+--    ,COALESCE(TO_CHAR(${DB_BASE}.SECUREACCESS('Alphanumeric', A.MSISDN) ),'') AS 'Mobile Number'
+    ,COALESCE(TO_CHAR(PP.SWON_DT,'YYYY-MM-DD HH:MI:SS'),'') AS 'Switch On Date'
+    ,COALESCE(TRIM(CAST((CASE WHEN PP.SBSCRPN_STAT_CD = 'O' THEN PP.SWOF_DT END) AS VARCHAR(19))),'') AS 'Switch off date'
+    ,COALESCE(TO_CHAR(PP.SBSCRPN_STAT_CD),'') AS 'Current subscriber Status'
+    ,COALESCE(TO_CHAR(PP.COMP_CD),'') AS 'Company Code'
+    ,COALESCE(TO_CHAR(A.PACK_GRP_CD),'') AS 'Current Package Group Code'
+    ,COALESCE(TO_CHAR(A.PACK_GRP_NM),'') AS 'Current Package Group Name'
+    ,COALESCE(TO_CHAR(CURR_PKG.PACK_CD),'') AS 'Current Package Code'
+    ,COALESCE(TO_CHAR(CURR_PKG.PACK_NM),'') AS 'Current Package Name'
+    ,COALESCE(TO_CHAR(CURR_PKG.FEE_RATE::DECIMAL(10,2)),'') AS 'Current Package Fee'
+    ,COALESCE(TRIM(CAST(NullIf(CCO.PACK_GRP_CD,'NULL') AS VARCHAR(255))),'') AS 'Upsell Package Group Code'
+    ,COALESCE(TO_CHAR(UPSLL_PKG.PACK_CD),'') AS 'Upsell Package Code'
+    ,COALESCE(TO_CHAR(UPSLL_PKG.PACK_NM),'') AS 'Upsell Package Name'
+    ,COALESCE(TO_CHAR(UPSLL_PKG.OFFER_CLASS_NM),'') AS 'Upsell Package Type'
+    ,COALESCE(TO_CHAR(UPSLL_PRD.CYCL_TYPE),'-') AS 'Upsell Package type One time/Recurring'
+    ,COALESCE(TO_CHAR(UPSLL_PKG.PDTP_NM),'') AS 'Upsell Package Category'
+    --,COALESCE(TO_CHAR(UPSLL_PKG.FEE_RATE::DECIMAL(10,2)),'') AS 'Upsell Package Fee'
+	,COALESCE(TO_CHAR(A.PKG_FEE_B::DECIMAL(10,2)),'') AS 'Upsell Package Fee'
+    ,COALESCE(TO_CHAR(A.UPSLL_PACK_STRT_DTTM,'YYYY-MM-DD HH:MI:SS'),'') AS 'Upsell Package Effective Date Time'
+    ,COALESCE(TO_CHAR(A.UPSLL_PACK_END_DTTM,'YYYY-MM-DD HH:MI:SS'),'') AS 'Upsell Package End Date Time'
+    ,COALESCE(TO_CHAR(A.RESP_DTTM,'YYYY-MM-DD HH:MI:SS'),'') AS 'Upsell Package Apply Date Time'
+    ,COALESCE(TO_CHAR(A.PKG_END_DT,'YYYY-MM-DD HH:MI:SS'),'') AS 'Upsell Package Expire Date'
+    ,COALESCE(TO_CHAR(A.LAST_CHNGD_BY),'') AS 'Upsell Package Expire by'
+    ,COALESCE(TO_CHAR(A.DOM_AVG3_REVN_AMNT::DECIMAL(10,2)),'') AS 'Domestic ARPU avg. 3M'
+    ,COALESCE(TO_CHAR(A.RESP_DTTM,'YYYY-MM-DD'),'') AS 'Transaction Date'
+    ,COALESCE(TO_CHAR(Current_Timestamp(0),'YYYY-MM-DD HH:MI:SS'),'') AS 'BI Business Date'
+    ,CAST(CASE WHEN UPPER(CCC.INTRC_POINT)  LIKE ('%DOWNSELL') THEN 'Downsell' WHEN UPPER(CCC.INTRC_POINT)  LIKE ('DOWNSELL') THEN 'Downsell'
+        WHEN UPPER(CCC.INTRC_POINT) LIKE 'DOWNSELL%' THEN 'Downsell-Retention'
+        ELSE 'Upsell'
+        END AS VARCHAR(50))
+    ,''
+    ,''
+    ,'N'
+     FROM 
+	(
+	SELECT 
+	PKG_A.SBSCRPN_ID,
+	PKG_A.PKG_CD,    
+	PKG_A.PKG_END_DT  ,
+    PKG_A.LAST_CHNGD_BY,
+    PKG_A.EXPR_FLAG,
+	MIR.PKG_FEE_B , 
+	A.*
+	FROM ${TODSDB}.DIM_PKG_SPLMNTRY AS PKG_A
+    -- G-Able Table
+    -- INNER JOIN ${TGTVDB}.MAST_IR_GO_TRVL AS MIR
+	INNER JOIN ${DB_BASE}.DEF_MAST_IR_GO_TRVL AS MIR
+    ON  PKG_A.PKG_CD = MIR.PKG_CD_A
+    INNER JOIN ${TGTVDB}.CMP_CMPGN_OFFER AS CCO
+    ON  PKG_A.PKG_CD = CCO.PACK_CD
+	INNER JOIN ${TGTVDB}.DAIL_CMPGN_TRNS AS A
+    ON  PKG_A.SBSCRPN_ID = A.CURR_SBSCRPN_ID
+    AND CCO.CMPGN_OFFER_CD = A.CMPGN_OFFER_CD
+    AND PKG_A.PKG_START_DT BETWEEN A.UPSLL_PACK_STRT_DTTM - INTERVAL '5' SECOND  AND A.UPSLL_PACK_STRT_DTTM + INTERVAL '5' SECOND
+    WHERE PKG_A.PKG_END_DT =  DATE'${BUSINESSDATE}' -1
+    AND TO_DATE(A.RESP_DTTM::VARCHAR(30), 'YYYY-MM-DD') BETWEEN ADD_MONTHS(DATE'${BUSINESSDATE}',-1) -1   AND DATE'${BUSINESSDATE}' - 1
+    AND UPPER(A.CMPGN_TYPE) = 'INBOUND'
+    AND UPPER(A.ACCT_TYPE_NM) = 'POSTPAID'
+    AND UPPER(A.FULFIL_STAT_CD) = 'SUCCESS'
+    AND A.RESP_STTS IN ('Accept' , 'Reject') 
+	AND PKG_A.LAST_CHNGD_BY = 'WSMSDTN'
+    ) A
+
+    INNER JOIN ${TGTVDB}.CMP_CMPGN_OFFER AS CCO
+    ON A.CMPGN_OFFER_CD = CCO.CMPGN_OFFER_CD 
+	
+	LEFT OUTER JOIN 
+	(
+	   SELECT 
+	     CCC.CONTACT_ID,
+	     CCC.CONTACT_DT,
+             CCC.CONTACT_DTTM,
+	     CCC.SUBR_ID,
+	     CCC.INTRC_POINT,
+	     CCC.INTRCT_CHNL
+	   FROM  ${TGTVDB}.CMP_CMPGN_CONTACT AS CCC
+	   INNER JOIN 
+	   ( SELECT DISTINCT A.CONTACT_ID 
+         FROM ${TODSDB}.DIM_PKG_SPLMNTRY AS PKG_A
+        -- G-Able Table
+        -- INNER JOIN ${TGTVDB}.MAST_IR_GO_TRVL AS MIR
+	     INNER JOIN ${DB_BASE}.DEF_MAST_IR_GO_TRVL AS MIR
+         ON  PKG_A.PKG_CD = MIR.PKG_CD_A
+         INNER JOIN ${TGTVDB}.CMP_CMPGN_OFFER AS CCO
+         ON  PKG_A.PKG_CD = CCO.PACK_CD
+	     INNER JOIN ${TGTVDB}.DAIL_CMPGN_TRNS AS A
+         ON  PKG_A.SBSCRPN_ID = A.CURR_SBSCRPN_ID
+         AND CCO.CMPGN_OFFER_CD = A.CMPGN_OFFER_CD
+         AND PKG_A.PKG_START_DT BETWEEN A.UPSLL_PACK_STRT_DTTM - INTERVAL '5' SECOND  AND A.UPSLL_PACK_STRT_DTTM + INTERVAL '5' SECOND
+         WHERE PKG_A.PKG_END_DT =  DATE'${BUSINESSDATE}' -1
+	 AND TO_DATE(A.RESP_DTTM::VARCHAR(30), 'YYYY-MM-DD') BETWEEN ADD_MONTHS(DATE'${BUSINESSDATE}',-1) -1   AND DATE'${BUSINESSDATE}' - 1
+         AND UPPER(A.CMPGN_TYPE) = 'INBOUND'
+         AND UPPER(A.ACCT_TYPE_NM) = 'POSTPAID'
+         AND UPPER(A.FULFIL_STAT_CD) = 'SUCCESS'
+         AND A.RESP_STTS IN ('Accept' , 'Reject') 
+		 AND PKG_A.LAST_CHNGD_BY = 'WSMSDTN'
+	   ) PKG_A
+       ON  CCC.CONTACT_ID  = PKG_A.CONTACT_ID
+       AND CCC.CONTACT_DT  BETWEEN ADD_MONTHS(DATE'${BUSINESSDATE}',-1) -4 AND DATE'${BUSINESSDATE}'  -1
+	) AS CCC
+        ON CCC.CONTACT_ID = A.CONTACT_ID
+
+    LEFT OUTER JOIN 
+	(    
+      SELECT 
+	       PO.DAY_ID
+	      ,PO.SBSCRPN_ID 
+	      ,PO.SBSCRPN_STAT_CD
+	      ,PO.SWON_DT 
+		  ,PO.SWOF_DT
+		  ,PO.SBSCRPN_LAST_SSPND_CD
+		  ,PO.SBSCRPN_LAST_SSPND_DT 
+          ,PO.COMP_CD
+	  FROM ${TODSDB}.SNP_SBSCRPN_POP AS PO  
+	  INNER JOIN 
+	   ( SELECT  PKG_A.SBSCRPN_ID, A.RESP_DTTM 
+         FROM ${TODSDB}.DIM_PKG_SPLMNTRY AS PKG_A
+        -- G-Able Table
+        -- INNER JOIN ${TGTVDB}.MAST_IR_GO_TRVL AS MIR
+	     INNER JOIN ${DB_BASE}.DEF_MAST_IR_GO_TRVL AS MIR
+         ON  PKG_A.PKG_CD = MIR.PKG_CD_A
+         INNER JOIN ${TGTVDB}.CMP_CMPGN_OFFER AS CCO
+         ON  PKG_A.PKG_CD = CCO.PACK_CD
+	     INNER JOIN ${TGTVDB}.DAIL_CMPGN_TRNS AS A
+         ON  PKG_A.SBSCRPN_ID = A.CURR_SBSCRPN_ID
+         AND CCO.CMPGN_OFFER_CD = A.CMPGN_OFFER_CD
+         AND PKG_A.PKG_START_DT BETWEEN A.UPSLL_PACK_STRT_DTTM - INTERVAL '5' SECOND  AND A.UPSLL_PACK_STRT_DTTM + INTERVAL '5' SECOND
+         WHERE PKG_A.PKG_END_DT =  DATE'${BUSINESSDATE}' -1
+	 AND TO_DATE(A.RESP_DTTM::VARCHAR(30), 'YYYY-MM-DD') BETWEEN ADD_MONTHS(DATE'${BUSINESSDATE}',-1) -1   AND DATE'${BUSINESSDATE}' - 1
+         AND UPPER(A.CMPGN_TYPE) = 'INBOUND'
+         AND UPPER(A.ACCT_TYPE_NM) = 'POSTPAID'
+         AND UPPER(A.FULFIL_STAT_CD) = 'SUCCESS'
+         AND A.RESP_STTS IN ('Accept' , 'Reject') 
+		 AND PKG_A.LAST_CHNGD_BY = 'WSMSDTN'
+	   ) PKG_A 
+	  ON  PKG_A.SBSCRPN_ID = PO.SBSCRPN_ID 
+      AND PO.DAY_ID = CAST(PKG_A.RESP_DTTM AS DATE)
+      AND PO.DAY_ID BETWEEN ADD_MONTHS(DATE'${BUSINESSDATE}',-1) -4 AND DATE'${BUSINESSDATE}'  -1
+    ) AS PP
+    ON A.SBSCRPN_ID = PP.SBSCRPN_ID 
+    AND CAST(A.RESP_DTTM AS DATE) = PP.DAY_ID 
+	
+    LEFT OUTER JOIN ${TGTVDB}.ODS_CCB_SC_USER AS EMP
+    ON A.USERCODE = EMP.USER_CODE 
+
+    LEFT OUTER JOIN ${TGTVDB}.ODS_CCB_SC_USER_CHNL AS UCHNL
+    ON EMP.USER_CHNL = UCHNL.USER_CHNL
+
+    LEFT OUTER JOIN ${TGTVDB}.MAPP_PACK AS CURR_PKG
+    ON A.CURR_OFFER_ID = CURR_PKG.OFFER_ID 
+
+    LEFT OUTER JOIN (SELECT * FROM (
+                    SELECT *
+                        ,ROW_NUMBER() OVER(PARTITION BY PACK_CD ORDER BY REC_START_DT DESC) AS ROW_NUMB
+                     FROM ${TGTVDB}.MAPP_PACK
+                    --  QUALIFY ROW_NUMBER() OVER(PARTITION BY PACK_CD ORDER BY REC_START_DT DESC) = 1
+                    ) T
+                    WHERE T.ROW_NUMB =1
+                     ) AS UPSLL_PKG
+    ON A.PKG_CD  = UPSLL_PKG.PACK_CD
+
+    LEFT OUTER JOIN (SELECT * FROM (
+                    SELECT *
+                        ,ROW_NUMBER() OVER(PARTITION BY PKG_CD ORDER BY PROD_ID DESC) AS ROW_NUMB
+                    FROM ${OLPDB}.DIM_PROD
+                    -- QUALIFY ROW_NUMBER() OVER(PARTITION BY PKG_CD ORDER BY PROD_ID DESC) = 1
+                    ) T
+                    WHERE T.ROW_NUMB =1
+                    ) AS UPSLL_PRD
+    ON A.PKG_CD  = UPSLL_PRD.PKG_CD
+    WHERE UCHNL.CHNL_TYPE = '03' ;
+")
+
+# ======================================================== #
+# Call FastExport Mode for Export data from Teradata table #
+# ======================================================== #
+. ${MasterFxp} -tb "${TABLE_NAME}" -db "${DB}" -md "command" -cm "${EXPORT_SQL}" -ef "${EXPORT_FILE_NAME}" -lf "${LOG_FILE_EXPORT}"
+
+#vsql -qtc "${EXPORT_SQL}" -o "${EXPORT_FILE_NAME}"
+
+RETURN_CODE=$?
+TOTAL_ROWS=${ACTIVITY_COUNT}
+
+if [ ${RETURN_CODE} -ne 0 ]
+then
+  iecho "ERR: Export file Fail" | tee -a ${LOGFILE}
+  iecho "ERR: See Log File (${LOG_FILE_EXPORT})" | tee -a ${LOGFILE}
+  return 9
+fi
+

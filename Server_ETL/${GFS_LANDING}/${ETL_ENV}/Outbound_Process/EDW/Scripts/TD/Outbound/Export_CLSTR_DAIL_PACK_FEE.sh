@@ -112,9 +112,9 @@ echo "Log Details  		: ${MESSAGE_BODY}"
 #porntipS@dtac.co.th; manthana.thongkam@dtac.co.th; watcharin.kn@diserve.co.th
 if [ ${CHECK_ROW} -gt 0 ]
 then
-        mutt -e "set Content-Type: text/html" -s "${mailsubj}" "jurairatS@dtac.co.th; panitthV@dtac.co.th; manthana.thongkam@dtac.co.th; palakorn@dtac.co.th; thanid.thampaisarn@dtac.co.th; porntipS@dtac.co.th" -a ${EXPORT_FILE_NAME} -b "sasipin@inteltion.com;"  < ${htmlfile}
+        mutt -e "set Content-Type: text/html" -s "${mailsubj}" "jurairatS@dtac.co.th; panitthV@dtac.co.th; manthana.thongkam@dtac.co.th; wichaya.kongkua@dtac.co.th; thanid.thampaisarn@dtac.co.th; porntipS@dtac.co.th" -a ${EXPORT_FILE_NAME} -b "sasipin@inteltion.com;"  < ${htmlfile}
 else
-        mutt -e "set Content-Type: text/html" -s "${mailsubj}" "jurairatS@dtac.co.th; panitthV@dtac.co.th; manthana.thongkam@dtac.co.th; palakorn@dtac.co.th; thanid.thampaisarn@dtac.co.th; porntipS@dtac.co.th" -b "sasipin@inteltion.com;"  < ${htmlfile}
+        mutt -e "set Content-Type: text/html" -s "${mailsubj}" "jurairatS@dtac.co.th; panitthV@dtac.co.th; manthana.thongkam@dtac.co.th; wichaya.kongkua@dtac.co.th; thanid.thampaisarn@dtac.co.th; porntipS@dtac.co.th" -b "sasipin@inteltion.com;"  < ${htmlfile}
 fi
 
 

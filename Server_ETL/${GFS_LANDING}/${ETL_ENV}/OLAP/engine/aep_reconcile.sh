@@ -14,6 +14,7 @@
 #                                       - step check output format to support negative number
 # 2021-08-20   Sunisa N.      : Fix bug - func mysql_update_log_pattern : add condition config_id
 # 2021-09-16   Sunisa N.      : Fix bug - func reconcile_pattern_03 : add config_id for calculate reconcile_lasted_value
+# 2021-10-10   Sunisa N.      : Add error_handling_html to email alert
 # 2022-03-18   Sunisa N.      : Add schedule_type,schedule_day to filter reconcile scenario
 ##################################################################################################
 
@@ -168,7 +169,7 @@ reconcile_pattern_01() # compare source and target
     "
 
     mysql_insert_log_pattern "${mysql_sql_log}"
-    iecho "  Execute Source SQL:${INPUT_SOURCE_CONN}:${INPUT_SOURCE_SQL}"
+    #iecho "  Execute Source SQL:${INPUT_SOURCE_CONN}:${INPUT_SOURCE_SQL}"
     if [ "${INPUT_SOURCE_CONN}" == "VERTICA" ];then
         vsql_cmd "${INPUT_SOURCE_SQL}" > ${OUTPUT_SOURCE_SQL} 2>${OUTPUT_SOURCE_SQL}.error #Write only error output
         if [ $? -ne 0 ];then
@@ -402,6 +403,7 @@ send_mail_alert()
         ,'|',COALESCE(CAST(target_percent_avg_diff AS CHAR),'-')
         ,'|',COALESCE(CAST(OWNER_EMAIL AS CHAR),'-')
         ,'|',COALESCE(CAST((case when STATUS <> 'PASS' then '#FF0000' /*red*/else '#000000'/*black*/ end)  AS CHAR),'')
+        ,'|',COALESCE(ERROR_HANDLING_HTML,'-')
         ) as  txt
         from (
         select
@@ -420,6 +422,7 @@ send_mail_alert()
         ,coalesce(cfg.target_percent_avg_diff,cfg.target_percent_avg_diff_warning) as target_percent_avg_diff
         ,cfg.NOTIFICATION_FLAG
         ,cfg.OWNER_EMAIL
+        ,cfg.ERROR_HANDLING_HTML
         FROM  aepprod.aep_reconcile_process_log as lg
         inner join aepprod.aep_reconcile_process_config as cfg
         on    lg.process_name = cfg.process_name
@@ -428,12 +431,13 @@ send_mail_alert()
         where  lg.process_name = '${PROCESS_NAME}'
         and    lg.execution_id = '${EXECUTION_ID}'
         and    cfg.OWNER_EMAIL = '${mailownr}'
-        group by 1,2,3,8,9,10,11,12) lg order by lg.config_id;
+        group by 1,2,3,8,9,10,11,12,13) lg order by lg.config_id;
         "
         mysql_cmd "${sql_alert}" "-N" > ${log_detail}.export
 
     mailsubj="${PROCESS_STATUS} Reconcile process ${PROCESS_NAME} as of ${BUSINESSDATEYYYY_MM_DD}"
     message_body="Reconcilation for process ${PROCESS_NAME} is ${PROCESS_STATUS} , Please verify reconcile result as table below."
+    message_footer=""
 
 
    htmlfile=/gfs_landing1/dtac/OLAP/log/reconcile/Mail_content_${PROCESS_NAME}.html
@@ -481,6 +485,9 @@ send_mail_alert()
     echo "<tbody>"
     while read xLine
     do
+        status=`echo "${xLine}" | awk -F"|" '{print $3}'`
+        footer=`echo "${xLine}" | awk -F"|" '{print $12}'|sed 's/\\rn//g'`
+
         echo "<tr>"
 
         echo "${xLine}" | awk -F"|" '{print "<td style=\"font-size:11px;color:"$11";text-align:center\">"$2"</td>"}'
@@ -493,10 +500,22 @@ send_mail_alert()
 		echo "${xLine}" | awk -F"|" '{print "<td style=\"font-size:11px;color:"$11";text-align:center\">"$9"</td>"}'
 
         echo "</tr>"
+
+        if [ "${status}" == "ERROR" ]&&[ "${footer}" != "-" ]
+        then
+          if [ "z${message_footer}" != "z${footer}" ]
+          then
+            message_footer="${message_footer}${footer}"
+          fi
+        fi
     done < ${log_detail}.export
 
     echo "</tbody>"
     echo "</table>"
+
+    echo "<p style=\"font-family:'verdana';font-size: 10px\">"
+    echo "${message_footer}"
+    echo "</p>"
 
     echo "<br/><br/>"
     echo "Best Regards,<br/>"
@@ -508,9 +527,8 @@ send_mail_alert()
 
 echo ${htmlfile}
 
-mutt -e "my_hdr Content-Type: text/html" -s "${mailsubj}" "${mailownr}" -c "BIOperationSupportTeam@dtac.co.th; TechMDTACAEP@TechMahindra.com; anon.y@ppbk-it.com; pattarinnapas.d@aware.co.th;" -b "nathawoot.k@ppbk-it.com; sunisa@intelligence.co.th" < ${htmlfile}
-#mutt -e "my_hdr Content-Type: text/html" -s "${mailsubj}" "${mailownr}" < ${htmlfile}
-
+mutt -e "my_hdr Content-Type: text/html" -s "${mailsubj}" "${mailownr}" -c "BIOperationSupportTeam@dtac.co.th; TechMDTACAEP@TechMahindra.com; anon.y@ppbk-it.com; pattarinnapas.d@aware.co.th;" -b "nathawoot.k@ppbk-it.com" < ${htmlfile}
+#mutt -e "my_hdr Content-Type: text/html" -s "${mailsubj}" "${mailownr}" -c "sunisa@intelligence.co.th" < ${htmlfile}
 
 done
     

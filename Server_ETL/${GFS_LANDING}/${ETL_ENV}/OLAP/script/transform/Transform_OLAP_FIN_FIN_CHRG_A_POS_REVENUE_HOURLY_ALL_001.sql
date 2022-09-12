@@ -24,6 +24,7 @@
 #  ---------------------------------------------------------------------
 #  1.0       Sasipin S.     2021-07-19         Initial Version
 #  2.0       Kanokwan R.    2022-03-18         Add new column: PARTITION_KEY and change command delete to drop parition
+#  3.0       Sunisa N.      2022-08-18         Modify partition key column
 #  ---------------------------------------------------------------------
 ######################################################################## */
 
@@ -195,7 +196,8 @@ SELECT
 	CALL_DATE,
 	BUSINESS_DATE,
 	BUSINESS_HOUR,
-	CAST(BUSINESS_DATE||' '||BUSINESS_HOUR||':00:05' AS TIMESTAMP) AS PARTITION_KEY -- Add column for partition
+	--CAST(BUSINESS_DATE||' '||BUSINESS_HOUR||':00:05' AS TIMESTAMP) AS PARTITION_KEY -- Add column for partition
+        CAST(TO_CHAR(DAY_ID,'YYYY-MM-DD')||' '||BUSINESS_HOUR||':00:05' AS TIMESTAMP) AS PARTITION_KEY -- Add column for partition
 	
 FROM ${DB_STAGE}.FINANCE_A_POS_REVENUE_HOURLY_CHRG_ALL
 ;

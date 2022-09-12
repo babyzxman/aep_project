@@ -22,7 +22,8 @@
 #  CHANGE HISTORY:
 #  VERSION   CHANGED BY            DATE            DESCRIPTIONS
 #  ---------------------------------------------------------------------
-#  1.0		KRAILAS S.	           22-02-2021	   INITIAL VERSION
+#  1.0	     KRAILAS S.	           22-02-2021	   INITIAL VERSION
+#  2.0       Sunisa N.             31-08-2022      Modify condition ADDR_TYP ='01'  to ADDR_TYP = 'Legal Address'
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
@@ -537,8 +538,9 @@ SELECT
 	,CSAD.PVNC_NM AS LEGL_PROVNC_NM
 	FROM V_CS_SUBR_ALL AS V_SUBR
 	LEFT OUTER JOIN DTPVTB.DWR_CUSTOMER_PARTY_ADDR_HIST AS CSAD
-	ON V_SUBR.CUST_NUMB = CSAD.ACCT_ID
-	AND ADDR_TYP ='01' AND CAST('${DATE_DATE}' || ' 00:00:00' AS TIMESTAMP(6)) BETWEEN RCRD_STRT_DT and RCRD_END_DT
+	ON  V_SUBR.CUST_NUMB = CSAD.ACCT_ID
+	AND CSAD.ADDR_TYP = 'Legal Address' --ADDR_TYP ='01' 
+        AND CAST('${DATE_DATE}' || ' 00:00:00' AS TIMESTAMP(6)) BETWEEN CSAD.RCRD_STRT_DT and CSAD.RCRD_END_DT
 ;
 	
 	

@@ -27,7 +27,7 @@
 --# ----------------------------------------------------------------------
 --# 2022-01-21        Watcharin Ko.          Initial Version
 --# 2022-03-01        Watcharin Ko.          SR70468 Postpaid Performance
---# 2022-06-22        Krailas S		.          SR81473: BIRPT038 Sales survival - Change KNOXGUARD_FLG condition
+--# 2022-06-22	      Krailas S.	     SR81473: BIRPT038 Sales survival - Change KNOXGUARD_FLG condition
 --# --------------------------------------------------------------------------
 --##########################################################################--
 
@@ -446,7 +446,7 @@ SELECT
        WHEN J.SPCL_TYPE_CD = 'A79' THEN 'DTN Postpaid Nice SIM'
        WHEN J.SPCL_TYPE_CD = 'A60' THEN 'Trinet Postpaid SIM'
        WHEN J.SPCL_TYPE_CD = 'B73' THEN 'Lucky DTN'
-       WHEN J.SPCL_TYPE_CD = 'C09' THEN 'Lucky_12year DTNÂ  Postpaid sim'
+       WHEN J.SPCL_TYPE_CD = 'C09' THEN 'Lucky_12year DTN  Postpaid sim'
        WHEN J.SPCL_TYPE_CD = 'D91' THEN 'Lucky zodiac - DTN'
        WHEN J.SPCL_TYPE_CD = 'C22' THEN 'Lucky 599'
        WHEN J.SPCL_TYPE_CD = 'B43' THEN 'dtac Premium Silver SIM'
@@ -460,7 +460,7 @@ SELECT
        WHEN J.SPCL_TYPE_CD = 'C16' THEN 'Lucky 5 star-DTN'
        WHEN J.SPCL_TYPE_CD = 'C12' THEN 'Horo 699 - dtac'
        WHEN J.SPCL_TYPE_CD = 'C15' THEN 'Lucky 5 star-dtac'
-       WHEN J.SPCL_TYPE_CD = 'B74' THEN 'Lucky GoldÂ  DTN'
+       WHEN J.SPCL_TYPE_CD = 'B74' THEN 'Lucky Gold  DTN'
        WHEN J.SPCL_TYPE_CD = 'C23' THEN 'Nice Lucky 899'
        WHEN J.SPCL_TYPE_CD = 'C01' THEN 'Lucky Gold dtac'
        ------  N'' Pare add 2020-07-21

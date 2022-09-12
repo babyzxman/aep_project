@@ -19,6 +19,8 @@
 -- Change Date  Changed By             Change Description
 -- -----------  ---------------------  ---------------------------------------------------------------------------------
 -- 28-10-2021   Sunisa N.              Create Version 1.0
+-- 01-06-2022   Sunisa N.              Modify condition for SIM_TYPE
+-- 07-06-2022   Sunisa N.              Add column MOST_USED_XXXX
 -- ======================================================================================================================
  
 -----------------------------------------------------------
@@ -44,6 +46,11 @@ INSERT INTO ${DB_AGG_DASH}.DAIL_PERF_PP_REVN
       ,PROVINCE_EN
       ,AMPHUR_EN
       ,TUMBON_EN
+      ,MOST_USED_ZONE_EN
+      ,MOST_USED_CLSTR_NM
+      ,MOST_USED_PROVINCE_EN
+      ,MOST_USED_AMPHUR_EN
+      ,MOST_USED_TUMBON_EN
       ,RTR_CD
       ,DTR_CD
       ,NSUBR
@@ -74,9 +81,11 @@ INSERT INTO ${DB_AGG_DASH}.DAIL_PERF_PP_REVN
 SELECT
        REVN_DT AS DAY_ID
       ,SUBR_TYPE
-      ,CASE WHEN SIM_TYPE IN ('Cambodia', 'Myanmar') THEN SIM_TYPE --'Migrant SIM'
+      /*,CASE WHEN SIM_TYPE IN ('Cambodia', 'Myanmar') THEN SIM_TYPE --'Migrant SIM'
             WHEN SIM_TYPE IN ('Tourist') THEN 'Tourist SIM'
        ELSE 'Mass SIM' END AS SIM_TYPE
+      */
+      ,SIM_TYPE
       ,CHANNEL
       ,SALE_CHANNEL
       ,COALESCE(ZONE_EN ,'unknown') AS ZONE_EN
@@ -84,6 +93,11 @@ SELECT
       ,COALESCE(PROVINCE_EN , 'unknown') AS PROVINCE_EN
       ,COALESCE(AMPHUR_EN , 'unknown') AS AMPHUR_EN
       ,COALESCE(TUMBON_EN , 'unknown') AS TUMBON_EN
+      ,COALESCE(MOST_USED_ZONE_EN,'unknown') AS MOST_USED_ZONE_EN
+      ,COALESCE(MOST_USED_CLSTR_NM,'unknown') AS MOST_USED_CLSTR_NM
+      ,COALESCE(MOST_USED_PROVINCE_EN,'unknown') AS MOST_USED_PROVINCE_EN
+      ,COALESCE(MOST_USED_AMPHUR_EN,'unknown') AS MOST_USED_AMPHUR_EN
+      ,COALESCE(MOST_USED_TUMBON_EN,'unknown') AS MOST_USED_TUMBON_EN
       ,RTR_CD
       ,DTR_CD
       ,COUNT(1) AS NSUBR
@@ -112,7 +126,7 @@ SELECT
       ,CURRENT_TIMESTAMP AS DW_LAST_UPDATE_TIME
 FROM  ${DB_AGG_DASH}.DAIL_PP_SUBR_REVN
 WHERE REVN_DT BETWEEN LAST_DAY(ADD_MONTHS(DATE '${DATE_DATE}', -2))+1 AND DATE '${DATE_DATE}'
-GROUP BY 1,2,3,4,5,6,7,8,9,10,11,12
+GROUP BY 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17
 ;
 
 

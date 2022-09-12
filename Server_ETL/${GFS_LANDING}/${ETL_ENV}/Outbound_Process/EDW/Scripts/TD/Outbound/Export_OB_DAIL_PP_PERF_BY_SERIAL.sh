@@ -8,6 +8,9 @@
 # Change Log History : 
 # Changed By       Date <YYYY-MM-DD>  Descriptions
 # Watcharin Ko.    2022-04-20         Initial Version
+# Watcharin Ko.    2022-07-06         Change condition : first character rtr_cd equal to 5, replace it as value null.
+#                                     column RTR_CD,RTR_NM,RTR_STAT,RTR_TYPE,RTR_SUB_TYPE, RTR_SEGMENT, RTR_CHNL_SUB_TYPE
+# Nattawoot K.      2022-08-17        Change   SecureAccess To VoltageSecureAccess
 #=================================================================================================
 
 #-- Get Varible Parameter --#
@@ -345,7 +348,7 @@ do
 
     SELECT
          COALESCE(CHANNEL,'')                                                    ||'|'||
-         COALESCE(RTR_CHNL_SUB_TYPE,'')                                          ||'|'||
+         COALESCE(CASE WHEN SUBSTR(RTR_CD,1,1) ::INT != 5 THEN RTR_CHNL_SUB_TYPE ELSE '' END,'') ||'|'||
          COALESCE(ZONE_EN,'')                                                    ||'|'||
          COALESCE(CLSTR_CD,'')                                                   ||'|'||
          COALESCE(CLSTR_NM,'')                                                   ||'|'||
@@ -354,11 +357,11 @@ do
          COALESCE(TUMBON_TH,'')                                                  ||'|'||
          COALESCE(DTR_CD,'')                                                     ||'|'||
          COALESCE(DTR_NM,'')                                                     ||'|'||
-         COALESCE(RTR_CD,'')                                                     ||'|'||
-         COALESCE(RTR_NM,'')                                                     ||'|'||
-         COALESCE(RTR_TYPE,'')                                                   ||'|'||
-         COALESCE(RTR_SUB_TYPE,'')                                               ||'|'||
-         COALESCE(RTR_SEGMENT,'')                                                ||'|'||
+         COALESCE(CASE WHEN SUBSTR(RTR_CD,1,1) ::INT != 5 THEN RTR_CD ELSE '' END,'') ||'|'||
+         COALESCE(CASE WHEN SUBSTR(RTR_CD,1,1) ::INT != 5 THEN RTR_NM ELSE '' END,'') ||'|'||
+         COALESCE(CASE WHEN SUBSTR(RTR_CD,1,1) ::INT != 5 THEN RTR_TYPE ELSE '' END,'') ||'|'||
+         COALESCE(CASE WHEN SUBSTR(RTR_CD,1,1) ::INT != 5 THEN RTR_SUB_TYPE ELSE '' END,'') ||'|'||
+         COALESCE(CASE WHEN SUBSTR(RTR_CD,1,1) ::INT != 5 THEN RTR_SEGMENT ELSE '' END,'') ||'|'||
          COALESCE(ZBH_CD,'')                                                     ||'|'||
          COALESCE(ZBH_NM,'')                                                     ||'|'||
          COALESCE(CBH_CD,'')                                                     ||'|'||
