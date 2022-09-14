@@ -7,6 +7,7 @@
 -- 2016-03-07 : Kosin Y. 			: Initiated  
 -- 2022-03-21 : Kosin Y.			  - Exclude Dunning Group BNPL from DeviceLock
 --									  - Add List of Dunning Group BNPL
+-- 2022-08-31 : Kosin Y.			  - Add DeviceLock_spnd30
 ------------------------------------------------------------------------------*/
 
 
@@ -31,7 +32,7 @@ LEFT JOIN ${TGTVDB}.DAIL_BNPL_MOVE_MENT AS B
 WHERE A.DAY_ID = DATE '${BUSINESSDATE}'
 AND (
 		(
-			A.MOVE_TYPE = 'move-in' AND A.NEW_ARRRS_PLAN_CD IN ('DeviceLock_spnd7' , 'DeviceLock_spnd16' , 'DeviceLock_spnd40' )
+			A.MOVE_TYPE = 'move-in' AND A.NEW_ARRRS_PLAN_CD IN ('DeviceLock_spnd7' , 'DeviceLock_spnd16' , 'DeviceLock_spnd40' ,'DeviceLock_spnd30')
 			AND B.ACCT_ID IS NULL
 			AND A.CURR_ARRRS_PLAN_CD NOT IN ('BNPL_spnd7')
 		)
