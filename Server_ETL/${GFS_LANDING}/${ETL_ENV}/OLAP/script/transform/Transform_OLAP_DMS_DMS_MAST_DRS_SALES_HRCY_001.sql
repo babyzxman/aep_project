@@ -22,7 +22,8 @@
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
 #  1.0	     Krailas S.	           29-09-2020	   Initial Version
-#  2.0       Sunisa N.             05-12-2021      Change load type from UPDATE_INSERT TO HISTORY_INSERT TO MAST_DRS_SALES_HRCY_HIST    
+#  2.0       Sunisa N.             05-12-2021      Change load type from UPDATE_INSERT TO HISTORY_INSERT TO MAST_DRS_SALES_HRCY_HIST  
+#  3.0       Anon Y.               15-09-2022      Modify process DMS_MAST_DRS_SALES_HRCY : Add column PRTNR_NM,ZBH_NM,CBH_NM,ASM_SSV_NM,RS_NM  
 ########################################################################
 ***********************************************************************/
 /* -------------------------------------------------------------
@@ -110,5 +111,10 @@ AND  COALESCE(SALE_HRCY.RS_CODE,'-')      = COALESCE(TGT.RS_CD,'-')
 AND  COALESCE(SALE_HRCY.SVH_CODE,'-')     = COALESCE(TGT.SVH_CD,'-')
 AND  COALESCE(SALE_HRCY.DTC_CODE,'-')     = COALESCE(TGT.DTC_CD,'-')
 AND  COALESCE(SALE_HRCY.SALES_ROLE,'-')   = COALESCE(TGT.SALES_ROLE,'-')
+AND  COALESCE(SALE_HRCY.RS_NM,'-')     = COALESCE(TGT.RS_NM,'-')
+AND  COALESCE(SALE_HRCY.PRTNR_NM,'-')   = COALESCE(TGT.PRTNR_NM,'-')
+AND  COALESCE(SALE_HRCY.ZBH_NM,'-')   = COALESCE(TGT.ZBH_NM,'-')
+AND  COALESCE(SALE_HRCY.CBH_NM,'-')   = COALESCE(TGT.CBH_NM,'-')
+AND  COALESCE(SALE_HRCY.ASM_SSV_NM,'-')   = COALESCE(TGT.ASM_SSV_NM,'-')
 AND  TGT.RCRD_END_DT = '9999-12-31 23:59:59'
 ;
