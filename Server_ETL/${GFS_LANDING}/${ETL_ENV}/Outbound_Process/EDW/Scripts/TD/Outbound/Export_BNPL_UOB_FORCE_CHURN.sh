@@ -73,7 +73,7 @@ SELECT
        '\"=\"\"'||COALESCE(TO_CHAR(BUSINESS_DATE,'DD-Mon-YY'),'')||'\"\"\"'||','||
        COALESCE(SALE_ORDER_ID,'')||','||
        COALESCE(MODEL,'')||','||
-       COALESCE(TRIM(IFNULL(DTPVTB.SECUREACCESS('Unicode', CUST_FIRST_NM),'')||' '||IFNULL(DTPVTB.SECUREACCESS('Unicode', CUST_FIRST_NM),'')),'')||','||
+       COALESCE(TRIM(IFNULL(DTPVTB.SECUREACCESS('Unicode', CUST_FIRST_NM),'')||' '||IFNULL(DTPVTB.SECUREACCESS('Unicode', CUST_LAST_NM),'')),'')||','||
        '\"=\"\"'||COALESCE(TO_CHAR(SALE_ORDER_DATE,'DD-Mon-YY'),'')||'\"\"\"'||','||
        '\"'||COALESCE(TRIM(TO_CHAR(OUTSD_BILL_AMT,'999G999G990D90')),'')||'\"'||','||
        '\"'||COALESCE(TRIM(TO_CHAR(REMAIN_UNBILL_AMT,'999G999G990D90')),'')||'\"'||','||
@@ -119,11 +119,9 @@ fi
 # ======================================================== #
 # Send mail                                                #
 # ======================================================== #
-#mail_to="wiruhn.kupruchiwong@dtac.co.th; nittcha@dtac.co.th; worachatr.Chavalitporn@dtac.co.th; phuttact@dtac.co.th"
-mail_to="vdsunisa@dtac.co.th"
+mail_to="wiruhn.kupruchiwong@dtac.co.th; nittcha@dtac.co.th; worachatr.Chavalitporn@dtac.co.th; phuttact@dtac.co.th"
 mail_subj="UOB – Force Churn Report as of ${BUSINESSDATE}"
-#mutt -s "${mail_subj}" "${mail_to}" -a ${Output_file} -b "wison.thongmun@dtac.co.th" <  /dev/null
-mutt -s "${mail_subj}" "${mail_to}" -a ${Output_file} <  /dev/null
+mutt -s "${mail_subj}" "${mail_to}" -a ${Output_file} -b "wison.thongmun@dtac.co.th; vdsunisa@dtac.co.th; BIOperationSupportTeam@dtac.co.th" <  /dev/null
 
 RETURN_CODE=$?
 iecho  "+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++" | tee -a ${LOGFILE}
