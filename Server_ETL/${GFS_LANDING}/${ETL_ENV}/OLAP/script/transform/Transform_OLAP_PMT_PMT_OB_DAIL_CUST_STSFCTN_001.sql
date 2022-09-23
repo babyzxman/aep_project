@@ -23,6 +23,7 @@
 #  Version   Changed By       Date               Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Puvade I.       2021-01-07         Initial Version
+#  2.0       kanokwan R.     2022-09-22         Modify ${DB_STAGE}.TMP_DMS_PRTNR_FIN_DLCTSN : Add condition CHNL_TYPE for dtac express
 #  ---------------------------------------------------------------------
 ######################################################################## */ 
 
@@ -78,10 +79,11 @@ CREATE TABLE ${DB_STAGE}.TMP_DMS_PRTNR_FIN_DLCTSN  AS (
 			,PRTNR_INFO.MAP_RTR_TYPE
 			,PRTNR_INFO.MAP_RTR_SUB_TYPE
 			,CASE WHEN MAP_PRTNR_CHNL_TYPE = 'Consumer Direct Sales'    AND MAP_RTR_TYPE =    'Van'    THEN 'Prepaid VAN'
-						WHEN MAP_PRTNR_CHNL_TYPE = 'Branded' AND MAP_RTR_TYPE = 'dtac center FOFO' THEN 'FOFO'
-						WHEN MAP_PRTNR_CHNL_TYPE = 'Branded' AND MAP_RTR_TYPE = 'dtac center COCO' THEN 'COCO'
-						WHEN MAP_PRTNR_CHNL_TYPE = 'Branded' AND MAP_RTR_TYPE = 'dtac hall' AND MAP_RTR_SUB_TYPE = 'Postpaid VAN' THEN 'Postpaid VAN'
-						ELSE 'Other'
+				  WHEN MAP_PRTNR_CHNL_TYPE = 'Branded' AND MAP_RTR_TYPE = 'dtac center FOFO' THEN 'FOFO'
+				  WHEN MAP_PRTNR_CHNL_TYPE = 'Branded' AND MAP_RTR_TYPE = 'dtac center COCO' THEN 'COCO'
+				  WHEN MAP_PRTNR_CHNL_TYPE = 'Branded' AND MAP_RTR_TYPE = 'dtac hall' AND MAP_RTR_SUB_TYPE = 'Postpaid VAN' THEN 'Postpaid VAN'
+				  WHEN MAP_PRTNR_CHNL_TYPE = 'Branded' AND MAP_RTR_TYPE = 'dtac express' THEN 'dtac express'						
+				  ELSE 'Other'
 			END AS CHNL_TYPE
 		FROM ${DB_AGG}.MAST_DMS_PRTNR_INFO AS A
 		LEFT JOIN ${DB_AGG}.MAST_DMS_PRTNR_HRCY AS B
@@ -89,7 +91,7 @@ CREATE TABLE ${DB_STAGE}.TMP_DMS_PRTNR_FIN_DLCTSN  AS (
 		LEFT JOIN ${DB_AGG}.CLSTR_DMS_PRTNR_MAPP_CHANNEL AS PRTNR_INFO
 		  ON A.PRTNR_ID = PRTNR_INFO.PRTNR_ID
 	) AS TB
-	WHERE TB.CHNL_TYPE IN  (  'Prepaid VAN'  ,'FOFO' , 'COCO' , 'Postpaid VAN') --- (dtac center FOFO','dtac center COCO','Direct Sales Partner')
+	WHERE TB.CHNL_TYPE IN  (  'Prepaid VAN'  ,'FOFO' , 'COCO' , 'Postpaid VAN', 'dtac express') --- (dtac center FOFO','dtac center COCO','Direct Sales Partner')
 )SEGMENTED BY hash(PRTNR_ID) ALL NODES;
 
 
