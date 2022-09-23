@@ -1,5 +1,5 @@
 /* #######################################################################
-#  Script        :  Transform_OLAP_BILL_BILL_MNTH_BILL_BNPL_DETL_001.sql
+#  Script        :  Transform_OLAP_BILL_BILL_MNTH_BILL_BNPL_DETL_001.sql -- test-joy
 #  Project       :  DTAC - AEP
 #  Process name  :  BILL_MNTH_BILL_BNPL_DETL
 #  Team          :  BI
@@ -23,7 +23,7 @@
 #  Version   Changed By       Date               Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Kosin Y.        2022-05-02          Initial Version
-#  1.1	     Kosin Y.        2022-09-05          Fix Temp VOL_MNTH_BILL_CHRG_DFC_PLAN 
+#  1.1       Kosin Y.        2022-09-05          Fix Temp VOL_MNTH_BILL_CHRG_DFC_PLAN 
 #													- add step for case force churn 
 #  ---------------------------------------------------------------------
 ######################################################################## */ 
@@ -361,7 +361,7 @@ SELECT DISTINCT
 	,A.CALL_TYPE_GRP
 	,A.USG_SRVC_PROD_NM
 	,A.TXN_CNT
-	,B.CHRG_AMNT AS CHRG_AMNT 
+	,A.CHRG_AMNT AS CHRG_AMNT 
 	,B.CHRG_TMSTMP
 	,B.CHRG_AMNT AS LCBS_CHRG_AMNT
 	,B.SRVC_PROD_CD
