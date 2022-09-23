@@ -26,7 +26,7 @@
 #  ---------------------------------------------------------------------
 #  Krailas s.       2022-01-19         Initial Version
 #  Watcharin Ko.    2022-04-04         Fix condition bill join CLSTR_MAST
-#  Kanokwan R.      2022-08-03         Modify process to get data from DAIL_POP_SUBR_REVN_CLT to DAIL_POP_SUBR_REVN_CLT_TTL
+#  Kanokwan R.      2022-08-03         Modify process to get data from DAIL_POP_SUBR_REVN_CLT to DAIL_POP_SUBR_REVN_CLT_TTL 
 #  ---------------------------------------------------------------------
 ########################################################################*/
 

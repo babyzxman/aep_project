@@ -25,7 +25,7 @@
 #  1.0       Puvade I.        2020-10-26         Initial Version
 #  1.1       Kosin Y.         2021-08-04         Add FixPay Amount from 3bb BroadBand --> Column : REVENUE_FIXPAY_3BB
 #  2.0       Tanasart T.      2021-11-15      	 Add condition BUSINESS_DATE on table FCT_USG_DAIL
-#  3.0       Kanokwan R.      2022-08-03         Modify process to get data from DAIL_POP_SUBR_REVN_CLT to DAIL_POP_SUBR_REVN_CLT_TTL
+#  3.0       Kanokwan R.      2022-08-03         Modify process to get data from DAIL_POP_SUBR_REVN_CLT to DAIL_POP_SUBR_REVN_CLT_TTL 
 #  ---------------------------------------------------------------------
 ######################################################################## */ 
 

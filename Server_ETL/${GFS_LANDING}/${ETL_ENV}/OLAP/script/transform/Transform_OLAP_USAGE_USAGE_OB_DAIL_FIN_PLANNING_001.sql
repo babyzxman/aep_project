@@ -27,7 +27,7 @@
 -- Change Date  Changed By             Change Description
 -- -----------  ---------------------  ---------------------------------------------------------------------------------
 -- 17-02-2021   Sunisa N.              Create Version 1.0
--- 03-08-2022   Kanokwan R.            Modify process to get data from DAIL_POP_SUBR_REVN_CLT to DAIL_POP_SUBR_REVN_CLT_TTL
+-- 03-08-2022   Kanokwan R.            Modify process to get data from DAIL_POP_SUBR_REVN_CLT to DAIL_POP_SUBR_REVN_CLT_TTL 
 -- ======================================================================================================================
  
 CREATE LOCAL TEMPORARY TABLE VOL_CLSTR_DAIL_NET_ADD

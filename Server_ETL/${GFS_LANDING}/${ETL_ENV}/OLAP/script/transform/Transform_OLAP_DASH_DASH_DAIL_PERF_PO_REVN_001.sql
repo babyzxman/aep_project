@@ -24,7 +24,7 @@
 #  Version   Changed By       Date               Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Kanokwan R.      2022-01-19         Initial Version
-#  2.0       Kanokwan R.      2022-08-03         Modify process to get data from DAIL_POP_SUBR_REVN_CLT to DAIL_POP_SUBR_REVN_CLT_TTL
+#  2.0       Kanokwan R.      2022-08-03         Modify process to get data from DAIL_POP_SUBR_REVN_CLT to DAIL_POP_SUBR_REVN_CLT_TTL 
 #  ---------------------------------------------------------------------
 ########################################################################*/
 

@@ -27,7 +27,7 @@
 #  2.0       Kanokwan R.         2022-03-09         change table step delete :${DB_STAGE}.${RTG_TABLE_NAME} to DTPVTA_DASH.CVM_PERF_PX_REVN_MTD
 #  3.0       Surasak C.          2022-06-14         AEP: Vertica Optimization
 #  4.0       Kanokwan R.         2022-07-08         Modify process to get data from CLSTR_DAIL_SUBR_PP_REVN to CLSTR_DAIL_SUBR_PP_REVN_TTL
-#  5.0       Kanokwan R.         2022-08-03         Modify process to get data from DAIL_POP_SUBR_REVN_CLT to DAIL_POP_SUBR_REVN_CLT_TTL
+#  5.0       Kanokwan R.         2022-08-03         Modify process to get data from DAIL_POP_SUBR_REVN_CLT to DAIL_POP_SUBR_REVN_CLT_TTL 
 #  ---------------------------------------------------------------------
 ########################################################################*/
 

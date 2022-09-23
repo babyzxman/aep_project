@@ -23,7 +23,7 @@
 #  Version   Changed By       Date               Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Puvade I.       2021-01-07         Initial Version
-#  2.0       kanokwan R.     2022-09-22         Modify ${DB_STAGE}.TMP_DMS_PRTNR_FIN_DLCTSN : Add condition CHNL_TYPE for dtac express 
+#  2.0       kanokwan R.     2022-09-22         Modify ${DB_STAGE}.TMP_DMS_PRTNR_FIN_DLCTSN : Add condition CHNL_TYPE for dtac express
 #  ---------------------------------------------------------------------
 ######################################################################## */ 
 
