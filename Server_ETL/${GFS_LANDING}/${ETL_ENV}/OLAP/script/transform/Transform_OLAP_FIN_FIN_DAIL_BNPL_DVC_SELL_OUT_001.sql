@@ -18,6 +18,7 @@
 -- Change Date  Changed By             Change Description
 -- -----------  ---------------------  ---------------------------------------------------------------------------------
 -- 27/08/2020   Sunisa N.              Create Version 1.0
+-- 29/09/2022   Sunisa N.              Modify source for INSTALLMENT_PLAN_DETAIL_HIST
 --======================================================================================================================
 
 DROP TABLE IF EXISTS TEMP_BNPL_SELL_OUT;
@@ -162,7 +163,8 @@ SET
 FROM 
 (
 SELECT SALE_ORDER_ID,STATUS,CLOSURE_DESCRIPTION,MIN(RCRD_STRT_DT)::DATE AS STATUS_DATE
-FROM   ${DB_BASE}.DWR_INSTALLMENT_PLAN_DETAIL_STATUS_HIST 
+--FROM   ${DB_BASE}.DWR_INSTALLMENT_PLAN_DETAIL_STATUS_HIST 
+FROM   ${DB_BASE}.DWR_LCBS_INSTALLMENT_PLAN_DETAIL_HIST
 WHERE  RCRD_STRT_DT::DATE = DATE '${DATE_DATE}'
 AND    STATUS > 1
 GROUP BY 1,2,3
