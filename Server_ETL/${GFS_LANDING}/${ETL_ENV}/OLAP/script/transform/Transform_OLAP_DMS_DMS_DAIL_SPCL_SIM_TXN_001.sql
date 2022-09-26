@@ -22,7 +22,8 @@
 #  Change History:
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
-#  1.0		.	         		  03-02-2021	   Initial Version
+#  1.0		.	          03-02-2021	   Initial Version
+#  2.0       Sunisa N.            14-09-2022       Modify condition for SIM_COST_PRICE_MASTER 
 #  ---------------------------------------------------------------------
 ########################################################################*/
 -------------------------------------
@@ -351,7 +352,8 @@ AND   FRST_SWON.SWON_DTTM IS NULL
 ) T1
 INNER JOIN ${DB_BASE}.DWR_SIM_COST_PRICE_MAST_HIST AS SCPM
 ON    T1.MAP_SPCL_TYPE_CD = SCPM.SIM_SPCL_TYPE
-AND   SCPM.RCRD_END_DT = '9999-12-31 23:59:59'
+--AND   SCPM.RCRD_END_DT = '9999-12-31 23:59:59'
+AND   '${DATE_DATE}'::DATE BETWEEN SCPM.RCRD_STRT_DT::DATE AND SCPM.RCRD_END_DT::DATE
 ;
 
 -----------------------------------------------

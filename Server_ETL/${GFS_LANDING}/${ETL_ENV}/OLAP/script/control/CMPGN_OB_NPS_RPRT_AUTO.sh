@@ -14,7 +14,7 @@
 
 cd ${PATH_OLAP_CONTROL}
 
-export VSQL_USER='aepvuser'
+export VSQL_USER='aepuser'
 export DATA_DATE="$1"
 export PROCESS_NAME=$(basename ${0%.*})
 export AREA=${PROCESS_AREA[21]}
@@ -40,6 +40,16 @@ Func_Run_Validate "${AREA}" "${PROCESS_NAME}" "Process" "${CheckSourceFlag}" "${
 ## -- Run Transform
 echo "OLAP_MASTER_CONTROL=${OLAP_MASTER_CONTROL}"
 . ${OLAP_MASTER_CONTROL} ${PROCESS_NAME}.cfg "${DATA_DATE}"
+
+cDD=$(echo ${DATA_DATE} | cut -c7-8)
+
+cDTTM="##[$(date +%Y-%m-%d" "%T)]"
+if [[ ${cDD} -lt 7 ]]
+then
+    echo '${cDTTM} : Data date less than 7 of month'
+else
+. ${PATH_ENGINE}/aep_reconcile.sh -job ${PROCESS_NAME} -bd ${DATA_DATE}
+fi
 
 ## -- Reconcile Data
 Func_Run_Validate "${AREA}" "${PROCESS_NAME}" "Post" "${PostValdFlag}" "${DATA_DATE}"

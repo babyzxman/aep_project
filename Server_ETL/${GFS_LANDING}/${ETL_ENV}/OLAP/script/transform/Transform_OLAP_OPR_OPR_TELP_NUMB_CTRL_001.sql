@@ -29,7 +29,8 @@
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Chusakulchat R.       30-09-2020      Initial Version
-#
+#  2.0       Watcharin KO.         23-07-2022      Change VoltageSecureProtect To SecureProtect
+#  3.0       Sunisa N.             16-08-2022      Change SecureProtect to VoltageSecureProtect
 ########################################################################
 ***********************************************************************/
 
@@ -51,6 +52,8 @@ GROUP BY 	AREA_CODE,	AREA_DESC
 CREATE LOCAL TEMPORARY TABLE VOL_CCB_RD_TELP ON COMMIT PRESERVE ROWS AS 
 (
 SELECT
+                --${DB_BASE}.SECUREACCESS('Alphanumeric',A.TELP_NUMB) AS TELP_NUMB,
+                PUBLIC.VoltageSecureAccess(A.TELP_NUMB USING PARAMETERS config_dfs_path='/voltagesecure/conf'::VARCHAR(1024),format='AlphaNumeric'::VARCHAR(1024)) AS TELP_NUMB,
 		A.BLPD_CODE,
 		A.IMSI_GRUP,
 		A.AREA_CODE,
@@ -76,14 +79,14 @@ SELECT
 		A.ALLW_RUSE,
 		A.COMP_CODE,
 		A.NETW_TYPE,
-		B.AREA_DESC,
-		PUBLIC.VoltageSecureAccess(A.TELP_NUMB USING PARAMETERS config_dfs_path='/voltagesecure/conf'::VARCHAR(1024),format='AlphaNumeric'::VARCHAR(1024)) AS TELP_NUMB
+		B.AREA_DESC
 FROM ${DB_BASE}.DWR_CCB_RD_TELP A
 INNER JOIN VOL_RD_AREA AS B 
 ON A.AREA_CODE = B.AREA_CODE
 WHERE A.TELP_NUMB IS NOT NULL
 UNION
 SELECT
+                A.TELP_NUMB,
 		A.BLPD_CODE,
 		A.IMSI_GRUP,
 		A.AREA_CODE,
@@ -109,25 +112,26 @@ SELECT
 		A.ALLW_RUSE,
 		A.COMP_CODE,
 		A.NETW_TYPE,
-		B.AREA_DESC,
-		A.TELP_NUMB
+		B.AREA_DESC
 FROM ${DB_BASE}.DWR_CCB_RD_TELP A
 INNER JOIN VOL_RD_AREA AS B 
 ON A.AREA_CODE = B.AREA_CODE
 WHERE A.TELP_NUMB IS NULL
-);
-	
+ORDER BY 1,2,3,4
+)
+SEGMENTED BY HASH(TELP_NUMB) ALL NODES KSAFE 1;
 
+SELECT ANALYZE_STATISTICS ('VOL_CCB_RD_TELP');
 
 CREATE LOCAL TEMPORARY TABLE VOL_RD_TELP_AREA ON COMMIT PRESERVE ROWS AS 
 (
 SELECT 
 		DISTINCT
-		SUBSTR(TRIM(T.TELP_NUMB),1,7) AS NUMB_PLAN
-		,T.TELP_NUMB
+		 T.TELP_NUMB
 		,T.BLPD_CODE
 		,T.IMSI_GRUP
 		,T.AREA_CODE
+                ,SUBSTR(TRIM(T.TELP_NUMB),1,7) AS NUMB_PLAN
 		,T.ALLC_TYPE
 		,T.BRNC_CODE
 		,T.DEAL_NUMB
@@ -152,20 +156,29 @@ SELECT
 		,T.NETW_TYPE
 		,T.AREA_DESC
 FROM   VOL_CCB_RD_TELP T
-);
--- 65,839,943
+ORDER BY 1,2,3,4
+)
+SEGMENTED BY HASH(TELP_NUMB) ALL NODES KSAFE 1;
 
+SELECT ANALYZE_STATISTICS ('VOL_RD_TELP_AREA');
+
+-- 65,839,943
 
 CREATE LOCAL TEMPORARY TABLE VOL_OSSGW_TX_LOG_CURR ON COMMIT PRESERVE ROWS AS
 (
-SELECT OID
+SELECT MSISDN_66
+      ,OID
       ,STATUS
       ,STATE
       ,CREATE_ON
       ,UPDATE_ON
-      ,MSISDN_66
 FROM  ${DB_OPR}.OSSGW_SYS_TX_LOG_CURR
-);
+ORDER BY 1
+)
+SEGMENTED BY HASH(MSISDN_66) ALL NODES KSAFE 1;
+
+SELECT ANALYZE_STATISTICS ('VOL_OSSGW_TX_LOG_CURR');
+
 -- 5,001,544
 
 
@@ -173,6 +186,7 @@ CREATE LOCAL TEMPORARY TABLE VOL_RD_TELP_DMMY ON COMMIT PRESERVE ROWS AS
 (
 SELECT
 		PUBLIC.VoltageSecureAccess(A.TELP_NUMB USING PARAMETERS config_dfs_path='/voltagesecure/conf'::VARCHAR(1024),format='AlphaNumeric'::VARCHAR(1024)) AS TELP_NUMB,
+		--${DB_BASE}.SECUREACCESS('Alphanumeric',A.TELP_NUMB) AS TELP_NUMB,
 		A.BLPD_CODE,
 		E.CARD_NUMB AS DMMY_CARD_NUMB
 FROM ${DB_BASE}.DWR_CCB_RD_TELP  A

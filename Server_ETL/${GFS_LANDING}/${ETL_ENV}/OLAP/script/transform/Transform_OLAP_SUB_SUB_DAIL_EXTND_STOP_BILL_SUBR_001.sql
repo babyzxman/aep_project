@@ -20,7 +20,8 @@
 #  Change History:
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
-#  1.0       Sasipin S.           2021-07-02      Initial Version
+#  1.0       Sasipin S.            2021-07-02      Initial Version
+#  1.1	     Kosin Y.			   2022-08-31	   Add DeviceLock_spnd30 in where condition [Temp : VOL_DUNNING]
 ########################################################################*/
 
 --STOP BILL PACKAGE
@@ -84,7 +85,7 @@ AND D.DUNNING_GROUP_CODE IN ( 'Gold','silver','Premium Value'
 		,'Mid AOU Late','Mid AOU Forgetful','Mid AOU Risk'
 		,'Low AOU Forgetful','LowAOURisk','Indue'
 		,'VIP - Individual','Other - Individual','Individual TriNet Migration'
-		,'DeviceLock_spnd16','DeviceLock_spnd40')
+		,'DeviceLock_spnd16','DeviceLock_spnd40', 'DeviceLock_spnd30')
 AND '${DATE_DATE} 23:59:59' BETWEEN C.RCRD_STRT_DT AND C.RCRD_END_DT
 AND '${DATE_DATE} 23:59:59' BETWEEN D.RCRD_STRT_DT AND D.RCRD_END_DT
 AND '${DATE_DATE} 23:59:59' BETWEEN F.RCRD_STRT_DT AND F.RCRD_END_DT

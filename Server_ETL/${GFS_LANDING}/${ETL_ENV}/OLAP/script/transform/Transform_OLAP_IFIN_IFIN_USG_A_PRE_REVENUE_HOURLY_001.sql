@@ -25,7 +25,8 @@
 #  1.0       Sasipin S.     2021-07-19         Initial Version
 #  2.0       Sasipin S.     2021-07-23         Comment $HOUR_ID
 #  3.0       Sasipin S.     2021-08-05         Add condition where HOUR_KEY_P = ${HOUR_KEY} AND LOAD_DATE_P = ${DATE_DATE}
-#  4.0       Kosin Y.     	2021-09-02         Change Where Condition of V3.0 to LOAD_DATE from ${HOUR_KEY}-2 to ${HOUR_KEY}
+#  4.0       Kosin Y.       2021-09-02         Change Where Condition of V3.0 to LOAD_DATE from ${HOUR_KEY}-2 to ${HOUR_KEY}
+#  5.0       Sunisa N.      2022-08-19         Add filter condition FILE_DATE
 #  ---------------------------------------------------------------------
 ######################################################################## */
 
@@ -208,6 +209,7 @@ AND to_timestamp(A.LOAD_DATE_P, 'yyyy-MM-dd') between date_add(to_timestamp('${D
 AND A.RESULTCODE = 0
 --AND A.HOUR_KEY_P = '${HOUR_KEY}'
 AND A.LOAD_DATE BETWEEN (HOURS_ADD(CONCAT('${DATE_DATE}',' ','${HOUR_KEY}:00:00'),-4)) AND CONCAT('${DATE_DATE}',' ','${HOUR_KEY}:59:59') 
+AND A.FILE_DATE  = '${DATE_DATE}'
 ;
 
 REFRESH ${DB_STAGE}.HOURLY_CDR_TRANSACTION_FAPRHU;
@@ -272,6 +274,7 @@ AND to_timestamp(A.LOAD_DATE_P, 'yyyy-MM-dd') between date_add(to_timestamp('${D
 AND A.RESULTCODE = 0
 --AND A.HOUR_KEY_P = '${HOUR_KEY}'
 AND A.LOAD_DATE BETWEEN (HOURS_ADD(CONCAT('${DATE_DATE}',' ','${HOUR_KEY}:00:00'),-4)) AND CONCAT('${DATE_DATE}',' ','${HOUR_KEY}:59:59') 
+AND A.FILE_DATE  = '${DATE_DATE}'
 ;
 
 REFRESH ${DB_STAGE}.HOURLY_CDR_TRANSACTION_FAPRHU;
@@ -337,6 +340,7 @@ AND to_timestamp(A.LOAD_DATE_P, 'yyyy-MM-dd') between date_add(to_timestamp('${D
 AND A.RESULTCODE = 0
 --AND A.HOUR_KEY_P = '${HOUR_KEY}'
 AND A.LOAD_DATE BETWEEN (HOURS_ADD(CONCAT('${DATE_DATE}',' ','${HOUR_KEY}:00:00'),-4)) AND CONCAT('${DATE_DATE}',' ','${HOUR_KEY}:59:59') 
+AND A.FILE_DATE  = '${DATE_DATE}'
 ;
 
 REFRESH ${DB_STAGE}.HOURLY_CDR_TRANSACTION_FAPRHU;
@@ -401,6 +405,7 @@ AND to_timestamp(A.LOAD_DATE_P, 'yyyy-MM-dd') between date_add(to_timestamp('${D
 AND A.RESULTCODE = 0
 --AND A.HOUR_KEY_P = '${HOUR_KEY}'
 AND A.LOAD_DATE BETWEEN (HOURS_ADD(CONCAT('${DATE_DATE}',' ','${HOUR_KEY}:00:00'),-4)) AND CONCAT('${DATE_DATE}',' ','${HOUR_KEY}:59:59') 
+AND A.FILE_DATE  = '${DATE_DATE}'
 ;
 
 REFRESH ${DB_STAGE}.HOURLY_CDR_TRANSACTION_FAPRHU;
@@ -468,6 +473,7 @@ AND to_timestamp(A.LOAD_DATE_P, 'yyyy-MM-dd') between date_add(to_timestamp('${D
 AND A.RESULTCODE = 0
 --AND A.HOUR_KEY_P = '${HOUR_KEY}'
 AND A.LOAD_DATE BETWEEN (HOURS_ADD(CONCAT('${DATE_DATE}',' ','${HOUR_KEY}:00:00'),-4)) AND CONCAT('${DATE_DATE}',' ','${HOUR_KEY}:59:59') 
+AND A.FILE_DATE  = '${DATE_DATE}'
 ;
 
 REFRESH ${DB_STAGE}.HOURLY_CDR_TRANSACTION_FAPRHU;

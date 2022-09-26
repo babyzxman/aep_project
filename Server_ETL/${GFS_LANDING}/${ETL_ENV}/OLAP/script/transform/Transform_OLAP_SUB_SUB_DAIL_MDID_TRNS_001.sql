@@ -19,6 +19,7 @@
 #  ---------------------------------------------------------------------
 #  1.0		Krailas S.	           16-03-2022	   Initial Version
 #  1.1		Krailas S.	           10-05-2022	   delete condition LIMIT 1 Over(PARTITION BY C.SBSCRPN_ID ORDER BY C.SEQN,termi.CustomerId DESC)
+#  1.2          Nattawut K. 		   05-08-2022	   edit condition LIMIT 1 Over(PARTITION BY C.SBSCRPN_ID,substr(regis.RegisteredDatetime::VARCHAR,12,8)::VARCHAR ORDER BY C.SEQN,regis.CustomerId DESC)
 ########################################################################
 ***********************************************************************/
 /* -------------------------------------------------------------
@@ -54,7 +55,7 @@ Left join dtpvtb.DWR_CCB_CS_CONS_PROF as C
 on logic.CURR_SBSCRPN_ID  = C.SBSCRPN_ID
 where regis.RegisteredDatetime between logic.SBSCRPN_START_DT and logic.SBSCRPN_END_DT
 and regis.file_date = '${DATE_DATE}'::DATE
-LIMIT 1 Over(PARTITION BY C.SBSCRPN_ID ORDER BY C.SEQN,regis.CustomerId DESC);
+LIMIT 1 Over(PARTITION BY C.SBSCRPN_ID,substr(regis.RegisteredDatetime::VARCHAR,12,8)::VARCHAR ORDER BY C.SEQN,regis.CustomerId DESC);
 --group by 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19;
 
 

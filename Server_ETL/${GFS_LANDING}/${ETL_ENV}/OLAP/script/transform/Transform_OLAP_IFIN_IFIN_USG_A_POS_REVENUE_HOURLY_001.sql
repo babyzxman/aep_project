@@ -22,7 +22,8 @@
 #  Change History:
 #  Version   Changed By       Date               Descriptions
 #  ---------------------------------------------------------------------
-#  1.0       Kosin Y.     	2021-09-15         Initial Version 
+#  1.0       Kosin Y.         2021-09-15         Initial Version 
+#  2.0       Sunisa N.        2022-08-19         Add filter condition FILE_DATE
 #  ---------------------------------------------------------------------
 ######################################################################## */
 
@@ -212,6 +213,7 @@ FROM ${DB_ODS}.DWO_CBS_CDR_OREC AS A
 	AND A.RESULTCODE = 0
 	AND A.SOURCESERIALNO = 0 
 	AND A.LOAD_DATE BETWEEN (HOURS_ADD(CONCAT('${DATE_DATE}',' ','${HOUR_KEY}:00:00'),-4)) AND CONCAT('${DATE_DATE}',' ','${HOUR_KEY}:59:59') 
+        AND A.FILE_DATE  = '${DATE_DATE}'
 ;
 
 REFRESH ${DB_STAGE}.HOURLY_CDR_TRANSACTION_FAPOHU;
@@ -281,6 +283,7 @@ WHERE 1=1
 	AND A.RESULTCODE = 0
 	AND A.SOURCESERIALNO = 0 
 	AND A.LOAD_DATE BETWEEN (HOURS_ADD(CONCAT('${DATE_DATE}',' ','${HOUR_KEY}:00:00'),-4)) AND CONCAT('${DATE_DATE}',' ','${HOUR_KEY}:59:59') 
+        AND A.FILE_DATE  = '${DATE_DATE}'
 ;
 
 REFRESH ${DB_STAGE}.HOURLY_CDR_TRANSACTION_FAPOHU;
@@ -350,6 +353,7 @@ WHERE 1=1
 	AND A.RESULTCODE = 0
 	AND A.SOURCESERIALNO = 0 
 	AND A.LOAD_DATE BETWEEN (HOURS_ADD(CONCAT('${DATE_DATE}',' ','${HOUR_KEY}:00:00'),-4)) AND CONCAT('${DATE_DATE}',' ','${HOUR_KEY}:59:59') 
+        AND A.FILE_DATE  = '${DATE_DATE}'
 ;
 
 REFRESH ${DB_STAGE}.HOURLY_CDR_TRANSACTION_FAPOHU;
@@ -419,6 +423,7 @@ WHERE 1=1
 	AND A.RESULTCODE = 0
 	AND A.SOURCESERIALNO = 0 
 	AND A.LOAD_DATE BETWEEN (HOURS_ADD(CONCAT('${DATE_DATE}',' ','${HOUR_KEY}:00:00'),-4)) AND CONCAT('${DATE_DATE}',' ','${HOUR_KEY}:59:59') 
+        AND A.FILE_DATE  = '${DATE_DATE}'
 ;
 
 REFRESH ${DB_STAGE}.HOURLY_CDR_TRANSACTION_FAPOHU;
@@ -488,6 +493,7 @@ WHERE 1=1
 	AND A.RESULTCODE = 0
 	AND A.SOURCESERIALNO = 0 
 	AND A.LOAD_DATE BETWEEN (HOURS_ADD(CONCAT('${DATE_DATE}',' ','${HOUR_KEY}:00:00'),-4)) AND CONCAT('${DATE_DATE}',' ','${HOUR_KEY}:59:59') 
+        AND A.FILE_DATE  = '${DATE_DATE}'
 ;
 
 REFRESH ${DB_STAGE}.HOURLY_CDR_TRANSACTION_FAPOHU;

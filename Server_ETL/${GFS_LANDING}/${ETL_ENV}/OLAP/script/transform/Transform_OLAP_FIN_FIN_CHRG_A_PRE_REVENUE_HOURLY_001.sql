@@ -26,6 +26,7 @@
 #  2.0       Sasipin S.     2021-07-23         Comment where HOUR_ID
 #  3.0       Sasipin S.     2021-08-05         Add new column: BUSINESS_HOUR
 #  4.0       Kanokwan R.    2022-03-18         Add new column: PARTITION_KEY and change command delete to drop parition
+#  5.0       Sunisa N.      2022-08-18         Modify partition key column
 #  ---------------------------------------------------------------------
 ######################################################################## */
 
@@ -189,7 +190,8 @@ SELECT
 	CALL_DATE,
 	BUSINESS_DATE,
 	BUSINESS_HOUR,
-	CAST(BUSINESS_DATE||' '||BUSINESS_HOUR||':00:10' AS TIMESTAMP) AS PARTITION_KEY -- Add column for partition
+	--CAST(BUSINESS_DATE||' '||BUSINESS_HOUR||':00:10' AS TIMESTAMP) AS PARTITION_KEY -- Add column for partition
+        CAST(TO_CHAR(DAY_ID,'YYYY-MM-DD')||' '||BUSINESS_HOUR||':00:10' AS TIMESTAMP) AS PARTITION_KEY -- Add column for partition
 	
 FROM ${DB_STAGE}.FINANCE_A_PRE_REVENUE_HOURLY_CHRG 
 WHERE CAST(BUSINESS_DATE||' '||BUSINESS_HOUR||':00:00' AS TIMESTAMP) BETWEEN CAST('${DATE_DATE} ${HOUR_KEY}:00:00' AS TIMESTAMP)- interval '4 hour' 
