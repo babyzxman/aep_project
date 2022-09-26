@@ -29,7 +29,6 @@
 #                                         AND   A.UPSL_PKG_TYPE in ( 'Main' ,'Discount Only')
 #                                         AND (A.MEASURE_FLAG ISNULL OR A.MEASURE_FLAG = 'Y')
 #                                         AND   COALESCE(AGENT_CD,'N/A') not in ('VDTECHM219' ,'CMPROEND')
-#  Naruebej H.      2022-09-26         Change Table from ${DB_STAGE_PO}.RET_OMR_POP to ${DB_AGG}.OMR_EXT_RETENTION_CC
 ########################################################################*/
 
 --Master Region
@@ -64,8 +63,7 @@ SELECT A.DAY_ID
       ,A.SUBR_ID
 FROM ${DB_AGG}.DAIL_POP_PKG_UPSLL AS A
 
---INNER JOIN ${DB_STAGE_PO}.RET_OMR_POP AS E
-INNER JOIN ${DB_AGG}.OMR_EXT_RETENTION_CC AS E
+INNER JOIN ${DB_STAGE_PO}.RET_OMR_POP AS E
 ON   A.MSISDN = E.SUBR_NUMB
 AND  A.ACCT_ID = E.CUST_NUMB
 AND  CAST(A.CURR_PKG_APPL_DTTM AS DATE) = CAST(E.RET_DTTM AS DATE)
