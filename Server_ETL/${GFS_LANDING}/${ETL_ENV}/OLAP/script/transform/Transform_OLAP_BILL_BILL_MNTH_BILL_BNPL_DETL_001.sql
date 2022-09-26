@@ -1,14 +1,5 @@
-<<<<<<< HEAD
-<<<<<<< HEAD
 /* #######################################################################
-#  Script        :  Transform_OLAP_BILL_BILL_MNTH_BILL_BNPL_DETL_001.sql -- test-joy
-=======
-/* ####################################################################### 
-=======
-/* #######################################################################
->>>>>>> feature/CR2209013
 #  Script        :  Transform_OLAP_BILL_BILL_MNTH_BILL_BNPL_DETL_001.sql
->>>>>>> feature/CR2209013
 #  Project       :  DTAC - AEP
 #  Process name  :  BILL_MNTH_BILL_BNPL_DETL
 #  Team          :  BI
