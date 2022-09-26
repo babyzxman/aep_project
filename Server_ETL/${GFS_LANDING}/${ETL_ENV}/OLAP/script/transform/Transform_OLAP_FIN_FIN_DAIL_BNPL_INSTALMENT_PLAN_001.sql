@@ -18,6 +18,7 @@
 -- Change Date  Changed By             Change Description
 -- -----------  ---------------------  ---------------------------------------------------------------------------------
 -- 27/08/2020   Sunisa N.              Create Version 1.0
+-- 29/09/2022   Sunisa N.              Modify source for INSTALLMENT_PLAN_DETAIL_HIST
 --======================================================================================================================
 
 SELECT CASE WHEN COUNT(*) > 0  THEN THROW_ERROR('Failure 9999 : Table ${DB_AGG}.MNTH_BILL_BNPL_DETL Data is not ready.') END
@@ -69,7 +70,8 @@ SELECT
       ,TGT.BILL_CYC_ID
       ,TGT.INV_AMT
 FROM  ${DB_BASE}.DWR_LCBS_INSTALLMENT_PLAN_DETAIL AS PLAN 
-LEFT  JOIN ${DB_BASE}.DWR_INSTALLMENT_PLAN_DETAIL_STATUS_HIST AS HIST
+--LEFT  JOIN ${DB_BASE}.DWR_INSTALLMENT_PLAN_DETAIL_STATUS_HIST AS HIST
+LEFT  JOIN ${DB_BASE}.DWR_LCBS_INSTALLMENT_PLAN_DETAIL_HIST AS HIST
 ON    PLAN.INSTALMENT_ID = HIST.INSTALMENT_ID
 AND   PLAN.INSTALMENT_CYCLE_NUMBER = HIST.INSTALMENT_CYCLE_NUMBER
 AND   DATE '${DATE_DATE}' BETWEEN HIST.RCRD_STRT_DT::DATE AND HIST.RCRD_END_DT::DATE
