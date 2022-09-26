@@ -1,5 +1,9 @@
 /* #######################################################################
+<<<<<<< HEAD
 #  Script        :  Transform_OLAP_BILL_BILL_SNP_CYCLE_BNPL_SUM_001.sql 
+=======
+#  Script        :  Transform_OLAP_BILL_BILL_SNP_CYCLE_BNPL_SUM_001.sql
+>>>>>>> feature/CR2209013
 #  Project       :  DTAC - AEP
 #  Process name  :  BILL_SNP_CYCLE_BNPL_SUM
 #  Team          :  BI
