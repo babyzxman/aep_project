@@ -8,7 +8,7 @@
 #  Description          :  USAGE DAILY
 #  --------------------------------------------------------------------
 #  Purpose              :  SQL Script to load T3 .
-#  Target Table         :  DTPVTA.WEBNAPP_MYANMAR 
+#  Target Table         :  DTPVTA.WEBAPP_MYANMAR 
 #  ---------------------------------------------------------------------
 #  DATABASE VARIABLES AND SUBSTITUTE VALUES
 #      ${DB_RUNNING}  =  IMPALA
@@ -25,7 +25,9 @@
 #  1.0     NattawutK.                2022-09-07            Initial Version
 #  ---------------------------------------------------------------------
 ########################################################################*/
- 
+
+
+
 -- APP ---------------------------------------------------------------------------------------------------------
 --adhoc.web_mm
 
@@ -96,8 +98,8 @@ INNER JOIN analytics.eom_subr_profile b ON a.msisdn = b.msisdn
 GROUP BY 1,4;
 
 --adhoc.webnapp_mm
-DROP TABLE IF EXISTS {DB_STAGE}.webapp_myanmar;
-CREATE TABLE {DB_STAGE}.webapp_myanmar stored AS parquet AS
+DROP TABLE IF EXISTS ${DB_STAGE}.webapp_myanmar;
+CREATE TABLE ${DB_STAGE}.webapp_myanmar stored AS parquet AS
 WITH temp_mm AS (
 SELECT subr_id
 	   , cast('myanmar' as varchar) AS country
