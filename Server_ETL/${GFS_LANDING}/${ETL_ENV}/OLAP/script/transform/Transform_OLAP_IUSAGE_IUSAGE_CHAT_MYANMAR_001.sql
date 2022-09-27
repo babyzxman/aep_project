@@ -27,8 +27,8 @@
 ########################################################################*/
 
 --adhoc.chat_mm
-DROP TABLE IF EXISTS {DB_STAGE}.temp_chat_myanmar;
-CREATE TABLE {DB_STAGE}.temp_chat_myanmar stored AS parquet AS
+DROP TABLE IF EXISTS ${DB_STAGE}.temp_chat_myanmar;
+CREATE TABLE ${DB_STAGE}.temp_chat_myanmar stored AS parquet AS
 SELECT cast('${MONTH_ID}' as int) AS mnth_id
 	   , b.subr_id
 	   , cast(CASE
@@ -57,9 +57,9 @@ GROUP BY b.mnth_id
 
 --adhoc.chat_mm_desc
 
-drop table {DB_STAGE}.chat_myanmar;
+drop table ${DB_STAGE}.chat_myanmar;
 
-create table {DB_STAGE}.chat_myanmar stored AS parquet AS 
+create table ${DB_STAGE}.chat_myanmar stored AS parquet AS 
 SELECT  mnth_id
 ,subr_id
 ,cast( application_name as varchar(500)) as application_name
@@ -75,6 +75,6 @@ SELECT mnth_id
 ,dur_imvoip as durn_imvoip
 ,dur_voip as durn_voip
 	   , ROW_NUMBER() OVER(PARTITION BY subr_id ORDER BY (usage_duration*-1), (DUR_VOIP*-1)) AS R
-FROM {DB_STAGE}.temp_chat_myanmar
+FROM ${DB_STAGE}.temp_chat_myanmar
 ) A
 WHERE R=1;
