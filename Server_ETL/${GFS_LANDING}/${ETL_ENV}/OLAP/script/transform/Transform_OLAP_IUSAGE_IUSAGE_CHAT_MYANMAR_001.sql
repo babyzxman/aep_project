@@ -25,7 +25,7 @@
 #  1.0     NattawutK.                2022-09-07            Initial Version
 #  ---------------------------------------------------------------------
 ########################################################################*/
-
+ 
 --adhoc.chat_mm
 DROP TABLE IF EXISTS {DB_STAGE}.temp_chat_myanmar;
 CREATE TABLE {DB_STAGE}.temp_chat_myanmar stored AS parquet AS
