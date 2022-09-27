@@ -10,7 +10,7 @@
 . ${HOME}/setpath.sh
 . ${PATH_OLAP_CONFIG}/Ebiz_OLAP_Global_Environment.ksh
 . ${PATH_ENGINE}/Ebiz_OLAP_Helper_Function.ksh
-
+ 
 cd ${PATH_OLAP_CONTROL}
 
 export VSQL_USER='aepvuser'

@@ -33,7 +33,7 @@ SELECT B.SKEY_SUB_ID AS SUBR_ID
     LEFT JOIN {DB_AGG}.DWL_BI_PRIMARY_MSISDN_LKP_DISTINCT B ON A.SUBR_ID=B.TD_SBSCRPN_ID
  );
   -----------------------------------------------------------------------------------*/
-
+ 
 DROP TABLE IF EXISTS {DB_STAGE}.PRFL_OCR;
 CREATE TABLE {DB_STAGE}.PRFL_OCR AS (
 SELECT SUBR_ID
