@@ -1,0 +1,9 @@
+diff a/Server_ETL/${GFS_LANDING}/${ETL_ENV}/OLAP/script/transform/Transform_OLAP_DMS_DMS_DIM_SELL_OUT_DFC_001.sql b/Server_ETL/${GFS_LANDING}/${ETL_ENV}/OLAP/script/transform/Transform_OLAP_DMS_DMS_DIM_SELL_OUT_DFC_001.sql	(rejected hunks)
+@@ -24,6 +24,7 @@
+ #  ---------------------------------------------------------------------
+ #  1.0       Kosin Y.        2022-02-02          Initial Version
+ #  1.1       Kosin Y.        2022-09-16          1. Add Column SALE_AMT
++#                                                2. Add Column TERMINATE_REASON , TERMINATE_DATE
+ #  ---------------------------------------------------------------------
+ ######################################################################## */ 
+ 
