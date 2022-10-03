@@ -1,0 +1,229 @@
+/* #######################################################################
+#  Script        :  Transform_OLAP_CMPGN_CMPGN_PTRO_CMP_REFILL_SEGMENT_MATRIX_001.sql
+#  Project       :  DTAC - AEP
+#  Process name  :  
+#  Team          :  BI
+#  Developer     :  NARUEBEJ H.
+#  SA            :  NARUEBEJ H.
+#  Description   :      SQL Script for 
+#  --------------------------------------------------------------------
+#  Purpose       :  SQL Script for 
+#  Target Table  :  ${DB_AGG}.CMP_REFILL_SEGMENT_MATRIX
+#  ---------------------------------------------------------------------
+#  DATABASE VARIABLES AND SUBSTITUTE VALUES
+#      ${DB_RUNNING}  =  VERTICA
+#      ${DB_STAGE}    =  DTPVTT
+#      ${DB_ODS}      =  ${DB_ODS}
+#      ${DB_AGG}      =  ${DB_AGG}PTRO_CMP_REFILL_SEGMENT_MATRIX
+#      ${DB_TRG}      =  DTPVTC
+#      ${DB_COMMON}   =  DTPVTC
+#      ${DB_BASE}     =  DTPVTB
+#  ---------------------------------------------------------------------
+#  Change History:
+#  Version   Changed By       Date               Descriptions
+#  ---------------------------------------------------------------------
+#  1.0       NARUEBEJ H.     2022-09-27         Initial Version
+#  ---------------------------------------------------------------------
+######################################################################## */
+
+CREATE LOCAL TEMP TABLE CMPGN_CD_LIST
+ON COMMIT PRESERVE ROWS 
+AS 
+(
+SELECT 'DTAC_PP_REFILL' AS CMPGN_CD
+UNION
+SELECT CMPGN_CD
+FROM ${DB_AGG}.CMP_CMPGN_INFO O 
+WHERE O.CMPGN_GRP_NM ILIKE '%RefillXGet%' or O.CMPGN_GRP_NM = 'PP_IB_OB_Refill'
+);
+
+
+CREATE LOCAL TEMP TABLE TMP_CMP_CMPGN_CONTACT
+ON COMMIT PRESERVE ROWS AS
+(
+SELECT CONTACT_DT
+, C.MSISDN
+, C.SUBR_ID
+, C.EVENT_TRIGGER_NM AS EVENT
+, C.CMPGN_CD
+, C.CMPGN_OFFER_CD
+, CONTACT_ID
+, C.CONTACT_REQ_ID
+, C.INTRCT_CHNL
+, C.INTRCT_SUB_CHNL
+, C.INTRCT_SUB_CHNL_CAT
+, C.CMPGN_CELL_NM as Segment
+, C.CMPGN_TYPE as CMPGN_TYPE
+, F.CMPGN_OFFER_NM
+FROM ${DB_AGG}.CMP_CMPGN_CONTACT C
+JOIN ${DB_AGG}.CMP_CMPGN_OFFER F
+ON C.CMPGN_OFFER_CD = F.CMPGN_OFFER_CD
+WHERE CONTACT_DT = DATE'${DATE_DATE}'
+and COALESCE(upper(CMPGN_CELL_NM),'N/A') not like ('WHITELIST%')
+AND C.CMPGN_CD IN (SELECT CMPGN_CD FROM CMPGN_CD_LIST)
+AND C.CTRL_FLG NOT IN ('Y')
+) SEGMENTED BY HASH(CONTACT_ID, MSISDN, SUBR_ID) ALL NODES;
+
+
+CREATE LOCAL TEMP TABLE TMP_EVNT_PAYLOAD
+ON COMMIT PRESERVE ROWS 
+AS (
+SELECT 
+ TRANSACTION_ID
+,CUSTOMER_IDENTIFIER
+,CAMPAIGN_ID
+,OFFER_ID
+,split_part(REPORT_PARAM_VALUE,';',1) AS NO_OF_SLNT_DAY
+,split_part(REPORT_PARAM_VALUE,';',2) AS REFILL_BASE_AMT
+,split_part(REPORT_PARAM_VALUE,';',3) AS REFILL_OFFER_STRETCH_VALUES
+,split_part(REPORT_PARAM_VALUE,';',4) AS SOS_Borrow_Debt_Include_Fee
+,split_part(REPORT_PARAM_VALUE,';',5) AS Refill_Special_Segment_Flag
+,split_part(REPORT_PARAM_VALUE,';',6) AS Refill_Ready_SIM_Segment_Flag
+,split_part(REPORT_PARAM_VALUE,';',7) AS Refill_Voice_Segment_Flag
+FROM ${DB_ODS}.dwo_ptro_event_payload EV
+WHERE EV.FILE_DATE = DATE'${DATE_DATE}'
+AND REPORT_PARAM_ID = '196159'
+);
+
+
+
+CREATE LOCAL TEMP TABLE TEMP_CONTACT 
+ON COMMIT PRESERVE ROWS AS
+(
+SELECT CONTACT_DT
+, C.MSISDN
+, C.SUBR_ID
+, C.EVENT
+, C.CMPGN_OFFER_CD
+, CONTACT_ID
+, C.INTRCT_CHNL
+, C.INTRCT_SUB_CHNL
+, C.INTRCT_SUB_CHNL_CAT
+, C.Segment
+, C.CMPGN_TYPE
+, C.CMPGN_OFFER_NM
+, CASE WHEN PRP.READY_SIM_PKG_CD = '21232800' AND PRP.STAT_CD IN ('ACTIVE','SUSPENDED') THEN 'Y' ELSE 'N' END AS ACTIVE_SUSPEND_PROJECT_300 
+--, CASE WHEN SIM_SPCL_TYPE_SEG_NM = 'Migrant SIM' THEN 'Migrant' ELSE 'Mass' END AS SIM_SPECIAL_SEGMENT
+,SIM_SPCL_TYPE_SEG_NM AS SIM_SPECIAL_SEGMENT
+, CASE WHEN (VC_ONNET_MOU_L30D+VC_OFFNET_MOU_L30D) > 0 AND DATA_USAGE_MB_45D = 0 THEN 'Voice' ELSE 'Data' END AS SEGMENT_TYPE
+,EV.NO_OF_SLNT_DAY
+,EV.REFILL_BASE_AMT
+,EV.REFILL_OFFER_STRETCH_VALUES
+,EV.SOS_Borrow_Debt_Include_Fee
+,EV.Refill_Special_Segment_Flag
+,EV.Refill_Ready_SIM_Segment_Flag
+,EV.Refill_Voice_Segment_Flag
+FROM TMP_CMP_CMPGN_CONTACT C
+LEFT JOIN ${DB_AGG}.OB_PTRO_CMP_PRP_SUBR_PROF PRP
+ON C.SUBR_ID =  PRP.SUBR_ID 
+LEFT JOIN TMP_EVNT_PAYLOAD EV
+ON  C.CONTACT_REQ_ID = EV.TRANSACTION_ID
+AND C.MSISDN = EV.CUSTOMER_IDENTIFIER
+AND C.CMPGN_CD = EV.CAMPAIGN_ID
+AND C.CMPGN_OFFER_CD = EV.OFFER_ID
+group by 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22
+) SEGMENTED BY HASH(CONTACT_ID, MSISDN, SUBR_ID) ALL NODES;
+
+
+CREATE LOCAL TEMP TABLE TEMP_RESP
+ON COMMIT PRESERVE ROWS AS
+(
+SELECT DISTINCT CONTACT_DT
+, R.SUBR_ID
+, R.CONTACT_ID
+FROM ${DB_AGG}.CMP_CMPGN_RESP R
+INNER JOIN TEMP_CONTACT AS CC
+ON R.CONTACT_ID = CC.CONTACT_ID
+WHERE CAST(R.CONTACT_DTTM AS DATE) = DATE'${DATE_DATE}'
+AND FULFIL_STAT_CD IN ('SUCCESS')
+AND RESP_STTS IN ('Accept','Response') 
+) SEGMENTED BY HASH(CONTACT_ID, MSISDN, SUBR_ID) ALL NODES;
+
+
+CREATE LOCAL TEMP TABLE TMP_RFLL_SEGMENT_MATRIX
+ON COMMIT PRESERVE ROWS AS
+(
+SELECT 
+  C.CONTACT_DT AS CONTACT_DT
+, C.EVENT
+, COALESCE(M.Segment_Name, 'N/A') AS Segment_Name 
+, C.CMPGN_OFFER_CD
+, C.CMPGN_OFFER_NM
+, C.INTRCT_CHNL
+, C.INTRCT_SUB_CHNL
+, C.CMPGN_TYPE
+, C.SIM_SPECIAL_SEGMENT
+--, C.SEGMENT_TYPE
+, CASE WHEN C.Refill_Voice_Segment_Flag = 'Y' then 'Voice' else 'Data' end SEGMENT_TYPE
+, CASE WHEN C.NO_OF_SLNT_DAY BETWEEN 0 AND 3 THEN 'SL 0-3 DAY' 
+	   WHEN C.NO_OF_SLNT_DAY BETWEEN 4 AND 15 THEN 'SL 4-15 DAY'
+	--   WHEN C.NO_OF_SLNT_DAY BETWEEN 16 AND 44 THEN 'SL 16-44 DAY'
+	   ELSE 'SL 16up' END AS SLNT_OUTG_DAY_BAND
+, SUM(C.REFILL_BASE_AMT) AS REFILL_BASE_AMT
+, SUM(C.REFILL_OFFER_STRETCH_VALUES) AS REFILL_OFFER_STRETCH_VALUES
+, COUNT(C.CONTACT_ID) AS CONTACT_TXN
+, COUNT(R.CONTACT_ID) AS RESP_TXN
+FROM TEMP_CONTACT C
+LEFT JOIN TEMP_RESP R 
+  ON C.CONTACT_ID = R.CONTACT_ID
+left join ${DB_ODS}.MAST_REFILL_SEGMENT_MATRIX M
+  on C.NO_OF_SLNT_DAY between M.Silent_Outgoing_Day_min and M.Silent_Outgoing_Day_max
+ and C.REFILL_BASE_AMT between M.Refill_Base_Amount_min and M.Refill_Base_Amount_Max
+ and C.SIM_SPECIAL_SEGMENT = M.SIM_Special_Segment
+ and regexp_like(C.Refill_Ready_SIM_Segment_Flag,'[' || M.Refill_Ready_SIM_Segment_Flag || ']')
+ and C.Refill_Voice_Segment_Flag = M.Refill_Voice_Segment_Flag
+ --and C.Refill_Special_Segment_Flag = M.Refill_Special_Segment_Flag 
+ and regexp_like(C.Refill_Special_Segment_Flag,'[' || M.Refill_Special_Segment_Flag || ']')
+GROUP BY 1, 2, 3,4,5,6,7,8,9,10,11
+ORDER BY 1 desc, 2, 3
+) ;
+
+
+---------------------------------------------------------------------------------------------------------
+-- INSERT TO TEMP OUTPUT TABLE
+---------------------------------------------------------------------------------------------------------
+INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
+(
+ CONTACT_DT
+,EVENT
+,Segment_Name
+,CMPGN_OFFER_CD
+,CMPGN_OFFER_NM
+,INTRCT_CHNL
+,INTRCT_SUB_CHNL
+,CMPGN_TYPE
+,SIM_SPECIAL_SEGMENT
+,SEGMENT_TYPE
+,SLNT_OUTG_DAY_BAND
+,REFILL_BASE_AMT
+,REFILL_OFFER_STRETCH_VALUES
+,CONTACT_TXN
+,RESP_TXN
+,REC_DELETED_FLAG
+,BUSINESS_DATE
+,EXECUTION_ID
+,PROCESS_NAME
+,DW_LAST_UPDATE_TIME
+)
+SELECT 
+	 CONTACT_DT AS CONTACT_DT
+	,EVENT
+    ,Segment_Name
+	,CMPGN_OFFER_CD
+	,CMPGN_OFFER_NM
+	,INTRCT_CHNL
+	,INTRCT_SUB_CHNL
+	,CMPGN_TYPE
+	,SIM_SPECIAL_SEGMENT
+	,SEGMENT_TYPE
+	,SLNT_OUTG_DAY_BAND
+	,REFILL_BASE_AMT
+	,REFILL_OFFER_STRETCH_VALUES
+	,CONTACT_TXN
+	,RESP_TXN
+    ,0 AS REC_DELETED_FLAG
+    ,'${DATA_DATE}' AS BUSINESS_DATE
+    ,${EXECUTION_ID} AS EXECUTION_ID
+    ,'${PROCESS_NAME}'
+    ,CURRENT_TIMESTAMP AS DW_LAST_UPDATE_TIME
+FROM  TMP_RFLL_SEGMENT_MATRIX ;
