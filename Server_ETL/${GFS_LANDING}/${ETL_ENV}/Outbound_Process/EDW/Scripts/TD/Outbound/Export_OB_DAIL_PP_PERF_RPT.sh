@@ -10,7 +10,7 @@
 # Watcharin Ko.    2022-04-20         Initial Version
 # Watcharin Ko.    2022-07-06         Change condition : first character rtr_cd equal to 5, replace it as value null.
 #                                     column RTR_CD ,RTR_NM,RTR_STAT,RTR_TYPE,RTR_SUB_TYPE
-# Anon Y.          2022-10-06         Change column AP30D_FLAG to AP30D_MTD_FLAG ,AP30D_AMNT to AP30D_MTD_AMNT
+# Anon Y.          2022-10-06         Change column AP30D_FLAG to AP30D_MTD_FLAG ,AP30D_AMNT to AP30D_MTD_AMNT 
 #=================================================================================================
 
 #-- Get Varible Parameter --#

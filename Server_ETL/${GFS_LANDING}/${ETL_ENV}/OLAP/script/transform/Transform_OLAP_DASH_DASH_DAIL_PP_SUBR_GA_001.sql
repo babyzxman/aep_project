@@ -24,7 +24,7 @@
 -- 10-04-2022   Watcharin KO.          Add column RTR_STAT , RTR_TYPE , RTR_SUB_TYPE , RTR_SEGMENT , RTR_CHNL_SUB_TYPE , MSISDN , 
 --                                                PRODUCT_CODE , PRODUCT_NM , PRODUCT_GRP_NM , PRODUCT_TYPE_CD , PRODUCT_TYPE_NM , INVENTORY_SL_NO
 -- 14-09-2022   Sunisa N.              Modify condition for SIM_COST_PRICE_MASTER
--- 10-10-2022   Anon Y.                Add Column AP30D_MTD_FLAG , AP30D_MTD_AMNT
+-- 10-10-2022   Anon Y.                Add Column AP30D_MTD_FLAG , AP30D_MTD_AMNT 
 -- ======================================================================================================================
 
 CREATE LOCAL TEMP TABLE TEMP_PP_SPCL_TYPE ON COMMIT PRESERVE ROWS AS 
