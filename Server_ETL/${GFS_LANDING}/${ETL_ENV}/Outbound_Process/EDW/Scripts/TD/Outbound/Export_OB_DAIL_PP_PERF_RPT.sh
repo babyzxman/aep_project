@@ -10,6 +10,7 @@
 # Watcharin Ko.    2022-04-20         Initial Version
 # Watcharin Ko.    2022-07-06         Change condition : first character rtr_cd equal to 5, replace it as value null.
 #                                     column RTR_CD ,RTR_NM,RTR_STAT,RTR_TYPE,RTR_SUB_TYPE
+# Anon Y.          2022-10-06         Change column AP30D_FLAG to AP30D_MTD_FLAG ,AP30D_AMNT to AP30D_MTD_AMNT
 #=================================================================================================
 
 #-- Get Varible Parameter --#
@@ -133,9 +134,9 @@ SELECT
     ,HRCY.RS_NM
     ,1 AS GA_FLAG
     ,GA.AP1D_ANYPRC_FLAG AS AP1D_FLAG
-    ,GA.AP30D_FLAG
+    ,GA.AP30D_MTD_FLAG AS AP30D_FLAG
     ,GA.AP1D_ANYPRC_AMNT AS AP1D_AMNT
-    ,GA.AP30D_AMNT
+    ,GA.AP30D_MTD_AMNT AS AP30D_AMNT
 
 FROM ${DB_DASH}.DAIL_PP_SUBR_GA AS GA
 
