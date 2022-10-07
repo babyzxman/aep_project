@@ -9,6 +9,7 @@
 #-------------------------------------------------------------------------------------------------
 # CHANGED REVISION
 # 2021-10-26      Watcharin KO.               Add ACCT_CLASS,M2M
+# 2022-10-06      Watcharin KO.               Add BCC mail
 ##################################################################################################
 
 #-- Get Varible Parameter --#
@@ -199,9 +200,10 @@ SUBJECT_MAIL="Monthly Finance pre-defined report(MEDIAN) as of ${BD_Year}-${BD_M
 echo "SUBJECT : ${SUBJECT_MAIL}" | tee -a ${LOGFILE}
 echo "TO      : ${MAIL_FIN_PRE_DEFINED}" | tee -a ${LOGFILE}
 echo "CC      : ${MAIL_FIN_PRE_DEFINED_CC}" | tee -a ${LOGFILE}
+echo "BCC     : ${MAIL_FIN_PRE_DEFINED_BCC}" | tee -a ${LOGFILE}
 echo "Output  : ${Output_file}" | tee -a ${LOGFILE}
 
-mutt -s "${SUBJECT_MAIL}" -c "${MAIL_FIN_PRE_DEFINED_CC}" ${MAIL_FIN_PRE_DEFINED} -a ${Output_file} < /dev/null
+mutt -s "${SUBJECT_MAIL}" -c "${MAIL_FIN_PRE_DEFINED_CC}" -b "${MAIL_FIN_PRE_DEFINED_BCC}" ${MAIL_FIN_PRE_DEFINED} -a ${Output_file} < /dev/null
 
 RETURN_CODE=$?
 echo $RETURN_CODE
