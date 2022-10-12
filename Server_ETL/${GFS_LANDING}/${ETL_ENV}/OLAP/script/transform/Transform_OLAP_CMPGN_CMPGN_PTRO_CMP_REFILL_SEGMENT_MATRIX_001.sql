@@ -168,7 +168,7 @@ SELECT
 FROM TEMP_CONTACT C
 LEFT JOIN TEMP_RESP R 
   ON C.CONTACT_ID = R.CONTACT_ID
-left join ${DB_ODS}.DIM_DEF_MASTER_REFILL_SEGMENT_METRIX M
+left join ${DB_ODS}.DIM_DEF_MASTER_REFILL_SEGMENT_MATRIX M
   on C.NO_OF_SLNT_DAY between M.Silent_Outgoing_Day_min and M.Silent_Outgoing_Day_max
  and C.REFILL_BASE_AMT between M.Refill_Base_Amount_min and M.Refill_Base_Amount_Max
  and C.SIM_SPECIAL_SEGMENT = M.SIM_Special_Segment_flag
