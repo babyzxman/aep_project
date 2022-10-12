@@ -86,8 +86,6 @@ WHERE EV.FILE_DATE = DATE'${DATE_DATE}'
 AND REPORT_PARAM_ID = '196159'
 );
 
-
-
 CREATE LOCAL TEMP TABLE TEMP_CONTACT 
 ON COMMIT PRESERVE ROWS AS
 (
@@ -168,7 +166,7 @@ SELECT
 FROM TEMP_CONTACT C
 LEFT JOIN TEMP_RESP R 
   ON C.CONTACT_ID = R.CONTACT_ID
-left join ${DB_ODS}.DIM_DEF_MASTER_REFILL_SEGMENT_METRIX M
+left join ${DB_ODS}.DIM_DEF_MASTER_REFILL_SEGMENT_MATRIX M
   on C.NO_OF_SLNT_DAY between M.Silent_Outgoing_Day_min and M.Silent_Outgoing_Day_max
  and C.REFILL_BASE_AMT between M.Refill_Base_Amount_min and M.Refill_Base_Amount_Max
  and C.SIM_SPECIAL_SEGMENT = M.SIM_Special_Segment_flag
@@ -180,7 +178,6 @@ left join ${DB_ODS}.DIM_DEF_MASTER_REFILL_SEGMENT_METRIX M
 GROUP BY 1, 2, 3,4,5,6,7,8,9,10,11
 ORDER BY 1 desc, 2, 3
 ) ;
-
 
 ---------------------------------------------------------------------------------------------------------
 -- INSERT TO TEMP OUTPUT TABLE
