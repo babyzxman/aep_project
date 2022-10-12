@@ -86,8 +86,6 @@ WHERE EV.FILE_DATE = DATE'${DATE_DATE}'
 AND REPORT_PARAM_ID = '196159'
 );
 
-
-
 CREATE LOCAL TEMP TABLE TEMP_CONTACT 
 ON COMMIT PRESERVE ROWS AS
 (
@@ -180,7 +178,6 @@ left join ${DB_ODS}.DIM_DEF_MASTER_REFILL_SEGMENT_MATRIX M
 GROUP BY 1, 2, 3,4,5,6,7,8,9,10,11
 ORDER BY 1 desc, 2, 3
 ) ;
-
 
 ---------------------------------------------------------------------------------------------------------
 -- INSERT TO TEMP OUTPUT TABLE
