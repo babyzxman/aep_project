@@ -24,6 +24,7 @@
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
+
 DROP TABLE IF EXISTS TEMP_CONTENT_CHARGE ;
 DROP TABLE IF EXISTS TEMP_CONTENT_RETURN ;
 DROP TABLE IF EXISTS TEMP_CONTENT_WRITE_OFF ;
