@@ -23,7 +23,7 @@
 #  Version   Changed By       Date               Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Kosin Y.        2022-05-02          Initial Version
-#  1.1       Kosin Y.        2022-09-05          Fix Temp VOL_MNTH_BILL_CHRG_DFC_PLAN 
+#  1.1	     Kosin Y.        2022-09-05          Fix Temp VOL_MNTH_BILL_CHRG_DFC_PLAN 
 #													- add step for case force churn 
 #  ---------------------------------------------------------------------
 ######################################################################## */ 
@@ -424,7 +424,8 @@ CREATE LOCAL TEMPORARY TABLE VOL_MNTH_BILL_CHRG_DFC_PLAN ON COMMIT PRESERVE ROWS
 		ON A.ACCT_ID = B.ACCOUNT_CODE 
 		AND A.MSISDN = B.SUBSCRIBER_NUMBER 
 		AND B.SEND_CHARGED = 1 
-		AND A.CHRG_TMSTMP::DATE = B.CHARGED_DATE::DATE 
+		--AND A.CHRG_TMSTMP::DATE = B.CHARGED_DATE::DATE 
+                AND A.CHRG_TMSTMP::DATE BETWEEN (B.CHARGED_DATE::DATE-1) AND (B.CHARGED_DATE::DATE+1)
 		AND A.PLAN_CD = B.INSTALMENT_CYCLE_NUMBER
 		AND B.STATUS <> 3
 	LIMIT 1 Over (PARTITION BY A.BILL_STMT_ID, A.ACCT_ID, A.MSISDN , A.BILL_DAY_INSTC_ID, A.CHRG_TMSTMP , A.SRVC_PROD_CD  ORDER BY B.instalment_start_date  DESC)
