@@ -23,7 +23,7 @@
 #  Version   Changed By       Date               Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Kosin Y.        2022-05-02          Initial Version
-#  1.1       Kosin Y.        2022-09-05          Fix Temp VOL_MNTH_BILL_CHRG_DFC_PLAN 
+#  1.1	     Kosin Y.        2022-09-05          Fix Temp VOL_MNTH_BILL_CHRG_DFC_PLAN 
 #													- add step for case force churn 
 #  ---------------------------------------------------------------------
 ######################################################################## */ 
