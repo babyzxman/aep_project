@@ -23,7 +23,8 @@
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
 #  1.0	     Nattawut K.           28-09-2020	   Initial Version
-#  2.0       Sunisa N.             20-09-2021      Add column DTAC_ID   
+#  2.0       Sunisa N.             20-09-2021      Add column DTAC_ID
+#  3.0       Kanokwan R.           29-09-2022      Add Column CORP_INDI_FLAG    
 #  ---------------------------------------------------------------------
 ########################################################################*/
 /*-----------------------------------
@@ -192,6 +193,7 @@ MNTH_ID
 ,BUSINESS_DATE
 ,IMEI_14DIGIT
 ,DTAC_ID
+,CORP_INDI_FLAG
 
 )SELECT ${MONTH_ID}
     ,SBSCRPN_ID
@@ -355,5 +357,6 @@ MNTH_ID
     ,'${MONTH_LDATE}'::DATE AS BUSINESS_DATE
     ,IMEI_14DIGIT
     ,DTAC_ID
+	,CORP_INDI_FLAG
 FROM ${DB_AGG}.SNP_SBSCRPN_POP 
 WHERE DAY_ID = '${MONTH_LDATE}'::DATE ;

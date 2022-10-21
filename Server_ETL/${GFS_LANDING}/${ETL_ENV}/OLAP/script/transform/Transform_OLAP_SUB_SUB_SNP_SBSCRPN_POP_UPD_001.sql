@@ -24,6 +24,7 @@
 #  ---------------------------------------------------------------------
 #  1.0	     Nattawut K.           21-01-2021	   Initial Version
 #  2.0       Sunisa N.             20-09-2021      Add column DTAC_ID  
+#  3.0       Kanokwan R.           29-09-2022      Add Column CORP_INDI_FLAG 
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
@@ -245,6 +246,7 @@ DAY_ID
 ,DW_LAST_UPDATE_TIME
 ,IMEI_14DIGIT
 ,DTAC_ID
+,CORP_INDI_FLAG
 )
 SELECT POP.DAY_ID
 ,POP.SBSCRPN_ID
@@ -414,6 +416,7 @@ SELECT POP.DAY_ID
 ,NOW()::TIMESTAMP(0)   AS DW_LAST_UPDATE_TIME
 ,POP.IMEI_14DIGIT
 ,POP.DTAC_ID
+,POP.CORP_INDI_FLAG
 FROM ${DB_AGG}.SNP_SBSCRPN_POP POP
 
 LEFT JOIN VOL_FISRT_USAGE_POP_FNL F_FNL
