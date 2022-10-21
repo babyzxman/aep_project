@@ -27,7 +27,7 @@
 #                                                 ,CONSENT_NONTELCO_VRSN ,DVC_2G_900_CAPABLE ,DVC_3G_850_CAPABLE ,DVC_3G_900_CAPABLE ,DVC_4G_1800_CAPABLE 
 #                                                 ,DVC_GRPS_CAPABLE ,NO_ACTV_DAYS ,NO_VC_ACTV_DAYS ,NO_DATA_ACTV_DAYS ,DTAC_RWRD_FLG ,NUMBER_OF_REDEMP_TXN 
 #                                                 ,DTAC_APP_USR_FLG ,DOB_TELENOR_SEGMENT ,DOB_TELENOR_FLG
-#  5.0       Kanokwan R.           29-09-2022      Add Column CORP_INDI_FLAG  
+#  5.0       Kanokwan R.           29-09-2022      Add Column CORP_INDI_FLAG
 ########################################################################*/
 
 
