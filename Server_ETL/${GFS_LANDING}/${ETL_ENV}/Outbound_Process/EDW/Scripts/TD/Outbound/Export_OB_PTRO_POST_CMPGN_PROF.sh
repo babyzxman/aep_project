@@ -7,6 +7,7 @@
 ##################################################################################################
 # CHANGED REVISION
 # 2022-05-31 Maytavee J.     Pelatro : Add New 3 Column : DOB_TELENOR_SEGMENT , DOB_TELENOR_ACTV_30D_FLG , BNPL_SEGMENT
+# 2022-09-30 Kanokwan R.     Pelatro : Add New 2 Column : OFFER_GROUP , CORP_INDI_FLAG
 ##################################################################################################
 #PDUVREDW --- ${TGTVDB}
 #PDUVRCMN --- ${TODSDB}
@@ -193,7 +194,7 @@ do
         A.NEXT_UPSELL_PKG_FLG,
         A.DIGITAL_PAYMENT_FLG,
         A.RECURRING_PAYMENT_FLG,
-        A.LIFESTYLE_SEGMENT_ABBR,
+        A.LIFESTYLE_SEGMENT,
         A.FIRST_SWTCHON_DATE || ' 00:00:00',
         A.BIRTHDAY_DATE || ' 00:00:00',
         A.OFFER_ONTOP_R_PKGCD_1,
@@ -239,6 +240,8 @@ do
         A.DOB_TELENOR_SEGMENT AS DOB_TELENOR_SEGMENT,
         A.DOB_TELENOR_ACTV_30D_FLG AS DOB_TELENOR_ACTV_30D_FLG,
         A.BNPL_SEGMENT AS BNPL_SEGMENT,
+		A.OFFER_GROUP  AS OFFER_GROUP,
+		A.CORP_INDI_FLAG AS CORP_INDI_FLAG,
         '' AS DUMMY132,
         '' AS DUMMY133,
         '' AS DUMMY134,
