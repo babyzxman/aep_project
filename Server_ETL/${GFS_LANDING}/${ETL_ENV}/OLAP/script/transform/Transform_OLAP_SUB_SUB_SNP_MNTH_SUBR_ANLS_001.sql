@@ -29,7 +29,7 @@
 #                                                   ,NO_ACTV_DAYS ,NO_VC_ACTV_DAYS ,NO_DATA_ACTV_DAYS ,USG_5G_FLG ,DATA_MB_5G_VOL ,USG_4G_700_FLG 
 #                                                   ,DTAC_RWRD_FLG ,NUMBER_OF_REDEMP_TXN ,DTAC_APP_USR_FLG ,DOB_TELENOR_SEGMENT ,DOB_TELENOR_FLG
 #  6.0        Kanokwan R.          17-06-2022       Add new columns CLT_REVN_AF_SHRE_PO,CLT_REVN_AF_SHRE_PP,AVG3M_CLT_REVN_AF_SHRE_PO,AVG3M_CLT_REVN_AF_SHRE_PP,CUST_VALUE_SEGMENT
-#  7.0        Kanokwan R.          29-09-2022       Add Column CORP_INDI_FLAG ,MYANMAR_FLG
+#  7.0        Kanokwan R.          29-09-2022       Add Column CORP_INDI_FLAG , MYANMAR_FLG
 #  ---------------------------------------------------------------------
 ########################################################################*/
 

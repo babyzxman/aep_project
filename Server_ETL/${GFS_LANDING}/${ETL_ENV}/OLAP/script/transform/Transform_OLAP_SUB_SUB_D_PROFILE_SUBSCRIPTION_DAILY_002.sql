@@ -24,6 +24,7 @@
 #  ---------------------------------------------------------------------
 #  1.0         Nattawut K.           09-09-2020       Initial Version
 #  2.0       Sunisa N.             19-05-2021      Flexy Project : Modify condition for support DIY package
+#  3.0        Watcharin KO         2022-09-26      Add Column ID_TYPE
 #  ---------------------------------------------------------------------
 ########################################################################*/
 CREATE LOCAL TEMPORARY TABLE TEMP_DIM_CCB_CS_PSDT_PCN ON COMMIT PRESERVE ROWS AS

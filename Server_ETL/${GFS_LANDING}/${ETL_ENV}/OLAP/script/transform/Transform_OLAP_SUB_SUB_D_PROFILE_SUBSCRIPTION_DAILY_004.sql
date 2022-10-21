@@ -26,7 +26,7 @@
 #  1.0         Nattawut K.       09-09-2020       Initial Version
 #  2.0       Sunisa N.             19-05-2021      Flexy Project : Modify condition for support DIY package
 #  3.0       Kanokwan R.           15-09-2022      STEP29::STOP_BILL_FLAG : Modify condition PACK_CODE IN ('62000101', '63000101') to OFFER_RGN_DES = 'Suspension package' 
-#  4.0       Watcharin KO.         21-09-2022      Add ID_TYPE,CURR_PKG_CATG_NM
+#  4.0       Watcharin KO.         21-09-2022      Add column ID_TYPE,CURR_PKG_CATG_NM
 #  ---------------------------------------------------------------------
 ########################################################################*/
 --STEP27::IMEI&DEVICE_HIST 
