@@ -24,6 +24,7 @@
 #  ---------------------------------------------------------------------
 #  1.0	     Nattawut K.	   28-09-2020	   Initial Version
 #  2.0       Sunisa M.             20-09-2021      Add column DTAC_ID
+#  3.0       Kanokwan R.           29-09-2022      Add Column CORP_INDI_FLAG 
 #  ---------------------------------------------------------------------
 ########################################################################*/
 CREATE LOCAL TEMPORARY TABLE TEMP_SNP_SBSCRPN_POP 
@@ -191,6 +192,7 @@ SELECT DAY_ID AS DAY_ID
     ,FACE_RECOG_REG_CHNL AS FACE_RECOG_REG_CHNL
     ,DTPVTB.secureaccess('AlphaNumeric',IMEI) AS IMEI_14DIGIT
     ,SUBR.DTAC_ID
+	,COALESCE(SUBR.CORP_INDI_FLAG, 'N') AS CORP_INDI_FLAG
 	
 FROM DTPVTC.SUB_D_PROFILE_SUBSCRIPTION_DAILY AS SUBR
 
@@ -372,6 +374,7 @@ DAY_ID
 ,BUSINESS_DATE
 ,IMEI_14DIGIT
 ,DTAC_ID
+,CORP_INDI_FLAG
 )
 SELECT DAY_ID
 ,SBSCRPN_ID
@@ -536,4 +539,5 @@ SELECT DAY_ID
 ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
 ,DTPVTB.secureprotect('AlphaNumeric',SUBSTR(IMEI_14DIGIT,1,14)) AS IMEI_14DIGIT
 ,DTAC_ID
+,CORP_INDI_FLAG
 FROM TEMP_SNP_SBSCRPN_POP;

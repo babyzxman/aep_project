@@ -26,7 +26,8 @@
 #  4.0       Kanokwan R.           09-05-2022      Add Column CONSENT_TELCO_FLG ,CONSENT_NONTELCO_FLG ,CONSENT_NONTELCO_STAT ,CONSENT_NONTELCO_STRT_DTTM 
 #                                                 ,CONSENT_NONTELCO_VRSN ,DVC_2G_900_CAPABLE ,DVC_3G_850_CAPABLE ,DVC_3G_900_CAPABLE ,DVC_4G_1800_CAPABLE 
 #                                                 ,DVC_GRPS_CAPABLE ,NO_ACTV_DAYS ,NO_VC_ACTV_DAYS ,NO_DATA_ACTV_DAYS ,DTAC_RWRD_FLG ,NUMBER_OF_REDEMP_TXN 
-#                                                 ,DTAC_APP_USR_FLG ,DOB_TELENOR_SEGMENT ,DOB_TELENOR_FLG 
+#                                                 ,DTAC_APP_USR_FLG ,DOB_TELENOR_SEGMENT ,DOB_TELENOR_FLG
+#  5.0       Kanokwan R.           29-09-2022      Add Column CORP_INDI_FLAG  
 ########################################################################*/
 
 
@@ -234,6 +235,7 @@ INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME} (
       ,UPD_TXF_BATCHID
       ,DTAC_ID
       ,M2M_FLAG
+	  ,CORP_INDI_FLAG	  
       ,BUSINESS_DATE
 )
 SELECT MNTH_ID
@@ -434,6 +436,7 @@ SELECT MNTH_ID
       ,null AS UPD_TXF_BATCHID
       ,DTAC_ID
       ,M2M_FLAG
+	  ,CORP_INDI_FLAG
       ,'${MONTH_LDATE}'::DATE AS BUSINESS_DATE
 FROM ${DB_STAGE}.TEMP_SNP_DAIL_SUBR_PROFL_T1;
 
@@ -642,6 +645,7 @@ INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME} (
       ,UPD_TXF_BATCHID
       ,DTAC_ID
       ,M2M_FLAG
+	  ,CORP_INDI_FLAG	  
       ,BUSINESS_DATE
 )
 SELECT CAST(MNTH_ID AS INT) AS MNTH_ID
@@ -842,5 +846,6 @@ SELECT CAST(MNTH_ID AS INT) AS MNTH_ID
       ,null AS UPD_TXF_BATCHID
       ,DTAC_ID
       ,M2M_FLAG
+	  ,CORP_INDI_FLAG	  
       ,'${MONTH_LDATE}'::DATE AS BUSINESS_DATE
 FROM ${DB_STAGE}.TEMP_SNP_DAIL_SUBR_PROFL_T2;
