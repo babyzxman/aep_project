@@ -19,7 +19,7 @@
 -- 31/05/2022 : Maytavee J. : Add new 3 column: DOB_TELENOR_SEGMENT , DOB_TELENOR_ACTV_30D_FLG , BNPL_SEGMENT 
 -- 22/07/2022 : Naruebej H. : Modified LIFESTYLE_SEGMENT condition
 -- 30/09/2022 : Naruebej H. : Modified LIFESTYLE_SEGMENT condition, Add IR:TRAVEL_INDEX
--- 06/10/2022 : Kanokwan R. : Add Column CORP_INDI_FLAG 
+-- 06/10/2022 : Kanokwan R. : Add Column CORP_INDI_FLAG
 --======================================================================================================================
 
 CREATE LOCAL TEMPORARY TABLE VOL_SUBR_PROF_CMP

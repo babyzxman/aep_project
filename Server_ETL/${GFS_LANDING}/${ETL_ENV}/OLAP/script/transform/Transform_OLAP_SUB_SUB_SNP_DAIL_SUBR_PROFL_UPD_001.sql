@@ -25,7 +25,7 @@
 #  3.0       Watcharin Ko.         17-01-2022      Add Column M2M_FLAG,MOST_USED_ZONE_EN,MOST_USED_TMBN_CD,MOST_USED_AMPHUR_CD,MOST_USED_PROVNC_CD
 #  4.0       Kanokwan R.           09-05-2022      Add Column CONSENT_TELCO_FLG ,CONSENT_NONTELCO_FLG ,CONSENT_NONTELCO_STRT_DTTM ,CONSENT_NONTELCO_STAT,CONSENT_NONTELCO_VRSN,
 #                                                             DOB_TELENOR_SEGMENT ,DOB_TELENOR_FLG
-#  5.0       Kanokwan R.           29-09-2022      Add Column CORP_INDI_FLAG 
+#  5.0       Kanokwan R.           29-09-2022      Add Column CORP_INDI_FLAG
 ########################################################################*/
 
 -- TRUNCATE TABLE DTPVTT.SNP_DAIL_SUBR_PROFL_SUB;

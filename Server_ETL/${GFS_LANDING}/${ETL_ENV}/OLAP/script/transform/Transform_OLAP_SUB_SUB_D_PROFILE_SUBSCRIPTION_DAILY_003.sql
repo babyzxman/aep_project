@@ -23,7 +23,7 @@
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Nattawut K.           09-09-2020      Initial Version
-#  2.0       Watcharin Ko.         19-09-2022      Add column ID_TYPE,PACK_CATG_NM
+#  2.0       Watcharin Ko.         19-09-2022      Add column ID_TYPE,CURR_PKG_CATG_NM 
 #  ---------------------------------------------------------------------
 ########################################################################*/
 

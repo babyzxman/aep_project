@@ -28,7 +28,7 @@
 #  5.0       Sunisa N.             08-06-2022      Modify condition for CONSENT_NONTELCO_FLG,CONSENT_NONTELCO_STAT
 #  6.0       Watcharin KO.         23-07-2022      Change Function VoltageSecureAccess To SecureAccess
 #  7.0       Surasak C.            26-07-2022      AEP: Vertica Optimization
-#  8.0       Kanokwan R.           29-09-2022      Add Column CORP_INDI_FLAG 
+#  8.0       Kanokwan R.           29-09-2022      Add Column CORP_INDI_FLAG
 ########################################################################*/
 
 /* --------------

@@ -33,7 +33,7 @@
 #  7.4		Maytavee J.        28-03-2022      Edit Condition CONSENT_NONTELCO_SERVICE And Add Column : DOB_TELENOR_SEGMENT , DOB_TELENOR_REV_LAST_30D , DOB_TELENOR_ACTV_30D_FLG , for support Pelatro
 #  7.5		Maytavee J.        29-04-2022      Add Condition AUTO_RECUR_PACK_CD SETUP_TYPE = 'Sell'
 #  7.6		Naruebej H.        11-07-2022      Edit Condition CONSENT_NONTELCO_SERVICE, Use from ${DB_AGG}.SNP_DAIL_SUBR_PROFL.CONSENT_NONTELCO_STAT instead
-#  7.7      Kanokwan R.        29-09-2022      Add Column CORP_INDI_FLAG 
+#  7.7      Kanokwan R.        29-09-2022      Add Column CORP_INDI_FLAG  
 ########################################################################*/
 /*-------------------------------------------------------------
  --CREATE TEMPORARY TABLE => VOL_SUBR_PROF_PRE

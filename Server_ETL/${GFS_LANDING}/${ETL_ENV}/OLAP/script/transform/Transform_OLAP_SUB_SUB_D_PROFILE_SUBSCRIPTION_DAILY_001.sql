@@ -24,7 +24,7 @@
 #  ---------------------------------------------------------------------
 #  1.0        Nattawut K.               09-09-2020       Initial Version
 #  1.1          Kanokwan R.        2021-11-22      modify table TEMP_BLOC_FLG : change condition from CHNL_DESC to CHNL_CODE 
-#  1.2        Watcharin KO         2022-09-26      Add C
+#  1.2        Watcharin KO         2022-09-26      Add Column ID_TYPE
 #  ---------------------------------------------------------------------
 ########################################################################*/
 --STEP 1 ::TEMP_SUBR_PCN
