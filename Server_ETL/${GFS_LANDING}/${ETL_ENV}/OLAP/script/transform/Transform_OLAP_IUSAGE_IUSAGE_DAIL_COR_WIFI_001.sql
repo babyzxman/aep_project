@@ -52,7 +52,7 @@ ROW FORMAT DELIMITED FIELDS TERMINATED BY '|'
 WITH SERDEPROPERTIES ('FIELD.DELIM'='|', 'SERIALIZTION.FORMAT'='|')
 STORED AS PARQUET AS
 (
-select a.file_date as usage_date
+select STRLEFT(a.acct_start_time,10) as usage_date
 ,a.username
 ,a.location_name
 ,a.location_group
