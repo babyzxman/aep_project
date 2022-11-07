@@ -1,0 +1,31 @@
+CREATE TABLE ${DB_AGG}.DAIL_PO_RETEN_SUBR
+(
+    DT date,
+    SUBR_ID int,
+    SBSCRPN_ID int,
+    AOU_DVC int,
+    AOU_DAY int,
+    CURR_PKG_CD varchar(8),
+    CURR_PKG_NM varchar(100),
+    DEVICE_BLOCK_END_FLAG varchar(1),
+    SEGMENT_GROUP varchar(10),
+    CHURN_TYPE varchar(100),
+    CHURN_REASON varchar(1000),
+    CHNL varchar(15),
+    SUB_CHNL varchar(150),
+    CRTD_BY varchar(15),
+    RET_TOTAL_TXN int,
+    RET_TOTAL_SUCCESS int,
+    RET_CLOSING_TXN int,
+    RET_CLOSING_SUCCESS int,
+    RET_PORTOUT_TXN int,
+    RET_PORTOUT_SUCCESS int,
+    CHURN_TXN int,
+    REQ_PIN_UNIQ_TXN int,
+    PREV_REVN_AMT numeric(22,4),
+    BUSINESS_DATE date,
+    EXECUTION_ID int,
+    PROCESS_NAME varchar(600),
+    DW_LAST_UPDATE_TIME timestamp
+)
+PARTITION BY (DAIL_PO_RETEN_SUBR.DT);
