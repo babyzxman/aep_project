@@ -109,11 +109,11 @@ SELECT
      ,SUM(CASE WHEN GN.TRNS_STAT IN ('Success','Refund') THEN GN.T2P_SHRE_AMT ELSE 0 END) AS T2P_SHRE_AMT
      ,SUM(CASE WHEN GN.TRNS_STAT IN ('Success','Refund') 
                THEN CASE WHEN GN.PMT_METH = 'Dtac' THEN GN.SRVC_FEE_AMT - GN.T2P_SHRE_AMT
-                         WHEN GN.PMT_METH = 'QR'    
-                         THEN CASE WHEN GN.TRNS_STAT = 'Success' THEN GN.CHRG_AMT
+                         WHEN GN.PMT_METH = 'QR'   THEN GN.SRVC_FEE_AMT - GN.T2P_SHRE_AMT 
+                              /*CASE WHEN GN.TRNS_STAT = 'Success' THEN GN.CHRG_AMT
                                    WHEN GN.TRNS_STAT = 'Refund'  THEN GN.CHRG_AMT *(-1)
                                    ELSE 0
-                              END - GN.SRVC_FEE_AMT - GN.T2P_SHRE_AMT
+                              END - GN.SRVC_FEE_AMT - GN.T2P_SHRE_AMT*/
                     END
                ELSE 0
           END) AS NET_REVN_AMT
