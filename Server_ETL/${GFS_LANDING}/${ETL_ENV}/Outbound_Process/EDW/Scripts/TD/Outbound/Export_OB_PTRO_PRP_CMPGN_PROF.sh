@@ -6,6 +6,10 @@
 # CREATED DATE     : 2022-04-28
 ##################################################################################################
 # CHANGED REVISION
+#  Version      Changed By         Date            Descriptions
+#  ---------------------------------------------------------------------
+# 2.0          Naruebej H.         2022-09-14      Add new TOPUP_BEFORE_TOPPING_FLG column
+# 2.1          Weerasak M.         2022-11-07      Add new LIFESTYLE_SEGMENT, ACCUM_ARPU_L90D  column
 ##################################################################################################
 # Add column 
 #            DOB_TELENOR_SEGMENT
@@ -250,9 +254,9 @@ do
        ,COALESCE(CAST(DNA_YOUTUBE_INDEX::NUMERIC(18,2) AS VARCHAR(255)),'0.00') AS DNA_YOUTUBE_INDEX
        ,COALESCE(CAST(DNA_TIKTOK_INDEX::NUMERIC(18,2) AS VARCHAR(255)),'0.00') AS DNA_TIKTOK_INDEX
        ,COALESCE(CAST(DNA_STREAMING_INDEX::NUMERIC(18,2) AS VARCHAR(255)),'0.00') AS DNA_STREAMING_INDEX
-       ,'' AS DUMMY133
-       ,'' AS DUMMY134
-       ,'' AS DUMMY135
+       ,COALESCE(CAST(TOPUP_BEFORE_TOPPING_FLG AS VARCHAR(255)),'0.00') AS TOPUP_BEFORE_TOPPING_FLG
+       ,CAST('TRV:'||COALESCE(CASE WHEN DNA_TRAVEL_INDEX>=1000 THEN 999.99 ELSE DNA_TRAVEL_INDEX END,0.00)::NUMERIC(18,2)||';'||'INS:'||COALESCE(CASE WHEN DNA_INSURANCE_INDEX>=1000 THEN 999.99 ELSE DNA_INSURANCE_INDEX END,0.00)::NUMERIC(18,2) AS VARCHAR(100)) AS LIFESTYLE_SEGMENT
+       ,COALESCE(ACCUM_ARPU_L90D::NUMERIC(18,2),0.00) AS ACCUM_ARPU_L90D
        ,'' AS DUMMY136
        ,'' AS DUMMY137
        ,'' AS DUMMY138
