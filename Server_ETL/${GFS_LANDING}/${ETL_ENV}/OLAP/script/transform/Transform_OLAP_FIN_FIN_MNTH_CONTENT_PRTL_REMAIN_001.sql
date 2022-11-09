@@ -21,6 +21,7 @@
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
 #  1.0        Krailas S.        09-09-2022       Initial Version
+#  1.1        Kosin Y.        	07-11-2022       Modify step of join Table DWR_DPDP_PRODUCT_PROFILE_REPORT_DOB_PARTIAL_HIST
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
@@ -54,10 +55,11 @@ AS (
 		,SUM(A.RETURN_AMT) AS RETURN_AMT
 		,SUM(A.WRITE_OFF_AMT) AS WRITE_OFF_AMT 
 	FROM ${DB_AGG}.DAIL_CONTENT_PRTL_REMAIN AS A
-	INNER JOIN ${DB_AGG}.MAPP_SRVC_PROFL AS B
-		ON A.SRVC_PROD_CD = B.SRVC_PROD_ID
+	--INNER JOIN ${DB_AGG}.MAPP_SRVC_PROFL AS B
+	--	ON A.SRVC_PROD_CD = B.SRVC_PROD_ID
 	INNER JOIN ${DB_BASE}.DWR_DPDP_PRODUCT_PROFILE_REPORT_DOB_PARTIAL_HIST AS C
-		ON B.SRVC_ID = C.TARIFF_CODE_FOR_TRX_USAGE_FEE 
+		--ON B.SRVC_ID = C.TARIFF_CODE_FOR_TRX_USAGE_FEE 
+		ON SPLIT_PART(A.SRVC_PROD_CD, '_', 2) = C.TARIFF_CODE_FOR_TRX_USAGE_FEE
 		AND DATE '${DATE_DATE}' BETWEEN CAST(C.SUBSCRIBE_START_TIME AS DATE) AND CAST(C.SUBSCRIBE_END_TIME AS DATE) 
 		AND DATE '${DATE_DATE}' BETWEEN CAST(C.RCRD_STRT_DT AS DATE) AND CAST(C.RCRD_END_DT AS DATE)
 	WHERE TO_CHAR(A.DAY_ID, 'YYYYMM')::INT = ${MONTH_ID} 
