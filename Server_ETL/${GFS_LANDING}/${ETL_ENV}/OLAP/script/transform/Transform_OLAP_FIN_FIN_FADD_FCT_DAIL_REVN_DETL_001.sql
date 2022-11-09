@@ -25,6 +25,7 @@
 #  1.0       Puvade I.        2020-12-03         Initial Version
 #  2.0       Sunisa N.        2021-05-19         Flexy Project : Add column PKG_SNRO_ID AS CHRG_PROD_SNRO_ID,Modify condition for REVN_PROD_LVL
 #  2.1       Naruebej H.      2022-01-10         incident new offer range for Advance payment, change from 30310999 -> 30399999 range value
+#  2.2 		 Kosin YEAR		  2022-11-08		 Modify Charge Amount for DOB-Partial Should Include Vat
 #  ---------------------------------------------------------------------
 ######################################################################## */ 
 
@@ -193,7 +194,7 @@ SELECT
         END AS REVN_PROD_LVL3 
         ,A.COMP_CD 
     	,E.CO_TYPE_SHRT_NM AS COMP_SHRT_NM
-    	,SUM(CASE WHEN A.SUBR_TYPE = 'Postpaid' THEN 
+    	,SUM(CASE WHEN A.SUBR_TYPE = 'Postpaid' OR X.TARIFF_CODE_FOR_TRX_USAGE_FEE IS NOT NULL THEN 
                     (CASE WHEN  C.ALLC_PROD_ID IS NOT NULL  
                        THEN  ZEROIFNULL(CAST(A.CHRG_AMT * C.ALLC_PCT AS DECIMAL(18,4)))/100.00
                     ELSE 
@@ -208,6 +209,10 @@ SELECT
 FROM VOL_FINANCE_A_CHARGE_DAILY AS A
 --LEFT JOIN ${DB_AGG}.DIM_PROD AS B 
 --    ON A.OFFRNG_ID =  B.PROD_ID
+LEFT JOIN ${DB_BASE}.DWR_DPDP_PRODUCT_PROFILE_REPORT_DOB_PARTIAL_HIST AS X 
+	ON SPLIT_PART(A.SRVC_PROD_CD, '_', 2) = X.TARIFF_CODE_FOR_TRX_USAGE_FEE
+	AND DATE '${DATE_DATE}' BETWEEN CAST(X.SUBSCRIBE_START_TIME AS DATE) AND CAST(X.SUBSCRIBE_END_TIME AS DATE) 
+	AND DATE '${DATE_DATE}' BETWEEN CAST(X.RCRD_STRT_DT AS DATE) AND CAST(X.RCRD_END_DT AS DATE)
 LEFT JOIN ${DB_AGG}.DIM_PROD_DIY AS B
        ON A.OFFRNG_ID =  B.PROD_ID
       AND A.PKG_SNRO_ID = B.PKG_SNRO_ID
