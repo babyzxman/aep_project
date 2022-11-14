@@ -124,13 +124,13 @@ SELECT CAST(TO_CHAR(NADD.DAY_ID, 'YYYYMM') AS INT) AS SWON_MNTH_ID
             WHEN PRTNR_CHNL.MAP_PRTNR_CHNL_TYPE = 'Branded' AND (PRTNR_CHNL.MAP_RTR_TYPE = 'dtac express' OR PRTNR_CHNL.MAP_RTR_TYPE = 'dtac hall')  THEN 'dtac Hall'
             WHEN PRTNR_CHNL.MAP_PRTNR_CHNL_TYPE = 'Branded' AND PRTNR_CHNL.MAP_RTR_TYPE = 'dtac center COCO' THEN 'COCO'
             --WHEN PRTNR_CHNL.MAP_PRTNR_CHNL_TYPE = 'Partner' AND PRTNR_CHNL.MAP_PRTNR_CHNL_SUB_TYPE = 'Wholesales & Alternative' AND DTR_INFO.PRTNR_NM LIKE '%Export%' THEN 'Interwholesale'
-            --WHEN PRTNR_CHNL.MAP_PRTNR_CHNL_TYPE = 'Partner' AND PRTNR_CHNL.MAP_PRTNR_CHNL_SUB_TYPE = 'Wholesales & Alternative' AND (DTR_INFO.PRTNR_NM LIKE '%ธนาคารกสิกร%' OR DTR_INFO.PRTNR_NM LIKE '%DOL_%' OR DTR_INFO.PRTNR_NM LIKE '%แบงคอก เมโทร%' ) THEN 'Alternative'
+            --WHEN PRTNR_CHNL.MAP_PRTNR_CHNL_TYPE = 'Partner' AND PRTNR_CHNL.MAP_PRTNR_CHNL_SUB_TYPE = 'Wholesales & Alternative' AND (DTR_INFO.PRTNR_NM LIKE '%เธเธเธฒเธเธฒเธฃเธเธชเธดเธเธฃ%' OR DTR_INFO.PRTNR_NM LIKE '%DOL_%' OR DTR_INFO.PRTNR_NM LIKE '%เนเธเธเธเธญเธ เน€เธกเนเธ—เธฃ%' ) THEN 'Alternative'
             --WHEN PRTNR_CHNL.MAP_PRTNR_CHNL_TYPE = 'Partner' AND PRTNR_CHNL.MAP_PRTNR_CHNL_SUB_TYPE = 'Wholesales & Alternative' THEN 'Local Wholesale'
             WHEN PRTNR_CHNL.MAP_PRTNR_CHNL_TYPE = 'Partner' AND PRTNR_CHNL.MAP_PRTNR_CHNL_SUB_TYPE = 'Wholesales & Alternative' 
                  THEN CASE WHEN DTR_INFO.PRTNR_NM LIKE 'Export%' THEN 'Interwholesale'
                            WHEN DTR_INFO.PRTNR_NM LIKE 'DOL_%' THEN  'Alternative'  
-                           WHEN DTR_INFO.PRTNR_NM IN ('บริษัท ธนาคารกสิกรไทย จำกัด (มหาชน)') THEN  'Alternative' 
-                           WHEN DTR_INFO.PRTNR_NM IN ('Local Wholesales_บริษัท เซ็นทรัล เจดี คอมเมิร์ซ จำกัด')  THEN 'Alternative'
+                           WHEN DTR_INFO.PRTNR_NM IN ('เธเธฃเธดเธฉเธฑเธ— เธเธเธฒเธเธฒเธฃเธเธชเธดเธเธฃเนเธ—เธข เธเธณเธเธฑเธ” (เธกเธซเธฒเธเธ)') THEN  'Alternative' 
+                           WHEN DTR_INFO.PRTNR_NM IN ('Local Wholesales_เธเธฃเธดเธฉเธฑเธ— เน€เธเนเธเธ—เธฃเธฑเธฅ เน€เธเธ”เธต เธเธญเธกเน€เธกเธดเธฃเนเธ เธเธณเธเธฑเธ”')  THEN 'Alternative'
                            ELSE 'Local Wholesale'
                       END
             WHEN PRTNR_CHNL.MAP_PRTNR_CHNL_TYPE = 'Partner' AND PRTNR_CHNL.MAP_PRTNR_CHNL_SUB_TYPE = 'Moderntrade'  THEN 'Modern Trade'
@@ -224,7 +224,7 @@ SELECT
 			 END
 		 END	
 	 ) AS AP30D_MTD_FLAG
-	 ,MAX(CASE WHEN DATE '${DATE_DATE}' = LAST_DAY(DATE '${DATE_DATE}')
+	 ,SUM(CASE WHEN DATE '${DATE_DATE}' = LAST_DAY(DATE '${DATE_DATE}')
 			 THEN CASE WHEN AP.AP_DT BETWEEN GA.SWON_DT AND LAST_DAY(GA.SWON_DT) THEN AP.AP_AMNT ELSE 0 END
 			 ELSE
 			 CASE WHEN  TO_CHAR(DATE '${DATE_DATE}','DD') >= TO_CHAR(LAST_DAY(GA.SWON_DT),'DD')
@@ -268,7 +268,7 @@ SELECT
 			 END
 		 END	
 	 ) AS AP30D_MTD_FLAG
-	 ,MAX(CASE WHEN DATE '${DATE_DATE}' = LAST_DAY(DATE '${DATE_DATE}')
+	 ,SUM(CASE WHEN DATE '${DATE_DATE}' = LAST_DAY(DATE '${DATE_DATE}')
 			 THEN CASE WHEN AP.AP_DT BETWEEN GA.SWON_DT AND LAST_DAY(GA.SWON_DT) THEN AP.AP_AMNT ELSE 0 END
 			 ELSE
 			 CASE WHEN  TO_CHAR(DATE '${DATE_DATE}','DD') >= TO_CHAR(LAST_DAY(GA.SWON_DT),'DD')
@@ -305,7 +305,8 @@ SELECT
      ,MAX(CASE WHEN COALESCE(A.AP1D_ANYPRC_AMNT,0) + COALESCE(B.AP1D_ANYPRC_AMNT,0) > 0 THEN COALESCE(A.AP1D_ANYPRC_FLAG,0) ELSE 0 END) AS AP1D_ANYPRC_FLAG
      ,SUM(COALESCE(A.AP1D_ANYPRC_AMNT,0)  + COALESCE(B.AP1D_ANYPRC_AMNT,0))  AS AP1D_ANYPRC_AMNT
 	 
-	 ,SUM(COALESCE(A.AP30D_MTD_FLAG,0) + COALESCE(B.AP30D_MTD_FLAG,0)) AS AP30D_MTD_FLAG
+	 --,SUM(COALESCE(A.AP30D_MTD_FLAG,0) + COALESCE(B.AP30D_MTD_FLAG,0)) AS AP30D_MTD_FLAG
+	 ,MAX(CASE WHEN COALESCE(A.AP30D_MTD_AMNT,0) + COALESCE(B.AP30D_MTD_AMNT,0) > 0 THEN COALESCE(A.AP30D_MTD_FLAG,0) ELSE 0 END) AS AP30D_MTD_FLAG
 	 ,SUM(COALESCE(A.AP30D_MTD_AMNT,0) + COALESCE(B.AP30D_MTD_AMNT,0)) AS AP30D_MTD_AMNT
 	 
      --,SUM(COALESCE(A.AP30D_INMNTH_FLAG,0) + COALESCE(B.AP30D_INMNTH_FLAG,0)) AS AP30D_INMNTH_FLAG
