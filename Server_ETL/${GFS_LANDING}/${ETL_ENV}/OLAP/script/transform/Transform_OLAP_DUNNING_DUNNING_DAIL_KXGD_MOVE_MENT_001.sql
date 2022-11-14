@@ -23,6 +23,7 @@
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
 #  1.0		Sasipin S.	  2021-04-02  	 Initial Version
+#  1.1		Kosin Y.	  2022-11-14	 Add Condition Exclude 'DeviceLock_spnd7' , 'New/MNP Port In-Individual_Spnd7' in step Move-out
 #  ---------------------------------------------------------------------
 ########################################################################*/
 --------DUNNING_DAIL_KXGD_MOVE_MENT
@@ -97,6 +98,7 @@ FROM (
 		AND HIST_2.RCRD_STRT_DT <= MOVEOUT.FILE_DATE 
 
 	WHERE MOVEOUT.FILE_DATE = DATE'${DATE_DATE}' 
+	AND HIST_2.DUNNING_GROUP_CODE not in ('DeviceLock_spnd7' , 'New/MNP Port In-Individual_Spnd7')
 	
 	) AS MOVE_OUT
 WHERE ROW_N = 1 ;
