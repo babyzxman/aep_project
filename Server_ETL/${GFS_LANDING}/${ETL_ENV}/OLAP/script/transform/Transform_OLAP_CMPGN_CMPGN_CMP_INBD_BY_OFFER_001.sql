@@ -28,6 +28,7 @@
 -- 29-03-2021   Sunisa N.              SR16119 : Add condition CMPGN_OFFER_CD LIKE 'DNM_%' for PKG_CD
 -- 11-30-2021   Maytavee J.            Pelatro : Add Column CMP_SYSTEM , TRANS_TYPE Support Project Pelatro 
 -- 29-06-2022   Maytavee J.            Pelatro : Add Column CMPGN_NM , CMPGN_GROUP Support Project Pelatro
+-- 14-11-2022   Nauraebej H.           Pelatro : Change INTRCT_AGENT rollback to use coalesce
 --======================================================================================================================
 
 CREATE LOCAL TEMPORARY TABLE TMP_CMP_CMPGN_CONTACT_INFO
@@ -286,6 +287,7 @@ SELECT TO_CHAR(CC.CONTACT_DT,'YYYYMM')::INTEGER MNTH_ID
       ,CC.INTRCT_SUB_CHNL
       ,CC.INTRCT_SUB_CHNL_CAT
       ,COALESCE(CC.INTRCT_AGENT,CC.INTRCT_AGENT_RESP) AS INTRCT_AGENT
+--    ,CC.INTRCT_AGENT AS INTRCT_AGENT
       ,CC.INTRC_POINT
       ,CC.ZONE_SHELF
       ,CC.CMPGN_CELL_NM
