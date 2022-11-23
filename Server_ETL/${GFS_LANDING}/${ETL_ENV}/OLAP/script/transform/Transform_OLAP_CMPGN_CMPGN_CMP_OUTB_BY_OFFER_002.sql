@@ -22,7 +22,7 @@
 -- 27-11-2020   Naruebej                Create Version 1.0
 -- 29-06-2022   Maytavee J.             Pelatro : Add Column CMPGN_PROD_TYPE , CMPGN_GRP_NM
 -- 20-10-2022   Naruebej                Change Null to C.EVENT_TRIGGER_NM on TMP_CMP_OUTB_BY_OFFER
--- 10-11-2022   Naruebej                Add new Message_Pattern column
+-- 10-11-2022   Naruebej                Add 2 new column: Message_Pattern_Id and Message_Pattern_Name
 --======================================================================================================================
 
 CREATE LOCAL TEMPORARY TABLE TMP_CMP_CMPGN_CONTACT
