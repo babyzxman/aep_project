@@ -25,11 +25,11 @@ then
 fi
 
 ## -- Get information for Check Source
-#CheckList=`vsql -qtc "SELECT UPPER(COALESCE(SOURCE_VALIDATE_FLAG,'N'))||'|'||UPPER(COALESCE(PRE_VALIDATE_FLAG,'N'))||'|'||UPPER(COALESCE(POST_VALIDATE_FLAG,'N')) FROM ${DB_LOG_CONTROL}.T_OLAP_VALIDATE_CFG WHERE PROCESS_NAME = '${PROCESS_NAME}';" | awk '{print $1}'`
+CheckList=`vsql -qtc "SELECT UPPER(COALESCE(SOURCE_VALIDATE_FLAG,'N'))||'|'||UPPER(COALESCE(PRE_VALIDATE_FLAG,'N'))||'|'||UPPER(COALESCE(POST_VALIDATE_FLAG,'N')) FROM ${DB_LOG_CONTROL}.T_OLAP_VALIDATE_CFG WHERE PROCESS_NAME = '${PROCESS_NAME}';" | awk '{print $1}'`
 
-#CheckSourceFlag=`echo ${CheckList} | cut -d"|" -f1`
-#PreValdFlag=`echo ${CheckList} | cut -d"|" -f2`
-#PostValdFlag=`echo ${CheckList} | cut -d"|" -f3`
+CheckSourceFlag=`echo ${CheckList} | cut -d"|" -f1`
+PreValdFlag=`echo ${CheckList} | cut -d"|" -f2`
+PostValdFlag=`echo ${CheckList} | cut -d"|" -f3`
 
 echo "DATA_DATE=$DATA_DATE"
 
