@@ -1,0 +1,47 @@
+
+CREATE TABLE DTPVTA.MNP_EXPORT_PIN
+(
+    MNTH_ID int,
+    PIN_RQST_ID varchar(45),
+    CUST_NUMB int,
+    SUBR_NUMB varchar(12) NOT NULL,
+    TEL_TYPE varchar(10),
+    ID_NUMB varchar(255) NOT NULL,
+    COMP_CD varchar(15),
+    PIN_CD varchar(8),
+    PIN_STTS varchar(10) NOT NULL,
+    RQST_BY varchar(45) NOT NULL,
+    FRST_PIN_RQST_DTTM timestamp NOT NULL,
+    PIN_RQST_CHNL varchar(45) NOT NULL,
+    PIN_EXPR_DTTM timestamp,
+    PIN_VALIDATE_EXPR_DTTM timestamp,
+    RETENTION_STTS varchar(50),
+    CNCL_BY varchar(45),
+    PIN_CNCL_DTTM timestamp,
+    REJECT_DESC varchar(300),
+    PIN_REJECT_DTTM timestamp,
+    GRUP_CD varchar(10),
+    SEGMENT varchar(45),
+    OUTSTANDING_FLAG varchar(10),
+    PENALTY_FLAG varchar(10),
+    IMEI_NUMB varchar(45),
+    SCNR_ID varchar(45),
+    PORT_OUT_RQST_ID varchar(45),
+    PIN_RQST_LAST_CHNG_DTTM timestamp NOT NULL,
+    TRNS_ID varchar(30),
+    FRST_PIN_STATUS varchar(10) NOT NULL,
+    FRST_PIN_REJC_DESC varchar(300),
+    SBSCRPN_ID int,
+    BUSINESS_DATE date,
+    REC_START_DT timestamp(6),
+    REC_END_DT timestamp(6),
+    REC_DELETED_FLAG int,
+    CTL_ID varchar(10),
+    INS_PROC_NAME varchar(30),
+    INS_TXF_BATCHID int,
+    UPD_PROC_NAME varchar(30),
+    UPD_TXF_BATCHID int
+)
+SEGMENTED BY hash(MNP_EXPORT_PIN.PIN_RQST_ID, MNP_EXPORT_PIN.SBSCRPN_ID, MNP_EXPORT_PIN.TRNS_ID) ALL NODES
+PARTITION BY (MNP_EXPORT_PIN.BUSINESS_DATE);
+;
