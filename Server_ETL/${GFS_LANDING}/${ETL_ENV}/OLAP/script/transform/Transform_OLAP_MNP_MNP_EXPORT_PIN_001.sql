@@ -24,6 +24,9 @@
 #  Version   Changed By       Date               Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       NARUEBEJ H.     2022-09-05         Initial Version
+#  2.0       NARUEBEJ H.     2022-11-24         Rename column 
+#                                                   -PIN_RQST_DTTM to FRST_PIN_RQST_DTTM
+#                                                   -LAST_CHNG_DATE to PIN_RQST_LAST_CHNG_DTTM
 #  ---------------------------------------------------------------------
 ######################################################################## */
 
@@ -71,8 +74,8 @@ CREATE LOCAL TEMP TABLE TMP_MNP_EXPORT_PIN_AGGSTTS
 ON COMMIT PRESERVE ROWS
 AS (
 SELECT
-     CAST(TO_CHAR(FRST_PIN_REQ_DATE,'YYYYMM') AS INT) AS MNTH_ID
-	,PIN_REQ_ID AS PIN_RQST_ID
+   --CAST(TO_CHAR(FRST_PIN_REQ_DATE,'YYYYMM') AS INT) AS MNTH_ID
+	   PIN_REQ_ID AS PIN_RQST_ID
     ,CUST_NUMB
     ,MSISDN
     ,TELP_TYPE
@@ -84,7 +87,7 @@ SELECT
     ,LAST_PIN_STATUS
     ,REJC_DESC
     ,PIN_REQ_BY
-    ,FRST_PIN_REQ_DATE
+    ,MIN(FRST_PIN_REQ_DATE) OVER(PARTITION BY TRNS_ID,PIN_REQ_ID,SBSCRPN_ID) AS xFRST_PIN_REQ_DATE
     ,PIN_REQ_CHNL
     ,PIN_EXPR_DATE
     ,PIN_VALD_EXPR_DATE
@@ -128,33 +131,34 @@ SELECT DROP_PARTITIONS ('${DB_AGG}.MNP_EXPORT_PIN', '${DATE_DATE}'::DATE, '${DAT
 
 -- update last pin record
 UPDATE ${DB_AGG}.MNP_EXPORT_PIN AS TGT
-    SET MNTH_ID             = SRC.MNTH_ID
-    ,TEL_TYPE               = SRC.TELP_TYPE 
-    ,ID_NUMB                = SRC.REQ_ID_NUMB 
-    ,COMP_CD                = SRC.COMP_CODE 
-    ,PIN_CD                 = SRC.PIN_NUMB 
-    ,PIN_STTS               = SRC.LAST_PIN_STATUS 
-    ,RQST_BY                = SRC.PIN_REQ_BY 
-    ,PIN_RQST_DTTM          = SRC.FRST_PIN_REQ_DATE 
-    ,PIN_RQST_CHNL          = SRC.PIN_REQ_CHNL 
-    ,PIN_EXPR_DTTM          = SRC.PIN_EXPR_DATE 
-    ,PIN_VALIDATE_EXPR_DTTM = SRC.PIN_VALD_EXPR_DATE 
-    ,RETENTION_STTS         = SRC.RETN_STTS 
-    ,CNCL_BY                = SRC.CNCL_BY 
-    ,PIN_CNCL_DTTM          = SRC.PIN_CNCL_DATE 
-    ,REJECT_DESC            = SRC.REJC_DESC 
-    ,PIN_REJECT_DTTM        = SRC.PIN_REJC_DATE 
-    ,GRUP_CD                = SRC.GRUP_CODE 
-    ,SEGMENT                = SRC.SGMT_CODE 
-    ,OUTSTANDING_FLAG       = SRC.OSTD_FLAG 
-    ,PENALTY_FLAG           = SRC.PENT_FLAG 
-    ,IMEI_NUMB              = SRC.IMEI_NUMB 
-    ,SCNR_ID                = SRC.REQ_SCEN_ID 
-    ,PORT_OUT_RQST_ID       = SRC.PORT_OUT_TRNS_ID 
-    ,LAST_CHNG_DATE         = SRC.LAST_CHNG_DATE
-    ,TRNS_ID                = SRC.TRNS_ID 
-    ,UPD_PROC_NAME          = '${PROCESS_NAME}'
-    ,UPD_TXF_BATCHID        = ${EXECUTION_ID}
+    SET 
+    --MNTH_ID              = SRC.MNTH_ID
+     TEL_TYPE                = SRC.TELP_TYPE 
+    ,ID_NUMB                 = SRC.REQ_ID_NUMB 
+    ,COMP_CD                 = SRC.COMP_CODE 
+    ,PIN_CD                  = SRC.PIN_NUMB 
+    ,PIN_STTS                = SRC.LAST_PIN_STATUS 
+    ,RQST_BY                 = SRC.PIN_REQ_BY 
+--  ,FRST_PIN_RQST_DTTM      = SRC.FRST_PIN_REQ_DATE 
+    ,PIN_RQST_CHNL           = SRC.PIN_REQ_CHNL 
+    ,PIN_EXPR_DTTM           = SRC.PIN_EXPR_DATE 
+    ,PIN_VALIDATE_EXPR_DTTM  = SRC.PIN_VALD_EXPR_DATE 
+    ,RETENTION_STTS          = SRC.RETN_STTS 
+    ,CNCL_BY                 = SRC.CNCL_BY 
+    ,PIN_CNCL_DTTM           = SRC.PIN_CNCL_DATE 
+    ,REJECT_DESC             = SRC.REJC_DESC 
+    ,PIN_REJECT_DTTM         = SRC.PIN_REJC_DATE 
+    ,GRUP_CD                 = SRC.GRUP_CODE 
+    ,SEGMENT                 = SRC.SGMT_CODE 
+    ,OUTSTANDING_FLAG        = SRC.OSTD_FLAG 
+    ,PENALTY_FLAG            = SRC.PENT_FLAG 
+    ,IMEI_NUMB               = SRC.IMEI_NUMB 
+    ,SCNR_ID                 = SRC.REQ_SCEN_ID 
+    ,PORT_OUT_RQST_ID        = SRC.PORT_OUT_TRNS_ID 
+    ,PIN_RQST_LAST_CHNG_DTTM = SRC.LAST_CHNG_DATE
+    ,TRNS_ID                 = SRC.TRNS_ID 
+    ,UPD_PROC_NAME           = '${PROCESS_NAME}'
+    ,UPD_TXF_BATCHID         = ${EXECUTION_ID}
 FROM TMP_MNP_EXPORT_PIN_AGGSTTS AS SRC
 WHERE SRC.TRNS_ID     = TGT.TRNS_ID
   AND SRC.PIN_RQST_ID = TGT.PIN_RQST_ID
@@ -183,7 +187,7 @@ INSERT INTO ${DB_AGG}.MNP_EXPORT_PIN
     ,PIN_CD
     ,PIN_STTS
     ,RQST_BY
-    ,PIN_RQST_DTTM
+    ,FRST_PIN_RQST_DTTM
     ,PIN_RQST_CHNL
     ,PIN_EXPR_DTTM
     ,PIN_VALIDATE_EXPR_DTTM
@@ -199,17 +203,17 @@ INSERT INTO ${DB_AGG}.MNP_EXPORT_PIN
     ,IMEI_NUMB
     ,SCNR_ID
     ,PORT_OUT_RQST_ID
-    ,LAST_CHNG_DATE
+    ,PIN_RQST_LAST_CHNG_DTTM
     ,TRNS_ID
     ,FRST_PIN_STATUS
     ,FRST_PIN_REJC_DESC
     ,SBSCRPN_ID
-	,BUSINESS_DATE
-	,INS_PROC_NAME
+    ,BUSINESS_DATE
+    ,INS_PROC_NAME
     ,INS_TXF_BATCHID
 )
 SELECT
-	    MEPIN.MNTH_ID
+	      CAST(TO_CHAR(MEPIN.xFRST_PIN_REQ_DATE,'YYYYMM') AS INT) AS MNTH_ID
        ,MEPIN.PIN_RQST_ID
        ,MEPIN.CUST_NUMB
        ,MEPIN.MSISDN
@@ -219,7 +223,7 @@ SELECT
        ,MEPIN.PIN_NUMB 
        ,MEPIN.LAST_PIN_STATUS 
        ,MEPIN.PIN_REQ_BY 
-       ,MEPIN.FRST_PIN_REQ_DATE 
+       ,MEPIN.xFRST_PIN_REQ_DATE 
        ,MEPIN.PIN_REQ_CHNL 
        ,MEPIN.PIN_EXPR_DATE 
        ,MEPIN.PIN_VALD_EXPR_DATE 
@@ -240,7 +244,7 @@ SELECT
        ,MEPIN.FRST_PIN_STATUS
        ,MEPIN.FRST_REJC_DESC
        ,MEPIN.SBSCRPN_ID
-	   ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
+	     ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
        ,'${PROCESS_NAME}'
        ,${EXECUTION_ID}
 FROM TMP_MNP_EXPORT_PIN_AGGSTTS AS MEPIN
