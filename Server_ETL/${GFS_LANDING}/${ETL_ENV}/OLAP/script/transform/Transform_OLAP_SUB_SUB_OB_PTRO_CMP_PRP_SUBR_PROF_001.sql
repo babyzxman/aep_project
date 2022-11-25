@@ -26,6 +26,7 @@
 #                                                   Change encrypted function from SECUREACCESS to VoltageSecureAccess 
 #  1.2          MAYTAVEE.J         2022-09-14       Edit Condition field CMP_CHURN_REACTIVATE_DATE Add Package code : 21200563 in Condition
 #  1.3          WEERASAK.M         2022-11-07       Add new DNA_TRAVEL_INDEX, DNA_INSURANCE_INDEX, ACCUM_ARPU_L90D column
+#  1.4          Naruebej H.        2022-11-25       Deactivate condition " A.SLNT_2WAY_LATEST_ACTY_DT >= DATE'${DATE_DATE}'  - 90" of CHURN_SEGMENT_FLG
 ########################################################################
 ***********************************************************************/
 
@@ -494,7 +495,7 @@ JOIN ${DB_COMMON}.SUB_D_PROFILE_SUBSCRIPTION_DAILY B
 ON A.SUBR_ID = B.SUBR_ID
 AND B.DAY_ID = DATE'${DATE_DATE}' 
 where A.dt = DATE'${DATE_DATE}' 
-and A.SLNT_2WAY_LATEST_ACTY_DT >= DATE'${DATE_DATE}'  - 90
+--and A.SLNT_2WAY_LATEST_ACTY_DT >= DATE'${DATE_DATE}'  - 90
 LIMIT 1 OVER (PARTITION BY A.SUBR_ID ORDER BY A.DT DESC) 
 ) SEGMENTED BY HASH(SUBR_ID) ALL NODES;
 
