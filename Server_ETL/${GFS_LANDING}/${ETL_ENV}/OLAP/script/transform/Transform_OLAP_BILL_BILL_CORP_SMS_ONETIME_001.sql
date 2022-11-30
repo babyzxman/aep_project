@@ -24,6 +24,8 @@
 #  Version   Changed By       Date               Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Krailas s.      2022-09-21         Initial Version
+#  2.0       Kanokwan R.     2022-11-30         change table DTPVTT_FIX.TEMP_PACK_SRVC to TEMP_PACK_SRVC 
+#                                               change parameter ${PREV_MONTH_ID} to ${MONTH_ID}
 #  ---------------------------------------------------------------------
 ########################################################################*/
 /* -------------------------------------------------------------
@@ -80,7 +82,7 @@ ON A.BILL_TYPE_CD = F.BILL_TYPE_CD
 LEFT JOIN DTPVTA.MAST_CORP_GRP G
 ON A.CORP_GRP_NO = G.CORP_GRP_CD
 WHERE A.INV_TYPE_CD = '0' /* 0 : BILLING STATEMENT */
-AND   A.INV_MNTH = ${PREV_MONTH_ID}
+AND   A.INV_MNTH = ${MONTH_ID}
 --AND A.CORP_GRP_NO = '136917'
 --AND A.ACCT_CLASS_CD IN ('C','S')
 GROUP BY 1,2,3,4,5,6,7,8,9,10,11,12,13;
@@ -156,7 +158,7 @@ ON MNTH_BILL_CHRG_DETL.PROD_RANGE_ID=MAPP_PROD_RNG.PROD_ID
 where MNTH_BILL_CHRG_DETL.USAGE_TYPE  =  'M'
   AND MNTH_BILL_CHRG_DETL.USG_SRVC_PROD_ID IN ('2001','2007')  ----> Recurring   NOT IN ('2001','2007') --- > Non Recurring 
 AND  MNTH_BILL_CHRG_DETL.USG_FLAG = 'Y' 
-AND	MNTH_BILL_CHRG_DETL.INV_MNTH = ${PREV_MONTH_ID} 
+AND	MNTH_BILL_CHRG_DETL.INV_MNTH = ${MONTH_ID} 
 AND MNTH_BILL_CHRG_DETL.CO_TYPE_CD = '20'
    
 GROUP BY 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23 ;
