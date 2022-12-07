@@ -1,6 +1,6 @@
 #!/bin/ksh
 ##################################################################################################
-# SCRIPT NAME      : Export_OB_PTRO_CMP_POST_SUBR_PROF.sh
+# SCRIPT NAME      : Export_OB_PTRO_POST_CMPGN_PROF.sh
 # DESCRIPTION      : Run Outbound for Campaign
 # AUTHOR           : Maytavee J.
 # CREATED DATE     : 2022-03-01
@@ -9,6 +9,7 @@
 # 2022-05-31 Maytavee J.     Pelatro : Add New 3 Column : DOB_TELENOR_SEGMENT , DOB_TELENOR_ACTV_30D_FLG , BNPL_SEGMENT
 # 2022-09-30 Kanokwan R.     Pelatro : Add New 2 Column : OFFER_GROUP , CORP_INDI_FLAG
 # 2022-11-22 Weerasak M.     Pelatro : Add 4 New Column : OFFER_C_PKGGRP_4, OFFER_C_PKGGRP_5, OFFER_R_PKGGRP_4, OFFER_R_PKGGRP_5
+# 2022-11-22 Naruebej H.     Pelatro : Add 4 New Column : OFFER_ONTOP_C_PKGCD_3, OFFER_ONTOP_C_PKGCD_4, OFFER_ONTOP_R_PKGCD_3, OFFER_ONTOP_R_PKGCD_4
 ##################################################################################################
 #PDUVREDW --- ${TGTVDB}
 #PDUVRCMN --- ${TODSDB}
@@ -247,10 +248,10 @@ do
         A.OFFER_C_PKGGRP_5,
         A.OFFER_R_PKGGRP_4,
         A.OFFER_R_PKGGRP_5,
-        '' AS DUMMY138,
-        '' AS DUMMY139,
-        '' AS DUMMY140,
-        '' AS DUMMY141,
+        A.OFFER_ONTOP_C_PKGCD_3,
+        A.OFFER_ONTOP_C_PKGCD_4,
+        A.OFFER_ONTOP_R_PKGCD_3,
+        A.OFFER_ONTOP_R_PKGCD_4,
         '' AS DUMMY142,
         '' AS DUMMY143,
         '' AS DUMMY144,
