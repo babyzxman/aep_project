@@ -24,7 +24,7 @@
 #  ---------------------------------------------------------------------
 #  1.0       NARUEBEJ H.     2022-09-27         Initial Version
 #  2.0       NARUEBEJ H.     2022-12-02         Fix issue data segment lost
-#                                               Add  WHERE EV.FILE_DATE BETWEEN '${DATE_DATE}'::DATE -7 AND '${DATE_DATE}'::DATE for dwo_ptro_event_payload EV
+#                                               Add  WHERE EV.FILE_DATE BETWEEN '${DATE_DATE}'::DATE -7 AND '${DATE_DATE}'::DATE for dwo_ptro_event_payload table
 #  ---------------------------------------------------------------------
 ######################################################################## */
 
