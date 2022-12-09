@@ -22,6 +22,7 @@
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Apicharn.L            2020-10-08      Initial Version
+#  2.0  	 Kosin Y.			   2022-11-15	   Add Data of Content-Partial Charge
 #  ---------------------------------------------------------------------
 ########################################################################*/ 
 
@@ -638,6 +639,35 @@ AND ( DCAT.MEASUREID = 101  OR POCKT_CD = 0)
 
     
 GROUP BY 1,2,3,4,5,6,7,8 );
+
+
+---------------------------------------------------------------------------------------------------------------
+-- Content-Partial Charge
+---------------------------------------------------------------------------------------------------------------
+INSERT INTO T_DAIL_PRP_REV
+(
+SELECT  
+	CAST(TO_CHAR(A.DAY_ID, 'YYYYMM') AS INTEGER) AS MNTH_ID
+	,A.DAY_ID AS PRP_REV_DT  
+	,COALESCE(A.SUBR_CLASSF_CD ,'N') AS SBSCRPN_CLASS_CD 
+	,A.COMP_CD AS CO_TYPE_CD
+	,A.POCKT_CD AS DEFND_VAL_ID
+	,CAST(NULL AS INT) AS RSRC_CD  
+	,'CONTENT_PARTIAL' AS CAT_GRP
+	,'CPA Charge Back' AS CAT_TYPE
+	,SUM(A.NO_OF_TXN) AS NO_TXN
+	,SUM(A.RETURN_AMT * 100.00 / 107.00) AS AMT_EXCL_VAT 
+	,SUM(A.RETURN_AMT) AS AMT_INCL_VAT 
+FROM ${DB_COMMON}.FINANCE_A_RETURN_POCKET_DAILY AS A
+LEFT JOIN ${DB_BASE}.DWR_DPDP_PRODUCT_PROFILE_REPORT_DOB_PARTIAL_HIST AS B 
+	ON SPLIT_PART(A.SRVC_PROD_CD, '_', 2) = B.TARIFF_CODE_FOR_TRX_USAGE_FEE
+	AND DATE '${DATE_DATE}' BETWEEN CAST(B.SUBSCRIBE_START_TIME AS DATE) AND CAST(B.SUBSCRIBE_END_TIME AS DATE) 
+	AND DATE '${DATE_DATE}' BETWEEN CAST(B.RCRD_STRT_DT AS DATE) AND CAST(B.RCRD_END_DT AS DATE)
+WHERE A.DAY_ID = DATE '${DATE_DATE}' 
+AND A.RETURN_TYPE_DESC = 'Content'
+AND B.TARIFF_CODE_FOR_TRX_USAGE_FEE IS NULL 
+GROUP BY 1,2,3,4,5,6,7,8
+);
 
 -- DELETE DATA BEFORE INSERT --
 ----------------------------------
