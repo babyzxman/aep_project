@@ -24,6 +24,10 @@
 #  Version   Changed By       Date               Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Kanokwan R.      2022-09-19         Initial Version
+#  1.1       Kosin Y.         2022-11-03         Revenue_From_Content_Debt_Charged Add condition for Exclude DOB-Partial Charge Back
+#  1.2       Kosin Y.         2022-12-12         Remove 
+#													- Revenue_From_Content_Debt_Charged
+#													- Adjust_for_Content_Partial_Charge
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
@@ -58,6 +62,7 @@ GROUP BY 1
 
 ----- STEP 2
 ---- Revenue_From_Content_Debt_Charged ----
+/*
 CREATE LOCAL TEMPORARY TABLE TMP_CPA_PARTIAL ON COMMIT PRESERVE ROWS AS 
 ( 
 SELECT TO_CHAR(RETN.BUSINESS_DATE,'YYYYMM') AS MNTH_ID,
@@ -65,13 +70,20 @@ SELECT TO_CHAR(RETN.BUSINESS_DATE,'YYYYMM') AS MNTH_ID,
 
 FROM ${DB_COMMON}.FINANCE_A_RETURN_DAILY AS RETN 
 LEFT JOIN ${DB_BASE}.DWR_CCB_CS_SUBR_PCN AS PCN
-ON  RETN.MSISDN = PCN.SUBR_NUMB
-AND RETN.ACCT_ID = PCN.CUST_NUMB
-AND RETN.RETURN_TMSTMP BETWEEN PCN.SWON_DTTM
-AND IFNULL(PCN.SWOF_DTTM, CAST('9999-12-31 23:59:59' AS TIMESTAMP(0)))
+	ON  RETN.MSISDN = PCN.SUBR_NUMB
+	AND RETN.ACCT_ID = PCN.CUST_NUMB
+	AND RETN.RETURN_TMSTMP BETWEEN PCN.SWON_DTTM
+	AND IFNULL(PCN.SWOF_DTTM, CAST('9999-12-31 23:59:59' AS TIMESTAMP(0)))
+LEFT JOIN DTPVTA.MAPP_SRVC_PROFL AS MSP
+	ON TRIM(RETN.SRVC_PROD_CD)  = TRIM(MSP.SRVC_PROD_ID)
+LEFT JOIN DTPVTB.DWR_DPDP_PRODUCT_PROFILE_REPORT_DOB_PARTIAL_HIST AS DPDP
+	ON MSP.SRVC_ID = DPDP.TARIFF_CODE_FOR_TRX_USAGE_FEE 
+	AND DATE '${MONTH_LDATE}' BETWEEN CAST(DPDP.SUBSCRIBE_START_TIME AS DATE) AND CAST(DPDP.SUBSCRIBE_END_TIME AS DATE) 
+	AND DATE '${MONTH_LDATE}' BETWEEN CAST(DPDP.RCRD_STRT_DT AS DATE) AND CAST(DPDP.RCRD_END_DT AS DATE)
 WHERE RETN.BUSINESS_DATE BETWEEN DATE '${MONTH_FDATE}' AND DATE '${MONTH_LDATE}'
 AND RETN.SUBR_TYPE = 'Prepaid'
 AND RETN.USG_SRVC_TYPE_CD = '1600'
+AND DPDP.TARIFF_CODE_FOR_TRX_USAGE_FEE IS NULL
 GROUP BY 1
 );
 
@@ -112,6 +124,7 @@ ON TMP1.MNTH_ID = CPA.MNTH_ID
 INNER JOIN TMP_POST_NEG_PROB PROB
 ON TMP1.MNTH_ID = PROB.MNTH_ID
 );
+*/
 
 ----- STEP 6
 -------  RFLLL PRE2POST CDR VS CYCLE  -------
@@ -147,8 +160,8 @@ SELECT CNT.MNTH_ID
       ,SUM(CNT.Negative_Problem_Free_Airtime_4xxx)    AS NEGATIVE_PROBLEM_FREE_AIRTIME_4XXX
       ,SUM(CNT.Positive_Problem_Free_Airtime_4xxx)    AS POSITIVE_PROBLEM_FREE_AIRTIME_4XXX
       ,SUM(CNT.Adjust_for_HOL_Proserm_Rectify_By_RTR) AS ADJUST_FOR_HOL_PROSERM_RECTIFY_BY_RTR
-      ,SUM(CNT.Adjust_for_Content_Partial_Charge)     AS ADJUST_FOR_CONTENT_PARTIAL_CHARGE
-      ,SUM(CNT.Revenue_From_Content_Debt_Charged)     AS REVENUE_FROM_CONTENT_DEBT_CHARGED
+      ,0.00                                           AS ADJUST_FOR_CONTENT_PARTIAL_CHARGE
+      ,0.00                                           AS REVENUE_FROM_CONTENT_DEBT_CHARGED
       ,DATE '${DATE_DATE}' AS BUSINESS_DATE
 
 FROM TMP_CONTENT_CHARGED CNT
