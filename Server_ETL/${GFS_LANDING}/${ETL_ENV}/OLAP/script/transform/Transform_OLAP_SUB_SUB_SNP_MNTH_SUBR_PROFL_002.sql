@@ -34,6 +34,11 @@
 #                                                 ,DVC_GRPS_CAPABLE ,NO_ACTV_DAYS ,NO_VC_ACTV_DAYS ,NO_DATA_ACTV_DAYS ,DTAC_RWRD_FLG ,NUMBER_OF_REDEMP_TXN 
 #                                                 ,DTAC_APP_USR_FLG ,DOB_TELENOR_SEGMENT ,DOB_TELENOR_FLG
 #  8.0       Kanokwan R.           29-09-2022      Add Column CORP_INDI_FLAG
+#  9.0       Kanokwan R.           07-11-2022      Drop Column : CONSENT_NONTELCO_FLG ,CONSENT_NONTELCO_STAT ,CONSENT_NONTELCO_STRT_DTTM ,CONSENT_NONTELCO_VRSN
+#                                                  Add Column  : CONSENT_NONTELCO_DTAC_VRSN_STAT,CONSENT_NONTELCO_DTAC_VRSN_STRT_DTTM,
+#                                                                CONSENT_NONTELCO_AFFILIATE_VRSN_STAT,CONSENT_NONTELCO_AFFILIATE_VRSN_STRT_DTTM,
+#                                                                CONSENT_NONTELCO_DTACALL_VRSN_STAT,CONSENT_NONTELCO_DTACALL_VRSN_STRT_DTTM,
+#                                                                CONSENT_NONTELCO_DTAC_STAT,CONSENT_NONTELCO_AFFILIATE_STAT	
 ########################################################################*/
 
 /* -------------------
@@ -490,10 +495,19 @@ SELECT  '${MONTH_ID}' AS MNTH_ID
        ,A.DTAC_ID
        ,A.M2M_FLAG
        ,A.CONSENT_TELCO_FLG
-       ,A.CONSENT_NONTELCO_FLG
-       ,A.CONSENT_NONTELCO_STAT
-       ,A.CONSENT_NONTELCO_STRT_DTTM
-       ,A.CONSENT_NONTELCO_VRSN
+       --,A.CONSENT_NONTELCO_FLG
+       --,A.CONSENT_NONTELCO_STAT
+       --,A.CONSENT_NONTELCO_STRT_DTTM
+       --,A.CONSENT_NONTELCO_VRSN
+       ,A.CONSENT_NONTELCO_DTAC_VRSN_STAT
+       ,A.CONSENT_NONTELCO_DTAC_VRSN_STRT_DTTM   
+       ,A.CONSENT_NONTELCO_AFFILIATE_VRSN_STAT
+       ,A.CONSENT_NONTELCO_AFFILIATE_VRSN_STRT_DTTM
+       ,A.CONSENT_NONTELCO_DTACALL_VRSN_STAT
+       ,A.CONSENT_NONTELCO_DTACALL_VRSN_STRT_DTTM  
+       ,A.CONSENT_NONTELCO_DTAC_STAT
+       ,A.CONSENT_NONTELCO_AFFILIATE_STAT	   
+	   
        ,A.DOB_TELENOR_SEGMENT
        ,A.DOB_TELENOR_FLG
 	   ,DTAC_ALL.NO_ACTV_DAYS

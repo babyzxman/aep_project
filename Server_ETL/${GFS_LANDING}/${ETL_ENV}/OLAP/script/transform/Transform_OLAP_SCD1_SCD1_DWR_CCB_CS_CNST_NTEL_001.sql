@@ -18,6 +18,7 @@
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
 #  1.0  Sasipin  s.           	 21-08-2020    Initial Version
+#  2.0  Kanokwan R.              31-10-2022    Add column CNST_VRSN_TYPE
 
 ########################################################################
 ***********************************************************************/
@@ -39,6 +40,7 @@ INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}(
 	END_DTTM,
 	CNST_STTS,
 	CNST_CHNL,
+	CNST_VRSN_TYPE,	
 	CNST_VRSN,
 	CRTD_DTTM,
 	CRTD_BY,
@@ -61,6 +63,7 @@ SELECT
 	END_DTTM,
 	CNST_STTS,
 	CNST_CHNL,
+	CNST_VRSN_TYPE,
 	CNST_VRSN,
 	CRTD_DTTM,
 	CRTD_BY,
@@ -75,54 +78,3 @@ SELECT
         --,PMPT.DW_LAST_UPDATE_TIME AS DW_LAST_UPDATE_TIME
 FROM ${DB_ODS}.DWO_CCB_CS_CNST_NTEL
 WHERE FILE_DATE = '${DATE_DATE}'::date ;
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
