@@ -10,6 +10,8 @@
 # 2022-09-30 Kanokwan R.     Pelatro : Add New 2 Column : OFFER_GROUP , CORP_INDI_FLAG
 # 2022-11-22 Weerasak M.     Pelatro : Add 4 New Column : OFFER_C_PKGGRP_4, OFFER_C_PKGGRP_5, OFFER_R_PKGGRP_4, OFFER_R_PKGGRP_5
 # 2022-11-22 Naruebej H.     Pelatro : Add 4 New Column : OFFER_ONTOP_C_PKGCD_3, OFFER_ONTOP_C_PKGCD_4, OFFER_ONTOP_R_PKGCD_3, OFFER_ONTOP_R_PKGCD_4
+# 2022-11-28 Kanokwan R.     Pelatro : Add New 1 Column : CONSENT_NONTELCO_AFFILIATE_STAT 
+#                                    : Modify 1 column  : Change column CONSENT_NONTELCO_SERVICE to CONSENT_NONTELCO_DTAC_STAT
 ##################################################################################################
 #PDUVREDW --- ${TGTVDB}
 #PDUVRCMN --- ${TODSDB}
@@ -192,7 +194,7 @@ do
         A.MIN_DATA_FEE,
         A.VC_USAGE_BAND,
         A.DATA_USAGE_BAND,
-        A.CONSENT_NONTELCO_SERVICE,
+        A.CONSENT_NONTELCO_DTAC_STAT,
         A.NEXT_UPSELL_PKG_FLG,
         A.DIGITAL_PAYMENT_FLG,
         A.RECURRING_PAYMENT_FLG,
@@ -252,7 +254,7 @@ do
         A.OFFER_ONTOP_C_PKGCD_4,
         A.OFFER_ONTOP_R_PKGCD_3,
         A.OFFER_ONTOP_R_PKGCD_4,
-        '' AS DUMMY142,
+        A.CONSENT_NONTELCO_AFFILIATE_STAT,
         '' AS DUMMY143,
         '' AS DUMMY144,
         '' AS DUMMY145,
