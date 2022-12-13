@@ -24,6 +24,7 @@
 #  1.0          NARUEBEJ.H         2021-04-28      Initial Version
 #  2.0          Watcharin Ko.      2021-10-07      Add column BAR_NET_FLAG
 #  3.0          Maytavee J.        2022-03-28      Add Column : DOB_TELENOR_SEGMENT , DOB_TELENOR_ACTV_30D_FLG , DOB_TELENOR_REV_LAST_30D
+#  4.0          Kanokwan R.        2022-11-08      Change use column CONSENT_NONTELCO_SERVICE to CONSENT_NONTELCO_DTAC_STAT from DTPVTA.SUBR_PROF_CMP
 ########################################################################
 ***********************************************************************/
 
@@ -44,7 +45,7 @@ SELECT
     ,SBR.CCB_STAT_CD
     ,SBR.CMP_SWTCH_ON_DT
     ,SBR.COMBO_TOPPING_AMT_31T60D
-    ,SBR.CONSENT_NONTELCO_SERVICE
+    ,SBR.CONSENT_NONTELCO_DTAC_STAT AS CONSENT_NONTELCO_SERVICE
     ,SBR.CURR_MAIN_PKG_ID
     ,SBR.CURR_SBSCRPN_ID
     ,SBR.DATA_PKG_SBSCRPN_AMT_L30D

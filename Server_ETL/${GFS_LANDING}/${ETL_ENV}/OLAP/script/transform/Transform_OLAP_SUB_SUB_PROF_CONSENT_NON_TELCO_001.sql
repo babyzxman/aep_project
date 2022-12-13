@@ -21,6 +21,7 @@
 -- -----------  ---------------------  ---------------------------------------------------------------------------------
 -- 28-12-2020   Sunisa N.              Create Version 1.0
 -- 09-03-2022   Sunisa N.              Change join condition for get SBSCRPN_ID ,SUBR_ID
+-- 31-10-2022   Kanokwan R.            Add column CNST_VRSN_TYPE
 --======================================================================================================================
 
 CREATE LOCAL TEMPORARY TABLE TMP_CNST_NON_TELCO
@@ -33,6 +34,7 @@ SELECT
       ,SVGP.SBSCRPN_ID
       ,SL.SUBR_ID
       ,NTEL.CNST_VRSN
+	  ,NTEL.CNST_VRSN_TYPE
       ,SVGP.CNST_CHNL
       ,SVGP.SVGP_CODE
       ,MAST.SVGP_DESC
@@ -74,6 +76,7 @@ INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
       ,SUBR_ID
       ,ACCT_ID
       ,MSISDN
+	  ,CNST_VRSN_TYPE	  
       ,CNST_VRSN
       ,CNST_CHNL
       ,CNST_SVGP_CODE
@@ -101,7 +104,8 @@ SELECT
       ,CNST.SUBR_ID
       ,CNST.CUST_NUMB
       ,CNST.SUBR_NUMB
-      ,CNST.CNST_VRSN
+	  ,CNST.CNST_VRSN_TYPE
+      ,CNST.CNST_VRSN	  
       ,CNST.CNST_CHNL
       ,CNST.SVGP_CODE
       ,CNST.SVGP_DESC

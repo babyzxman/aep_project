@@ -20,20 +20,22 @@
 #  Change History:
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
-#  1.0          Krailas S.         23-11-2020      Initial Version
-#  2.0          Sunisa N.          25-05-2021      Modify CONSENT_NONTELCO_SERVICE - Remove space ,CONSENT_NONTELCO_SERVICE - Add FREEFIREINX
-#  3.0          Sunisa N.          24-06-2021      Flexy Project : Modify condition for support DIY package
-#  4.0          Sasipin S.         19-08-2021      SR37850 : Add new campainge(CM-2090231) on field WINBACK_OFFER_CODE
-#  5.0          Sasipin S.         29-09-2021      Add new columns: LAST_SSPND_CD - LIFESTYLE_SEGMENT_ABBR
-#  6.0          Maytavee J.        15-12-2021      Remove Condition where SRVC_CATG = '001' Column : BAR_CHNL_CD_LIST
-#  7.0		Krailas S.	   16-12-2021      Add column VOLUME_DATA_REMAIN_MB
-#  7.1          Naruebej H.        22-12-2021      Add new column CCB_SBSCRPN_STAT_DT
-#  7.2		Krailas S.         21-01-2022	   Change condition DEFND_VAL_CLASS_TYPE_NM of table TEMP_VOLUME_DATA_REMAIN_MB
-#  7.3		Krailas S.         17-02-2022	   Remove condition defnd_val_class_type , Add condition balance_qty
-#  7.4		Maytavee J.        28-03-2022      Edit Condition CONSENT_NONTELCO_SERVICE And Add Column : DOB_TELENOR_SEGMENT , DOB_TELENOR_REV_LAST_30D , DOB_TELENOR_ACTV_30D_FLG , for support Pelatro
-#  7.5		Maytavee J.        29-04-2022      Add Condition AUTO_RECUR_PACK_CD SETUP_TYPE = 'Sell'
-#  7.6		Naruebej H.        11-07-2022      Edit Condition CONSENT_NONTELCO_SERVICE, Use from ${DB_AGG}.SNP_DAIL_SUBR_PROFL.CONSENT_NONTELCO_STAT instead
-#  7.7      Kanokwan R.        29-09-2022      Add Column CORP_INDI_FLAG  
+#  1.0       Krailas S.         23-11-2020      Initial Version
+#  2.0       Sunisa N.          25-05-2021      Modify CONSENT_NONTELCO_SERVICE - Remove space ,CONSENT_NONTELCO_SERVICE - Add FREEFIREINX
+#  3.0       Sunisa N.          24-06-2021      Flexy Project : Modify condition for support DIY package
+#  4.0       Sasipin S.         19-08-2021      SR37850 : Add new campainge(CM-2090231) on field WINBACK_OFFER_CODE
+#  5.0       Sasipin S.         29-09-2021      Add new columns: LAST_SSPND_CD - LIFESTYLE_SEGMENT_ABBR
+#  6.0       Maytavee J.        15-12-2021      Remove Condition where SRVC_CATG = '001' Column : BAR_CHNL_CD_LIST
+#  7.0		 Krailas S.	        16-12-2021      Add column VOLUME_DATA_REMAIN_MB
+#  7.1       Naruebej H.        22-12-2021      Add new column CCB_SBSCRPN_STAT_DT
+#  7.2		 Krailas S.         21-01-2022	    Change condition DEFND_VAL_CLASS_TYPE_NM of table TEMP_VOLUME_DATA_REMAIN_MB
+#  7.3		 Krailas S.         17-02-2022	    Remove condition defnd_val_class_type , Add condition balance_qty
+#  7.4		 Maytavee J.        28-03-2022      Edit Condition CONSENT_NONTELCO_SERVICE And Add Column : DOB_TELENOR_SEGMENT , DOB_TELENOR_REV_LAST_30D , DOB_TELENOR_ACTV_30D_FLG , for support Pelatro
+#  7.5		 Maytavee J.        29-04-2022      Add Condition AUTO_RECUR_PACK_CD SETUP_TYPE = 'Sell'
+#  7.6		 Naruebej H.        11-07-2022      Edit Condition CONSENT_NONTELCO_SERVICE, Use from ${DB_AGG}.SNP_DAIL_SUBR_PROFL.CONSENT_NONTELCO_STAT instead
+#  7.7       Kanokwan R.        29-09-2022      Add Column CORP_INDI_FLAG  
+#  7.8       Kanokwan R.        07-11-2022      Drop Column : CONSENT_NONTELCO_SERVICE 
+#                                               Add Column  : CONSENT_NONTELCO_DTAC_STAT,CONSENT_NONTELCO_AFFILIATE_STAT
 ########################################################################*/
 /*-------------------------------------------------------------
  --CREATE TEMPORARY TABLE => VOL_SUBR_PROF_PRE
@@ -122,7 +124,11 @@ SELECT SUB.DAY_ID AS AS_OF_DT
 				LIMIT 1 OVER (PARTITION BY SUBR_NUMB ORDER BY LAST_CHNG_DTTM DESC)) 
 	  THEN 1 ELSE NULL END AS PO_ADV_CLOSE_FLAG
 	  ,SNP_PROFL.BILL_DAY AS BILL_DAY
-	  ,SNP_PROFL.CONSENT_NONTELCO_STAT   -- 2022-07-11: Prepaid Profile spec for Pelatro (V6) 
+	  --,SNP_PROFL.CONSENT_NONTELCO_STAT   -- 2022-07-11: Prepaid Profile spec for Pelatro (V6)
+      -- for decrypt Affliate data
+      ,SNP_PROFL.CONSENT_NONTELCO_DTAC_STAT
+      ,SNP_PROFL.CONSENT_NONTELCO_AFFILIATE_STAT
+	  
 	  ,COALESCE(SUB.CORP_INDI_FLAG, 'N') AS CORP_INDI_FLAG
 FROM ${DB_COMMON}.SUB_D_PROFILE_SUBSCRIPTION_DAILY AS SUB
 
@@ -256,6 +262,7 @@ ON SUB_DL_T1.SUBR_ID = LONG_VAL.SUBR_ID ; --Cost: 2K, Rows: 10K
  --CREATE TEMPORARY TABLE => TEMP_CNST_NON_TELCO_REJ
 ----------------------------------------------------------------*/
 --CREATE TABLE ${DB_STAGE}.VOL_CONSENT_NON_TELCO_REJ  AS
+/*
 CREATE LOCAL TEMPORARY TABLE VOL_CONSENT_NON_TELCO_REJ ON COMMIT PRESERVE ROWS AS
 SELECT B.SUBR_ID , B.CURR_SBSCRPN_ID , A.* 
 FROM VOL_SUBR_PROF_PRE B
@@ -264,10 +271,11 @@ ON B.MSISDN = A.SUBR_NUMB
 AND B.ACCT_ID = A.CUST_NUMB
 LIMIT 1 Over (PARTITION BY B.CURR_SBSCRPN_ID  ORDER BY REJ_DTTM DESC)
 SEGMENTED BY HASH(SUBR_ID) ALL NODES ; 
-
+*/
 /*-------------------------------------------------------------
  --CREATE TEMPORARY TABLE => TEMP_CNST_NON_TELCO
 ----------------------------------------------------------------*/
+/*
 CREATE LOCAL TEMPORARY TABLE TEMP_CNST_NON_TELCO ON COMMIT PRESERVE ROWS AS
 SELECT CNST.SBSCRPN_ID
     ,CNST.SUBR_ID
@@ -281,10 +289,12 @@ FROM ${DB_AGG}.PROF_CONSENT_NON_TELCO AS CNST
 INNER JOIN VOL_SUBR_PROF_PRE AS PRE
 ON  CNST.SBSCRPN_ID = PRE.CURR_SBSCRPN_ID
 SEGMENTED BY HASH(SUBR_ID,SVGP_SEQN) ALL NODES ; --Cost: 95, Rows: 10K
+*/
 
 /*-------------------------------------------------------------
  --CREATE TEMPORARY TABLE => TEMP_CNST_NON_TELCO_ALL
 ----------------------------------------------------------------*/
+/*
 CREATE LOCAL TEMPORARY TABLE TEMP_CNST_NON_TELCO_ALL ON COMMIT PRESERVE ROWS AS
 SELECT TEL_A.SBSCRPN_ID ,
 TEL_A.SUBR_ID ,
@@ -342,7 +352,7 @@ AND TEL_I.SVGP_SEQN = 9
 --AND TEL_J.SVGP_SEQN = 10
 WHERE TEL_A.SVGP_SEQN = 1
 SEGMENTED BY HASH(SBSCRPN_ID) ALL NODES ; --Cost: 2K, Rows: 10K
-
+*/
 
 
 /*-------------------------------------------------------------
@@ -753,7 +763,10 @@ AS_OF_DT
 ,DTAC_RWRD_SEGMENT
 ,LONG_VALD_DATA_PKG_END_DT
 ,AUTO_BORROW_FLG
-,CONSENT_NONTELCO_SERVICE
+--,CONSENT_NONTELCO_SERVICE
+,CONSENT_NONTELCO_DTAC_STAT
+,CONSENT_NONTELCO_AFFILIATE_STAT
+ 
 ,IN_CE_DTTM
 ,LATEST_FREE_JAKWAN_DT
 ,USE_JAIDEE_SERVICE_FLG
@@ -842,12 +855,24 @@ SELECT SUB_DL_T8.AS_OF_DT AS AS_OF_DT
        WHEN CNST.CNST_SVGP_CODE  = '' THEN 'N'
        ELSE 'N/A' END AS CONSENT_NONTELCO_SERVICE */
    -- ,SUB_DL_T8.CONSENT_NONTELCO_STAT AS CONSENT_NONTELCO_SERVICE
-      ,CASE WHEN UPPER(SUB_DL_T8.CONSENT_NONTELCO_STAT) = 'CONSENT' THEN 'Y'
+      /*,CASE WHEN UPPER(SUB_DL_T8.CONSENT_NONTELCO_STAT) = 'CONSENT' THEN 'Y'
 			WHEN UPPER(SUB_DL_T8.CONSENT_NONTELCO_STAT) = 'WITHDRAW' THEN 'W'
 			WHEN UPPER(SUB_DL_T8.CONSENT_NONTELCO_STAT) = 'DECLINE' THEN 'R'
 			WHEN UPPER(SUB_DL_T8.CONSENT_NONTELCO_STAT) = 'NO-RESPONSE' THEN 'N/A'
 			ELSE 'N/A'
-	   END AS CONSENT_NONTELCO_SERVICE
+	   END AS CONSENT_NONTELCO_SERVICE*/
+	   
+	  ,CASE WHEN UPPER(SUB_DL_T8.CONSENT_NONTELCO_DTAC_STAT) = 'CONSENT'  THEN 'Y'
+            WHEN UPPER(SUB_DL_T8.CONSENT_NONTELCO_DTAC_STAT) = 'DECLINE'   THEN 'R'
+            WHEN UPPER(SUB_DL_T8.CONSENT_NONTELCO_DTAC_STAT) = 'NO-RESPONSE'  THEN 'N/A'
+            ELSE 'N/A'
+       END AS CONSENT_NONTELCO_DTAC_STAT
+      ,CASE WHEN UPPER(SUB_DL_T8.CONSENT_NONTELCO_AFFILIATE_STAT) = 'CONSENT'  THEN 'Y'
+            WHEN UPPER(SUB_DL_T8.CONSENT_NONTELCO_AFFILIATE_STAT) = 'DECLINE'   THEN 'R'
+            WHEN UPPER(SUB_DL_T8.CONSENT_NONTELCO_AFFILIATE_STAT) = 'NO-RESPONSE'  THEN 'N/A'
+            ELSE 'N/A'
+       END AS CONSENT_NONTELCO_AFFILIATE_STAT 
+	   	   
       ,SUB_DL_T8.IN_CE_DTTM AS IN_CE_DTTM
       ,SUB_DL_T8.LATEST_FREE_JAKWAN_DT AS LATEST_FREE_JAKWAN_DT
       ,COALESCE(SUB_DL_T8.USE_JAIDEE_SERVICE_FLG,'N') AS USE_JAIDEE_SERVICE_FLG
@@ -903,11 +928,11 @@ LEFT JOIN ( SELECT DISTINCT SBSCRPN_ID
                 WHERE ID = 8800 ) AS TGT_SUBR
 ON TGT_SUBR.SBSCRPN_ID = SUB_DL_T8.CURR_SBSCRPN_ID
 
-LEFT JOIN TEMP_CNST_NON_TELCO_ALL CNST
-ON SUB_DL_T8.CURR_SBSCRPN_ID = CNST.SBSCRPN_ID
+-- LEFT JOIN TEMP_CNST_NON_TELCO_ALL CNST
+-- ON SUB_DL_T8.CURR_SBSCRPN_ID = CNST.SBSCRPN_ID
 
-LEFT JOIN VOL_CONSENT_NON_TELCO_REJ C
-ON SUB_DL_T8.CURR_SBSCRPN_ID = C.CURR_SBSCRPN_ID
+-- LEFT JOIN VOL_CONSENT_NON_TELCO_REJ C
+-- ON SUB_DL_T8.CURR_SBSCRPN_ID = C.CURR_SBSCRPN_ID
 
 LEFT JOIN ${DB_AGG}.DIM_OFFER CROR
 ON SUB_DL_T8.CURR_MAIN_PKG_ID = CROR.OFFER_ID
