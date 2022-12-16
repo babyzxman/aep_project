@@ -24,6 +24,7 @@
 #  ---------------------------------------------------------------------
 #  1.0     Thanyalak S.            2020-10-23         Initial Version
 #  2.0     Anon Y.                 2022-05-16         Change length column CHRG_VOLUME DECIMAL(19,4)) to DECIMAL(20,4))
+#  3.0     Kosin Y.                2022-12-09         Separate DOB Partial and CPA Partial from cdr_fill_fee
 #  ---------------------------------------------------------------------
 ########################################################################*/
 -- VOL_DAIL_REVN 24
@@ -670,7 +671,7 @@ SELECT
 	,FILL.USAGESERVICETYPE
 	,COALESCE(FILL.OFFERID,'') AS OFFERID
 	,UST.SEVE_TYPE AS SRC_TYPE
-	,'CPA Partial' AS USAG_TYPE
+	,CASE WHEN DOB.TARIFF_CODE_FOR_TRX_USAGE_FEE IS NOT NULL  THEN 'DOB Partial' ELSE 'CPA Partial' END AS USAG_TYPE
 	,CAST(NULL AS BIGINT) AS REASONCODE
 	,COUNT(*) AS NCALL
 	,CAST(SUM(
@@ -687,6 +688,10 @@ SELECT
 FROM dtphto.dwo_cbs_cdr_fill_fee AS FILL
 LEFT JOIN ${DB_STAGE}.IUSAGE_DAIL_CDR_SRC_SUM_T02 AS UST
 	ON CAST(FILL.USAGESERVICETYPE AS VARCHAR) = UST.SEVE_TYPE_CD
+LEFT JOIN ${DB_BASE}.DWR_DPDP_PRODUCT_PROFILE_REPORT_DOB_PARTIAL_HIST AS DOB 
+	ON FILL.serviceid = DOB.TARIFF_CODE_FOR_TRX_USAGE_FEE
+	AND to_timestamp('${DATE_DATE}', 'yyyy-MM-dd') BETWEEN from_timestamp(DOB.SUBSCRIBE_START_TIME,'yyyy-MM-dd') AND from_timestamp(DOB.SUBSCRIBE_END_TIME, 'yyyy-MM-dd')
+	AND to_timestamp('${DATE_DATE}', 'yyyy-MM-dd') BETWEEN from_timestamp(DOB.RCRD_STRT_DT,'yyyy-MM-dd') AND from_timestamp(DOB.RCRD_END_DT, 'yyyy-MM-dd')
 WHERE FILL.USAGESERVICETYPE = 1600
 AND FILL.file_date_p = '${DATE_DATE}'
 GROUP BY 1,2,3,4,5,6,7);
