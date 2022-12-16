@@ -26,6 +26,9 @@
 #  1.1		 Kosin Y.			2021-07-12			Change Source of Category 
 #													  - Subscription Fee Detail
 #													  - Refill Other
+#  1.2       Kosin Y.           2022-12-15          Separate Revenue from Content Debt Charged 
+#														- Revenue from DOB Debt Charged
+#														- Revenue from CPA Debt Charged
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
@@ -392,7 +395,7 @@ SELECT
 	SRC_SUM.DAY_ID
 	,'Other' AS CATE_GRP
 	,'Revenue' AS CATE_TYPE
-	,'Revenue from Content Debt Charged' AS SUB_CATE_TYPE
+	,CASE WHEN SRC_SUM.USAG_TYPE = 'DOB Partial' THEN 'Revenue from DOB Debt Charged' ELSE 'Revenue from CPA Debt Charged' END AS SUB_CATE_TYPE
 	,SRC_SUM.SRC_TYPE AS CDR_TYPE
 	,SRC_SUM.USG_SRVC_PROD_CD AS USG_SRVC_CD
 	,SRC_SUM.REASONCODE AS REASON_CD
@@ -405,7 +408,7 @@ FROM ${DB_AGG}.DAIL_CDR_SRC_SUM AS SRC_SUM
 
 WHERE SRC_SUM.DAY_ID = DATE '${DATE_DATE}'
 AND SRC_SUM.TELP_TYPE = 'P'
-AND SRC_SUM.USAG_TYPE IN ('CPA Partial')
+AND SRC_SUM.USAG_TYPE IN ('CPA Partial' , 'DOB Partial')
 GROUP BY 1,2,3,4,5,6,7  ;
 
 /*------------ INSERT INTO ${DB_STAGE}.VOL_DAIL_OB_PRP_REV_SUM ------------ */

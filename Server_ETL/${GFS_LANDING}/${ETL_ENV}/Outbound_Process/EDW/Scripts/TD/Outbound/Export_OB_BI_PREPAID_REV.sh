@@ -13,6 +13,7 @@
 #-- CHANGED REVISION  : 
 #--  
 #-- 2017-12-11  : Watcharin Ko.   IM257301 Extend scale of CHRG_DURATION and CHRG_VOLUME column from (18,2) to (19,2)
+#-- 2022-12-09  : Kosin Y.        Support SR105514 CPA Partial charge
 #----------------------------------------------------------------------------------------------------
 #-- Get Varible Parameter --#
 . ~${LOGNAME}/EDW.cfg
@@ -58,22 +59,34 @@ FullFileName=${EXPORT_FILE_NAME}
 # ======================================================== #
 # Call FastExport Mode for Export data from Teradata table #
 # ======================================================== #
-ExpQry=`echo "  
+ExpQry=`echo "
 SELECT
      COALESCE(TO_CHAR(A.COMP_CD),'')
      ,COALESCE(TRIM(CAST(TO_CHAR(A.DAY_ID, 'YYYYMMDD')||''  AS VARCHAR(255))),'')
-     ,COALESCE(TO_CHAR(A.SRC_TYPE),'')
+     ,COALESCE(TO_CHAR(
+	 	CASE
+			WHEN A.SRC_TYPE = 'CONTENT' AND A.USAG_TYPE = 'Carrier billing' THEN A.SRC_TYPE||' DOB'
+			WHEN A.SRC_TYPE = 'CONTENT' AND A.USAG_TYPE <> 'Carrier billing' THEN A.SRC_TYPE||' CPA'
+			WHEN A.SRC_TYPE = 'FILLFEE' AND A.USAG_TYPE = 'DOB Partial' THEN A.SRC_TYPE||' DOB'
+			WHEN A.SRC_TYPE = 'FILLFEE' AND A.USAG_TYPE = 'CPA Partial' THEN A.SRC_TYPE||' CPA'
+			ELSE A.SRC_TYPE
+		END
+	),'')
      ,COALESCE(TRIM(CAST(CASE WHEN A.SRC_TYPE IN ('PLB', 'BON', 'EXM', 'EXL', 'TOU') THEN '9999' ELSE A.USG_SRVC_PROD_CD END  AS VARCHAR(255))),'')
      ,COALESCE(TRIM(CAST(COALESCE(A.OFFERID ,'') AS VARCHAR(255))),'')
      ,COALESCE(TO_CHAR(SUM(A.NCALL)::DECIMAL(18,0) ),'')
      ,COALESCE(TO_CHAR(SUM(A.CHRG_DURATION)::DECIMAL(19,2) ),'')
-     ,COALESCE(TO_CHAR(SUM(A.REVN_AMNT + DEBT_AMNT + FEE_AMNT)::DECIMAL(18,2) ),'')
+     ,COALESCE(TO_CHAR(SUM(
+	 	CASE 
+			WHEN A.USAG_TYPE = 'Carrier billing' THEN A.REVN_AMNT + DEBT_AMNT
+			ELSE A.REVN_AMNT + FEE_AMNT
+		END
+	 )::DECIMAL(18,2) ),'')
      ,COALESCE(TO_CHAR(SUM(A.CHRG_VOLUME)::DECIMAL(19,2) ),'')
 
 FROM  ${TGTVDB}.DAIL_CDR_SRC_SUM AS A
-
 WHERE A.TELP_TYPE = 'P'  -- PREPAID
-AND A.SRC_TYPE NOT IN ('FILLFEE')
+--AND A.SRC_TYPE NOT IN ('FILLFEE')
 AND A.DAY_ID = DATE '${BUSINESSDATE}'
 GROUP BY 1,2,3,4,5 ;
 "`
