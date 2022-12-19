@@ -16,6 +16,7 @@
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Naruebej H.            2020-08-31      Initial Version
+#  1.1       Watcharin KO.         2022-12-19       Cahnge condition FOR CHNAGE RECORD
 ########################################################################*/
 truncate table ${DB_STAGE}.${RTG_TABLE_NAME};
 
@@ -75,13 +76,19 @@ LEFT JOIN ${DB_BASE}.DWR_ACCT_CREDIT_LIMIT_HIST AS HIST
 	AND TEMP.ACCT_LMT_TYPE_CD = HIST.ACCT_LMT_TYPE_CD
 	AND HIST.RCRD_END_DT::DATE = '9999-12-31'::DATE 
 
-WHERE 	(HIST.ACCT_ID IS NULL OR HIST.ACCT_LMT_TYPE_CD IS NULL)		------------FOR NEW RECORD 
-	OR (HIST.ACCT_CR_LMT_AMT <> TEMP.ACCT_CR_LMT_AMT
-	    AND  HIST.ACCT_CR_LMT_START_DT <= TEMP.APPLYTIME
-	-- OR HIST.ACCT_CR_LMT_END_DT < TEMP.EXPIRETIME
-           )  
-        OR (HIST.ACCT_CR_LMT_AMT = TEMP.ACCT_CR_LMT_AMT 
-            AND  HIST.ACCT_CR_LMT_START_DT < TEMP.APPLYTIME )           ------------FOR CHNAGE RECORD
+--WHERE (HIST.ACCT_ID IS NULL OR HIST.ACCT_LMT_TYPE_CD IS NULL)        ------------FOR NEW RECORD 
+--OR (HIST.ACCT_CR_LMT_AMT <> TEMP.ACCT_CR_LMT_AMT
+--AND  HIST.ACCT_CR_LMT_START_DT <= TEMP.APPLYTIME
+---- OR HIST.ACCT_CR_LMT_END_DT < TEMP.EXPIRETIME
+--)  
+--OR (HIST.ACCT_CR_LMT_AMT = TEMP.ACCT_CR_LMT_AMT 
+--AND  HIST.ACCT_CR_LMT_START_DT < TEMP.APPLYTIME )           ------------FOR CHNAGE RECORD
+--;
+
+WHERE (HIST.ACCT_ID IS NULL OR HIST.ACCT_LMT_TYPE_CD IS NULL) /* FOR NEW RECORD */
+
+   OR (HIST.ACCT_CR_LMT_AMT      <> TEMP.ACCT_CR_LMT_AMT) /* FOR CHNAGE RECORD */
+   OR (HIST.ACCT_CR_LMT_START_DT <> TEMP.APPLYTIME)
+   OR (HIST.ACCT_CR_LMT_END_DT   <> TEMP.EXPIRETIME))
+
 ;
-
-
