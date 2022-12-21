@@ -24,6 +24,8 @@
 #  ---------------------------------------------------------------------
 #  1.0       Nattawut K.           05-01-2020      INITIAL VERSION
 #  1.1       Watcharin Ko.         2022-12-14      Add columns MIN_PKG_FEE
+#  1.2       Watcharin Ko.         2022-12-21      Change step 2.2 remove data duplicate
+#                                                  Change step 2 edit function secureaccess to VoltageSecureAccess
 #  ---------------------------------------------------------------------
 ########################################################################*/
 -- Step 1
@@ -44,7 +46,8 @@ SEGMENTED BY HASH(IMEI_NUMBER) ALL NODES;
 CREATE LOCAL TEMPORARY TABLE TEMP_DCVRY_SELL_OUT ON COMMIT PRESERVE ROWS AS
     SELECT 
          SO.IMEI_NUMBER
-      ,substr((${DB_BASE}.secureaccess('AlphaNumeric',SO.IMEI_NUMBER)),1,8) AS IMEI_RNG
+--    ,substr((${DB_BASE}.secureaccess('AlphaNumeric',SO.IMEI_NUMBER)),1,8) AS IMEI_RNG
+      ,substr(PUBLIC.VoltageSecureAccess(SO.IMEI_NUMBER USING PARAMETERS format='AlphaNumeric', config_dfs_path='/voltagesecure/conf' ) ,1,8) AS IMEI_RNG
       ,CU.CUSTOMER_NUMBER
       ,CU.SUBSCRIBER_NUMBER
       ,SO.DOCUMENT_NUMBER  
@@ -79,10 +82,12 @@ CREATE LOCAL TEMPORARY TABLE TEMP_DCVRY_SELL_OUT_PROMO ON COMMIT PRESERVE ROWS A
           SO.IMEI_NUMBER
          ,SO.DOCUMENT_NUMBER
          ,SO.DOCUMENT_DATE
-         ,CAST(REGEXP_SUBSTR(SO.PROMOTION_NAME,'(AdvFlexi|INSTALL)(.*[_ ])([0-9]{2}[0-9]*[0-9]*)(up)',1,1,'i',3) AS INT) AS MIN_PKG_FEE
+         ,MIN(CAST(REGEXP_SUBSTR(SO.PROMOTION_NAME,'(AdvFlexi|INSTALL)(.*[_ ])([0-9]{2}[0-9]*[0-9]*)(up)',1,1,'i',3) AS INT)) AS MIN_PKG_FEE
     FROM TEMP_DCVRY_SELL_OUT AS SO
-    GROUP BY 1,2,3,4
+    WHERE REGEXP_ILIKE(SO.PROMOTION_NAME,'(AdvFlexi|INSTALL)')
+    GROUP BY 1,2,3
 SEGMENTED BY HASH(IMEI_NUMBER) ALL NODES;
+
 
 -- Step 3
 CREATE LOCAL TEMPORARY TABLE TEMP_DCVRY_EVOUCHER_DISCONT ON COMMIT PRESERVE ROWS AS
@@ -326,7 +331,7 @@ CREATE LOCAL TEMPORARY TABLE TEMP_DAIL_DMS_SELL_IMEI ON COMMIT PRESERVE ROWS AS
 ----------------------------------------------------------------*/
 
 INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME} (
-DOCUMENT_DATE
+ DOCUMENT_DATE
 ,TRAN_TYPE
 ,CHNL_SUB_TYPE_DESC
 ,CAMPAIGN_NAME
