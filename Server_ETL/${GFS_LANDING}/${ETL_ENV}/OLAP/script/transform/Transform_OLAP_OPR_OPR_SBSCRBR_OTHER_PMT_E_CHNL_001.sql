@@ -35,7 +35,7 @@
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Chusakulchat R.       01-10-2020      Initial Version
-#
+#  1.1       Watcharin KO.         03-01-2023      IM244209 - Change condition column RCPT_VAT
 ########################################################################
 ***********************************************************************/
 
@@ -245,13 +245,16 @@ SELECT
   PAYMENT_METH.DESCRIPTION  AS TRNS_TYPE_DESC_DETL,
   E.SRC_TRANS_DEPT_ID  AS LOCN_CODE_PARTY_ID,
   E.RCPT_VLUE,
-  E.TAX_AMT / 10000.0000  AS RCPT_VAT,
-  E.WHT_AMT / 10000.0000   AS  RCPT_WHTX,
+  CASE WHEN E.TRANS_TYPE =  'CPV' THEN (E.TAX_AMT / 10000.0000) * -1
+       ELSE (E.TAX_AMT / 10000.0000)
+  END AS RCPT_VAT,
+--E.TAX_AMT / 10000.0000  AS RCPT_VAT,
+  E.WHT_AMT / 10000.0000  AS RCPT_WHTX,
   E.TAX_RATE ,
   E.VAT_FLAG,
   1 RCPT_QTY,
   '29-PCN' PRDT_CD,
-  '29-PCN' PRDT_NAME, 
+  '29-PCN' PRDT_NAME,
   E.BANK_CODE,
   BANK.BANK_ENG_NM  AS BANK_NAME,
   E.COMP_CODE,
