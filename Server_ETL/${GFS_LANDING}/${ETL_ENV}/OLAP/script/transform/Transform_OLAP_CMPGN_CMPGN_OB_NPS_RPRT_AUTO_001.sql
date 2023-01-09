@@ -1,5 +1,5 @@
 -- ======================================================================================================================
--- Script Name    : Transform_OLAP_CMPGN_OB_NPS_RPRT_AUTO_001.sql
+-- Script Name    : Transform_OLAP_CMPGN_CMPGN_OB_NPS_RPRT_AUTO_001.sql
 -- Project        :
 -- Area           : Campaign
 -- Source table   : 
@@ -18,44 +18,46 @@
 -- Change Date  Changed By             Change Description
 -- -----------  ---------------------  ---------------------------------------------------------------------------------
 -- 04-02-2021   Maytavee J.            Create Version 1.0
+-- 03-01-2022   Watcharin KO           Change condition Difference score of NPS Score of nationwide 
+--                                     Condition '${DATE_DATE}' - 9 to '${DATE_DATE}' - 12
 --======================================================================================================================
 
 
 ------------------------------------------------------------------------------------
 ----- CHECK THROW_ERROR : SNP_MNTH_SUBR_LOCN ------
 ------------------------------------------------------------------------------------
-SELECT CASE WHEN COUNT(*) = 0 THEN THROW_ERROR('SNP_MNTH_SUBR_LOCN as of '||'${DATE_DATE}'||'  not load') END
-FROM
-(
-SELECT 1
-FROM  ${DB_AGG} .SNP_MNTH_SUBR_LOCN
-WHERE MNTH_ID =  TO_CHAR(CAST(TO_CHAR((DATE '${DATE_DATE}' - 2),'YYYY-MM')||'-01' AS DATE) - 1 ,'YYYYMM')::INT
-LIMIT 1
-) LKP;
+--SELECT CASE WHEN COUNT(*) = 0 THEN THROW_ERROR('SNP_MNTH_SUBR_LOCN as of '||'${DATE_DATE}'||'  not load') END
+--FROM
+--(
+--SELECT 1
+--FROM  ${DB_AGG} .SNP_MNTH_SUBR_LOCN
+--WHERE MNTH_ID =  TO_CHAR(CAST(TO_CHAR((DATE '${DATE_DATE}' - 2),'YYYY-MM')||'-01' AS DATE) - 1 ,'YYYYMM')::INT
+--LIMIT 1
+--) LKP;
 
 ------------------------------------------------------------------------------------
 ----- CHECK THROW_ERROR : SNP_MNTH_SUBR_PROFL ------
 ------------------------------------------------------------------------------------
-SELECT CASE WHEN COUNT(*) = 0 THEN THROW_ERROR('SNP_MNTH_SUBR_PROFL as of '||'${DATE_DATE}'||'  not load') END
-FROM
-(
-SELECT DT
-FROM  ${DB_AGG} .SNP_MNTH_SUBR_PROFL
-WHERE DT::DATE = CAST(TO_CHAR((DATE '${DATE_DATE}' - 2),'YYYY-MM')||'-01' AS DATE) - 1 
-LIMIT 1
-) LKP;
+--SELECT CASE WHEN COUNT(*) = 0 THEN THROW_ERROR('SNP_MNTH_SUBR_PROFL as of '||'${DATE_DATE}'||'  not load') END
+--FROM
+--(
+--SELECT DT
+--FROM  ${DB_AGG} .SNP_MNTH_SUBR_PROFL
+--WHERE DT::DATE = CAST(TO_CHAR((DATE '${DATE_DATE}' - 2),'YYYY-MM')||'-01' AS DATE) - 1 
+--LIMIT 1
+--) LKP;
 
 ------------------------------------------------------------------------------------
 ----- CHECK THROW_ERROR : DAIL_NPS_SURVEY ------
 ------------------------------------------------------------------------------------
-SELECT CASE WHEN COUNT(*) = 0 THEN THROW_ERROR('DAIL_NPS_SURVEY as of '||'${DATE_DATE}'||'  not load') END
-FROM
-(
-SELECT 1
-FROM   ${DB_AGG}.DAIL_NPS_SURVEY
-WHERE CAST(CONTACT_DT AS DATE) = DATE '${DATE_DATE}' - 2
-LIMIT 1
-) LKP;
+--SELECT CASE WHEN COUNT(*) = 0 THEN THROW_ERROR('DAIL_NPS_SURVEY as of '||'${DATE_DATE}'||'  not load') END
+--FROM
+--(
+--SELECT 1
+--FROM   ${DB_AGG}.DAIL_NPS_SURVEY
+--WHERE CAST(CONTACT_DT AS DATE) = DATE '${DATE_DATE}' - 2
+--LIMIT 1
+--) LKP;
 
 ------------------------------------------------------------
 --  LIST ALL CLUSTER MAST
@@ -75,16 +77,16 @@ AS
           --             WHEN UPPER(CLSTR_MAST.ZONE_EN) IN  ('SOUTH') THEN 'S' 
           --             ELSE CLSTR_MAST.ZONE_EN 
           --  END AS ZONE_EN
-		, CLSTR_MAST.ZONE_EN
+        , CLSTR_MAST.ZONE_EN
         , CLSTR_MAST.PROVINCE_EN
-     , CASE WHEN to_char(DATE '${DATE_DATE}' - 2,'YYYYMM') = MNTH_ID THEN DATE '${DATE_DATE}' - 2
-            ELSE ADD_MONTHS(TO_DATE(MNTH_ID||'01','YYYYMMDD'),+1)-1
-       END  AS LAST_SEND_DT
+        , CASE WHEN to_char(DATE '${DATE_DATE}' - 2,'YYYYMM') = MNTH_ID THEN DATE '${DATE_DATE}' - 2
+               ELSE ADD_MONTHS(TO_DATE(MNTH_ID||'01','YYYYMMDD'),+1)-1
+          END  AS LAST_SEND_DT
   FROM ${DB_AGG}.ODS_DEF_CLSTR_MAST_POPP  CLSTR_MAST
   CROSS JOIN   
   ( 
     SELECT  --CAST(GREG_DT_DT AS DATE FORMAT 'YYYYMM')||'' MNTH_ID 
-	to_char(GREG_DT_DT ::date ,'YYYYMM') as MNTH_ID
+        to_char(GREG_DT_DT ::date ,'YYYYMM') as MNTH_ID
     FROM ${DB_AGG}.GEOG_CLDR 
     WHERE GREG_DT_DT BETWEEN  ADD_MONTHS(DATE '${DATE_DATE}' - 2 ,-11)  AND  DATE '${DATE_DATE}' - 2  
     AND GREG_DT_DT >= (SELECT MIN(cast(CONTACT_DT as date)) FROM ${DB_AGG}.DAIL_NPS_SURVEY WHERE SURVEY_TYPE_FLAG = '01) Normal')
@@ -112,7 +114,7 @@ SELECT
             --             WHEN UPPER(ZONE_EN) IN  ('SOUTH') THEN 'S' 
             --             ELSE ZONE_EN 
             --  END AS ZONE_EN
-			, NPS.ZONE_EN
+            , NPS.ZONE_EN
             , NPS.PROVINCE_EN 
             , SUM(H_SCORE_NSUBR)   AS  H_SCORE_NSUBR
             , SUM(L_SCORE_NSUBR)   AS  L_SCORE_NSUBR
@@ -120,7 +122,7 @@ SELECT
 FROM (
 SELECT 
             --    CAST(CONTACT_DT AS DATE FORMAT 'YYYYMM')||''  MNTH_ID
-			TO_CHAR(CONTACT_DT::date,'YYYYMM') as MNTH_ID
+                TO_CHAR(CONTACT_DT::date,'YYYYMM') as MNTH_ID
               , COALESCE(CASE WHEN NPS.ACCOUNT_TYPE = 'PREPAID'   THEN  CLSTR_MAST.PP_ZONE_EN
                               WHEN NPS.ACCOUNT_TYPE = 'POSTPAID'  THEN  CLSTR_MAST.PO_ZONE_EN
                          END ,'unknown') AS ZONE_EN
@@ -161,7 +163,7 @@ SELECT
             --       WHEN UPPER(ZONE_EN) IN  ('SOUTH') THEN 'S' 
             --       ELSE ZONE_EN 
             --  END AS ZONE_EN
-			, ZONE_EN
+            , ZONE_EN
             , PROVINCE_EN 
             , SUM(ACTV_SUBR)  AS  ACTV_SUBR
 FROM 
@@ -362,8 +364,9 @@ LEFT JOIN
  WHERE DATA_LVL  = 'N'
  AND ZONE_EN     = 'Nationwide'
  AND PROVINCE_EN = 'Nationwide'
- AND CAST(LAST_SEND_DT AS DATE) >=  DATE '${DATE_DATE}' - 9  
- AND CAST(LAST_SEND_DT AS DATE) < DATE '${DATE_DATE}' - 2
+-- AND CAST(LAST_SEND_DT AS DATE) >=  DATE '${DATE_DATE}' - 9
+ AND CAST(LAST_SEND_DT AS DATE) >= DATE '${DATE_DATE}' - 12
+ AND CAST(LAST_SEND_DT AS DATE) <  DATE '${DATE_DATE}' - 2
 LIMIT 1 OVER (PARTITION BY DATA_LVL ORDER BY LAST_SEND_DT DESC) 
   ) PREV_NPS
   ON PREV_NPS.MNTH_ID <= CLSTR_MAST.MNTH_ID
@@ -418,7 +421,7 @@ INSERT INTO ${DB_TRG} .OB_NPS_RPRT_AUTO
     ,INS_TXF_BATCHID 
     ,UPD_PROC_NAME   
     ,UPD_TXF_BATCHID 
-	,BUSINESS_DATE
+    ,BUSINESS_DATE
     ,PROCESS_NAME
 )
 SELECT

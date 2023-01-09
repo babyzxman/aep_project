@@ -23,6 +23,7 @@
 -- 29-06-2022   Maytavee J.             Pelatro : Add Column CMPGN_PROD_TYPE , CMPGN_GRP_NM
 -- 20-10-2022   Naruebej                Change Null to C.EVENT_TRIGGER_NM on TMP_CMP_OUTB_BY_OFFER
 -- 10-11-2022   Naruebej                Add 2 new column: Message_Pattern_Id and Message_Pattern_Name
+-- 15-12-2022   Kanokwan R.             Add 1 new column: APP_USG_NM
 --======================================================================================================================
 
 CREATE LOCAL TEMPORARY TABLE TMP_CMP_CMPGN_CONTACT
@@ -43,6 +44,7 @@ SELECT
     ,REGEXP_SUBSTR(MESSAGE_TO_CUSTOMER,'(^[0-9]{5}):(.*)',1,1,'',1)::INT AS MESSAGE_PATTERN_ID
     ,MESSAGE_TO_CUSTOMER
     ,CMP_SYSTEM
+	,APP_USG_NM AS APP_USG_NM -- Support Campaign Dashboard Pelatro
 FROM ${DB_AGG}.CMP_CMPGN_CONTACT 
 WHERE CMPGN_TYPE = 'Outbound'
   AND CTRL_FLG = 'N' 
@@ -82,6 +84,7 @@ SELECT TO_CHAR(C.CONTACT_DT,'YYYYMM')::INT AS MNTH_ID
       ,C.ACCT_TYPE_NM AS CMPGN_PROD_TYPE
       ,I.CMPGN_GRP_NM AS CMPGN_GRP_NM
       ,C.MESSAGE_PATTERN_ID
+	  ,C.APP_USG_NM
       ,MSG.NAME MESSAGE_PATTERN_NAME
       ,COUNT(*) CNT_ALL
       ,SUM(CASE WHEN R.CONTACT_ID IS NOT NULL THEN 1 ELSE 0 END) CNT_RESP
@@ -115,7 +118,7 @@ ON    C.MESSAGE_PATTERN_ID = MSG.PATTERN_ID
   AND C.CTRL_FLG = 'N'
   AND C.CONTACT_DTTM::DATE  BETWEEN '${DATE_DATE}'::DATE - 2  AND '${DATE_DATE}'::DATE
   AND C.CMP_SYSTEM = 'PELATRO' */
-GROUP BY 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17;
+GROUP BY 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18;
 
 ---------------------------------------------------------------------------------------------------------
 -- INSERT TO TEMP OUTPUT TABLE
@@ -152,6 +155,7 @@ INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
       ,CMPGN_GRP_NM
       ,MESSAGE_PATTERN_ID
       ,MESSAGE_PATTERN_NAME
+	  ,APP_USG_NM
 )
 SELECT
        MNTH_ID
@@ -184,4 +188,5 @@ SELECT
       ,CMPGN_GRP_NM
       ,MESSAGE_PATTERN_ID
       ,MESSAGE_PATTERN_NAME
+	  ,APP_USG_NM
 FROM  TMP_CMP_OUTB_BY_OFFER;

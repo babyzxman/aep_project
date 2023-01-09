@@ -30,6 +30,7 @@
 -- 29-06-2022   Maytavee J.            Pelatro : Add Column CMPGN_NM , CMPGN_GROUP Support Project Pelatro
 -- 14-11-2022   Nauraebej H.           Pelatro : Change INTRCT_AGENT rollback to use coalesce
 -- 10-11-2022   Naruebej                Add new Message_Pattern ,  EVENT_TRIGGER_NM column 
+-- 05-01-2023   Naruebej                Add PLAN_SEG_NM column 
 --======================================================================================================================
 
 CREATE LOCAL TEMPORARY TABLE TMP_CMP_CMPGN_CONTACT_INFO
@@ -67,6 +68,7 @@ SELECT
       ,CC.EVENT_TRIGGER_NM
 	,REGEXP_SUBSTR(CC.MESSAGE_TO_CUSTOMER,'(^[0-9]{5}):(.*)',1,1,'',1)::INT AS MESSAGE_PATTERN_ID
 	,CC.MESSAGE_TO_CUSTOMER
+      ,CC.PLAN_SEG_NM
 FROM  ${DB_AGG}.CMP_CMPGN_CONTACT AS CC
 INNER JOIN ${DB_AGG}.CMP_CMPGN_INFO AS INFO
 --ON    CC.CMPGN_CD = INFO.CMPGN_CD
@@ -210,7 +212,6 @@ SELECT
       ,MSG.Name Message_Pattern_Name
 --	,CMP_INFO.CMP_SYSTEM
 --	,CMP_INFO.TRANS_TYPE
-
 FROM  TMP_CMP_CMPGN_CONTACT_INFO AS CMP_INFO
 LEFT  JOIN ${DB_AGG}.MAPP_PACK AS MP
 ON    CMP_INFO.PACK_CD = MP.PACK_CD
@@ -347,6 +348,7 @@ SELECT TO_CHAR(CC.CONTACT_DT,'YYYYMM')::INTEGER MNTH_ID
       ,CC.EVENT_TRIGGER_NM
       ,CC.Message_Pattern_ID
       ,CC.Message_Pattern_Name
+      ,CC.PLAN_SEG_NM
 FROM  TMP_CMP_INBD_BY_OFFER CC
 SEGMENTED BY HASH 
 (      MNTH_ID
@@ -399,9 +401,10 @@ SELECT
       ,CC.TRANS_TYPE
       ,CC.CMPGN_NM
       ,CC.CMPGN_GRP_NM
-      ,CC.EVENT_TRIGGER_NM
-      ,CC.Message_Pattern_ID
-      ,CC.Message_Pattern_Name
+ --     ,CC.EVENT_TRIGGER_NM
+ --     ,CC.Message_Pattern_ID
+ --     ,CC.Message_Pattern_Name
+      ,CC.PLAN_SEG_NM
       ,COUNT(DISTINCT CC.bf_UNIQUE_VIEW            ) AS UNIQUE_VIEW
       ,COUNT(DISTINCT CC.bf_UNIQUE_VIEW_REMIND     ) AS UNIQUE_VIEW_REMIND
       ,COUNT(DISTINCT CC.bf_UNIQUE_INTEREST        ) AS UNIQUE_INTEREST
@@ -470,7 +473,7 @@ SELECT
        END AS TOT_INC_REV_DOM_ARPU_AVG_3_MTH
        */
 FROM  TMP_CMP_INBD_BY_OFFER_PI CC
-GROUP BY 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26
+GROUP BY 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24 --,25,26,27
 SEGMENTED BY HASH (CONTACT_DT,CMPGN_CD,CMPGN_SEG,OFFER_CD,PKG_CD) ALL NODES;
 
 -----------------------------------------------------------
@@ -504,9 +507,10 @@ INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
       ,OFFER_PRICE
       ,PKG_CD
       ,SEL_OFFER_CAT
-      ,EVENT_TRIGGER_NM
-      ,MESSAGE_PATTERN_ID
-      ,MESSAGE_PATTERN_NAME
+  --    ,EVENT_TRIGGER_NM
+  --    ,MESSAGE_PATTERN_ID
+  --    ,MESSAGE_PATTERN_NAME
+      ,PLAN_SEG_NM
       ,UNIQUE_VIEW
       ,UNIQUE_VIEW_REMIND
       ,UNIQUE_INTEREST
@@ -566,9 +570,10 @@ SELECT
       ,OFFER_PRICE
       ,PKG_CD
       ,SEL_OFFER_CAT
-      ,EVENT_TRIGGER_NM
-      ,MESSAGE_PATTERN_ID
-      ,MESSAGE_PATTERN_NAME
+  --    ,EVENT_TRIGGER_NM
+  --    ,MESSAGE_PATTERN_ID
+  --    ,MESSAGE_PATTERN_NAME
+      ,PLAN_SEG_NM
       ,UNIQUE_VIEW
       ,UNIQUE_VIEW_REMIND
       ,UNIQUE_INTEREST
@@ -628,4 +633,3 @@ SELECT
       ,CMPGN_GRP_NM
 FROM  TMP_CMP_INBD_BY_OFFER
 ;
-
