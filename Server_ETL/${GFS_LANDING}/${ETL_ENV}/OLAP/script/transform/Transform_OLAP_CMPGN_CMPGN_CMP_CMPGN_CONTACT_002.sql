@@ -25,7 +25,8 @@
 -- -----------  ---------------------  ---------------------------------------------------------------------------------
 -- 10-11-2020   NARUEBEJ H.             Create Version 1.0
 -- 15-12-2022   Kanokwan R.             Add 1 new column: APP_USG_NM
--- 05-01-2023   NARUEBEJ H.             Add PLAN_SEG_NM column and Performance tuning (Event_payload Part)
+-- 05-01-2023   NARUEBEJ H.             Add PLAN_SEG_NM column
+--                                      Performance tuning for get data from Event_payload table
 -- ======================================================================================================================
 
 ------------------------------------
