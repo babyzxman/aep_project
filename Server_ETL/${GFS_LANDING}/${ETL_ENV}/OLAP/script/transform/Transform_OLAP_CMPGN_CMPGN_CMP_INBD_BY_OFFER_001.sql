@@ -30,7 +30,7 @@
 -- 29-06-2022   Maytavee J.            Pelatro : Add Column CMPGN_NM , CMPGN_GROUP Support Project Pelatro
 -- 14-11-2022   Nauraebej H.           Pelatro : Change INTRCT_AGENT rollback to use coalesce
 -- 10-11-2022   Naruebej                Add new Message_Pattern ,  EVENT_TRIGGER_NM column 
--- 05-01-2023   Naruebej                Add PLAN_SEG_NM column 
+-- 05-01-2023   Naruebej                Add PLAN_SEG_NM column (get from CMP_CMPGN_CONTACT)
 --======================================================================================================================
 
 CREATE LOCAL TEMPORARY TABLE TMP_CMP_CMPGN_CONTACT_INFO
@@ -631,5 +631,4 @@ SELECT
       ,TRANS_TYPE
       ,CMPGN_NM
       ,CMPGN_GRP_NM
-FROM  TMP_CMP_INBD_BY_OFFER
-;
+FROM  TMP_CMP_INBD_BY_OFFER;
