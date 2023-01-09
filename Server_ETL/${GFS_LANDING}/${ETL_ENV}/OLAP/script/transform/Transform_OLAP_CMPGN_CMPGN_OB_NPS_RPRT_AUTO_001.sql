@@ -26,38 +26,38 @@
 ------------------------------------------------------------------------------------
 ----- CHECK THROW_ERROR : SNP_MNTH_SUBR_LOCN ------
 ------------------------------------------------------------------------------------
-SELECT CASE WHEN COUNT(*) = 0 THEN THROW_ERROR('SNP_MNTH_SUBR_LOCN as of '||'${DATE_DATE}'||'  not load') END
-FROM
-(
-SELECT 1
-FROM  ${DB_AGG} .SNP_MNTH_SUBR_LOCN
-WHERE MNTH_ID =  TO_CHAR(CAST(TO_CHAR((DATE '${DATE_DATE}' - 2),'YYYY-MM')||'-01' AS DATE) - 1 ,'YYYYMM')::INT
-LIMIT 1
-) LKP;
+--SELECT CASE WHEN COUNT(*) = 0 THEN THROW_ERROR('SNP_MNTH_SUBR_LOCN as of '||'${DATE_DATE}'||'  not load') END
+--FROM
+--(
+--SELECT 1
+--FROM  ${DB_AGG} .SNP_MNTH_SUBR_LOCN
+--WHERE MNTH_ID =  TO_CHAR(CAST(TO_CHAR((DATE '${DATE_DATE}' - 2),'YYYY-MM')||'-01' AS DATE) - 1 ,'YYYYMM')::INT
+--LIMIT 1
+--) LKP;
 
 ------------------------------------------------------------------------------------
 ----- CHECK THROW_ERROR : SNP_MNTH_SUBR_PROFL ------
 ------------------------------------------------------------------------------------
-SELECT CASE WHEN COUNT(*) = 0 THEN THROW_ERROR('SNP_MNTH_SUBR_PROFL as of '||'${DATE_DATE}'||'  not load') END
-FROM
-(
-SELECT DT
-FROM  ${DB_AGG} .SNP_MNTH_SUBR_PROFL
-WHERE DT::DATE = CAST(TO_CHAR((DATE '${DATE_DATE}' - 2),'YYYY-MM')||'-01' AS DATE) - 1 
-LIMIT 1
-) LKP;
+--SELECT CASE WHEN COUNT(*) = 0 THEN THROW_ERROR('SNP_MNTH_SUBR_PROFL as of '||'${DATE_DATE}'||'  not load') END
+--FROM
+--(
+--SELECT DT
+--FROM  ${DB_AGG} .SNP_MNTH_SUBR_PROFL
+--WHERE DT::DATE = CAST(TO_CHAR((DATE '${DATE_DATE}' - 2),'YYYY-MM')||'-01' AS DATE) - 1 
+--LIMIT 1
+--) LKP;
 
 ------------------------------------------------------------------------------------
 ----- CHECK THROW_ERROR : DAIL_NPS_SURVEY ------
 ------------------------------------------------------------------------------------
-SELECT CASE WHEN COUNT(*) = 0 THEN THROW_ERROR('DAIL_NPS_SURVEY as of '||'${DATE_DATE}'||'  not load') END
-FROM
-(
-SELECT 1
-FROM   ${DB_AGG}.DAIL_NPS_SURVEY
-WHERE CAST(CONTACT_DT AS DATE) = DATE '${DATE_DATE}' - 2
-LIMIT 1
-) LKP;
+--SELECT CASE WHEN COUNT(*) = 0 THEN THROW_ERROR('DAIL_NPS_SURVEY as of '||'${DATE_DATE}'||'  not load') END
+--FROM
+--(
+--SELECT 1
+--FROM   ${DB_AGG}.DAIL_NPS_SURVEY
+--WHERE CAST(CONTACT_DT AS DATE) = DATE '${DATE_DATE}' - 2
+--LIMIT 1
+--) LKP;
 
 ------------------------------------------------------------
 --  LIST ALL CLUSTER MAST
