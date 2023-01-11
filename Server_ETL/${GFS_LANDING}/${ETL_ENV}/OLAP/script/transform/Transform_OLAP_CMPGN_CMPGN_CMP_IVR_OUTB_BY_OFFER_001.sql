@@ -54,6 +54,7 @@ SELECT TO_CHAR(C.CONTACT_DTTM,'YYYYMM')::INT AS MNTH_ID
 FROM  ${DB_AGG}.CMP_CMPGN_IVR_OUTB_RESP AS C
 LEFT  JOIN ${DB_AGG}.CMP_CMPGN_OFFER O
 ON    C.CMPGN_OFFER_CD = O.CMPGN_OFFER_CD
+WHERE C.CONTACT_DT BETWEEN '${DATE_DATE}'::DATE - 2 AND '${DATE_DATE}'::DATE
 GROUP BY 1,2,3,4,5,6,7,8,9,10,11,12,13,14;
 
 ---------------------------------------------------------------------------------------------------------
