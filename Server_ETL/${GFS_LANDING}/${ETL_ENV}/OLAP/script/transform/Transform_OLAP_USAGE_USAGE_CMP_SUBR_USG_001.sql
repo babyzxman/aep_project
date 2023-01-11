@@ -26,6 +26,7 @@
 #  1.0      Thanyalak S.            2021-04-08         	     Add column SLNT_2WAY_LATEST_ACTY_DT.
 #  2.0      Sunisa N.               2021-05-19               Flexy Project : Modify condition for support DIY package
 #  2.1      Naruebej H.             2021-10-13               Column: for support Pelatro
+#  2.2      Naruebej H.             2022-12-15               add Response Code => 'PT.200.001.0004','PT.200.001.0003','PT.200.001.0002'
 #  ---------------------------------------------------------------------
 ########################################################################*/
 --**************************************************************************************--
@@ -398,7 +399,7 @@ FROM ${DB_AGG}.DAIL_MDD_OFFER_LOG MDD
 INNER JOIN ${DB_AGG}.DIM_PROD  DIM
    ON DIM.PKG_CD = MDD.PACK_CODE
   AND  DIM.BLPD_NM = 'PCN'
-WHERE MDD.RESPONSE_CODE IN ('BUPS71059','BUPS71058','BUPS71057','B-UPS-71059','B-UPS-71058','B-UPS-71057')
+WHERE MDD.RESPONSE_CODE IN ('BUPS71059','BUPS71058','BUPS71057','B-UPS-71059','B-UPS-71058','B-UPS-71057','PT.200.001.0004','PT.200.001.0003','PT.200.001.0002')
 AND   MDD.day_id >= '${PREV_DATE_DATE[31]}'::DATE
 GROUP BY 1
 ) SEGMENTED  BY HASH(SUBR_ID) ALL NODES
