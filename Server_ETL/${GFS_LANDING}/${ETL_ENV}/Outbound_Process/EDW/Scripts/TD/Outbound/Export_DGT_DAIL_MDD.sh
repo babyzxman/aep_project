@@ -6,8 +6,9 @@
 # CREATED DATE     : 2021-04-28
 ##################################################################################################
 # CHANGED REVISION
-# 2021-07-07 : Change .sql To .sh and Convert encoding
-# Wasin P.	2021-12-20 : adding DTAC ID
+# Someone               2021-07-07 : Change .sql To .sh and Convert encoding
+# Wasin P.	            2021-12-20 : adding DTAC ID
+# Naruebej H.           2022-12-15 : Add Response Code => 'PT.200.001.0004','PT.200.001.0003','PT.200.001.0002','PT.200.001.0001'
 ##################################################################################################
 
 
@@ -83,10 +84,10 @@ fi
                 ,COALESCE(TO_CHAR(B.PARTNER_NAME),'')
                 ,COALESCE(TO_CHAR(A.CMP_FLAG),'')
                 ,COALESCE(TO_CHAR(A.RESPONSE_CODE),'')
-                ,COALESCE(TO_CHAR(CASE WHEN A.RESPONSE_CODE  IN  ('B-UPS-71059' ,'BUPS71059')  THEN  'Condition fail : Subscriber number suspend by credit limit' 
-                      WHEN A.RESPONSE_CODE  IN  ('B-UPS-71058' ,'BUPS71058')  THEN  'Subscriber number suspend by dunning' 
-                      WHEN A.RESPONSE_CODE  IN  ('B-UPS-71057' ,'BUPS71057')  THEN  'Condition fail : Subscriber number suspend by operator (OM)' 
-                      WHEN A.RESPONSE_CODE  IN  ('B-UPS-71043' ,'BUPS71043')  THEN  'Subscriber number is available of usage less than 90 days'  
+                ,COALESCE(TO_CHAR(CASE WHEN A.RESPONSE_CODE  IN  ('B-UPS-71059' ,'BUPS71059','PT.200.001.0004')  THEN  'Condition fail : Subscriber number suspend by credit limit' 
+                      WHEN A.RESPONSE_CODE  IN  ('B-UPS-71058' ,'BUPS71058','PT.200.001.0003')  THEN  'Subscriber number suspend by dunning' 
+                      WHEN A.RESPONSE_CODE  IN  ('B-UPS-71057' ,'BUPS71057','PT.200.001.0002')  THEN  'Condition fail : Subscriber number suspend by operator (OM)' 
+                      WHEN A.RESPONSE_CODE  IN  ('B-UPS-71043' ,'BUPS71043','PT.200.001.0001')  THEN  'Subscriber number is available of usage less than 90 days'  
                       ELSE A.RESPONSE_DESC 
                 END),'') AS RESPONSE_DESC
                 ,COALESCE(TO_CHAR(CASE WHEN A.ACCT_TYPE_CD = '1' THEN 'Postpaid' 
