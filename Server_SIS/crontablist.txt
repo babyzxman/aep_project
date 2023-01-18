@@ -37,7 +37,7 @@
 #15 01 * * * ksh /gfs_landing1/dtac/prod/AEPMigration/Export_SEMANTIC_daily_mining.cron
 30 10 * * * ksh /gfs_landing1/dtac/prod/AEPMigration/Export_MASTER_daily.cron
 30 11 * * 0 ksh /gfs_landing1/dtac/prod/AEPMigration/Export_MASTER_weekly.cron
- 
+
 ############# END BLOCK : AEP - Semantic Data Migration #############
 
 ############# START BLOCK : BACKUP crontab #############
@@ -106,6 +106,19 @@
 00-59/15     00-23  * * * ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed CDR_DATA_DTN
 06-59/15,59  00-23  * * * ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed CDR_ODATA_DTN
 
+18  10  * * * ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed CBS_BATCH_EXTSTOPBILL
+
+########################## RETENTION TO BI ###########################
+40-59/10,59  08-20  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_NONCDR_OMREXTRET.crontablist
+
+40-59/10,59  03-04  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_NONCDR_OMREXTRET_R23.crontablist
+
+20-59/10,59  06-23  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_NONCDR_MNPEXPORTPIN.crontablist
+
+20-59/10,59  00-01  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_NONCDR_MNPEXPORTPIN_R23.crontablist
+
+20-59/10,59  09,15  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_NONCDR_MNPPORTOUTTRAN.crontablist
+
 ############# END   BLOCK : AEP - NEW SFTP  #############
 35         23   * * *  ksh /gfs_landing1/dtac/purgedatafile/aep_purge_datafile.sh -purgelist aep_purge_datafile.purgelist
 35         23   * * *  ksh /gfs_landing1/dtac/purgedatafile/aep_purge_datafile.sh -purgelist aep_purge_datafile_outbound.purgelist
@@ -123,4 +136,9 @@
 
 ############# SFTP WEEKLY #############
 00 06 * * 4 ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed FB_INSIGHT  ##Every Thursday
+
+10 23 * * * ksh /gfs_landing1/dtac/purge_data_buzzebees.sh
+
+############ OMR ##############
+01-59/10,59  03-04  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_NONCDR_OMR.crontablist
 
