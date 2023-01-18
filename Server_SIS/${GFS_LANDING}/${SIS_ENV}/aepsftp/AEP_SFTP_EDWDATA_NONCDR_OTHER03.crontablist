@@ -17,4 +17,4 @@ ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed MAST_DTAC_EARN
 ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed DTAC_ADJUSTCOIN
 ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed DTAC_SUBSCRIBERREPORT
 ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed DTAC_COINEXPIRE
-
+ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed CMPGN_IVR_OUTB
