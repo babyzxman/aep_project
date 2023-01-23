@@ -1,4 +1,4 @@
-UPDATE aepprod.aep_context_bo
+UPDATE ${DB_CONTROL}.aep_context_bo
 SET region='BKK', ctxarea='Business_Object', ctxjob='EDW_RTS_AFARI128', ctxkey='stgqry1', ctxval='
 insert into ~SCHEMAVR~.EDW_RTS_AFARI128
 SELECT
@@ -29,7 +29,7 @@ GROUP BY
  1,2,3,4,5,6,7,8,9,10
 ', remarks='step 1'
 WHERE id=21596;
-UPDATE aepprod.aep_context_bo
+UPDATE ${DB_CONTROL}.aep_context_bo
 SET region='BKK', ctxarea='Business_Object', ctxjob='EDW_RTS_AFARI128', ctxkey='stgqry2', ctxval='
 insert into ~SCHEMAVR~.EDW_RTS_AFARI128_INCL_VAT_RPT
 select 
@@ -147,7 +147,7 @@ group by mnth_id,sim_type,part_code,SOURCE_NM,b.sell,b.load_date,b.sim_type_desc
 )c
 ', remarks='step 2'
 WHERE id=21597;
-UPDATE aepprod.aep_context_bo
+UPDATE ${DB_CONTROL}.aep_context_bo
 SET region='BKK', ctxarea='Business_Object', ctxjob='EDW_RTS_AFARI128', ctxkey='stgqry3', ctxval='
 insert into ~SCHEMAVR~.EDW_RTS_AFARI128_EXCL_VAT_RPT
 select 
