@@ -365,5 +365,5 @@ find /gfs_landing1/OUTPUT/PTRO/CHANNEL_BARRING/LOG/ -type f -name "cmp_channel_b
 find /gfs_landing1/INPUT/OUTBOUND/SALEREPORT/ -type f -name "prepaid_performance_report_*" -mtime +7 -exec rm -rf {} \;
 find /gfs_landing1/INPUT/OUTBOUND/SALEREPORT/ -type f -name "prepaid_performance_by_serial_report_*" -mtime +7 -exec rm -rf {} \;
 find /gfs_landing1/OUTPUT/APIHUB/20??????/ -type d -name "20??????" -mtime +5 -exec rm -r  {} \;
-find /gfs/landing/oat/backup_crontab/ -type -f -name "crontab.*" -mtime +30 -exec rm -f {} \;
+find /gfs/landing/backup_crontab/ -type -f -name "crontab.*" -mtime +30 -exec rm -f {} \;
 exit 0
