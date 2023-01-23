@@ -36,7 +36,7 @@ INSERT INTO aep_context_aws (region,ctxarea,ctxjob,ctxkey,ctxval,remarks) VALUES
 ,('BKK','mdd','mdd_offer_log_s3','landingPath','/${GFS_LANDING}/SRC_DATA/DIGITAL/DTAC_APP',NULL)
 ,('BKK','mdd','mdd_offer_log_s3','data_encrypt','Y',NULL)
 ,('BKK','mdd','mdd_offer_log_s3','feedFileName','<yyyyMMdd>_MDD_OFFER_LOG_S3',NULL)
-('BKK','mdd','mdd_offer_log_s3','bucketName','dtacapp-bi-prod-306931602752',NULL)
+,('BKK','mdd','mdd_offer_log_s3','bucketName','dtacapp-bi-prod-306931602752',NULL)
 ,('BKK','mdd','mdd_offer_log_s3','keyPrefix','bi-report',NULL)
 ,('BKK','mdd','mdd_offer_log_s3','feedExtention','.TXT',NULL)
 ;
