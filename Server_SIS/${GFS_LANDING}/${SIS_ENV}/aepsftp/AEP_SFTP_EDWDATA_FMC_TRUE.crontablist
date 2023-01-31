@@ -1,0 +1,5 @@
+ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed d_lead_created
+ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed d_callresult
+ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed d_orderstatus
+ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed agent_profile_braned_van
+ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed agent_profile_callcenter
