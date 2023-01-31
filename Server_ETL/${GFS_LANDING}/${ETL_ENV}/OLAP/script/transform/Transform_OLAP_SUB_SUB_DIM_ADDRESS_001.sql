@@ -23,6 +23,7 @@
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
 #  1.0        Kanokwan R.        07-10-2020       Initial Version
+#  2.0        Weerasak M.        30-01-2023       ADDR_LN_3 change value from '-99' to NULL
 #  ---------------------------------------------------------------------
 ########################################################################*/
 /* -------------------------------------------------------------
@@ -171,7 +172,7 @@ SELECT DIM_ADD.ADDR_ID     AS ADDR_ID
       ,DIM_ADD.ACCT_CTGRY  AS ACCT_CTGRY
       ,DIM_ADD.ADDR_LN_1   AS ADDR_LN_1
       ,DIM_ADD.ADDR_LN_2   AS ADDR_LN_2
-      ,DIM_ADD.ADDR_LN_3   AS ADDR_LN_3
+      ,CASE WHEN DIM_ADD.ADDR_LN_3='-99' THEN NULL ELSE DIM_ADD.ADDR_LN_3 END AS ADDR_LN_3
       ,DIM_ADD.CNTRY_CD    AS CNTRY_CD
       ,DIM_ADD.CNTRY_NM    AS CNTRY_NM
       ,CAST(NULL AS INT)   AS TMBN_CD 
