@@ -102,7 +102,7 @@
 06-59/15,59  00-23  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_CBS_CDR_PO.crontablist
 01-59/10,59  00-23  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_DMS_NRT.crontablist
 02-59/10,59  00-02  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_DMS_NRT_DATALATE.crontablist
-
+30           06-16  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_FMC_TRUE.crontablist
 00-59/15     00-23  * * * ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed CDR_DATA_DTN
 06-59/15,59  00-23  * * * ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed CDR_ODATA_DTN
 
