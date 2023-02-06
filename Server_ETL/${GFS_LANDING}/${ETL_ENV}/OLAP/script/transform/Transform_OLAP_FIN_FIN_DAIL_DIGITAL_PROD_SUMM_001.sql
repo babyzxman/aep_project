@@ -15,9 +15,11 @@
 --
 -- Author         : Sunisa N.
 -- Change History :
--- Change Date  Changed By             Change Description
--- -----------  ---------------------  ---------------------------------------------------------------------------------
--- 24/07/2022   Sunisa N.              Create Version 1.0
+-- Change Date  Changed By             	Change Description
+-- -----------  ---------------------  	---------------------------------------------------------------------------------
+-- 24/07/2022   Sunisa N.              	Create Version 1.0
+-- 30/09/2022   Sunisa N.              	Modify condition for TTL_CHRG_TXN_CNT,RFND_TXN_CNT,RFND_MAIN_AMT,RFND_BONUS_AMT,RETURN_TXN_CNT,RETURN_AMT
+-- 06/12/2022	Nattawut K.				Add column DIGITAL_SRVC_NM,TRNS_TYPE,PROD_COVERAGE,PACKAGE,PRICE_TIER
 --======================================================================================================================
 
 -----------------------------------------------------------
@@ -38,7 +40,12 @@ INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
       ,DIGITAL_PROD_GRP
       ,DIGITAL_PROD_CAT
       ,DIGITAL_PRTNR_NM
+      ,DIGITAL_SRVC_NM
       ,GAME_NM
+      ,TRNS_TYPE
+      ,PROD_COVERAGE
+      ,PACKAGE
+      ,PRICE_TIER
       ,PMT_METH
       ,BUCKET_SIZE
       ,TTL_CHRG_TXN_CNT
@@ -47,19 +54,16 @@ INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
       ,GROSS_REVN_AMT
       ,SRVC_FEE_AMT
       ,T2P_SHRE_AMT
+      ,CP2_SHRE_AMT
       ,NET_REVN_AMT
       ,DISC_AMT
       ,BONUS_AMT
-      ,RFND_TXN_CNT
-      ,RFND_MAIN_AMT
-      ,RFND_BONUS_AMT
-      ,RETURN_TXN_CNT
-      ,RETURN_AMT
+      --,RFND_TXN_CNT
+      --,RFND_MAIN_AMT
+      --,RFND_BONUS_AMT
+      --,RETURN_TXN_CNT
+      --,RETURN_AMT
       ,BUSINESS_DATE
-      --,EXECUTION_ID
-      --,PROCESS_NAME
-      --,DW_LAST_UPDATE_TIME
-
 )
 SELECT 
        DDP.DAY_ID
@@ -81,23 +85,34 @@ SELECT
       ,DDP.DIGITAL_PROD_GRP
       ,DDP.DIGITAL_PROD_CAT
       ,DDP.DIGITAL_PRTNR_NM
+      ,DDP.DIGITAL_SRVC_NM
       ,DDP.GAME_NM
+      ,DDP.TRNS_TYPE
+      ,DDP.PROD_COVERAGE
+      ,DDP.PACKAGE
+      ,DDP.PRICE_TIER
       ,DDP.PMT_METH
       ,DDP.BUCKET_SIZE
-      ,SUM(DDP.CHRG_TXN_CNT) AS TTL_CHRG_TXN_CNT
-      ,SUM(DDP.CHRG_SUCCESS_TXN_CNT) AS CHRG_SUCCESS_TXN_CNT
+      ,SUM(CASE WHEN UPPER(DDP.DIGITAL_PROD) IN ('DTAC SAFE','MOBILE CARE','CPA') AND DDP.CHRG_AMT_FLG = 'Y' THEN DDP.CHRG_SUCCESS_TXN_CNT
+                WHEN UPPER(DDP.DIGITAL_PROD) IN ('DTAC SAFE','MOBILE CARE','CPA') AND DDP.CHRG_AMT_FLG = 'N' THEN 0
+                ELSE DDP.CHRG_SUCCESS_TXN_CNT END
+           + DDP.CHRG_FAIL_TXN_CNT) AS TTL_CHRG_TXN_CNT
+      ,SUM(CASE WHEN UPPER(DDP.DIGITAL_PROD) IN ('DTAC SAFE','MOBILE CARE','CPA') AND DDP.CHRG_AMT_FLG = 'Y' THEN DDP.CHRG_SUCCESS_TXN_CNT
+                WHEN UPPER(DDP.DIGITAL_PROD) IN ('DTAC SAFE','MOBILE CARE','CPA') AND DDP.CHRG_AMT_FLG = 'N' THEN 0
+                ELSE DDP.CHRG_SUCCESS_TXN_CNT END) AS CHRG_SUCCESS_TXN_CNT
       ,SUM(DDP.CHRG_FAIL_TXN_CNT) AS CHRG_FAIL_TXN_CNT
       ,SUM(DDP.GROSS_REVN_AMT) AS GROSS_REVN_AMT
       ,SUM(DDP.SRVC_FEE_AMT) AS SRVC_FEE_AMT
+      ,SUM(DDP.CP2_SHRE_AMT) AS CP2_SHRE_AMT
       ,SUM(DDP.T2P_SHRE_AMT) AS T2P_SHRE_AMT
       ,SUM(DDP.NET_REVN_AMT) AS NET_REVN_AMT
       ,SUM(DDP.DISC_AMT) AS DISC_AMT
       ,SUM(DDP.BONUS_AMT) AS BONUS_AMT
-      ,SUM(DDP.RFND_TXN_CNT) AS RFND_TXN_CNT
-      ,SUM(DDP.RFND_MAIN_AMT) AS RFND_MAIN_AMT
-      ,SUM(DDP.RFND_BONUS_AMT) AS RFND_BONUS_AMT
-      ,SUM(DDP.RETURN_TXN_CNT) AS RETURN_TXN_CNT
-      ,SUM(DDP.RETURN_AMT) AS RETURN_AMT
+      --,SUM(CASE WHEN DDP.REC_TYPE = 'Refund' THEN ABS(DDP.CHRG_SUCCESS_TXN_CNT) ELSE 0 END) AS RFND_TXN_CNT
+      --,SUM(CASE WHEN DDP.REC_TYPE = 'Refund' THEN ABS(DDP.ACTL_CHRG_AMT) - ABS(DDP.BONUS_AMT) ELSE 0 END) AS RFND_MAIN_AMT
+      --,SUM(CASE WHEN DDP.REC_TYPE = 'Refund' THEN ABS(DDP.BONUS_AMT) ELSE 0 END) AS RFND_BONUS_AMT
+      --,SUM(CASE WHEN DDP.REC_TYPE = 'Return' THEN DDP.CHRG_SUCCESS_TXN_CNT ELSE 0 END) AS RETURN_TXN_CNT
+      --,SUM(CASE WHEN DDP.REC_TYPE = 'Return' THEN DDP.ACTL_CHRG_AMT ELSE 0 END) AS RETURN_AMT
       ,DATE '${DATE_DATE}' AS BUSINESS_DATE
 FROM  ${DB_AGG}.DAIL_DIGITAL_PROD AS DDP
 LEFT  JOIN ${DB_AGG}.CLSTR_MAST AS CM
@@ -106,5 +121,5 @@ AND   DDP.L4W_AMPHUR_CD = CM.AMPHUR_CD
 AND   DDP.L4W_TMBN_CD = CM.TUMBON_CD
 
 WHERE DDP.DAY_ID = DATE '${DATE_DATE}'
-GROUP BY 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16;
+GROUP BY 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21;
 
