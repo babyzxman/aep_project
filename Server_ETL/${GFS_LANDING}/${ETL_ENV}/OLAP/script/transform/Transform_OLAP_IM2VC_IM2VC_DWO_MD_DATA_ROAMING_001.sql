@@ -6,7 +6,7 @@ SELECT
         plmn,
         cast(sum(up_volumn) as decimal(18,2)) as up_volumn,
         cast(sum(down_volumn) as decimal(18,2)) as down_volumn,
-        cast(sum(durn) as decimal(10,0)) as durn,
+        cast(sum(durn) as decimal(12,0)) as durn,
         cast(file_date_p as varchar(10)) as business_date
 FROM ${DB_ODS}.DWO_MD_DATA_ROAMING
 WHERE FILE_DATE_P = '${DATE_DATE}'
