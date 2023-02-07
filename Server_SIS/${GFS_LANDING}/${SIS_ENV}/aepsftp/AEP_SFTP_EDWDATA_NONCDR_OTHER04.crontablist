@@ -40,7 +40,7 @@ ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed CBS_OFFER_RANGE_DTN
 ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed CBS_PRODUCT_RANGE_DTN
 ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed CBS_RESULT_CODE_DTN
 ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed CBS_USAGESERVICETPE_DTN
-ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed CDR_TYPE
+#ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed CDR_TYPE
 ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed CFG_SMS_CLSTR
 ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed CLSTR_ACCSS_MTRX
 ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed CLSTR_DMS_MAPP_CHANNEL
