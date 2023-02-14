@@ -6,7 +6,7 @@
 # Area           : Summary report
 # Summary period : Monthly/Daily
 # Author         : Watcharin KO.
-# Date Created   : 2023-02-13
+# Date Created   : 2023-02-14
 ##########################################################################################
 . ${HOME}/setpath.sh
 . ${PATH_OLAP_CONFIG}/Ebiz_OLAP_Global_Environment.ksh
@@ -27,7 +27,7 @@ then
 fi
 
 ## -- Get information for Check Source
-CheckList=`vsql -qtc "SELECT UPPER(COALESCE(SOURCE_VALIDATE_FLAG,'N')) ||'|'|| UPPER(COALESCE(PRE_VALIDATE_FLAG,'N')) ||'|'|| UPPER(COALESCE(POST_VALIDATE_FLAG,'N')) FROM ${DB_LOG_CONTROL}.T_OLAP_VALIDATE_CFG WHERE PROCESS_NAME = '${PROCESS_NAME}';"' | awk {print $1}'`
+CheckList=`vsql -qtc "SELECT UPPER(COALESCE(SOURCE_VALIDATE_FLAG,'N')) ||'|'|| UPPER(COALESCE(PRE_VALIDATE_FLAG,'N')) ||'|'|| UPPER(COALESCE(POST_VALIDATE_FLAG,'N')) FROM ${DB_LOG_CONTROL}.T_OLAP_VALIDATE_CFG WHERE PROCESS_NAME = '${PROCESS_NAME}';" | awk '{print $1}'`
 
 CheckSourceFlag=`echo ${CheckList} | cut -d"|" -f1`
 PreValdFlag=`echo ${CheckList} | cut -d"|" -f2`
