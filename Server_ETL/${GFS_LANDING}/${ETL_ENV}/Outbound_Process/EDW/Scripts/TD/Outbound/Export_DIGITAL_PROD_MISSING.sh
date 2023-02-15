@@ -122,7 +122,7 @@ then
   mail_to="DPsupport@dtac.co.th"
   mail_cc="BIOperationSupportTeam@dtac.co.th; TechMDTACAEP@techmahindra.com"
   mail_subj="Master file Digital Product - Missing list as of ${DATADATE}"
-  mutt -s "${mail_subj}" "${mail_to}" -a ${Output_file} -c "${mail_cc}" -b "vdsunisa@dtac.co.th" <  /dev/null
+  mutt -s "${mail_subj}" "${mail_to}" -a ${Output_file} -c "${mail_cc}" <  /dev/null
 fi
 
 RETURN_CODE=$?
