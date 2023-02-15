@@ -101,8 +101,8 @@ SELECT TO_CHAR(C.CONTACT_DT,'YYYYMM')::INT AS MNTH_ID
 --               END) TOTAL_AMOUNT
       ,SUM(CASE WHEN R.CONTACT_ID IS NOT NULL AND R.FULFIL_STAT_CD = 'SUCCESS' AND O.OFFER_GRP = 'Package' THEN O.OFFER_VAL/1.07
                 WHEN R.CONTACT_ID IS NOT NULL AND R.FULFIL_STAT_CD = 'SUCCESS' AND O.OFFER_GRP = 'Prepaid Refill' THEN O.OFFER_VAL
-                WHEN R.CONTACT_ID IS NOT NULL AND R.FULFIL_STAT_CD = 'SUCCESS' AND C.INTRCT_CHNL = 'IVR' AND R.RESP_STTS_CD = 'FULFILLMENT'
-                 AND O.OFFER_GRP in ('Emergency Refill' /* 'Jaidee Borrow' */,'Jaidee Day Giveaway' /* 'Jaidee Jakwan' */) THEN R.FULFILLMENT_AMOUNT/100
+                WHEN R.CONTACT_ID IS NOT NULL AND R.FULFIL_STAT_CD = 'SUCCESS' AND C.INTRCT_CHNL = 'IVR' AND R.RESP_STTS = 'Response'
+                 AND O.OFFER_GRP in ('Emergency Refill' /* 'Jaidee Borrow' */,'Jaidee Day Giveaway' /* 'Jaidee Jakwan' */) THEN R.PP_FULFIL_BONS_AMNT/100
                 ELSE 0
                END) TOTAL_AMOUNT
 FROM  TMP_CMP_CMPGN_CONTACT C
