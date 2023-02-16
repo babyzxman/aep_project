@@ -24,6 +24,8 @@
 -- 20-10-2022   Naruebej                Change Null to C.EVENT_TRIGGER_NM on TMP_CMP_OUTB_BY_OFFER
 -- 10-11-2022   Naruebej                Add 2 new column: Message_Pattern_Id and Message_Pattern_Name
 -- 15-12-2022   Kanokwan R.             Add 1 new column: APP_USG_NM
+-- 15-02-2023   Naruebej                Add filter only CONTACT_STTS = 'SUCCESS'
+--                                      Add condition for IVR channel for TOTAL_AMOUNT
 --======================================================================================================================
 
 CREATE LOCAL TEMPORARY TABLE TMP_CMP_CMPGN_CONTACT
@@ -44,12 +46,14 @@ SELECT
     ,REGEXP_SUBSTR(MESSAGE_TO_CUSTOMER,'(^[0-9]{5}):(.*)',1,1,'',1)::INT AS MESSAGE_PATTERN_ID
     ,MESSAGE_TO_CUSTOMER
     ,CMP_SYSTEM
-	,APP_USG_NM AS APP_USG_NM -- Support Campaign Dashboard Pelatro
+    ,APP_USG_NM AS APP_USG_NM -- Support Campaign Dashboard Pelatro
+    ,INTRCT_CHNL
 FROM ${DB_AGG}.CMP_CMPGN_CONTACT 
 WHERE CMPGN_TYPE = 'Outbound'
   AND CTRL_FLG = 'N' 
   AND CONTACT_DTTM::DATE  BETWEEN '${DATE_DATE}'::DATE - 2  AND '${DATE_DATE}'::DATE
   AND CMP_SYSTEM = 'PELATRO'
+  AND CONTACT_STTS = 'SUCCESS'
  ;
 
 CREATE LOCAL TEMPORARY TABLE TMP_MESSAGE_PATTERN_MASTER
@@ -97,6 +101,8 @@ SELECT TO_CHAR(C.CONTACT_DT,'YYYYMM')::INT AS MNTH_ID
 --               END) TOTAL_AMOUNT
       ,SUM(CASE WHEN R.CONTACT_ID IS NOT NULL AND R.FULFIL_STAT_CD = 'SUCCESS' AND O.OFFER_GRP = 'Package' THEN O.OFFER_VAL/1.07
                 WHEN R.CONTACT_ID IS NOT NULL AND R.FULFIL_STAT_CD = 'SUCCESS' AND O.OFFER_GRP = 'Prepaid Refill' THEN O.OFFER_VAL
+                WHEN R.CONTACT_ID IS NOT NULL AND R.FULFIL_STAT_CD = 'SUCCESS' AND C.INTRCT_CHNL = 'IVR' AND R.RESP_STTS = 'Response'
+                 AND O.OFFER_GRP in ('Emergency Refill' /* 'Jaidee Borrow' */,'Jaidee Day Giveaway' /* 'Jaidee Jakwan' */) THEN R.PP_FULFIL_BONS_AMNT/100
                 ELSE 0
                END) TOTAL_AMOUNT
 FROM  TMP_CMP_CMPGN_CONTACT C
