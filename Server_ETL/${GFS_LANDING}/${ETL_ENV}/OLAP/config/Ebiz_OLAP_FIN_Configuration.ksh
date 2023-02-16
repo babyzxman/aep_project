@@ -18,6 +18,8 @@ export DB_TRG="DTPVTC";
 export DB_COMMON="DTPVTC";
 export DB_BASE="DTPVTB";
 export DB_AGG_MN="DTPVTA_MN";
+export DB_AGG_DASH="DTPVTA_DASH";
+
 
 
 #*****************************************************************************************
