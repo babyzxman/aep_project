@@ -11,13 +11,15 @@
 #  Database configuration
 #*****************************************************************************************
 export DB_RUNNING="VERTICA";
-export DB_STAGE="DTPVTT";
-export DB_ODS="DTPVTO";
-export DB_AGG="DTPVTA";
-export DB_TRG="DTPVTC";
-export DB_COMMON="DTPVTC";
-export DB_BASE="DTPVTB";
-export DB_AGG_MN="DTPVTA_MN";
+export DB_STAGE="${DB_STAGE}";
+export DB_ODS="${DB_ODS}";
+export DB_AGG="${DB_AGG}";
+export DB_TRG="${DB_TRG}";
+export DB_COMMON="${DB_COMMON}";
+export DB_BASE="${DB_BASE}";
+export DB_AGG_MN="${DB_MN}";
+export DB_AGG_DASH="${DB_DASH}";
+
 
 
 #*****************************************************************************************
