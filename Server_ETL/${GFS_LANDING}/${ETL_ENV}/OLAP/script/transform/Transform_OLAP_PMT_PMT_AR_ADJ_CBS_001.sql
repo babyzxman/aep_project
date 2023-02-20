@@ -23,10 +23,11 @@
 #  Version   Changed By       Date               Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Puvadee I.       2020-09-29         Initial Version
+#  2.0       Naruebej H.           2022-12-27      Change Execution_ID variable to Process_Name variable
 #  ---------------------------------------------------------------------
 ########################################################################*/
  
-DROP TABLE IF EXISTS ${DB_STAGE}.T_AR_ADJ_${EXECUTION_ID};
+DROP TABLE IF EXISTS ${DB_STAGE}.T_AR_ADJ_${PROCESS_NAME};
 
  
 CREATE LOCAL TEMP TABLE T_PMT_LOCATION ON COMMIT PRESERVE ROWS  AS 
@@ -60,7 +61,7 @@ CREATE LOCAL TEMP TABLE T_USAGE_SERVICE ON COMMIT PRESERVE ROWS  AS
 
 
 
-CREATE TABLE ${DB_STAGE}.T_AR_ADJ_${EXECUTION_ID}  AS (
+CREATE TABLE ${DB_STAGE}.T_AR_ADJ_${PROCESS_NAME}  AS (
 SELECT 
 	PMT.PMT_ID AS ADJ_ID
 	,PMT.COMP_CD AS CO_PARTY_ID
@@ -135,7 +136,7 @@ AND PMT.BUSINESS_DATE = DATE '${DATE_DATE}'
 
 
 
-INSERT INTO ${DB_STAGE}.T_AR_ADJ_${EXECUTION_ID} 
+INSERT INTO ${DB_STAGE}.T_AR_ADJ_${PROCESS_NAME} 
 SELECT 
 	INV.INV_ID AS ADJ_ID
 	,INV.COMP_CD AS CO_PARTY_ID
@@ -322,8 +323,8 @@ SELECT DISTINCT
 	,NULL AS UPD_PROC_NAME
 	,NULL AS UPD_TXF_BATCHID
     ,'${DATE_DATE}'::DATE AS BUSINESS_DATE 
-FROM ${DB_STAGE}.T_AR_ADJ_${EXECUTION_ID} AS PMT  
+FROM ${DB_STAGE}.T_AR_ADJ_${PROCESS_NAME} AS PMT  
 ;
 
 
-DROP TABLE IF EXISTS ${DB_STAGE}.T_AR_ADJ_${EXECUTION_ID};
+DROP TABLE IF EXISTS ${DB_STAGE}.T_AR_ADJ_${PROCESS_NAME};
