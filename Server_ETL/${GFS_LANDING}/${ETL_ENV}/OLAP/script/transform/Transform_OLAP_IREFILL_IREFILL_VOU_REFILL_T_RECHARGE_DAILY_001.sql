@@ -25,6 +25,7 @@
 #  ---------------------------------------------------------------------
 #  1.0       Apicharn.L            2020-10-05      Initial Version
 #  1.1		Nathawoot.K            2021-12-09	   add ROW_NUMBER() OVER (PARTITION BY LOANAMOUNT ORDER BY FILE_DATE DESC) 
+#  2.0       Naruebej H.           2022-12-27      Change Execution_ID variable to Process_Name variable
 #  ---------------------------------------------------------------------
 ########################################################################*/
 --Step 1 : Set Memory and Drop Temp Table--
