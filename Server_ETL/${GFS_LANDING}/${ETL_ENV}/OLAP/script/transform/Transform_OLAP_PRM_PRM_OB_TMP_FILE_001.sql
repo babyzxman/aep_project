@@ -23,13 +23,14 @@
 #  Version   Changed By       Date               Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Gun.T            2020-10-16         Initial Version
+#  2.0       Naruebej H.           2022-12-27      Change Execution_ID variable to Process_Name variable
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
-DROP TABLE IF EXISTS ${DB_STAGE}.T_OB_TMP_FILE_${EXECUTION_ID} ;
+DROP TABLE IF EXISTS ${DB_STAGE}.T_OB_TMP_FILE_${PROCESS_NAME} ;
  
 
-CREATE TABLE IF NOT EXISTS ${DB_STAGE}.T_OB_TMP_FILE_${EXECUTION_ID} AS (
+CREATE TABLE IF NOT EXISTS ${DB_STAGE}.T_OB_TMP_FILE_${PROCESS_NAME} AS (
 SELECT DISTINCT 
 	   A.INVC_MNTH AS INVC_MNTH
        ,A.SUB_APPL_CODE AS SUB_APPL_CODE
@@ -80,7 +81,7 @@ SELECT
     ,'${EXECUTION_ID}'   	AS EXECUTION_ID
     ,'${PROCESS_NAME}'   	AS PROCESS_NAME
     ,CURRENT_TIMESTAMP(0)	AS DW_LAST_UPDATE_TIME
-FROM ${DB_STAGE}.T_OB_TMP_FILE_${EXECUTION_ID} ;
+FROM ${DB_STAGE}.T_OB_TMP_FILE_${PROCESS_NAME} ;
 
 
-DROP TABLE IF EXISTS ${DB_STAGE}.T_OB_TMP_FILE_${EXECUTION_ID} ; 
+DROP TABLE IF EXISTS ${DB_STAGE}.T_OB_TMP_FILE_${PROCESS_NAME} ; 
