@@ -11,16 +11,14 @@
 #  Database configuration
 #*****************************************************************************************
 export DB_RUNNING="VERTICA";
-export DB_STAGE="${DB_STAGE}";
-export DB_ODS="${DB_ODS}";
-export DB_AGG="${DB_AGG}";
-export DB_TRG="${DB_TRG}";
-export DB_COMMON="${DB_COMMON}";
-export DB_BASE="${DB_BASE}";
-export DB_AGG_MN="${DB_MN}";
-export DB_AGG_DASH="${DB_DASH}";
-
-
+export DB_STAGE="DTDVTT";
+export DB_ODS="DTDVTO";
+export DB_AGG="DTDVTA";
+export DB_TRG="DTDVTC";
+export DB_COMMON="DTDVTC";
+export DB_BASE="DTDVTB";
+export DB_AGG_MN="DTDVTA_MN";
+export DB_AGG_DASH="DTDVTA_DASH";
 
 #*****************************************************************************************
 #  E-mail report configuration
