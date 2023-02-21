@@ -1,2 +1,5 @@
 ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed OMR_EXT_CAMPAIGN_OUTBOUND
 ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed OUTBOUND_CALLCENTER_PRE2POST
+ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed GENESYS_CAMPAIGN_LOYALTY
+ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed GENESYS_CAMPAIGN_PROEND
+ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed GENESYS_CAMPAIGN_UPSELL
