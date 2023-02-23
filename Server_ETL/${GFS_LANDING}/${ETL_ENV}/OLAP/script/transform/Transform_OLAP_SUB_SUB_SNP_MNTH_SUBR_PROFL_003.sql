@@ -33,6 +33,7 @@
 #                                                                CONSENT_NONTELCO_AFFILIATE_VRSN_STAT,CONSENT_NONTELCO_AFFILIATE_VRSN_STRT_DTTM,
 #                                                                CONSENT_NONTELCO_DTACALL_VRSN_STAT,CONSENT_NONTELCO_DTACALL_VRSN_STRT_DTTM,
 #                                                                CONSENT_NONTELCO_DTAC_STAT,CONSENT_NONTELCO_AFFILIATE_STAT	
+#  7.0       Krailas S.            21-02-2023      Add Column  : ACTV_CITRINE_FLG
 ########################################################################*/
 
 
@@ -88,6 +89,7 @@ INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME} (
       ,CURR_OFFER_END_DTTM
       ,PROD_SBSCRPN_NUM
       ,ACTV_TELENOR_FLG
+	  ,ACTV_CITRINE_FLG
       ,ACTV_DTAC_FLG
       ,VC_USR_FLG
       ,VC_OUTG_USR_FLG
@@ -298,6 +300,7 @@ SELECT MNTH_ID
       ,CURR_OFFER_END_DTTM
       ,PROD_SBSCRPN_NUM
       ,ACTV_TELENOR_FLG
+	  ,ACTV_CITRINE_FLG
       ,ACTV_DTAC_FLG
       ,VC_USR_FLG
       ,VC_OUTG_USR_FLG
@@ -516,6 +519,7 @@ INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME} (
       ,CURR_OFFER_END_DTTM
       ,PROD_SBSCRPN_NUM
       ,ACTV_TELENOR_FLG
+	  ,ACTV_CITRINE_FLG
       ,ACTV_DTAC_FLG
       ,VC_USR_FLG
       ,VC_OUTG_USR_FLG
@@ -726,6 +730,7 @@ SELECT CAST(MNTH_ID AS INT) AS MNTH_ID
       ,CURR_OFFER_END_DTTM
       ,PROD_SBSCRPN_NUM
       ,ACTV_TELENOR_FLG
+	  ,ACTV_CITRINE_FLG
       ,ACTV_DTAC_FLG
       ,VC_USR_FLG
       ,VC_OUTG_USR_FLG
