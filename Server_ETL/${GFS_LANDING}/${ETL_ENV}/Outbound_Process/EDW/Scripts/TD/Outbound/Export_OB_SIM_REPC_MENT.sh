@@ -10,6 +10,7 @@
 #  2020-09-08     : Nattapon B. On Header remove system table migration to Vertica
 #  2020-12-22     : Suebsakul A. Change Schema Database migrate to Vertica
 #  2021-01-08     : Suebsakul A. Change Schema Database migrate to Vertica
+#  2023-02-27     : Kanokwan R. Add step file control and send via mail 
 ##################################################################################################
 
 
@@ -576,4 +577,40 @@ done
 
 
 ACTIVITY_COUNT=${TOTAL_ROWS}
+
+
+    #===========================================================#
+    #              Generate Log File                            #
+    #   Export Path Name: /${TDENV}/EDW/OUTPUT/CMP/LOG/         #
+    #===========================================================#
+
+     CP_LOG_PATH="/gfs_landing1/OUTPUT/OUTBOUND/SIM_Replacement/"
+     CP_LOG_NAME=SIMReplacement_${BD_YEAR}${BD_MNTH}${BD_DAY}.log
+	 
+      FILE_SIZE=`ls -l ${FullFileName}|awk '{print $5}'`
+
+    # echo "$(date +'%Y%m%d%H%M%S') P_OB_SIM_REPC_MENT_D ==> ${FILE_SIZE:-0} bytes Unloaded ${ACTIVITY_COUNT:-0} Records" > ${CP_LOG_PATH}/${CP_LOG_NAME}
+     echo "$(date +'%Y%m%d%H%M%S') P_OB_SIM_REPC_MENT_D ==> ${FILE_SIZE:-0} bytes Unloaded ${TOTAL_ROWS:-0} Records" > ${CP_LOG_PATH}/${CP_LOG_NAME}
+
+     if [ $? -ne 0 ]
+     then
+       iecho "ERR: Generate log file ${CP_LOG_PATH}/${CP_LOG_NAME} failed" | tee -a ${LOGFILE}
+       iecho "ERR: Export log file Fail" | tee -a ${LOGFILE}
+       iecho "ERR: See Log File (${LOG_FILE_EXPORT})" | tee -a ${LOGFILE}
+       return 9
+     fi
+
+    chmod 775  ${CP_LOG_PATH}${CP_LOG_NAME}
+    FileTempA=$CP_LOG_PATH/List_Log_File_Name.temp
+    echo ${CP_LOG_PATH}${CP_LOG_NAME} >> $FileTempA
+
+mailsubj=""
+
+
+TO_EMAIL="SIM Replacement DTAC <c9049bc3.telenorgroup.com@emea.teams.ms>"
+
+mutt -e "set content_type=text/html" -s "${mailsubj}" "${TO_EMAIL}" -a "${FullFileName}" -a "${CP_LOG_PATH}/${CP_LOG_NAME}" < /dev/null
+
+
+rm -f ${FileTempA}
 
