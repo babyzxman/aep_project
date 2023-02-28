@@ -27,6 +27,7 @@
 -- 15-12-2022   Kanokwan R.             Add 1 new column: APP_USG_NM
 -- 05-01-2023   NARUEBEJ H.             Add PLAN_SEG_NM column
 --                                      Performance tuning for get data from Event_payload table
+-- 28-02-2023   NARUEBEJ H.             Change 'PO_FUP': from 58711 to 185419
 -- ======================================================================================================================
 
 ------------------------------------
@@ -57,9 +58,9 @@ SELECT  TRANSACTION_ID
 , INFO.CMPGN_GRP_NM
 , CASE WHEN UPPER(CONT.ACCOUNT_TYPE) = 'POSTPAID' THEN 
 		CASE WHEN INFO.CMPGN_GRP_NM = 'PO_Voice_ExcessCharge' THEN 99379 /*'PoP BTLSpecial Voice State Segment'*/
-			WHEN INFO.CMPGN_GRP_NM = 'PO_FUP' THEN 58711 /*'PoP BTLSpecial State Segment'*/
+			WHEN INFO.CMPGN_GRP_NM = 'PO_FUP' THEN 185419 /* 'PoP BTLSpecial State Segment Ext' */ 
 			ELSE 59811 END /*'PoP Subscriber State'*/ 		     
-			WHEN UPPER(CONT.ACCOUNT_TYPE) = 'PREPAID' THEN 
+	WHEN UPPER(CONT.ACCOUNT_TYPE) = 'PREPAID' THEN 
 		CASE WHEN INFO.CMPGN_GRP_NM = 'PP_IBAcqui' THEN 160240 /*PrP Realtime State Segment*/
 			WHEN INFO.CMPGN_GRP_NM = 'PP_SpecialOffer' THEN 160240 /*PrP Realtime State Segment*/
 			WHEN INFO.CMPGN_GRP_NM = 'PP_Recom' THEN 160240 /*PrP Realtime State Segment*/
@@ -71,7 +72,7 @@ SELECT  TRANSACTION_ID
 			WHEN INFO.CMPGN_GRP_NM = 'PP_RefillXGetBonus' THEN 160240 /*PrP Realtime State Segment*/
 			WHEN INFO.CMPGN_GRP_NM = 'PP_RefillXGetPackIB' THEN 160240 /*PrP Realtime State Segment*/
 		ELSE 160240 END
-		     END AS OFFER_SHELF
+	END AS OFFER_SHELF
 FROM  ${DB_ODS}.DWO_PTRO_CONTACT_HISTORY AS CONT
 LEFT JOIN ${DB_AGG}.CMP_CMPGN_INFO AS INFO
 ON CONT.CAMPAIGN_ID = INFO.CMPGN_ID
