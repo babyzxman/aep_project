@@ -27,6 +27,7 @@
 -- 15-12-2022   Kanokwan R.             Add 1 new column: APP_USG_NM
 -- 05-01-2023   NARUEBEJ H.             Add PLAN_SEG_NM column
 --                                      Performance tuning for get data from Event_payload table
+-- 28-02-2023   NARUEBEJ H.             Change 'PO_FUP': from 58711 to 185419
 -- ======================================================================================================================
 
 ------------------------------------
