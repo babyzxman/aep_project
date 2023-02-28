@@ -34,15 +34,15 @@ PostValdFlag=`echo ${CheckList} | cut -d"|" -f3`
 echo "DATA_DATE=$DATA_DATE"
 
 ## -- Check Before Run
-#Func_Run_Validate "${AREA}" "${PROCESS_NAME}" "Process" "${CheckSourceFlag}" "${DATA_DATE}"
-Func_Run_Validate "${AREA}" "${PROCESS_NAME}" "Pre" "${PreValdFlag}" "${DATA_DATE}"
+    #Func_Run_Validate "${AREA}" "${PROCESS_NAME}" "Process" "${CheckSourceFlag}" "${DATA_DATE}"
+	#Func_Run_Validate "${AREA}" "${PROCESS_NAME}" "Pre" "${PreValdFlag}" "${DATA_DATE}"
 
 ## -- Run Transform
-echo "OLAP_MASTER_CONTROL=${OLAP_MASTER_CONTROL}"
-. ${OLAP_MASTER_CONTROL} ${PROCESS_NAME}.cfg "${DATA_DATE}"
+ echo "OLAP_MASTER_CONTROL=${OLAP_MASTER_CONTROL}"
+ . ${OLAP_MASTER_CONTROL} ${PROCESS_NAME}.cfg "${DATA_DATE}"
 
 ## -- Reconcile Data
-#Func_Run_Validate "${AREA}" "${PROCESS_NAME}" "Post" "${PostValdFlag}" "${DATA_DATE}"
+    Func_Run_Validate "${AREA}" "${PROCESS_NAME}" "Post" "${PostValdFlag}" "${DATA_DATE}"
 
 ## -- END SCRIPT
 
