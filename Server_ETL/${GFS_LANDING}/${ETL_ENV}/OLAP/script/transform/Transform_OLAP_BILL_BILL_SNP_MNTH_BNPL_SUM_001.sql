@@ -26,6 +26,7 @@
 #  2.0       Sunisa N.       2022-10-10          Modify condition for termincate contract
 #  2.1       Kosin Y.        2022-10-11          Modify pending cycle , pending cycle amount for case force churn
 #  3.0		 Kosin Y.		 2022-12-02			 Change Snap-Cycle to Snap-Monthly
+#  3.1		 Kosin Y.		 2023-02-28			 Add Step Validate data 7 Cycle
 #  ---------------------------------------------------------------------
 ######################################################################## */ 
 
@@ -39,6 +40,15 @@ DROP TABLE IF EXISTS TEMP_PLAN_STTS_TYPE ;
 DROP TABLE IF EXISTS DWR_LCBS_INSTALLMENT_PLAN_DETAIL_HIST ;
 
 
+--# Validate data 7 Cycle #--
+SELECT CASE WHEN NO_OF_CYCLE < 7 THEN THROW_ERROR('Failure 9999 :Data Table ${DB_AGG}.MNTH_BILL_BNPL_DETL not ready.') END AS VALIDATE_DATA 
+FROM
+(
+	SELECT 
+		COUNT(DISTINCT A.BILL_CYC_ID) AS NO_OF_CYCLE
+	FROM ${DB_AGG}.MNTH_BILL_BNPL_DETL AS A 
+	WHERE A.INV_MNTH  = ${MONTH_ID}
+) VLD;
 
 
 CREATE LOCAL TEMPORARY TABLE TEMP_DIM_SELL_OUT_DFC ON COMMIT PRESERVE ROWS	 
@@ -436,11 +446,15 @@ FROM
 	FROM
 	(
 	SELECT 
-		INVOICE_NO
+		A.INVOICE_NO
 		,'030' AS REPORT
-		,SUM(ZEROIFNULL(BILL_AMNT))+SUM(ZEROIFNULL(TRMNT_FORCE_CHRN_AMNT)) AS BILL_AMNT
-	FROM ${DB_STAGE}.${RTG_TABLE_NAME} WHERE MNTH_ID = ${MONTH_ID}
-	AND INVOICE_NO IS NOT NULL
+		,SUM(ZEROIFNULL(A.BILL_AMNT))+SUM(ZEROIFNULL(A.TRMNT_FORCE_CHRN_AMNT)) AS BILL_AMNT
+	FROM ${DB_STAGE}.${RTG_TABLE_NAME} AS A 
+	INNER JOIN ${DB_COMMON}.BILL_T_INVOICE AS B
+		ON A.INVOICE_NO = B.HOST_INV_NUM 
+	WHERE A.MNTH_ID = ${MONTH_ID}
+	AND A.INVOICE_NO IS NOT NULL
+	AND B.INV_TYPE_CD = 0
 	GROUP BY 1,2
 	) AS A
 
