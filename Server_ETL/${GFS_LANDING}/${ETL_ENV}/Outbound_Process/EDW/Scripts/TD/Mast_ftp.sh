@@ -66,7 +66,7 @@ CALL_SFTP()
 # don't require password because trust key between server to server
 # sshpass -p "aepsrv1" sftp -o StrictHostKeyChecking=no "${USER_NAME}@${HOST_NAME}" << cmd               
 
-sftp -o StrictHostKeyChecking=no "${USER_NAME}@${HOST_NAME}" << cmd               
+sftp -o StrictHostKeyChecking=no ${USER_NAME}@${HOST_NAME} << cmd               
 
 ${CMD_FTP}
 quit
