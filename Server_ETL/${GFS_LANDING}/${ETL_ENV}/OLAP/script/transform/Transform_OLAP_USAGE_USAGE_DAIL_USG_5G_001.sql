@@ -23,6 +23,7 @@
 #  Version   Changed By       Date               Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Sunisa N.        2021-06-07         Initial Version
+#  2.0       Naruebej H.      2023-02-27         Add join condition PLMN for mast_cell_site
 #  ---------------------------------------------------------------------
 ######################################################################## */
 
@@ -65,6 +66,7 @@ AND  CAST(USG.CALL_STRT_DTTM AS TIMESTAMP) BETWEEN SL.SBSCRPN_START_DT AND SL.SB
 LEFT JOIN ${DB_BASE}.DWR_NW_MAST_CELL_SITE AS CELL
 ON   CAST(SUBSTR(TRIM(USG.ORGT_SWID),11,5) AS INT) = CAST(CELL.CI AS INT)
 AND  CAST(SUBSTR(TRIM(USG.ORGT_SWID),6,5) AS INT)  = CELL.LAC
+AND  CAST(SUBSTR(TRIM(USG.ORGT_SWID),1,5) AS INT)  = CELL.PLMN
 WHERE USG.ROWNUMBER = 1
 --AND  CELL.FILE_DATE = DATE '${DATE_DATE}'
 LIMIT 1 OVER(PARTITION BY SL.SUBR_ID,SL.CURR_SBSCRPN_ID,USG.CALL_STRT_DTTM,USG.ORGT_SWID,USG.IMEI_NUMB ORDER BY CELL.BUSINESS_DATE DESC)
