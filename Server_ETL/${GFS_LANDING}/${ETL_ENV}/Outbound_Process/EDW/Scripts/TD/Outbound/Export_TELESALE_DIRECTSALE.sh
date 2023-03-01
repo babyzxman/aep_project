@@ -4,7 +4,7 @@
 # DESCRIPTION		: Export_TELESALE_DIRECTSALE.sh
 # AUTHOR	        : Nattawut K.
 # CREATED DATE		: 2022-12-20
-# FILE_NAME		    : TELESALE_DIRECTSALE_${YYYYMMDD}_${HHMMSS}.txt.gpg
+# FILE_NAME		    : TELESALE_DIRECTSALE_${YYYYMMDD}.txt.gpg
 #-------------------------------------------------------------------------------------------------
 ##################################################################################################
 
@@ -72,7 +72,7 @@ DATADATE=$(echo "${BUSINESSDATE}"|sed 's/-//g')
 
 
 #### EXPORT file register_mmyyyy.txt #### 
-FileName="TELESALE_DIRECTSALE_${YYYYMMDD}_${HHMMSS}.csv"
+FileName="TELESALE_DIRECTSALE_${YYYYMMDD}.csv"
 #FullFileName="${Output_path}/${FileName}"
 FullFileName=`echo "${PathName}/${FileName}"`
 
@@ -111,19 +111,19 @@ select 'TRANSACTION_DATE'
   SELECT    CAST(LEAD_CRTD_DATE AS DATE) AS TRANSACTION_DATE
            ,TO_CHAR(LEAD_CRTD_DATE,'HH24:MI') AS TRANSACTION_TIME
            ,LEAD_CHNL  AS TYPE
-           ,AGENT_CHNL        AS CHANNELS
-           ,AGENT_PRTNR_CD    AS RETAILER_CODE
-           ,DTAC_AGENT            AS EMAIL
-           ,AGENT_PRTNR_NM    AS AGENT_LOCATION
-           ,AGENT_USER_CD       AS AGENT_USERNAME
+           ,DTAC_AGENT_CHNL        AS CHANNELS
+           ,DTAC_AGENT_PRTNR_CD    AS RETAILER_CODE
+           ,VoltageSecureAccess(DTAC_AGENT USING PARAMETERS format='AlphaNumeric', config_dfs_path='/voltagesecure/conf') AS EMAIL
+           ,DTAC_AGENT_PRTNR_NM    AS AGENT_LOCATION
+           ,DTAC_AGENT_USER_CD       AS AGENT_USERNAME
            ,VoltageSecureAccess(CUST_NM USING PARAMETERS format='PREDEFINED::UNICODE_BASE32K', config_dfs_path='/voltagesecure/conf') AS CUSTOMER_FIRST_NAME
            ,VoltageSecureAccess(CUST_NM USING PARAMETERS format='PREDEFINED::UNICODE_BASE32K', config_dfs_path='/voltagesecure/conf') AS CUSTOMER_LAST_NAME
            ,VoltageSecureAccess(CUST_CONTACT_NUM1 USING PARAMETERS format='AlphaNumeric', config_dfs_path='/voltagesecure/conf') AS CUSTOMER_CONTACT_NO1
 		   ,VoltageSecureAccess(CUST_CONTACT_NUM2 USING PARAMETERS format='AlphaNumeric', config_dfs_path='/voltagesecure/conf') AS CUSTOMER_CONTACT_NO2
            ,SUBSCRIBER_TYPE       AS SUBSCRIBER_TYPE
            ,INTEREST_PROD         AS INTERESTED_PACKAGE_PLAN
-           ,CALL_TM               AS CONTACT_DATE
-           ,CUST_CONTACT_NUM      AS CONTACT_NO
+           ,CAST(CALL_DTTM AS DATE) AS CONTACT_DATE
+           ,VoltageSecureAccess(CUST_CONTACT_NUM USING PARAMETERS format='AlphaNumeric', config_dfs_path='/voltagesecure/conf') AS CONTACT_NO
            ,CONTACTABLE           AS CONTACT_RESULT
            ,TELESALE_AGENT_ID     AS CONTACT_BY
            ,CALL_RESULT           AS UNREACHED_REASON
@@ -132,12 +132,12 @@ select 'TRANSACTION_DATE'
            ,PROMO_CD              AS ACTUAL_PKG_CODE
            ,PROMO_DESC            AS ACTUAL_PKG_NAME
            ,SALES_RESULT          AS SALES_RESULT
-           ,CALL_CNST_RESULT      AS CONSENT_IVR_STATUS
+           ,CALL_CONSENT_RESULT      AS CONSENT_IVR_STATUS
            ,INSTALLATION_DATE     AS INSTALLATION_DATE
-           ,SBSCRPN_STAT          AS STATUS
+           ,ORDER_STATUS          AS STATUS
            ,CNCL_RSN              AS INSTALLATION_FAIL_REASON
     FROM ${DB_AGG}.DAIL_CMPGN_TELESALE AS A
-    WHERE BUSINESS_DATE =  DATE'${DATE_DATE}'
+    WHERE CAST(LEAD_CRTD_DATE AS DATE) BETWEEN DATE'${DATE_DATE} -59 AND  DATE'${DATE_DATE}'
  AND   LEAD_CHNL IN ('Walk In','Self Service');
 "`
 
@@ -199,7 +199,7 @@ echo ${message_body}
   mail_cc="kanokwan.r@ppbk-it.com"
   mail_bcc="kanokwan.r@ppbk-it.com"
   
-  #mail_to="PeerapatW@dtac.co.th;SuwimonTi@dtac.co.th ;Puntrika@dtac.co.th;Nitipat@dtac.co.th;Voraphon@dtac.co.th;TradeCampaign@dtac.co.th;PhusadeeP@dtac.co.th;TassaneT@dtac.co.th;RangsanJ@dtac.co.th;KanokwaP@dtac.co.th;JirapanR@dtac.co.th;Pakavadee@dtac.co.th;SilachaW@dtac.co.th;Sarisa.T@dtac.co.th"
+  #mail_to="PeerapatW@dtac.co.th;SuwimonTi@dtac.co.th ;Puntrika@dtac.co.th;Nitipat@dtac.co.th;Voraphon@dtac.co.th;TradeCampaign@dtac.co.th;PhusadeeP@dtac.co.th;TassaneT@dtac.co.th;RangsanJ@dtac.co.th;KanokwaP@dtac.co.th;JirapanR@dtac.co.th;Pakavadee@dtac.co.th;SilachaW@dtac.co.th;Sarisa.T@dtac.co.th;Pornsarun@dtac.co.th"
   #mail_cc=""
   #mail_bcc="PorntipS@dtac.co.th;TechMDTACL2@TechMahindra.com"
   
