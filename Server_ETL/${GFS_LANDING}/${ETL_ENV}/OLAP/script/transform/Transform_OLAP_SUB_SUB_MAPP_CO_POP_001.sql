@@ -18,6 +18,7 @@
 -- Change Date  Changed By             Change Description
 -- -----------  ---------------------  ---------------------------------------------------------------------------------
 -- 29-12-2020   Sunisa N.              Create Version 1.0
+-- 02-03-2023   Watcharin KO.          obsolete temp TMP_STR_ADDR
 --======================================================================================================================
 
 CREATE LOCAL TEMPORARY TABLE TMP_AR_CFG_PARM_COMP_CD
@@ -61,8 +62,8 @@ SELECT DISTINCT
        IM_AR_CFG_PARM_COMP_CD.PARTY_ID
       ,CASE WHEN IM_AR_CFG_PARM_COMP_CD.CFG_KEY = 'ar.system.company.info.dtac' THEN '01' 
             WHEN IM_AR_CFG_PARM_COMP_CD.CFG_KEY = 'ar.system.company.info.dtn' THEN '02' 
- 	    WHEN IM_AR_CFG_PARM_COMP_CD.CFG_KEY = 'ar.system.company.info.paysbuy' THEN '12' 
- 	    WHEN IM_AR_CFG_PARM_COMP_CD.CFG_KEY = 'ar.system.company.info.clearinghouse' THEN '99' 
+        WHEN IM_AR_CFG_PARM_COMP_CD.CFG_KEY = 'ar.system.company.info.paysbuy' THEN '12' 
+        WHEN IM_AR_CFG_PARM_COMP_CD.CFG_KEY = 'ar.system.company.info.clearinghouse' THEN '99' 
        END AS PARTY_SRC_ID
       ,NULL AS PARTY_START_DT
       ,NULL AS LANG_TYPE_CD
@@ -117,24 +118,30 @@ WHERE IM_AR_CFG_PARM_COMP_CD.CFG_KEY IN ('ar.system.company.addr.dtac', 'ar.syst
 AND   IM_AR_CFG_PARM_COMP_CD.CO_PARTY_CD IN ('10','20')
 SEGMENTED BY HASH (PARTY_ID) ALL NODES;
 
-CREATE LOCAL TEMPORARY TABLE TMP_STR_ADDR
- ON COMMIT PRESERVE ROWS AS
-SELECT DISTINCT
-	   COALESCE(IM_AR_CFG_PARM_COMP_CD.PT_LOCTR_ID_D2,IM_AR_CFG_PARM_COMP_CD.PT_LOCTR_ID_D3) AS STR_ADDR_ID
-	  ,IM_AR_CFG_PARM_COMP_CD.CFG_VALUE AS ADDR_LN_1_TXT
-	  ,NULL AS ADDR_LN_2_TXT
-	  ,NULL AS ADDR_LN_3_TXT
-	  ,NULL AS CARR_RT_TXT
-	  ,NULL AS DWLLNG_TYPE_CD
-	  ,NULL AS CNTRY_ID
-	  ,NULL AS PROVNC_ID
-	  ,NULL AS AMPHUR_ID
-	  ,NULL AS TMBN_ID
-	  ,NULL AS PSTL_ID
-FROM  TMP_AR_CFG_PARM_COMP_CD AS IM_AR_CFG_PARM_COMP_CD
-WHERE IM_AR_CFG_PARM_COMP_CD.CFG_KEY IN  (/*'ar.system.company.addr.dtac', 'ar.system.company.addr.dtn', 'ar.system.company.addr.paysbuy', 'ar.system.company.addr.clearinghouse',*/'ar.system.company.addr.dtac.th', 'ar.system.company.addr.dtn.th', 'ar.system.company.addr.paysbuy.th', 'ar.system.company.addr.clearinghouse.th')  
-AND   IM_AR_CFG_PARM_COMP_CD.CO_PARTY_CD = '20' 
-SEGMENTED BY HASH (STR_ADDR_ID) ALL NODES;
+--CREATE LOCAL TEMPORARY TABLE TMP_STR_ADDR
+-- ON COMMIT PRESERVE ROWS AS
+--SELECT DISTINCT
+--	   COALESCE(IM_AR_CFG_PARM_COMP_CD.PT_LOCTR_ID_D2,IM_AR_CFG_PARM_COMP_CD.PT_LOCTR_ID_D3) AS STR_ADDR_ID
+--	  ,IM_AR_CFG_PARM_COMP_CD.CFG_VALUE AS ADDR_LN_1_TXT
+--	  ,NULL AS ADDR_LN_2_TXT
+--	  ,NULL AS ADDR_LN_3_TXT
+--	  ,NULL AS CARR_RT_TXT
+--	  ,NULL AS DWLLNG_TYPE_CD
+--	  ,NULL AS CNTRY_ID
+--	  ,NULL AS PROVNC_ID
+--	  ,NULL AS AMPHUR_ID
+--	  ,NULL AS TMBN_ID
+--	  ,NULL AS PSTL_ID
+--FROM  TMP_AR_CFG_PARM_COMP_CD AS IM_AR_CFG_PARM_COMP_CD
+--WHERE 1=1 
+--AND (
+--      (IM_AR_CFG_PARM_COMP_CD.CFG_KEY IN  ('ar.system.company.addr.dtn.th', 'ar.system.company.addr.paysbuy.th', 'ar.system.company.addr.clearinghouse.th')
+--AND   IM_AR_CFG_PARM_COMP_CD.CO_PARTY_CD = '20')
+--
+--OR   (IM_AR_CFG_PARM_COMP_CD.CFG_KEY IN  ('ar.system.company.addr.dtac.th')
+--AND   IM_AR_CFG_PARM_COMP_CD.CO_PARTY_CD = '10')
+--    )
+--SEGMENTED BY HASH (STR_ADDR_ID) ALL NODES;
  
 CREATE LOCAL TEMPORARY TABLE TMP_PARTY_IDFCN_HIST
  ON COMMIT PRESERVE ROWS AS
@@ -153,7 +160,7 @@ SELECT
       ,PRT.PARTY_SRC_ID AS CMNY_CODE
       ,PRT.PARTY_ID AS PARTY_ID
       ,ONH.ORG_NM AS COMP_NAME_THA
-      ,SA.ADDR_LN_1_TXT AS ADDR_1_THA
+      ,PAH.ADDR_LN_1_TXT AS ADDR_1_THA
       ,'N/A' AS ADDR_2_THA
       ,PIH.PARTY_IDFCN_NUM AS TAX_ID
 FROM  TMP_PARTY PRT
@@ -165,8 +172,8 @@ AND   ONH.NM_TYPE_CD = '5'
 LEFT  JOIN TMP_PARTY_ADDR_HIST PAH 
 ON    PRT.PARTY_ID = PAH.PARTY_ID
 AND   PAH.LOCTR_USG_CD = 'COM_ADDR_T'      /* Receipts Company Address Thai */ 
-LEFT  JOIN TMP_STR_ADDR SA 
-ON    PAH.PT_LOCTR_ID = SA.STR_ADDR_ID
+-- LEFT  JOIN TMP_STR_ADDR SA 
+-- ON    PAH.PT_LOCTR_ID = SA.STR_ADDR_ID
 LEFT  JOIN TMP_PARTY_IDFCN_HIST PIH 
 ON    PRT.PARTY_ID = PIH.PARTY_ID
 AND   PIH.PARTY_IDFCN_TYPE_CD = '1'        /* Tax ID */ 
