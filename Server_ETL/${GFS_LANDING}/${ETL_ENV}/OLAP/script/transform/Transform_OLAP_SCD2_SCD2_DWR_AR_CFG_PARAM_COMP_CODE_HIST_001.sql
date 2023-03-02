@@ -2,7 +2,7 @@
 ###################################################################################
 #
 # Project         :  DTAC - AEP
-# Process name    :  OPR_DWR_AR_CFG_PARAM_COMP_CODE_HIST
+# Process name    :  SCD2_DWR_AR_CFG_PARAM_COMP_CODE_HIST
 # Team            :  BI
 # --------------------------------------------------------------------
 # Purpose         :  SQL Script to load T3 To maintain daily master Sale Profile
@@ -10,10 +10,10 @@
 #  VARIABLE     : ${DATE_DATE} Date Of Source Data
 #  SOURCE TABLE : DTPVTO.DIM_CBS_AR_CFG_PARAM_COMP_CODE
 # --------------------------------------------------------------------
-#  TARGET TABLE : DTPVTA_OPR.DWR_AR_CFG_PARAM_COMP_CODE_HIST
+#  TARGET TABLE : DTPVTB.DWR_AR_CFG_PARAM_COMP_CODE_HIST
 # ---------------------------------------------------------------------
 # DATABASE VARIABLES AND SUBSTITUTE VALUES
-#     ${DB_ODS}   =  DTDVTT    ** TO READ FROM T2 TABLE      **
+#     ${DB_ODS}   =  DTDVTO    ** TO READ FROM T2 TABLE      **
 #     ${DB_STAGE} =  DTDVTT    ** STAGING WORK DB            **
 #     ${DB_TMP}   =  DTDVTT    ** TO CREATE TEMP TABLE       **
 #     ${DB_LOG}   =  DTDVTL    ** TO INSERT LOG TABLE        **
@@ -25,22 +25,20 @@
 # ---------------------------------------------------------------------
 # 1.0       Krailas s.            28-08-2020      Initial Version
 # 1.1       Suebsakul A.          24-09-2020      Revise to Framework AEP 3.0
+# 2.0       Watcharin KO.         02-03-2023      Modify TRUE address choose from comp_cd 10
 ###################################################################################
 ***********************************************************************/
-
+TRUNCATE TABLE ${DB_STAGE}.${RTG_TABLE_NAME};
 -- INSERT INTO READY to TARGET
 INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
-    (COMP_CD           ,
+    (   COMP_CD           ,
         CMNY_CODE      ,
         COMP_NAME_THA  ,
         ADDR_1_THA     ,
         CORP_TAX_ID    ,
         FILE_ID        ,
         FILE_NAME      ,
-        FILE_DATE      ,        
-        --CTL_ID         ,
-        --INS_PROC_NAME  ,
-        --INS_TXF_BATCHID,
+        FILE_DATE      ,
         RCRD_STRT_DT -- This Field Require SDC2
     )
 WITH WITH_AR_CFG_PARAM_COMP_CODE AS
@@ -55,11 +53,13 @@ WITH WITH_AR_CFG_PARAM_COMP_CODE AS
             AR_CFG_PARM_COMP_CD.FILE_NAME FILE_NAME    ,
             AR_CFG_PARM_COMP_CD.FILE_DATE FILE_DATE
         FROM
-            ${DB_ODS}.DIM_CBS_AR_CFG_PARAM_COMP_CODE AS AR_CFG_PARM_COMP_CD
-        WHERE
-            CAST(LOAD_DATE AS DATE) = '${DATE_DATE}'
-	AND COMP_CD = 20
-    )
+             ${DB_ODS}.DIM_CBS_AR_CFG_PARAM_COMP_CODE AS AR_CFG_PARM_COMP_CD
+        WHERE 1=1
+        AND CAST(FILE_DATE AS DATE) = DATE'${NEXT_DATE_DATE}'
+
+        AND((REGEXP_LIKE(CFG_KEY, 'dtn|paysbuy|clearinghouse') AND COMP_CD = 20)
+        OR (REGEXP_LIKE(CFG_KEY, 'dtac') AND COMP_CD = 10))
+   )
 SELECT
     COMP_CD                             ,
     CMNY_CODE                           ,
@@ -68,11 +68,8 @@ SELECT
     CORP_TAX_ID                         ,
     FILE_ID                             ,
     FILE_NAME                           ,
-    FILE_DATE                           ,    
-    --'${CTL_ID}'       AS CTL_ID         ,
-    --'${PROCESS_NAME}' AS INS_PROC_NAME  ,
-    --0                 AS INS_TXF_BATCHID,
-    FILE_DATE-1         AS RCRD_STRT_DT   
+    FILE_DATE                           ,
+    FILE_DATE-1 AS RCRD_STRT_DT
 FROM
     (
         SELECT
