@@ -16,6 +16,7 @@
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       SASIPIN S.            13-11-2020      Initial Version
+#  2.0       KRAILAS S.            07-03-2023      Add condition REGEXP_REPLACE(trim(SIM_SPCL_TYPE),'[^\\x20-\\x7E]','') for delete spacial characters
 ########################################################################*/
 
 INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
@@ -33,7 +34,7 @@ INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
     	RCRD_STRT_DT
 )
 SELECT
-	trim(SIM_SPCL_TYPE),
+	REGEXP_REPLACE(trim(SIM_SPCL_TYPE),'[^\\x20-\\x7E]',''),
         trim(SIM_SPCL_TYPE_NM),
         trim(PROD_TYPE_NM),
         SIM_PRICE,
