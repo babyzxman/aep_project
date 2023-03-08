@@ -25,6 +25,7 @@
 #  1.0       Sasipin S.     2021-07-19         Initial Version
 #  2.0       Kanokwan R.    2022-03-18         Add new column: PARTITION_KEY and change command delete to drop parition
 #  3.0       Sunisa N.      2022-08-18         Modify partition key column
+#  4.0		 Kosin Y.		2023-02-24	 	   Add Column ACTUAL_DURATION , ACTUAL_VOLUME
 #  ---------------------------------------------------------------------
 ######################################################################## */
 
@@ -155,6 +156,8 @@ INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
 	RECHARGE_IN_BONUS_AMNT,
 	RECHARGE_IN_QUALITY_AMNT,
 	DEBT_AMNT,
+	ACTUAL_DURATION,
+	ACTUAL_VOLUME,
 	CALL_DATE,
 	BUSINESS_DATE,
 	BUSINESS_HOUR,
@@ -186,6 +189,8 @@ SELECT
 	RECHARGE_IN_BONUS_AMNT,
 	RECHARGE_IN_QUALITY_AMNT,
 	DEBT_AMNT,
+	CAST(0.0000 AS DECIMAL(38,4)) AS ACTUAL_DURATION,
+	CAST(0.0000 AS DECIMAL(38,4)) AS ACTUAL_VOLUME,
 	CALL_DATE,
 	BUSINESS_DATE,
 	BUSINESS_HOUR,
