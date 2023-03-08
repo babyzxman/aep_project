@@ -22,9 +22,10 @@
 #  Change History:
 #  Version   Changed By       Date               Descriptions
 #  ---------------------------------------------------------------------
-#  1.0       Kosin Y.     	  2021-09-26         Initial Version
+#  1.0       Kosin Y.     	2021-09-26         Initial Version
 #  2.0       Kanokwan R.    2022-03-18         Add new column: PARTITION_KEY and change command delete to drop parition
 #  3.0       Sunisa N.      2022-08-18         Modify partition key column
+#  6.0		 Kosin Y.		2023-02-24	 	   Add Column ACTUAL_DURATION , ACTUAL_VOLUME
 #  ---------------------------------------------------------------------
 ######################################################################## */
 
@@ -61,6 +62,8 @@ CREATE EXTERNAL TABLE ${DB_STAGE}.EXTRNL_FINANCE_A_POS_REVENUE_HOURLY_USG_ALL
   RECHARGE_IN_BONUS_AMNT DECIMAL(38,4),
   RECHARGE_IN_QUALITY_AMNT DECIMAL(38,4),
   DEBT_AMNT DECIMAL(38,4),
+  ACTUAL_DURATION DECIMAL(38,4),
+  ACTUAL_VOLUME DECIMAL(38,4),
   FILE_DATE VARCHAR(10)
 )
  AS 
@@ -97,6 +100,8 @@ SELECT
 	RECHARGE_IN_BONUS_AMNT::DECIMAL(38,4),
 	RECHARGE_IN_QUALITY_AMNT::DECIMAL(38,4),
 	DEBT_AMNT::DECIMAL(38,4),
+	ACTUAL_DURATION::DECIMAL(38,4),
+	ACTUAL_VOLUME::DECIMAL(38,4),
 	FILE_DATE::DATE
 FROM ${DB_STAGE}.EXTRNL_FINANCE_A_POS_REVENUE_HOURLY_USG_ALL 
 WHERE FILE_DATE = '${DATE_DATE}'
@@ -161,6 +166,8 @@ INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
 	RECHARGE_IN_BONUS_AMNT,
 	RECHARGE_IN_QUALITY_AMNT,
 	DEBT_AMNT,
+	ACTUAL_DURATION,
+	ACTUAL_VOLUME,
 	CALL_DATE,
 	BUSINESS_DATE,
 	BUSINESS_HOUR,
@@ -191,6 +198,8 @@ SELECT
 	A.RECHARGE_IN_BONUS_AMNT,
 	A.RECHARGE_IN_QUALITY_AMNT,
 	A.DEBT_AMNT,
+	A.ACTUAL_DURATION,
+	A.ACTUAL_VOLUME,
 	A.CALL_DATE,
 	A.BUSINESS_DATE,
 	A.BUSINESS_HOUR,
