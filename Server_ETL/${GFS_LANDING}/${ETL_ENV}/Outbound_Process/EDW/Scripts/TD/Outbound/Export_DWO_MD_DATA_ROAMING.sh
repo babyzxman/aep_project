@@ -175,7 +175,7 @@ messagefile=${OutboundLogPath}/Mail_content_${PROGNAME}.txt
 
 echo ${messagefile}
 
-mutt -s "${mail_subj}" "${mail_to}" -a ${Output_file} -c "BIOneStopService@dtac.co.th; TechMDTACAEP@TechMahindra.com" < ${messagefile}
+mutt -s "${mail_subj}" "${mail_to}" -a ${Output_file} -c "BIOneStopService@dtac.co.th; TechMDTACAEP@TechMahindra.com; FRA-RevenueAssurance@dtac.co.th" < ${messagefile}
 
 RETURN_CODE=$?
 iecho  "+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++" | tee -a ${LOGFILE}
