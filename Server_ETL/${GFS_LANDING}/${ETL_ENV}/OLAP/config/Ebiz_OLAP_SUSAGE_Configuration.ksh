@@ -11,13 +11,13 @@
 #  Database configuration
 #*****************************************************************************************
 export DB_RUNNING="IMPALA";
-export DB_STAGE="DTPHTT";
+export DB_STAGE="DTDHTT";
 #export DB_STAGE="TEMP";
-export DB_ODS="DTPHTO";
-export DB_AGG="DTPHTA";
-export DB_TRG="DTPHTC";
-export DB_COMMON="DTPHTC";
-export DB_BASE="DTPHTB";
+export DB_ODS="DTDHTO";
+export DB_AGG="DTDHTA";
+export DB_TRG="DTDHTC";
+export DB_COMMON="DTDHTC";
+export DB_BASE="DTDHTB";
 
 #*****************************************************************************************
 #  E-mail report configuration
