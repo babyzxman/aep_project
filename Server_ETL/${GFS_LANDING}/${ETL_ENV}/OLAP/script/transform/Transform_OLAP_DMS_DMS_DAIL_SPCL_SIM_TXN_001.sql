@@ -1,7 +1,7 @@
 /*######################################################################
 #  Script          :  Transform_OLAP_DMS_DMS_DAIL_SPCL_SIM_TXN_001.sql
 #  Project         :  DTAC - AEP
-#  Process name    :  DMS_DAIL_SPCL_SIM_TXN.sql
+#  Process name    :  DMS_DAIL_SPCL_SIM_TXN
 #  Team            :  BI
 #  Developer       :  .
 #  SA              :  
@@ -22,10 +22,13 @@
 #  Change History:
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
-#  1.0		.	          03-02-2021	   Initial Version
-#  2.0       Sunisa N.            14-09-2022       Modify condition for SIM_COST_PRICE_MASTER 
-#  3.0       Sunisa N.            15-11-2022       Modify condition for SPCL_TYPE_CD 
-#  4.0       Nathawoot K. 19-12-2022               Modify add column OPEX_TYPE
+#  1.0        .                   03-02-2021       Initial Version
+#  2.0       Sunisa N.            14-09-2022       Modify condition for SIM_COST_PRICE_MASTER
+#  3.0       Sunisa N.            15-11-2022       Modify condition for SPCL_TYPE_CD
+#  4.0       Nathawoot K.         19-12-2022       Modify add column OPEX_TYPE
+#  5.0       Watcharin Ko.        13-03-2023       Modify condition for OPEX_TYPE
+#                                                         Move PART_CODE FOCS0000008,FOCS0000009,PRCO0002251,PRCO0002601
+#                                                         PRCO0001151,PRCO0001281,PRCO0001381 before No Opex to after Opex
 #  ---------------------------------------------------------------------
 ########################################################################*/
 -------------------------------------
@@ -487,7 +490,7 @@ INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
       ,REC_DELETED_FLAG
       ,CTL_ID
       ,BUSINESS_DATE
-	  ,OPEX_TYPE
+      ,OPEX_TYPE
 )
 SELECT VOL.TXN_DTTM
       ,VOL.INV_ID
@@ -520,16 +523,17 @@ SELECT VOL.TXN_DTTM
       ,0 AS REC_DELETED_FLAG
       ,0 AS CTL_ID
       ,DATE'${DATE_DATE}' AS BUSINESS_DATE
-	  ,CASE WHEN VOL.PART_CODE IN ('PRCO0001801','PRCO0001811','PRCO0001821','PRCO0002251','SSPR0000031'
-                               ,'PRCO0002081','PRCO0002601','FOCS0000008','FOCS0000009','FOCS0000005'
-                               ,'FOCS0000006','PRCO0002761') THEN 'No Opex'
-			ELSE 'Opex' END AS OPEX_TYPE
+      ,CASE WHEN VOL.PART_CODE IN ('PRCO0001801','PRCO0001811','PRCO0001821'/*,'PRCO0002251'*/,'SSPR0000031'
+                                  ,'PRCO0002081'/*,'PRCO0002601','FOCS0000008','FOCS0000009'*/,'FOCS0000005'
+                                  ,'FOCS0000006','PRCO0002761') THEN 'No Opex'
+            ELSE 'Opex' END AS OPEX_TYPE
 FROM  ${DB_STAGE}.VOL_SPCL_SIM AS VOL
 LEFT  JOIN ${DB_AGG}.DAIL_SPCL_SIM_TXN AS TGT
 ON    VOL.INV_ID = TGT.INV_ID
 AND   VOL.SIM_SERIAL = TGT.SIM_SERIAL
 WHERE TGT.SIM_SERIAL IS NULL
 ;
+
 
 /*
 DROP TABLE IF EXISTS ${DB_STAGE}.VOL_INV;
