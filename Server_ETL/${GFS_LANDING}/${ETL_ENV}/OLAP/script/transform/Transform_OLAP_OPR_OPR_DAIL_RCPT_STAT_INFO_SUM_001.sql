@@ -24,7 +24,7 @@
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Ploykwan.N          03-11-2020      Initial Version
-#
+#  2.0       Weerasak.M          15-03-2023      Add PMT_BANK_CD and PMT_BANK_NM
 ########################################################################
 ***********************************************************************/
 
@@ -46,6 +46,8 @@ INSERT INTO  ${DB_STAGE}.${RTG_TABLE_NAME}  -- ${TGTVWDB}.DAIL_RCPT_STAT_INFO_SU
       ,PMT_LOCN_TYPE
       ,PMT_LOCN_CD
       ,PMT_LOCN_NM
+      ,PMT_BANK_CD
+      ,PMT_BANK_NM
       ,PMT_TRNS_TYPE_CD
       ,PMT_TRNS_TYPE_NM
       ,TOP_UP_RATE
@@ -75,6 +77,8 @@ SELECT
   DAIL_RCPT_STAT_INFO.PMT_LOCN_TYPE,
   DAIL_RCPT_STAT_INFO.PMT_LOCN_CD,
   DAIL_RCPT_STAT_INFO.PMT_LOCN_NM,
+  DAIL_RCPT_STAT_INFO.PMT_BANK_CD,
+  DAIL_RCPT_STAT_INFO.PMT_BANK_NM,
   DAIL_RCPT_STAT_INFO.PMT_TRNS_TYPE_CD,
   DAIL_RCPT_STAT_INFO.PMT_TRNS_TYPE_NM,
   DAIL_RCPT_STAT_INFO.TOP_UP_RATE,
@@ -108,6 +112,8 @@ GROUP BY
   DAIL_RCPT_STAT_INFO.PMT_LOCN_TYPE,
   DAIL_RCPT_STAT_INFO.PMT_LOCN_CD,
   DAIL_RCPT_STAT_INFO.PMT_LOCN_NM,
+  DAIL_RCPT_STAT_INFO.PMT_BANK_CD,
+  DAIL_RCPT_STAT_INFO.PMT_BANK_NM,
   DAIL_RCPT_STAT_INFO.PMT_TRNS_TYPE_CD,
   DAIL_RCPT_STAT_INFO.PMT_TRNS_TYPE_NM,
   DAIL_RCPT_STAT_INFO.TOP_UP_RATE,
