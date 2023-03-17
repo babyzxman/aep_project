@@ -366,7 +366,8 @@ SELECT
   ,E.COMP_CD        AS COMP_CODE
   ,E.ISSUE_CO_PARTY_ID
   ,E.ACCT_ID
-  ,${DB_BASE}.SECUREACCESS('AlphaNumeric', E.MSISDN) AS MSISDN
+ -- ,${DB_BASE}.SECUREACCESS('AlphaNumeric', E.MSISDN) AS MSISDN
+  ,VoltageSecureAccess(E.MSISDN USING PARAMETERS config_dfs_path='/voltagesecure/conf'::varchar(1024),format='AlphaNumeric'::varchar(1024)) MSISDN 
   ,'N' AS CRTD_STS
   ,CASE WHEN E.TRANS_TYPE IN ('PRD','RCG') THEN 8
         WHEN E.TRANS_TYPE IN ('CPV', 'VPO', 'VPP','CPD') THEN 9
@@ -576,7 +577,8 @@ SELECT
              INSTR(E.EXT_ATTR, CHR(34) || 'ACCT_CODE' || CHR(34),1, 1) - 13)
         ELSE NULL
    END ACCT_ID
-  ,${DB_BASE}.SECUREACCESS('AlphaNumeric', E.MSISDN) AS MSISDN
+ -- ,${DB_BASE}.SECUREACCESS('AlphaNumeric', E.MSISDN) AS MSISDN
+  ,VoltageSecureAccess(E.MSISDN USING PARAMETERS config_dfs_path='/voltagesecure/conf'::varchar(1024),format='AlphaNumeric'::varchar(1024)) MSISDN 
   ,'N'         AS CRTD_STS
   ,7           AS PMT_STAT_TYPE_CD
   ,'Void'      AS PMT_STAT_TYPE_NM
@@ -753,7 +755,8 @@ SELECT
   ,E.COMP_CD        AS COMP_CODE
  , E.ISSUE_CO_PARTY_ID
   ,E.ACCT_ID
-  ,${DB_BASE}.SECUREACCESS('AlphaNumeric', E.MSISDN) AS MSISDN
+ -- ,${DB_BASE}.SECUREACCESS('AlphaNumeric', E.MSISDN) AS MSISDN
+  ,VoltageSecureAccess(E.MSISDN USING PARAMETERS config_dfs_path='/voltagesecure/conf'::varchar(1024),format='AlphaNumeric'::varchar(1024)) MSISDN 
   ,'N' AS CRTD_STS
   ,CASE WHEN E.TRANS_TYPE IN ('PRD', 'RRP', 'DRT') THEN 8
         WHEN E.TRANS_TYPE IN ('CPV', 'VPO', 'VPP','CPD') THEN 9
@@ -947,7 +950,8 @@ SELECT
   ,E.COMP_CD        AS COMP_CODE
   ,E.ISSUE_CO_PARTY_ID
   ,E.ACCT_ID
-  ,${DB_BASE}.SECUREACCESS('AlphaNumeric', E.MSISDN) AS MSISDN
+ -- ,${DB_BASE}.SECUREACCESS('AlphaNumeric', E.MSISDN) AS MSISDN
+  ,VoltageSecureAccess(E.MSISDN USING PARAMETERS config_dfs_path='/voltagesecure/conf'::varchar(1024),format='AlphaNumeric'::varchar(1024)) MSISDN 
   ,'N' AS CRTD_STS
   ,CASE WHEN E.TRANS_TYPE IN ('RRP','DRT') THEN 8
         WHEN E.TRANS_TYPE IN ('CPA','CRT') THEN 9
