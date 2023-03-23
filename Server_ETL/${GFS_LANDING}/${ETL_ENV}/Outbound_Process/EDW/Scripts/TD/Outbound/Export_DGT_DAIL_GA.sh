@@ -744,7 +744,6 @@ fi
     # ======================================================== #
     # Convert character set to unicode #                       #
     # ======================================================== #
-    cp ${EXPORT_FILE_NAME}.tmp ${EXPORT_FILE_NAME}.tmp.1
 
     iconv -f iso-8859-11 -sc -t utf-8 -sc ${EXPORT_FILE_NAME}.tmp > ${EXPORT_FILE_NAME}
 
@@ -753,7 +752,6 @@ fi
        iecho "ERR: Convert file ${EXPORT_FILE_NAME}.tmp to ${EXPORT_FILE_NAME} failed" | tee -a ${LOGFILE}
        rm -f ${EXPORT_FILE_NAME}.tmp
     else
-       cp ${EXPORT_FILE_NAME}.tmp ${EXPORT_FILE_NAME}.origin
        rm -f ${EXPORT_FILE_NAME}.tmp
     fi
 
