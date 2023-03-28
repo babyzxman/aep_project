@@ -2,10 +2,14 @@
 ##################################################################################################
 #
 # DESCRIPTION		: Export_TELESALE_DIRECTSALE.sh
-# AUTHOR	        : Nattawut K.
+# AUTHOR	        : Kanokwan R.
 # CREATED DATE		: 2022-12-20
 # FILE_NAME		    : TELESALE_DIRECTSALE_${YYYYMMDD}.txt.gpg
 #-------------------------------------------------------------------------------------------------
+# CHANGED REVISION
+# 2023-03-16 Kanokwan R.     change conditon from SALES_RESULT AS SALES_RESULT to WRAPUP_RESULT_LV1 AS SALES_RESULT
+# 2023-03-22 Kanokwan R.     add mail and change condition LEAD_CHNL IN ('Walk In','Self Service') to LEAD_CHNL = 'Walk In'
+# 2023-03-28 Kanokwan R.     rename column SALES_RESULT to SALES_RESULT_LV1 and add column SALES_RESULT_LV2
 ##################################################################################################
 
 
@@ -101,7 +105,8 @@ select 'TRANSACTION_DATE'
 ,'ORDER_DATE'
 ,'ACTUAL_PKG_CODE'
 ,'ACTUAL_PKG_NAME'
-,'SALES_RESULT'
+,'SALES_RESULT_LV1'
+,'SALES_RESULT_LV2'
 ,'CONSENT_IVR_STATUS'
 ,'INSTALLATION_DATE'
 ,'STATUS'
@@ -131,14 +136,16 @@ select 'TRANSACTION_DATE'
            ,ORDER_DATE            AS ORDER_DATE
            ,PROMO_CD              AS ACTUAL_PKG_CODE
            ,PROMO_DESC            AS ACTUAL_PKG_NAME
-           ,SALES_RESULT          AS SALES_RESULT
+           ,WRAPUP_RESULT_LV1          AS SALES_RESULT_LV1
+           ,WRAPUP_RESULT_LV2          AS SALES_RESULT_LV2
            ,CALL_CONSENT_RESULT      AS CONSENT_IVR_STATUS
            ,INSTALLATION_DATE     AS INSTALLATION_DATE
            ,ORDER_STATUS          AS STATUS
            ,CNCL_RSN              AS INSTALLATION_FAIL_REASON
     FROM ${DB_AGG}.DAIL_CMPGN_TELESALE AS A
-    WHERE CAST(LEAD_CRTD_DATE AS DATE) BETWEEN DATE'${DATE_DATE} -59 AND  DATE'${DATE_DATE}'
- AND   LEAD_CHNL IN ('Walk In','Self Service');
+    WHERE CAST(LEAD_CRTD_DATE AS DATE) BETWEEN DATE'${DATE_DATE}' -59 AND  DATE'${DATE_DATE}'
+ AND DAY_ID =  DATE'${DATE_DATE}'
+ AND   LEAD_CHNL = 'Walk In';
 "`
 
 rm -f ${FullFileName}
@@ -195,15 +202,15 @@ echo "</html>"
 
 echo ${message_body}
   
-  mail_to="PorntipS@dtac.co.th;kanokwan.r@ppbk-it.com"
-  mail_cc="kanokwan.r@ppbk-it.com"
-  mail_bcc="kanokwan.r@ppbk-it.com"
+  #mail_to="VDPPBK03@dtac.co.th"
+  #mail_cc="manthana.thongkam@dtac.co.th"
+  #mail_bcc="paradee.leelasettakul@dtac.co.th"
   
-  #mail_to="PeerapatW@dtac.co.th;SuwimonTi@dtac.co.th ;Puntrika@dtac.co.th;Nitipat@dtac.co.th;Voraphon@dtac.co.th;TradeCampaign@dtac.co.th;PhusadeeP@dtac.co.th;TassaneT@dtac.co.th;RangsanJ@dtac.co.th;KanokwaP@dtac.co.th;JirapanR@dtac.co.th;Pakavadee@dtac.co.th;SilachaW@dtac.co.th;Sarisa.T@dtac.co.th;Pornsarun@dtac.co.th"
-  #mail_cc=""
-  #mail_bcc="PorntipS@dtac.co.th;TechMDTACL2@TechMahindra.com"
+  mail_to="PeerapatW@dtac.co.th;SuwimonTi@dtac.co.th;Puntrika@dtac.co.th;Nitipat@dtac.co.th;Voraphon@dtac.co.th;TradeCampaign@dtac.co.th;PhusadeeP@dtac.co.th;TassaneT@dtac.co.th;RangsanJ@dtac.co.th;KanokwaP@dtac.co.th;JirapanR@dtac.co.th;Pakavadee@dtac.co.th;SilachaW@dtac.co.th;Sarisa.T@dtac.co.th;Pornsarun@dtac.co.th;KanyaL@dtac.co.th;Kannika@dtac.co.th;ranitta.suksong@dtac.co.th"
+  mail_cc=""
+  mail_bcc="manthana.thongkam@dtac.co.th;TechMDTACL2@TechMahindra.com"
   
-  mail_subj="FMC Telesale : Outbound Report as of ${DATADATE}"
+  mail_subj="FMC Lead : Outbound Report as of ${DATADATE}"
  
   mutt -e "set content_type=text/html" -s "${mail_subj}" -c "${mail_cc}" -b "${mail_bcc}" -a "${FullFileName}" -- "${mail_to}" < ${message_body} 
   
