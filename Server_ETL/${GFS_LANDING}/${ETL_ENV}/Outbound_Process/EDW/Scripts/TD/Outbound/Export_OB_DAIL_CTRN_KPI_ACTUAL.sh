@@ -6,6 +6,8 @@
 # CREATED DATE		: 2023-02-20
 # FILE_NAME		    : D_CORPKPI_ACTUAL_01_<YYYYMMDD>.txt.gpg
 #-------------------------------------------------------------------------------------------------
+# CHANGED REVISION
+# 2023-03-16 Kanokwan R.     change condition METRIC_VALUE :  if Churn Rate then value*100
 ##################################################################################################
 
 
@@ -41,7 +43,9 @@ else
         return 9
 fi
 
-PathName=$(dirname "${EXPORT_FILE}")
+##PathName=$(dirname "${EXPORT_FILE}")
+
+PathName="/gfs_landing1/OUTPUT/OUTBOUND/Finance"
 
 LogTemp="${OutboundLogPath}/LOG_${PROCESS_NAME}.temp"
 FileTempA="${OutboundLogPath}/File_${PROCESS_NAME}.temp"
@@ -121,7 +125,8 @@ select  'TM_KEY_DAY'
 SELECT  CAST(to_char(TM_KEY_DAY,'YYYYMMDD') AS INT) AS TM_KEY_DAY
 ,METRIC_CD
 ,METRIC_NAME
-,METRIC_VALUE
+,CASE WHEN METRIC_NAME LIKE '%Churn Rate%' THEN CAST(METRIC_VALUE*100 AS NUMERIC(38,4)) 
+      ELSE METRIC_VALUE END AS METRIC_VALUE
 ,COMP_CD
 ,VERSION
 ,CASE WHEN AREA_DESC ='unknown' THEN '-1' ELSE AREA_CD END AS AREA_CD
@@ -130,8 +135,7 @@ SELECT  CAST(to_char(TM_KEY_DAY,'YYYYMMDD') AS INT) AS TM_KEY_DAY
 ,LOAD_DATE
 ,REMARK
 FROM DTPVTA.DAIL_OB_CTRN_KPI 
---- WHERE TM_KEY_DAY BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE;
-WHERE TM_KEY_DAY BETWEEN '2022-01-01'::DATE AND '2023-02-28'::DATE;
+WHERE TM_KEY_DAY BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE;
 "`
 
 rm -f ${FullFileName}
@@ -169,7 +173,7 @@ mv ${new_file} ${FullFileName}
 	 EN_FILE_NAME=${FullFileName}.gpg
 	 
 ##	gpg --always-trust --output ${EN_FILE_NAME} -r itdp-di@truecorp.co.th --encrypt ${FullFileName}
-	gpg --always-trust --output ${EN_FILE_NAME} -r itdp-di@truecorp.co.th --encrypt ${FullFileName}
+	gpg --always-trust --batch --yes --output ${EN_FILE_NAME} -r itdp-di@truecorp.co.th --encrypt ${FullFileName}
 
     if [ $? -ne 0 ]
     then
@@ -224,6 +228,38 @@ then
     iecho "ERR: See Log File (${LOG_FILE_EXPORT})" | tee -a ${LOGFILE}
     return 9
 fi
+
+  # ======================================================== #
+  # Send mail                                                #
+  # ======================================================== #
+
+      message_body=${OutboundLogPath}/Mail_content_${PROCESS_NAME}.html
+    rm -f ${message_body}
+
+# Create HTML for send e-mail
+(
+echo "<html>"
+echo "<body>"
+echo "Dear all,"
+echo "<br/>"
+echo "<p>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Please kindly see the attached file.</p>"
+echo ""
+echo "<br/>"
+echo "<p>Best Regards,<br/>"
+echo "BI Data Management Team.<br/></p>"
+echo ""
+echo "</body>"
+echo "</html>"
+) > ${message_body}
+
+echo ${message_body}
+    
+  mail_to="manthana.thongkam@dtac.co.th"
+  mail_cc=""
+  
+  mail_subj="Citrine Outbound KPI : Actual as of ${YYYYMMDD}"
+ 
+  mutt -e "set content_type=text/html" -s "${mail_subj}" -c "${mail_cc}" -a "${CP_PATH_NAME}/${CP_FILE_NAME}" -- "${mail_to}" < ${message_body} 
 
 #cat  ${FileTempB} >>  ${FileTempA}
 iecho "TOTAL ROWS = ${ACTIVITY_COUNT}"
