@@ -20,6 +20,7 @@
 -- 2/2/2022   : Naruebej H. : Fix SEGMENT_VC_TYPE no data issue
 -- 28/03/2022 : Maytavee J. : Add Column : DOB_TELENOR_SEGMENT , DOB_TELENOR_ACTV_30D_FLG 
 -- 08/11/2022 : Kanokwan R. : Change use column CONSENT_NONTELCO_SERVICE to CONSENT_NONTELCO_DTAC_STAT from DTPVTA.SUBR_PROF_CMP
+-- 30/03/2023 : Weerasak M. : Add 6 new columns : OFFER_UP_PKGGRP_4, OFFER_UP_PKGGRP_5, BEST_SELLER_VC_1_PKGCD, BEST_SELLER_VC_2_PKGCD, BEST_SELLER_DATA_1_PKGCD, BEST_SELLER_DATA_2_PKGCD
 --======================================================================================================================
 
 CREATE LOCAL TEMPORARY TABLE VOL_SUBR_PROF_CMP
