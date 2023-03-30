@@ -31,6 +31,7 @@
 # 2021-08-10 NattawutK.      SR35430  : Add Column SEGMENT_VC_TYPE,SEGMENT_DATA_TYPE,SWEET_HEART_FLAG
 # 2021-12-20 Krailas S.               : Add Column VOLUME_DATA_REMAIN_MB
 # 2022-03-28 Maytavee J.               : Add Column DOB_TELENOR_SEGMENT , DOB_TELENOR_ACTV_30D_FLG 
+# 2023-03-30 Weerasak M.     SR121073 : Add 6 new columns : OFFER_UP_PKGGRP_4, OFFER_UP_PKGGRP_5, BEST_SELLER_VC_1_PKGCD, BEST_SELLER_VC_2_PKGCD, BEST_SELLER_DATA_1_PKGCD, BEST_SELLER_DATA_2_PKGCD
 ##################################################################################################
 #PDUVREDW --- ${TGTVDB}
 #PDUVRCMN --- ${TODSDB}
