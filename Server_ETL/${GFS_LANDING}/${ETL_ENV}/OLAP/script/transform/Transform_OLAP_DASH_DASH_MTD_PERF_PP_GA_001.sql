@@ -1,5 +1,5 @@
 /*#######################################################################
-#  Script        :  Transform_OLAP_DASH_DASH_MTD_PERF_PP_GA_CHNL_001.sql
+#  Script        :  Transform_OLAP_DASH_DASH_MTD_PERF_PP_GA_001.sql
 #  Project       :  DTAC - AEP
 #  Process name  :  DASH_MTD_PERF_PP_GA_CHNL
 #  Team          :  BI
@@ -8,7 +8,7 @@
 #  Description   :  Performanc Prepaid Revenue MTD
 #  --------------------------------------------------------------------
 #  Purpose       :  SQL Script to load T3-DASH
-#  Target Table  :  ${DB_AGG_DASH}.MTD_PERF_PP_GA_CHNL
+#  Target Table  :  ${DB_AGG_DASH}.MTD_PERF_PP_GA
 #  ---------------------------------------------------------------------
 #  DATABASE VARIABLES AND SUBSTITUTE VALUES
 #      ${DB_RUNNING}  =  VERTICA
