@@ -11,7 +11,7 @@ CREATE TABLE ${DB_DASH}.MTD_PERF_PP_USAG
     VC_USER int,
     DATA_USER int,
     MOU numeric(38,4),
-    DATA_MB numeric(38,4)
+    DATA_MB numeric(38,4),
 
     BUSINESS_DATE date NOT NULL,
     EXECUTION_ID int,
