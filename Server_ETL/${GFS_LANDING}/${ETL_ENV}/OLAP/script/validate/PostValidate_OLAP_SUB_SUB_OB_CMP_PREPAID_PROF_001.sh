@@ -8,6 +8,12 @@
 # Author         : Naruebej H.
 # Date Created   : 2020-11-06
 ##########################################################################################
+#  Change History:
+#  Date            Changed By                     Descriptions
+#  ---------------------------------------------------------------------------------------
+#  2023-04-04      Watcharin KO.                  Disabled check column LATEST_FREE_JAKWAN_DT
+##########################################################################################
+
 . ${HOME}/setpath.sh
 . ${PATH_OLAP_CONFIG}/Ebiz_OLAP_Global_Environment.ksh
 . ${PATH_OLAP_CONFIG}/Ebiz_OLAP_BILL_Configuration.ksh
@@ -49,9 +55,9 @@ punnarat@knowesis.com"
 
 ccto="dtn.aep@g-able.com,
 thanid.thampaisarn@dtac.co.th,
-manthana.thongkam@dtac.co.th,
-porntipS@dtac.co.th,
-jutharat.manassakorn@dtac.co.th"
+manthana.thongkam@dtac.co.th"
+#porntipS@dtac.co.th,
+#jutharat.manassakorn@dtac.co.th"
 
 bccto=""
 
@@ -167,7 +173,7 @@ AUTO_BORROW_FLG|AUTO_BORROW_FLG IS NOT NULL|Y
 SLNT_OUTG_DAY_BF_NBTC10GB|SLNT_OUTG_DAY_BF_NBTC10GB IS NOT NULL|Y
 DATA_REVN_LAST3M|DATA_REVN_LAST3M IS NOT NULL|Y
 NBTC_FREE10GB_RESULT_CD|NBTC_FREE10GB_RESULT_CD IS NOT NULL|N
-LATEST_FREE_JAKWAN_DT|LATEST_FREE_JAKWAN_DT IS NOT NULL|Y
+LATEST_FREE_JAKWAN_DT|LATEST_FREE_JAKWAN_DT IS NOT NULL|N
 CONSENT_NONTELCO_SERVICE|CONSENT_NONTELCO_SERVICE <> 'N/A'|Y
 LIFESTYLE_SEGMENT|LIFESTYLE_SEGMENT IS NOT NULL|Y
 OUTG_ACTV_DAY_L30D|OUTG_ACTV_DAY_L30D IS NOT NULL|Y
