@@ -26,6 +26,15 @@
 #  Kanokwan R.      2023-03-14         Initial Version
 #  ---------------------------------------------------------------------
 ########################################################################*/
+----------------------------------------------------------------------------------
+---- PRE-VALIDATE SOURCE TABLE : DAIL_PP_SUBR_GA -----
+-----------------------------------------------------------------------------------
+SELECT CASE WHEN CHECK_DATA = 0 THEN THROW_ERROR('DAIL_PP_SUBR_GA as of '||'${DATE_DATE}'||'  Data date not ready.') END
+FROM ( SELECT SUM(1) AS CHECK_DATA
+       FROM DTPVTA_DASH.DAIL_PP_SUBR_GA
+       WHERE SWON_DT = DATE '${DATE_DATE}'
+     ) DAIL_PP_SUBR_GA ;
+
 -----------------------------------------------------------
 -- CLEAR DATA --
 -----------------------------------------------------------
@@ -57,7 +66,8 @@ INSERT INTO ${DB_AGG_DASH}.DAIL_PERF_PP_GA_CHNL
  AP1D05_NEW_PORTIN_GA,
  AP30D_NEW_GA,
  AP30D_NEW_SALE_GA,
- AP30D_NEW_PORTIN_GA
+ AP30D_NEW_PORTIN_GA,
+ BUSINESS_DATE
 )
 SELECT SWON_DT AS DAY_ID
       ,CASE WHEN A.SIM_TYPE	IN ('Cambodia','Myanmar')	THEN 'Migrant SIM' 
@@ -82,6 +92,7 @@ SELECT SWON_DT AS DAY_ID
       ,SUM(COALESCE(A.AP30D_FLAG, 0)) AS AP30D_NEW_GA
       ,SUM(CASE	WHEN SWON_TYPE = 'Sale'    AND A.AP30D_FLAG = 1 THEN 1 ELSE 0 END) AS AP30D_NEW_SALE_GA
       ,SUM(CASE	WHEN SWON_TYPE = 'Port In' AND A.AP30D_FLAG = 1 THEN 1 ELSE 0 END) AS AP30D_NEW_PORTIN_GA
+      ,'${DATE_DATE}'::DATE AS BUSINESS_DATE	  
      
 FROM ${DB_AGG_DASH}.DAIL_PP_SUBR_GA AS A
 WHERE SWON_MNTH_ID = '${MONTH_ID}'
