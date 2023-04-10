@@ -26,10 +26,30 @@
 #  Kanokwan R.      2023-03-14         Initial Version
 #  ---------------------------------------------------------------------
 ########################################################################*/
+
+----------------------------------------------------------------------------------
+---- PRE-VALIDATE SOURCE TABLE : RPT_DAIL_IC_CALLER_GA -----
+-----------------------------------------------------------------------------------
+SELECT CASE WHEN CHECK_DATA = 0 THEN THROW_ERROR('RPT_DAIL_IC_CALLER_GA as of '||'${DATE_DATE}'||'  Data date not ready.') END
+FROM ( SELECT SUM(1) AS CHECK_DATA
+       FROM DTPVTA_DASH.RPT_DAIL_IC_CALLER_GA
+       WHERE DAY_ID = DATE '${DATE_DATE}'
+     ) RPT_DAIL_IC_CALLER_GA ;
+
+
+----------------------------------------------------------------------------------
+---- PRE-VALIDATE SOURCE TABLE : RPT_DAIL_IC_CALLER -----
+-----------------------------------------------------------------------------------
+SELECT CASE WHEN CHECK_DATA = 0 THEN THROW_ERROR('RPT_DAIL_IC_CALLER as of '||'${DATE_DATE}'||'  Data date not ready.') END
+FROM ( SELECT SUM(1) AS CHECK_DATA
+       FROM DTPVTA_DASH.RPT_DAIL_IC_CALLER
+       WHERE DAY_ID = DATE '${DATE_DATE}'
+     ) RPT_DAIL_IC_CALLER ;
+
 -----------------------------------------------------------
 -- CLEAR DATA --
 -----------------------------------------------------------
-SELECT DROP_PARTITIONS('${DB_AGG_DASH}.DAIL_PERF_PP_MKTSHARE',DATE '${DATE_DATE}'-2,DATE '${DATE_DATE}','true');
+SELECT DROP_PARTITIONS('${DB_AGG_DASH}.DAIL_PERF_PP_MKTSHARE','${DATE_DATE}','${DATE_DATE}','true');
 
 ------------------------------------------------------------------------------------------
 -- MARKET SHARE (IC Callers GA)
@@ -42,7 +62,8 @@ INSERT INTO ${DB_AGG_DASH}.DAIL_PERF_PP_MKTSHARE
  PROVINCE_EN,
  DTAC_GA_NSUBR,
  AIS_GA_NSUBR,
- TM_GA_NSUBR
+ TM_GA_NSUBR,
+ BUSINESS_DATE
 )
 SELECT IC.DAY_ID
 	 ,CAST('GA IC Caller' AS VARCHAR(100)) AS MKTSHARE_FLG
@@ -51,9 +72,10 @@ SELECT IC.DAY_ID
 	 ,SUM(DTAC_GA_NSUBR) AS DTAC_GA_NSUBR
 	 ,SUM(AIS_GA_NSUBR ) AS AIS_GA_NSUBR
 	 ,SUM(TM_GA_NSUBR  ) AS TM_GA_NSUBR
+	 ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
 
 FROM ${DB_AGG_DASH}.RPT_DAIL_IC_CALLER_GA AS IC
-WHERE IC.DAY_ID BETWEEN '${DATE_DATE}'::DATE -2 AND '${DATE_DATE}'::DATE  
+WHERE IC.DAY_ID = '${DATE_DATE}'::DATE 
 AND IC.PROVNC_NM <> 'UNKNOWN'
 GROUP BY 1, 2, 3, 4
 ;
@@ -69,7 +91,8 @@ INSERT INTO ${DB_AGG_DASH}.DAIL_PERF_PP_MKTSHARE
  PROVINCE_EN,
  DTAC_GA_NSUBR,
  AIS_GA_NSUBR,
- TM_GA_NSUBR
+ TM_GA_NSUBR,
+ BUSINESS_DATE
 )
 SELECT IC.DAY_ID
 	  ,'IC Caller' AS MKTSHARE_FLG
@@ -78,9 +101,10 @@ SELECT IC.DAY_ID
 	  ,SUM(DTAC_NSUBR) AS DTAC_NSUBR
 	  ,SUM(AIS_NSUBR ) AS AIS_NSUBR
 	  ,SUM(TM_NSUBR  ) AS TM_NSUBR
+	 ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
 
 FROM ${DB_AGG_DASH}.RPT_DAIL_IC_CALLER AS IC
-WHERE IC.DAY_ID BETWEEN '${DATE_DATE}'::DATE -2 AND '${DATE_DATE}'::DATE
+WHERE IC.DAY_ID = '${DATE_DATE}'::DATE
 AND IC.PROVNC_NM <>'UNKNOWN'
 GROUP BY 1, 2, 3, 4
 ;
