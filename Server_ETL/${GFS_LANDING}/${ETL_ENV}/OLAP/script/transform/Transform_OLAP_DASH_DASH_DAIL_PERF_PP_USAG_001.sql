@@ -26,11 +26,24 @@
 #  Kanokwan R.      2023-03-14         Initial Version
 #  ----------------------------------------------------------------------
 ########################################################################*/
--------------------------------------------------------------------------
--- CLEAR DATA --
--------------------------------------------------------------------------
 
-SELECT DROP_PARTITIONS('${DB_AGG_DASH}.DAIL_PERF_PP_USAG',DATE '${DATE_DATE}'-2,DATE '${DATE_DATE}','true');
+----------------------------------------------------------------------------------
+---- PRE-VALIDATE SOURCE TABLE : SNP_DAIL_SUBR_LOCN -----
+-----------------------------------------------------------------------------------
+SELECT CASE WHEN CHECK_DATA = 0 THEN THROW_ERROR('SNP_DAIL_SUBR_LOCN as of '||'${DATE_DATE}'||'  Data date not ready.') END
+FROM ( SELECT SUM(1) AS CHECK_DATA
+       FROM DTPVTA.SNP_DAIL_SUBR_LOCN
+       WHERE DT = DATE '${DATE_DATE}'
+     ) SNP_DAIL_SUBR_LOCN ;	
+	
+----------------------------------------------------------------------------------
+---- PRE-VALIDATE SOURCE TABLE : FCT_USG_DAIL -----
+-----------------------------------------------------------------------------------
+SELECT CASE WHEN CHECK_DATA = 0 THEN THROW_ERROR('FCT_USG_DAIL as of '||'${DATE_DATE}'||'  Data date not ready.') END
+FROM ( SELECT SUM(1) AS CHECK_DATA
+       FROM DTPVTA.FCT_USG_DAIL
+       WHERE DT = DATE '${DATE_DATE}'
+     ) FCT_USG_DAIL ;
 
 -------------------------------------------------------------------------
 -- MASTER
@@ -119,7 +132,33 @@ UNSEGMENTED ALL NODES
 -------------------------------------------------------------------------
 -- LOCATION
 -------------------------------------------------------------------------
-DROP TABLE IF EXISTS VOL_DAIL_SUBR_LOCN;
+CREATE LOCAL TEMP TABLE VOL_SNP_DAIL_SUBR_LOCN ON COMMIT PRESERVE ROWS AS 
+(
+	SELECT LOCN.DT
+		  ,LOCN.SUBR_ID
+	      ,CASE WHEN CAST(Trim(LOCN.L4W_PROVNC_CD) AS INT) > 0 THEN LOCN.L4W_PROVNC_CD
+	           	WHEN LOCN.SWON_LOCN_PRTNR_ID IS NOT NULL THEN LOCN.SWON_PROVNC_CD
+	           	WHEN COALESCE(LOCN.SIM_PROVNC_CD,'-1') <> '-1' THEN LOCN.SIM_PROVNC_CD
+	           	ELSE COALESCE(LOCN.L4W_PROVNC_CD ,'-1') 
+	       END AS PROVINCE_CD
+	      ,CASE WHEN CAST(Trim(LOCN.L4W_AMPHUR_CD) AS INT) > 0 THEN LOCN.L4W_AMPHUR_CD
+		        WHEN LOCN.SWON_LOCN_PRTNR_ID IS NOT NULL THEN LOCN.SWON_AMPHUR_CD
+		        WHEN COALESCE(LOCN.SIM_AMPHUR_CD,'-1') <> '-1' THEN LOCN.SIM_AMPHUR_CD
+		        ELSE COALESCE(LOCN.L4W_AMPHUR_CD,'-1') 
+	       END AS AMPHUR_CD
+	      ,CASE WHEN CAST(Trim(LOCN.L4W_TMBN_CD) AS INT) > 0 THEN LOCN.L4W_TMBN_CD
+		        WHEN LOCN.SWON_LOCN_PRTNR_ID IS NOT NULL THEN LOCN.SWON_TMBN_CD
+		        WHEN COALESCE(LOCN.SIM_TMBN_CD,'-1') <> '-1' THEN LOCN.SIM_TMBN_CD
+		        ELSE COALESCE(LOCN.L4W_TMBN_CD,'-1') 
+	       END AS TUMBON_CD
+
+	FROM ${DB_AGG}.SNP_DAIL_SUBR_LOCN LOCN  
+	WHERE SBSCRPN_CLASS_CD NOT IN ('V', 'S')
+	AND LOCN.DT BETWEEN '${DATE_DATE}'::DATE -2 AND '${DATE_DATE}'::DATE
+)
+SEGMENTED BY HASH(SUBR_ID, DT) ALL NODES
+;
+
 CREATE LOCAL TEMP TABLE VOL_DAIL_SUBR_LOCN ON COMMIT PRESERVE ROWS AS 
 (
 	SELECT LOCN.DT
@@ -130,34 +169,15 @@ CREATE LOCAL TEMP TABLE VOL_DAIL_SUBR_LOCN ON COMMIT PRESERVE ROWS AS
 		  ,B.TUMBON_EN
 		  ,D.SIM_TYPE
 
-	FROM ${DB_AGG}.SNP_DAIL_SUBR_LOCN LOCN
+	FROM VOL_SNP_DAIL_SUBR_LOCN LOCN
+	
 	LEFT JOIN TMP_SUBR_PROF AS D 
 	ON LOCN.SUBR_ID = D.SUBR_ID
+	
 	LEFT OUTER JOIN TEMP_CLSTR_MAST B
-	ON 
-	  CASE 
-		WHEN CAST(Trim(LOCN.L4W_PROVNC_CD) AS INT) > 0 THEN LOCN.L4W_PROVNC_CD
-		WHEN LOCN.SWON_LOCN_PRTNR_ID IS NOT NULL THEN LOCN.SWON_PROVNC_CD
-		WHEN COALESCE(LOCN.SIM_PROVNC_CD,'-1') <> '-1' THEN LOCN.SIM_PROVNC_CD
-		ELSE COALESCE(LOCN.L4W_PROVNC_CD ,'-1') 
-	  END = B.PROVINCE_CD
-	AND 
-	  CASE 
-		 WHEN CAST(Trim(LOCN.L4W_AMPHUR_CD) AS INT) > 0 THEN LOCN.L4W_AMPHUR_CD
-		 WHEN LOCN.SWON_LOCN_PRTNR_ID IS NOT NULL THEN LOCN.SWON_AMPHUR_CD
-		 WHEN COALESCE(LOCN.SIM_AMPHUR_CD,'-1') <> '-1' THEN LOCN.SIM_AMPHUR_CD
-		 ELSE COALESCE(LOCN.L4W_AMPHUR_CD,'-1') 
-	  END = B.AMPHUR_CD
-	AND 
-	  CASE 
-		 WHEN CAST(Trim(LOCN.L4W_TMBN_CD) AS INT) > 0 THEN LOCN.L4W_TMBN_CD
-		 WHEN LOCN.SWON_LOCN_PRTNR_ID IS NOT NULL THEN LOCN.SWON_TMBN_CD
-		 WHEN COALESCE(LOCN.SIM_TMBN_CD,'-1') <> '-1' THEN LOCN.SIM_TMBN_CD
-		 ELSE COALESCE(LOCN.L4W_TMBN_CD,'-1') 
-	  END = B.TUMBON_CD
-	  
-	WHERE SBSCRPN_CLASS_CD NOT IN ('V', 'S')
-	AND LOCN.DT BETWEEN '${DATE_DATE}'::DATE -2 AND '${DATE_DATE}'::DATE
+	ON  LOCN.PROVINCE_CD = B.PROVINCE_CD
+	AND LOCN.AMPHUR_CD = B.AMPHUR_CD
+	AND LOCN.TUMBON_CD = B.TUMBON_CD
 )
 SEGMENTED BY HASH(SUBR_ID, DT) ALL NODES
 ;
@@ -165,7 +185,6 @@ SEGMENTED BY HASH(SUBR_ID, DT) ALL NODES
 -------------------------------------------------------------------------
 -- USAGE 
 -------------------------------------------------------------------------
-DROP TABLE IF EXISTS VOL_FCT_USG_DAIL;
 CREATE LOCAL TEMP TABLE VOL_FCT_USG_DAIL ON COMMIT PRESERVE ROWS AS
 (
   SELECT A.DT
@@ -198,6 +217,11 @@ SEGMENTED BY HASH(SUBR_ID, DT) ALL NODES
 ;
 
 -------------------------------------------------------------------------
+-- CLEAR DATA --
+-------------------------------------------------------------------------
+SELECT DROP_PARTITIONS('${DB_AGG_DASH}.DAIL_PERF_PP_USAG',DATE '${DATE_DATE}'-2,DATE '${DATE_DATE}','true');
+
+-------------------------------------------------------------------------
 -- INSERT INTO TARGET TABLE : DAIL_PERF_PP_USAG
 -------------------------------------------------------------------------
 INSERT INTO ${DB_AGG_DASH}.DAIL_PERF_PP_USAG
@@ -211,7 +235,8 @@ INSERT INTO ${DB_AGG_DASH}.DAIL_PERF_PP_USAG
  VC_USER,
  DATA_USER,
  MOU,
- DATA_MB
+ DATA_MB,
+ BUSINESS_DATE
 )
 SELECT A.DT AS DAY_ID
 	  ,A.SUBR_TYPE AS ACCT_TYPE
@@ -223,6 +248,7 @@ SELECT A.DT AS DAY_ID
 	  ,SUM(A.DATA_USER) AS DATA_USER
 	  ,SUM(A.MOU) AS MOU
 	  ,SUM(A.DATA_MB) AS DATA_MB
+	  ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
 	
 FROM VOL_FCT_USG_DAIL AS A
 INNER JOIN VOL_DAIL_SUBR_LOCN AS E 
