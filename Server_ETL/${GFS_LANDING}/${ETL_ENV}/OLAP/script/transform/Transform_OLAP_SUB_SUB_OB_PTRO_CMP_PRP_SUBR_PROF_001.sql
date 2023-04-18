@@ -31,6 +31,7 @@
 #  1.6          KANOKWAN R.        2022-12-07       Drop column CONSENT_NONTELCO_SERVICE 
 #                                                    Add Column CONSENT_NONTELCO_DTAC_STAT ,CONSENT_NONTELCO_AFFILIATE_STAT
 #  1.7          Naruebej H.        2023-01-24       Change method for get MAX(OPERATION_MNTH) FROM ${DB_AGG_MN}.MN_DAA_SPECIAL_OFFER)
+#  1.8          Weerasak M.        2023-04-18       Add criteria to include segment Silent OUTG day > 90 for column CMP_CHURN_SEGMENT_FLG
 ########################################################################
 ***********************************************************************/
 
@@ -516,9 +517,10 @@ LIMIT 1 OVER (PARTITION BY A.SUBR_ID ORDER BY A.DT ASC)
 
 CREATE LOCAL TEMPORARY TABLE VOL_DAIL_SLNT ON COMMIT PRESERVE ROWS AS (
 SELECT A.SUBR_ID 
-, CASE WHEN (DATE'${DATE_DATE}'  - SLNT_2WAY_LATEST_ACTY_DT ) >  (90 - (LAST_DAY(ADD_MONTHS(DATE'${DATE_DATE}' ,1)) - DATE'${DATE_DATE}' )) 
+, CASE WHEN ((DATE'${DATE_DATE}'  - SLNT_2WAY_LATEST_ACTY_DT ) >  (90 - (LAST_DAY(ADD_MONTHS(DATE'${DATE_DATE}' ,1)) - DATE'${DATE_DATE}' )) 
 AND B.SBSCRPN_IN_SE_DT::DATE > LAST_DAY(DATE'${DATE_DATE}' )
-AND (DATE'${DATE_DATE}'  - COALESCE(SLNT_OUTG_LATEST_ACTY_DT,FIRST_SWTCH_ON_DT)::date) > 30
+AND (DATE'${DATE_DATE}'  - COALESCE(SLNT_OUTG_LATEST_ACTY_DT,FIRST_SWTCH_ON_DT)::date) > 30)
+OR (DATE'${DATE_DATE}'  - COALESCE(SLNT_OUTG_LATEST_ACTY_DT,FIRST_SWTCH_ON_DT)::date) > 90
 THEN 'Y' ELSE 'N' END AS CMP_CHURN_SEGMENT_FLG
 from ${DB_AGG}.SNP_DAIL_SLNT A
 JOIN ${DB_COMMON}.SUB_D_PROFILE_SUBSCRIPTION_DAILY B
