@@ -31,6 +31,9 @@
 #  1.6          KANOKWAN R.        2022-12-07       Drop column CONSENT_NONTELCO_SERVICE 
 #                                                    Add Column CONSENT_NONTELCO_DTAC_STAT ,CONSENT_NONTELCO_AFFILIATE_STAT
 #  1.7          Naruebej H.        2023-01-24       Change method for get MAX(OPERATION_MNTH) FROM ${DB_AGG_MN}.MN_DAA_SPECIAL_OFFER)
+#  1.8          Naruebej H.        2023-04-04      Midofied retrieving data method
+#                                                    1. from MN_DAA_SPECIAL_OFFER table by add [AND DATE'${DATE_DATE}' +2 BETWEEN DAA.PERIOD_STRT_DT AND DAA.PERIOD_END_DT] codition 
+#                                                    2. from MN_MODEL_PP2PO_RPA table by add AND DATE'${DATE_DATE}' +2 BETWEEN EFFECTIVE_DT AND EXPIRED_DT
 ########################################################################
 ***********************************************************************/
 
@@ -190,8 +193,9 @@ FROM ${DB_AGG_MN}.MN_DAA_SPECIAL_OFFER AS A
 --WHERE A.OPERATION_MNTH = B.OPERATION_MNTH
 --AND A.PERIOD_STRT_DT = B.PERIOD_STRT_DT
 --AND COALESCE(A.CRTD_DTTM, A.PERIOD_STRT_DT) = B.CRTD_DTTM
-WHERE A.OPERATION_MNTH  = TO_CHAR(DATE'${DATE_DATE}','YYYYMM')::INT
-AND DATE'${DATE_DATE}' BETWEEN A.PERIOD_STRT_DT AND A.PERIOD_END_DT
+--WHERE A.OPERATION_MNTH  = TO_CHAR(DATE'${DATE_DATE}','YYYYMM')::INT
+WHERE A.OPERATION_MNTH  = (SELECT MAX(OPERATION_MNTH) FROM ${DB_AGG_MN}.MN_DAA_SPECIAL_OFFER)
+AND DATE'${DATE_DATE}'+2 BETWEEN A.PERIOD_STRT_DT AND A.PERIOD_END_DT
 )
 ;
 
@@ -412,6 +416,7 @@ JOIN ${DB_AGG_MN}.MN_MODEL_PP2PO_RPA AS A
 ON SBR.SUBR_ID = A.SUBR_ID
 --WHERE A.MNTH_ID = '${G_MNTH}'
 WHERE CAST(to_char(CRTD_DTTM,'YYYYMM') as INT) BETWEEN CAST(to_char(ADD_MONTHS(DATE'${DATE_DATE}',-1),'YYYYMM') AS INT) and CAST(to_char(DATE'${DATE_DATE}','YYYYMM') AS INT)
+AND DATE'${DATE_DATE}' +2 BETWEEN EFFECTIVE_DT AND EXPIRED_DT
 LIMIT 1 OVER(PARTITION BY A.SUBR_ID ORDER BY CRTD_DTTM DESC)
 ) SEGMENTED BY HASH(SUBR_ID) ALL NODES;
 
