@@ -24,6 +24,7 @@
 -- Change Date  Changed By             Change Description
 -- -----------  ---------------------  ---------------------------------------------------------------------------------
 -- 25-10-2021	Maytavee J.            Change source to Pelatro	
+-- 04-04-2034   Naruebej H.            Modify MN_MODEL_PP2PO_RPA condition, Add AND DATE_DATE BETWEEN RPT.EFFECTIVE_DT AND RPT.EXPIRED_DT
 -- =====================================================================================================================
 
 
@@ -511,6 +512,7 @@ FROM  TMP_SIFT_RESP AS RESP
 INNER JOIN ${DB_AGG_MN}.MN_MODEL_PP2PO_RPA  AS RPT 
 	ON RESP.SUBSCRIBER_ID = RPT.SUBR_ID
 	AND CAST(RESP.CREATED_TIME AS DATE) > CAST(RPT.CRTD_DTTM AS DATE)
+	AND '${DATE_DATE}'::DATE +1 BETWEEN RPT.EFFECTIVE_DT AND RPT.EXPIRED_DT
 WHERE 1=1
 LIMIT 1 OVER(PARTITION BY RESP.FLOW_ID , RESP.TRANSACTION_ID ORDER BY RPT.CRTD_DTTM DESC)
 SEGMENTED BY HASH (FLOW_ID,TRANSACTION_ID) ALL NODES;
