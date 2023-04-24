@@ -44,6 +44,7 @@
 #                                                                CONSENT_NONTELCO_DTAC_STAT,CONSENT_NONTELCO_AFFILIATE_STAT	
 #  12.0       Naruebej H.          2023-01-23     Midofy COALESCE(CRTD_DTTM, PERIOD_STRT_DT) DESC to LIMIT 1 OVER(PARTITION BY OPERATION_MNTH,SUBR_ID ORDER BY COALESCE(CRTD_DTTM, PERIOD_STRT_DT) DESC, PERIOD_STRT_DT DESC)
 #  13.0       Krailas S.           21-02-2023     Add Column  : ACTV_CITRINE_FLG
+#  14.0       Naruebej H.          2023-04-04     Midofy MN_DAA_SPECIAL_OFFER by add [AND DATE'${MONTH_LDATE}' BETWEEN DAA.PERIOD_STRT_DT AND DAA.PERIOD_END_DT] codition 
 ########################################################################*/
 
 -- Find a SOS amount of customer which have switch off before end of month
@@ -113,8 +114,10 @@ SELECT SUBR_ID,
    SOS_MAX
 FROM ${DB_AGG_MN}.MN_DAA_SPECIAL_OFFER AS DAA   ----- don't have table in TC
 WHERE DAA.OPERATION_MNTH = '${MONTH_ID}'
+AND DATE'${MONTH_LDATE}'::DATE BETWEEN DAA.PERIOD_STRT_DT AND DAA.PERIOD_END_DT
 LIMIT 1 OVER(PARTITION BY OPERATION_MNTH,SUBR_ID ORDER BY COALESCE(CRTD_DTTM, PERIOD_STRT_DT) DESC, PERIOD_STRT_DT DESC)
 );
+
 
 DROP TABLE IF EXISTS ${DB_STAGE}.TEMP_SNP_DAIL_SUBR_PROFL ;
 
