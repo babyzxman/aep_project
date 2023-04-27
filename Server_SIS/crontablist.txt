@@ -89,7 +89,7 @@
 02-59/20,59  11-12  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_NONCDR_CBSQUERYMOVE.crontablist
 03-59/20,59  00-01  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_NONCDR_DMS.crontablist
 04-59/20,59  00-06  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_NONCDR_INTC.crontablist
-05-59/20,59  01-04  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_NONCDR_SIFT.crontablist
+#05-59/20,59  01-04  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_NONCDR_SIFT.crontablist
 10         08-18/2  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_NONCDR_TARGETSUBR.crontablist
 
 00-59/20,59  00-23  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_CDR_OTHER2.crontablist
