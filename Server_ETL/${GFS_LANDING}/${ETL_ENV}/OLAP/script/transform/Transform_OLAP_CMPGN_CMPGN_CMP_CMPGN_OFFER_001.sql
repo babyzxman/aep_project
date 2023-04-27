@@ -24,6 +24,11 @@
 ---------------------------------------------------------------------------------------------------------
 -- INSERT TO TEMP OUTPUT TABLE
 ---------------------------------------------------------------------------------------------------------
+/*
+----------------------------------------
+Obsoleted SIF SOURCE FILE on 2023-04-27
+Ref#SR124300
+----------------------------------------
 INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
 (
        CMPGN_OFFER_ID
@@ -106,3 +111,7 @@ SELECT OFFER_ID AS CMPGN_OFFER_ID
 FROM ${DB_ODS}.DIM_CMP_SIFT_OFFER_MASTER
 WHERE FILE_DATE  = '${DATE_DATE}'::DATE ;
 
+----------------------------------------
+*/
+
+SELECT CURRENT_DATE();
