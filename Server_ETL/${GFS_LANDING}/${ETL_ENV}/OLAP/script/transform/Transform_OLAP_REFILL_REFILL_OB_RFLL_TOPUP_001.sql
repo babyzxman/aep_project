@@ -22,6 +22,7 @@
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Apicharn.L            2020-10-08      Initial Version
+#  2.0       NathawootK.           2023-01-31      Edit cloumn CALL_STRT_DTTM
 #  ---------------------------------------------------------------------
 ########################################################################*/ 
 
@@ -105,7 +106,7 @@ JOIN
 SELECT
   SUBR_NUMB,
   ORGT_CELL_ID,
-  TO_TIMESTAMP(CONCAT(CALL_STRT_DATE,CALL_STRT_TIME),'YYYY-MM-DDHHMISS') CALL_STRT_DTTM
+  cast(CALL_STRT_DATE||' '||cast(lpad(cast(CALL_STRT_TIME as varchar(6)),6,'0') AS time) as timestamp) as CALL_STRT_DTTM
   FROM   ${DB_COMMON}.REFILL_T_TOPUP_USSD A
 WHERE CALL_STRT_DATE::DATE  BETWEEN '${DATE_DATE}'::DATE  - INTERVAL'2' DAY AND '${DATE_DATE}'::DATE 
 ) B
