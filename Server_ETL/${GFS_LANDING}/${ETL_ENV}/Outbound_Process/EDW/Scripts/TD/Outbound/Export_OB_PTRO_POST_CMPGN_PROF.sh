@@ -14,6 +14,7 @@
 #                                    : Modify 1 column  : Change column CONSENT_NONTELCO_SERVICE to CONSENT_NONTELCO_DTAC_STAT
 # 2023-02-13 Weerasak M.     Pelatro : Add 1 New Column : BAR_PROFILE
 #                                    : Drop 11 Column : OFFER_C_PKGGRP_1, OFFER_C_PKGCD_1, SEGMENT_C_TYPE, MODEL_PKG_CD_1, OFFER_R_PKGGRP_1, OFFER_R_PKGCD_1, SEGMENT_R_TYPE, MODEL_PKG_CD_2, OFFER_ONTOP_C_PKGCD_1, NEXT_UPSELL_PKG_FLG, OFFER_ONTOP_R_PKGCD_1
+# 2023-03-31 Weerasak M.     Pelatro : Add 6 New Column : OFFER_UP_PKGGRP_4, OFFER_UP_PKGGRP_5, BEST_SELLER_VC_1_PKGCD, BEST_SELLER_VC_2_PKGCD, BEST_SELLER_DATA_1_PKGCD, BEST_SELLER_DATA_2_PKGCD
 ##################################################################################################
 #PDUVREDW --- ${TGTVDB}
 #PDUVRCMN --- ${TODSDB}
@@ -247,12 +248,12 @@ do
         A.OFFER_ONTOP_R_PKGCD_4,
         A.CONSENT_NONTELCO_AFFILIATE_STAT,
         A.BAR_PROFILE,
-        '' AS DUMMY133,
-        '' AS DUMMY134,
-        '' AS DUMMY135,
-        '' AS DUMMY136,
-        '' AS DUMMY137,
-        '' AS DUMMY138,
+        A.OFFER_UP_PKGGRP_4,
+        A.OFFER_UP_PKGGRP_5,
+        A.BEST_SELLER_VC_1_PKGCD,
+        A.BEST_SELLER_VC_2_PKGCD,
+        A.BEST_SELLER_DATA_1_PKGCD,
+        A.BEST_SELLER_DATA_2_PKGCD,
         '' AS DUMMY139,
 		'' AS DUMMY140,
 		'' AS DUMMY141,

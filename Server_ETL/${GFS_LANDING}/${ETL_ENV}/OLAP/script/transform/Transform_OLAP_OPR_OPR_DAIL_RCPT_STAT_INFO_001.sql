@@ -40,6 +40,7 @@
 #  ---------------------------------------------------------------------
 #  1.0       Chusakulchat R.       17-11-2020      Initial Version
 #  2.0       Naruebej H.           14-03-2023      Add Bank Code, Bank Nm column
+#  3.0       Watcharin Ko.         18-04-2023      Change VAT_LOC_PAYSBY_1 to VAT_LOC_DTAC_1
 ########################################################################
 ***********************************************************************/
 --EXT
@@ -95,7 +96,7 @@ SELECT
   ,E.SRC_TRANS_OPER_ID
   ,E.SRC_FLAG
   ,CASE WHEN CAST(E.CREATE_DATE AS DATE) >= DATE '2019-06-01' AND SUBSTR(E.RECEIPT_NO,3,2) ='12' THEN  '01' ELSE SUBSTR(E.RECEIPT_NO,3,2) END AS ISSUE_CO_PARTY_ID
-  ,REGEXP_SUBSTR(EXT_ATTR,'("[Bb][Aa][Nn][Kk]_*[Cc][Oo][Dd][Ee]":")([0-9][0-9]*)',1,1,'b',2) AS BANK_CD
+  ,REGEXP_SUBSTR(EXT_ATTR,'("[Bb][Aa][Nn][Kk]_*[Cc][Oo][Dd][Ee]":")([A-Za-z0-9\-_][A-Za-z0-9\-_]*)',1,1,'b',2) AS BANK_CD
 FROM  ${DB_BASE}.DWR_CBS_AR_CUST_EXT_PRINT_SRC AS E
 WHERE SUBSTR(E.RECEIPT_NO,1,2) IN ('PR','RE' ,'PS' ,'PD')
 AND   CAST(E.CREATE_DATE AS DATE ) = DATE '${DATE_DATE}'
@@ -162,7 +163,7 @@ SELECT
   ,CASE WHEN E.SRC_FLAG = 'CBS' THEN CASE WHEN CAST(E.CREATE_DATE AS DATE) >= DATE '2019-06-01' AND SUBSTR(E.RECEIPT_NO,3,2) ='12' THEN '01' ELSE SUBSTR(E.RECEIPT_NO,3,2) END  
         ELSE SUBSTR(E.RECEIPT_NO,4,2)
    END AS ISSUE_CO_PARTY_ID
-   ,REGEXP_SUBSTR(EXT_ATTR,'("[Bb][Aa][Nn][Kk]_*[Cc][Oo][Dd][Ee]":")([0-9][0-9]*)',1,1,'b',2) AS BANK_CD
+   ,REGEXP_SUBSTR(EXT_ATTR,'("[Bb][Aa][Nn][Kk]_*[Cc][Oo][Dd][Ee]":")([A-Za-z0-9\-_][A-Za-z0-9\-_]*)',1,1,'b',2) AS BANK_CD
 FROM  ${DB_BASE}.DWR_CBS_AR_CUST_EVC_PRINT_SRC E
 WHERE CAST(E.CREATE_DATE AS DATE ) = DATE '${DATE_DATE}'
 ) SEGMENTED BY HASH(RECEIPT_NO ,COMP_CD ,ACCT_ID ,CHANNEL_ID ,PAYMENT_METHOD ,SRC_TRANS_DEPT_ID ,TRANS_TYPE ,SRC_TRANS_DATE ,DOCUMENT_TYPE) ALL NODES;
@@ -295,7 +296,7 @@ SELECT
    END AS RECEIPT_NO_32
   ,V.ENTRY_DATE
   ,V.TRANS_TYPE AS LOG_REQUEST_TRANS_TYPE
-  ,REGEXP_SUBSTR(E.EXT_ATTR,'("[Bb][Aa][Nn][Kk]_*[Cc][Oo][Dd][Ee]":")([0-9][0-9]*)',1,1,'b',2) AS BANK_CD
+  ,REGEXP_SUBSTR(E.EXT_ATTR,'("[Bb][Aa][Nn][Kk]_*[Cc][Oo][Dd][Ee]":")([A-Za-z0-9\-_][A-Za-z0-9\-_]*)',1,1,'b',2) AS BANK_CD
 FROM ${DB_BASE}.DWR_CBS_AR_CUST_EXT_PRINT_SRC E
 INNER JOIN VOL_VPO_VPP V
 ON  V.RECEIPT_NO = E.RECEIPT_NO
@@ -366,7 +367,8 @@ SELECT
   ,E.COMP_CD        AS COMP_CODE
   ,E.ISSUE_CO_PARTY_ID
   ,E.ACCT_ID
-  ,${DB_BASE}.SECUREACCESS('AlphaNumeric', E.MSISDN) AS MSISDN
+ -- ,${DB_BASE}.SECUREACCESS('AlphaNumeric', E.MSISDN) AS MSISDN
+  ,VoltageSecureAccess(E.MSISDN USING PARAMETERS config_dfs_path='/voltagesecure/conf'::varchar(1024),format='AlphaNumeric'::varchar(1024)) MSISDN 
   ,'N' AS CRTD_STS
   ,CASE WHEN E.TRANS_TYPE IN ('PRD','RCG') THEN 8
         WHEN E.TRANS_TYPE IN ('CPV', 'VPO', 'VPP','CPD') THEN 9
@@ -576,7 +578,8 @@ SELECT
              INSTR(E.EXT_ATTR, CHR(34) || 'ACCT_CODE' || CHR(34),1, 1) - 13)
         ELSE NULL
    END ACCT_ID
-  ,${DB_BASE}.SECUREACCESS('AlphaNumeric', E.MSISDN) AS MSISDN
+ -- ,${DB_BASE}.SECUREACCESS('AlphaNumeric', E.MSISDN) AS MSISDN
+  ,VoltageSecureAccess(E.MSISDN USING PARAMETERS config_dfs_path='/voltagesecure/conf'::varchar(1024),format='AlphaNumeric'::varchar(1024)) MSISDN 
   ,'N'         AS CRTD_STS
   ,7           AS PMT_STAT_TYPE_CD
   ,'Void'      AS PMT_STAT_TYPE_NM
@@ -753,7 +756,8 @@ SELECT
   ,E.COMP_CD        AS COMP_CODE
  , E.ISSUE_CO_PARTY_ID
   ,E.ACCT_ID
-  ,${DB_BASE}.SECUREACCESS('AlphaNumeric', E.MSISDN) AS MSISDN
+ -- ,${DB_BASE}.SECUREACCESS('AlphaNumeric', E.MSISDN) AS MSISDN
+  ,VoltageSecureAccess(E.MSISDN USING PARAMETERS config_dfs_path='/voltagesecure/conf'::varchar(1024),format='AlphaNumeric'::varchar(1024)) MSISDN 
   ,'N' AS CRTD_STS
   ,CASE WHEN E.TRANS_TYPE IN ('PRD', 'RRP', 'DRT') THEN 8
         WHEN E.TRANS_TYPE IN ('CPV', 'VPO', 'VPP','CPD') THEN 9
@@ -859,7 +863,8 @@ LEFT JOIN ${DB_BASE}.DWR_CBS_AR_DIC_PAYMENT_METHOD AS DP
 LEFT JOIN VOL_BME_ORG AS BME_ORG
   ON E.SRC_TRANS_DEPT_ID  = BME_ORG.ORGNAME
   AND E.COMP_CD = BME_ORG.COMP_CD
-  AND BME_ORG.FIELDNAME = 'VAT_LOC_PAYSBY_1'
+--AND BME_ORG.FIELDNAME = 'VAT_LOC_PAYSBY_1'
+  AND BME_ORG.FIELDNAME = 'VAT_LOC_DTAC_1'
 
 LEFT JOIN ${DB_BASE}.DWR_CBS_AR_DIC_TRX_TYPE AS K
   ON  E.TRANS_TYPE = K.TRANS_TYPE
@@ -947,7 +952,8 @@ SELECT
   ,E.COMP_CD        AS COMP_CODE
   ,E.ISSUE_CO_PARTY_ID
   ,E.ACCT_ID
-  ,${DB_BASE}.SECUREACCESS('AlphaNumeric', E.MSISDN) AS MSISDN
+ -- ,${DB_BASE}.SECUREACCESS('AlphaNumeric', E.MSISDN) AS MSISDN
+  ,VoltageSecureAccess(E.MSISDN USING PARAMETERS config_dfs_path='/voltagesecure/conf'::varchar(1024),format='AlphaNumeric'::varchar(1024)) MSISDN 
   ,'N' AS CRTD_STS
   ,CASE WHEN E.TRANS_TYPE IN ('RRP','DRT') THEN 8
         WHEN E.TRANS_TYPE IN ('CPA','CRT') THEN 9
@@ -1054,7 +1060,8 @@ LEFT JOIN ${DB_BASE}.DWR_CBS_AR_DIC_PAYMENT_METHOD AS DP
 LEFT JOIN VOL_BME_ORG AS BME_ORG
   ON E.SRC_TRANS_DEPT_ID  = BME_ORG.ORGNAME
   AND E.COMP_CD = BME_ORG.COMP_CD
-  AND BME_ORG.FIELDNAME = 'VAT_LOC_PAYSBY_1'
+--AND BME_ORG.FIELDNAME = 'VAT_LOC_PAYSBY_1'
+  AND BME_ORG.FIELDNAME = 'VAT_LOC_DTAC_1'
 
 LEFT JOIN ${DB_BASE}.DWR_CBS_AR_DIC_TRX_TYPE AS K
   ON  E.TRANS_TYPE = K.TRANS_TYPE
@@ -1091,5 +1098,6 @@ UPDATE ${DB_STAGE}.${RTG_TABLE_NAME}
 FROM  ${DB_BASE}.DWR_CBS_AR_CUST_ABB2COMP
 WHERE PMT_RCPT_HOST_NUM  =  NEW_RECEIPT_NO
  AND CAST(CRTD_DATE AS DATE) = DATE '${DATE_DATE}';
+
 
 
