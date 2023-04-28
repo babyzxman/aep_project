@@ -24,7 +24,7 @@ NEXT_DATA_DATE=$(date -d "${DATA_DATE} + 1 day" +'%Y%m%d')
 
 CheckFlag="Y"
 ##-- CHECK ODS TABLE FILE_DATE=BUSINESS_DATE
-OdsTable="DIM_CMP_SIFT_PROGRAM_MASTER"
+OdsTable=""
 
 for Table in ${OdsTable}
 do
