@@ -32,7 +32,7 @@
 -----------------------------------------------------------------------------------
 SELECT CASE WHEN CHECK_DATA = 0 THEN THROW_ERROR('RPT_DAIL_IC_CALLER_GA as of '||'${DATE_DATE}'||'  Data date not ready.') END
 FROM ( SELECT SUM(1) AS CHECK_DATA
-       FROM DTPVTA_DASH.RPT_DAIL_IC_CALLER_GA
+       FROM ${DB_AGG_DASH}.RPT_DAIL_IC_CALLER_GA
        WHERE DAY_ID = DATE '${DATE_DATE}'
      ) RPT_DAIL_IC_CALLER_GA ;
 
@@ -42,7 +42,7 @@ FROM ( SELECT SUM(1) AS CHECK_DATA
 -----------------------------------------------------------------------------------
 SELECT CASE WHEN CHECK_DATA = 0 THEN THROW_ERROR('RPT_DAIL_IC_CALLER as of '||'${DATE_DATE}'||'  Data date not ready.') END
 FROM ( SELECT SUM(1) AS CHECK_DATA
-       FROM DTPVTA_DASH.RPT_DAIL_IC_CALLER
+       FROM ${DB_AGG_DASH}.RPT_DAIL_IC_CALLER
        WHERE DAY_ID = DATE '${DATE_DATE}'
      ) RPT_DAIL_IC_CALLER ;
 
@@ -54,7 +54,8 @@ SELECT DROP_PARTITIONS('${DB_AGG_DASH}.DAIL_PERF_PP_MKTSHARE','${DATE_DATE}','${
 ------------------------------------------------------------------------------------------
 -- MARKET SHARE (IC Callers GA)
 ------------------------------------------------------------------------------------------
-INSERT INTO ${DB_AGG_DASH}.DAIL_PERF_PP_MKTSHARE
+--INSERT INTO ${DB_AGG_DASH}.DAIL_PERF_PP_MKTSHARE
+INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
 (
  DAY_ID,
  MKTSHARE_FLG,
@@ -78,12 +79,14 @@ FROM ${DB_AGG_DASH}.RPT_DAIL_IC_CALLER_GA AS IC
 WHERE IC.DAY_ID = '${DATE_DATE}'::DATE 
 AND IC.PROVNC_NM <> 'UNKNOWN'
 GROUP BY 1, 2, 3, 4
+ORDER BY 1, 2, 3, 4
 ;
 
 ------------------------------------------------------------------------------------------
 -- MARKET SHARE (IC Callers)
 ------------------------------------------------------------------------------------------
-INSERT INTO ${DB_AGG_DASH}.DAIL_PERF_PP_MKTSHARE
+--INSERT INTO ${DB_AGG_DASH}.DAIL_PERF_PP_MKTSHARE
+INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
 (
  DAY_ID,
  MKTSHARE_FLG,
@@ -107,4 +110,5 @@ FROM ${DB_AGG_DASH}.RPT_DAIL_IC_CALLER AS IC
 WHERE IC.DAY_ID = '${DATE_DATE}'::DATE
 AND IC.PROVNC_NM <>'UNKNOWN'
 GROUP BY 1, 2, 3, 4
+ORDER BY 1, 2, 3, 4
 ;

@@ -21,6 +21,7 @@
 #  1.0       Anon Y.            2020-07-23            Initial Version
 #  2.0       Sasipin S.         2021-09-15            Checnge script name and add external table
 #  3.0       Watcharin Ko.      2021-10-11            Add REFRESH Statement
+#  4.0       Kanokwan R.        2023-04-25         Add Step : Exclude call from INN and some mobile numbers
 ########################################################################
 -------------------------------------------------------------*/
 
@@ -83,6 +84,11 @@ WHERE NAIU.NTWK_ACTY_START_DT = date_sub('${DATE_DATE}',2)
 	AND CO.NTWK_SRC_CD IN ('0001','0004','0042','0041','0099','0048','0002','0012','0043')
 	AND LENGTH(NAIU.ORIGNG_SRVC_NUM_VAL) = 11
 	AND EX.MSISDN IS NULL
+	
+    /* Exclude call from INN and some mobile numbers */
+    AND NOT((NAIU.INCMNG_OUTGNG_IND = 'Outgoing' AND NAIU.ACCT_ID = 683596439)
+            OR NAIU.ORIGNG_SRVC_NUM_VAL IN ('NhRHnNCpDw5g','F5hCoSRfwpro','6PpBeUQHnjSQ','8h37SnYcJMd','nKXCOb1WPDp','RJeKbpkvyZU','IBzuTgiImgF',
+                                            '8aRcpO6tLEV','79b5nz1Jq5a','PeiYDN6SAlt','KMs3kAJcc8N'))
 	GROUP BY 1,2,3 ;
 
 INSERT INTO DTPHTT.TMP_IC_CALLER
@@ -113,6 +119,11 @@ WHERE NAIU.NTWK_ACTY_START_DT = DATE_SUB('${DATE_DATE}',2)
 	AND CI.NTWK_SRC_CD IN ('0001','0004','0042','0041','0099','0048','0002','0012','0043')
 	AND LENGTH(NAIU.TRMNTNG_NMBR) = 11
 	AND EX.MSISDN IS NULL
+
+    /* Exclude call from INN and some mobile numbers */
+    AND NOT((NAIU.INCMNG_OUTGNG_IND = 'Outgoing' AND NAIU.ACCT_ID = 683596439)
+            OR NAIU.ORIGNG_SRVC_NUM_VAL IN ('NhRHnNCpDw5g','F5hCoSRfwpro','6PpBeUQHnjSQ','8h37SnYcJMd','nKXCOb1WPDp','RJeKbpkvyZU','IBzuTgiImgF',
+                                            '8aRcpO6tLEV','79b5nz1Jq5a','PeiYDN6SAlt','KMs3kAJcc8N'))
 GROUP BY 1,2,3 ;
 
 REFRESH ${DB_STAGE}.TMP_IC_CALLER;

@@ -27,6 +27,7 @@
 #  2.0       Watcharin Ko.         2021-10-11         Add REFRESH Statement
 #  3.0       Naruebej H.           2022-02-21         Add valid_msisdn_flag column
 #  4.0       Sunisa N.             2022-03-26         Add column INCMNG_OUTGNG_IND
+#  5.0       Kanokwan R.           2023-04-25         Add Step : Exclude call from INN and some mobile numbers
 #  ---------------------------------------------------------------------
 ######################################################################## */
 SET MEM_LIMIT=10gb;
@@ -132,6 +133,11 @@ AND   NAIU.SBSCRPN_ID IS NOT NULL  /*Defect NAIU.SBSCRPN_ID is not correct*/
 -- AND   LOGIC.SUBR_ID IS NOT NULL    /*Defect NAIU.SBSCRPN_ID is not correct*/
 AND   NAIU.ORIGNG_SRVC_NUM_VAL NOT IN (SELECT MSISDN FROM DTPV2HTB.EXCLUDE_IC_MSISDN)
 AND   NAIU.TRMNTNG_NMBR NOT IN (SELECT MSISDN FROM DTPV2HTB.EXCLUDE_IC_MSISDN)
+
+/* Exclude call from INN and some mobile numbers */
+AND   NOT((NAIU.INCMNG_OUTGNG_IND = 'Outgoing' AND NAIU.ACCT_ID = 683596439)
+          OR NAIU.ORIGNG_SRVC_NUM_VAL IN ('NhRHnNCpDw5g','F5hCoSRfwpro','6PpBeUQHnjSQ','8h37SnYcJMd','nKXCOb1WPDp','RJeKbpkvyZU','IBzuTgiImgF',
+                                          '8aRcpO6tLEV','79b5nz1Jq5a','PeiYDN6SAlt','KMs3kAJcc8N'))
 ) ; --165,575,158
 
 REFRESH ${DB_STAGE}.TEMP_IC_CALLER_DAIL_00;
@@ -207,6 +213,11 @@ AND CI.NTWK_SRC_CD IN ('0001','0004','0042','0041','0099','0002','0012','0043')
 --  AND   LOGIC.SUBR_ID IS NOT NULL   /*Defect NAIU.SBSCRPN_ID is not correct*/
 AND   NAIU.ORIGNG_SRVC_NUM_VAL NOT IN (SELECT MSISDN FROM DTPV2HTB.EXCLUDE_IC_MSISDN)
 AND   NAIU.TRMNTNG_NMBR NOT IN (SELECT MSISDN FROM DTPV2HTB.EXCLUDE_IC_MSISDN)
+
+/* Exclude call from INN and some mobile numbers */
+AND   NOT((NAIU.INCMNG_OUTGNG_IND = 'Outgoing' AND NAIU.ACCT_ID = 683596439)
+          OR NAIU.ORIGNG_SRVC_NUM_VAL IN ('NhRHnNCpDw5g','F5hCoSRfwpro','6PpBeUQHnjSQ','8h37SnYcJMd','nKXCOb1WPDp','RJeKbpkvyZU','IBzuTgiImgF',
+                                          '8aRcpO6tLEV','79b5nz1Jq5a','PeiYDN6SAlt','KMs3kAJcc8N'))
 ) ;--162,693,544
 
 REFRESH ${DB_STAGE}.TEMP_IC_CALLER_DAIL_02;
