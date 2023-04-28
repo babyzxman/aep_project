@@ -24,6 +24,7 @@
 #  Changed By       Date               Descriptions
 #  ----------------------------------------------------------------------
 #  Kanokwan R.      2023-03-14         Initial Version
+#  Kanokwan R.      2023-04-25         Change step insert from target table to temp ready to target (Pop value Processing column)
 #  ----------------------------------------------------------------------
 ########################################################################*/
 
@@ -224,7 +225,8 @@ SELECT DROP_PARTITIONS('${DB_AGG_DASH}.DAIL_PERF_PP_USAG',DATE '${DATE_DATE}'-2,
 -------------------------------------------------------------------------
 -- INSERT INTO TARGET TABLE : DAIL_PERF_PP_USAG
 -------------------------------------------------------------------------
-INSERT INTO ${DB_AGG_DASH}.DAIL_PERF_PP_USAG
+-- INSERT INTO ${DB_AGG_DASH}.DAIL_PERF_PP_USAG
+INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
 (
  DAY_ID,
  ACCT_TYPE,
