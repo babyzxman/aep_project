@@ -162,6 +162,7 @@ SELECT  USER_LAN,
  END_DATE
  
 FROM ${DB_ODS}.DIM_AGENT_PROFILE_BRANED_VAN
+WHERE FILE_DATE = '${DATE_DATE}'::DATE + 1
 ;
 
 /*-------------------------------------------------------------
@@ -173,11 +174,11 @@ SELECT  EMP_FNAME_ENG,
  USER_UID,
  VoltageSecureAccess(EMAIL USING PARAMETERS format='AlphaNumeric', config_dfs_path='/voltagesecure/conf') AS EMAIL,
  DEPARTMENT,
- UPDATE_DATETIME,
  EFFECTIVE_DATE,
  END_DATE
  
 FROM ${DB_ODS}.DIM_AGENT_PROFILE_CALLCENTER
+WHERE FILE_DATE = '${DATE_DATE}'::DATE + 1
 ;
 
 
