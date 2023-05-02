@@ -24,6 +24,7 @@
 #  Changed By         Date               Descriptions
 #  ---------------------------------------------------------------------
 #  Watcharin Ko.      2023-03-14         Initial Version
+#  Watcharin KO.      2023-04-26         Add new Revn GA
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
@@ -142,7 +143,6 @@ INSERT INTO TEMP_RUN_DATE
 
 --# End Generate Calendar for Prepaid Performance Report #--
 
-
 TRUNCATE TABLE ${DB_STAGE}.${RTG_TABLE_NAME};
 
 INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
@@ -169,6 +169,9 @@ INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
     ,AP30D_NEW_GA
     ,AP30D_NEW_SALE_GA
     ,AP30D_NEW_PORTIN_GA
+    ,REVN_GROSSADD
+    ,REVN_SALE_GROSSADD
+    ,REVN_PORTIN_GROSSADD
     ,BUSINESS_DATE
 
 )
@@ -195,6 +198,9 @@ SELECT
     ,SUM(A.AP30D_NEW_GA)         AS AP30D_NEW_GA
     ,SUM(A.AP30D_NEW_SALE_GA)    AS AP30D_NEW_SALE_GA
     ,SUM(A.AP30D_NEW_PORTIN_GA)  AS AP30D_NEW_PORTIN_GA
+    ,SUM(A.REVN_GROSSADD)        AS REVN_GROSSADD
+    ,SUM(A.REVN_SALE_GROSSADD)   AS REVN_SALE_GROSSADD
+    ,SUM(A.REVN_PORTIN_GROSSADD) AS REVN_PORTIN_GROSSADD
     ,'${DATE_DATE}'::DATE        AS BUSINESS_DATE
 
 FROM ${DB_AGG_DASH}.DAIL_PERF_PP_GA_CHNL AS A
