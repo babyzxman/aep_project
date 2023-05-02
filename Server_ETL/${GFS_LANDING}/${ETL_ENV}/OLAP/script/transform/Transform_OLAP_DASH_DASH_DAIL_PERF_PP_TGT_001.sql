@@ -27,6 +27,13 @@
 #  ----------------------------------------------------------------------
 ########################################################################*/
 
+DELETE FROM ${DB_AGG_DASH}.DAIL_PERF_PP_TGT
+WHERE TARGET_DATE IN (
+SELECT TO_DATE( DAY_ID, 'DD/MM/YYYY' ) AS TARGET_DATE
+FROM ${DB_ODS}.dwo_target_prepaid_dashboard
+WHERE FILE_DATE = '${DATE_DATE}'::DATE
+);
+
 /* -------------------------------------------------------------
  INSERT TO TARGET TABLE > DAIL_PERF_PP_TGT
 ----------------------------------------------------------------*/
@@ -36,21 +43,15 @@ INSERT INTO  ${DB_STAGE}.${RTG_TABLE_NAME} (
 	,INFLOW_REVENUE
 	,EXISTING_REVENUE
 	,TOURIST_REVENUE
-	,FILE_NAME
-	,FILE_DATE
 	,BUSINESS_DATE
-	,RCRD_STRT_DT 
 )
 SELECT   
-	DAY_ID::DATE as TARGET_DATE
+	 TO_DATE( DAY_ID, 'DD/MM/YYYY' ) as TARGET_DATE
 	,TOTAL_PP_REV as TARGET_AMNT 
 	,(PP_INFLOW_REV_M1 + PP_INFLOW_REV_M2 + INFLOW_PO2PP_REV_M1 + INFLOW_PO2PP_REV_M2) as INFLOW_REVENUE
 	,(PP_INFLOW_REV_M3 + PP_INFLOW_REV_MX + INFLOW_PO2PP_REV_M3) as EXISTING_REVENUE
 	,TOURIST_REV as TOURIST_REVENUE
-	,FILE_NAME
-	,FILE_DATE
 	,'${DATE_DATE}'::DATE as BUSINESS_DATE
-	,'${DATE_DATE} 00:00:00' AS RCRD_STRT_DT  
 FROM ${DB_ODS}.dwo_target_prepaid_dashboard
 WHERE FILE_DATE = '${DATE_DATE}'::DATE
 ;
