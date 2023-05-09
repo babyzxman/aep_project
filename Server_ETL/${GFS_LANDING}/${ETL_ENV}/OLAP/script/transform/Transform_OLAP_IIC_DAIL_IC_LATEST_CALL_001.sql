@@ -22,6 +22,7 @@
 #  2.0       Sasipin S.         2021-09-15            Checnge script name and add external table
 #  3.0       Watcharin Ko.      2021-10-11            Add REFRESH Statement
 #  4.0       Kanokwan R.        2023-04-25         Add Step : Exclude call from INN and some mobile numbers
+#  5.0       Paradee L.         2023-05-09            Add exclude abnormal mobile number from table instead of fix value
 ########################################################################
 -------------------------------------------------------------*/
 
@@ -54,6 +55,7 @@ DROP TABLE IF EXISTS ${DB_STAGE}.TMP_LATEST_IC_CALLER_DTAC ;
 REFRESH ${DB_COMMON}.IC_USAGE_DAILY;
 REFRESH DTPV2HTB.NTWK;
 REFRESH DTPV2HTB.EXCLUDE_IC_MSISDN;
+REFRESH ${DB_COMMON}.IC_CALLER_ABNORMAL_MSISDN;
 
 ------------STEP 2 MAIN TRANSFORM
 CREATE TABLE ${DB_STAGE}.TMP_IC_CALLER AS
@@ -78,6 +80,9 @@ JOIN DTPV2HTB.NTWK AS CI
 	ON NAIU.TRMNG_OPTR_ID = CI.NTWK_CD
 LEFT JOIN DTPV2HTB.EXCLUDE_IC_MSISDN EX
 	ON EX.MSISDN = NAIU.ORIGNG_SRVC_NUM_VAL
+LEFT JOIN ${DB_COMMON}.IC_CALLER_ABNORMAL_MSISDN AB
+        ON  AB.MSISDN = NAIU.ORIGNG_SRVC_NUM_VAL
+        AND NAIU.NTWK_ACTY_START_DT BETWEEN AB.START_DATE AND AB.END_DATE
 WHERE NAIU.NTWK_ACTY_START_DT = date_sub('${DATE_DATE}',2)
 	AND NAIU.SRVC_TYPE_CD = 0
 	AND NOT(N.NTWK_SRC_CD = '0041' AND NAIU.NTWK_ACTY_DIRCTN_CD = 1 AND NAIU.ACCT_ID IS NULL )
@@ -85,10 +90,11 @@ WHERE NAIU.NTWK_ACTY_START_DT = date_sub('${DATE_DATE}',2)
 	AND LENGTH(NAIU.ORIGNG_SRVC_NUM_VAL) = 11
 	AND EX.MSISDN IS NULL
 	
-    /* Exclude call from INN and some mobile numbers */
-    AND NOT((NAIU.INCMNG_OUTGNG_IND = 'Outgoing' AND NAIU.ACCT_ID = 683596439)
-            OR NAIU.ORIGNG_SRVC_NUM_VAL IN ('NhRHnNCpDw5g','F5hCoSRfwpro','6PpBeUQHnjSQ','8h37SnYcJMd','nKXCOb1WPDp','RJeKbpkvyZU','IBzuTgiImgF',
-                                            '8aRcpO6tLEV','79b5nz1Jq5a','PeiYDN6SAlt','KMs3kAJcc8N'))
+        /* Exclude call from INN and some mobile numbers */
+        AND NOT(NAIU.INCMNG_OUTGNG_IND = 'Outgoing' AND NAIU.ACCT_ID = 683596439)
+        AND AB.MSISDN IS NULL
+--            OR NAIU.ORIGNG_SRVC_NUM_VAL IN ('NhRHnNCpDw5g','F5hCoSRfwpro','6PpBeUQHnjSQ','8h37SnYcJMd','nKXCOb1WPDp','RJeKbpkvyZU','IBzuTgiImgF',
+--                                            '8aRcpO6tLEV','79b5nz1Jq5a','PeiYDN6SAlt','KMs3kAJcc8N'))
 	GROUP BY 1,2,3 ;
 
 INSERT INTO DTPHTT.TMP_IC_CALLER
@@ -113,6 +119,9 @@ JOIN DTPV2HTB.NTWK CI
 	ON NAIU.TRMNG_OPTR_ID = CI.NTWK_CD
 LEFT JOIN DTPV2HTB.EXCLUDE_IC_MSISDN EX
 	ON EX.MSISDN = NAIU.ORIGNG_SRVC_NUM_VAL
+LEFT JOIN ${DB_COMMON}.IC_CALLER_ABNORMAL_MSISDN AB
+        ON  AB.MSISDN = NAIU.ORIGNG_SRVC_NUM_VAL
+        AND NAIU.NTWK_ACTY_START_DT BETWEEN AB.START_DATE AND AB.END_DATE
 WHERE NAIU.NTWK_ACTY_START_DT = DATE_SUB('${DATE_DATE}',2)
 	AND NAIU.SRVC_TYPE_CD = 0
 	AND NOT(N.NTWK_SRC_CD = '0041' AND NAIU.NTWK_ACTY_DIRCTN_CD = 1 AND NAIU.ACCT_ID IS NULL)
@@ -120,10 +129,11 @@ WHERE NAIU.NTWK_ACTY_START_DT = DATE_SUB('${DATE_DATE}',2)
 	AND LENGTH(NAIU.TRMNTNG_NMBR) = 11
 	AND EX.MSISDN IS NULL
 
-    /* Exclude call from INN and some mobile numbers */
-    AND NOT((NAIU.INCMNG_OUTGNG_IND = 'Outgoing' AND NAIU.ACCT_ID = 683596439)
-            OR NAIU.ORIGNG_SRVC_NUM_VAL IN ('NhRHnNCpDw5g','F5hCoSRfwpro','6PpBeUQHnjSQ','8h37SnYcJMd','nKXCOb1WPDp','RJeKbpkvyZU','IBzuTgiImgF',
-                                            '8aRcpO6tLEV','79b5nz1Jq5a','PeiYDN6SAlt','KMs3kAJcc8N'))
+        /* Exclude call from INN and some mobile numbers */
+        AND NOT(NAIU.INCMNG_OUTGNG_IND = 'Outgoing' AND NAIU.ACCT_ID = 683596439)
+        AND AB.MSISDN IS NULL
+--            OR NAIU.ORIGNG_SRVC_NUM_VAL IN ('NhRHnNCpDw5g','F5hCoSRfwpro','6PpBeUQHnjSQ','8h37SnYcJMd','nKXCOb1WPDp','RJeKbpkvyZU','IBzuTgiImgF',
+--                                            '8aRcpO6tLEV','79b5nz1Jq5a','PeiYDN6SAlt','KMs3kAJcc8N'))
 GROUP BY 1,2,3 ;
 
 REFRESH ${DB_STAGE}.TMP_IC_CALLER;
