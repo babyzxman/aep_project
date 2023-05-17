@@ -23,6 +23,7 @@
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Apicharn.L            2020-10-08      Initial Version
+#  2.0		 Chantanat.M 		   2023-05-17	   Change RECHRG_IN_MAIN_AMT to RECHRG_PRICE_SELL
 #  ---------------------------------------------------------------------
 ########################################################################*/ 
 
@@ -132,7 +133,8 @@ SELECT RARD.RECHRG_DT AS RFLL_DT
                                       END
                             END) <= 90
             THEN 'Newbies' ELSE 'Existing' END AS AOU_SEG
-	  ,RARD.RECHRG_IN_MAIN_AMT AS PRICE_SELL
+	  --,RARD.RECHRG_IN_MAIN_AMT AS PRICE_SELL
+	  ,RARD.RECHRG_PRICE_SELL AS PRICE_SELL
 	  ,SUM(RARD.NO_OF_TXN) AS RFLL_OTH_SALE_UNT
       ,SUM(RARD.RECHRG_IN_MAIN_AMT) AS RFLL_OTH_SALE_AMT
 FROM  ${DB_COMMON}.REFILL_A_RECHARGE_DAILY RARD
