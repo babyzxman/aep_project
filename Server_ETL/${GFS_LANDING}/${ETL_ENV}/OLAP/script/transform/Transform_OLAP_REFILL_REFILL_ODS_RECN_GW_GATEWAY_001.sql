@@ -145,7 +145,7 @@ LEFT JOIN ${DB_ODS}.DIM_BANKGW_PRTN_CUT_OFF AS CFGTIME
  AND  CFGTIME.PMNT_ID = MTP.PMNT_CHNL
  AND CFGTIME.FILE_DATE = '${DATE_DATE}'
  
-WHERE MTP.PRTN_ID IN ('074', '918', 'HCD')
+WHERE MTP.PRTN_ID IN ('074', '918', 'HCD', '0020')
  AND  MTP.TRNS_DTTM >= CAST(CAST('${DATE_DATE}' AS DATE) + (CFGTIME.PRTN_CUT_DAY)||' '||TO_CHAR(CAST(CFGTIME.PRTN_CUT_START AS TIMESTAMP(0)),'HH:MI:SS') AS TIMESTAMP(0))
  AND  MTP.TRNS_DTTM <= CAST(CAST('${DATE_DATE}' AS DATE) ||' '||TO_CHAR(CAST(CFGTIME.PRTN_CUT_END AS TIMESTAMP(0)),'HH:MI:SS') AS TIMESTAMP(0))
  AND  MTP.TRNS_STTS_ID IN ('S', 'R')
@@ -261,7 +261,8 @@ SELECT
                    '088',  --KTC
                    '065',  --TBANK
                    '918',   --Paysbuy
-                   '075'    --BIGC
+                   '075',    --BIGC
+				   '0020'    --Counterservice
                )
           THEN
                TRIM(A.TRNS_ID)
@@ -281,7 +282,8 @@ SELECT
                    '088',  --KTC
                    '065',  --TBANK
                    '918',   --Paysbuy
-                   '075'    --BIGC
+                   '075',    --BIGC
+				   '0020'    --Counterservice
                )
           THEN
                TRIM(A.TRNS_ID)

@@ -22,6 +22,7 @@
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Apicharn.L            2020-10-08      Initial Version
+#  2.0       Krailas S. 		   2023-02-20	   Add New Partner - Counterservice ( PRTN_ID = 'CTS' )
 #  ---------------------------------------------------------------------
 ########################################################################*/ 
 
@@ -36,7 +37,7 @@ CREATE TABLE IF NOT EXISTS ${DB_AGG}.ODS_RECN_DAIL_ECHNL
     RECN_RC varchar(100),
     BANK_CD varchar(10),
     BANK_NAME varchar(150),
-    BANK_BRNC_CD varchar(4),
+    BANK_BRNC_CD varchar(5),
     BANK_BRNC_NAME varchar(300),
     CHNL_CD varchar(5),
     CHNL_NAME varchar(150),
@@ -120,7 +121,7 @@ FROM    ${DB_AGG} .ODS_RECN_GW_GATEWAY GW
             AND TRIM(GW.RECN_BK) = TRIM(BK.RECN_GW)
             AND GW.SEQ = BK.SEQ
 WHERE   GW.AS_OF_DT =  '${DATE_DATE}'
-AND  GW.BANK_CODE IN  ('074' /*Tesco*/ , '918' /*PaySbuy*/, 'HCD' /*HCD*/ , '075'  /* BIG-C */)
+AND  GW.BANK_CODE IN  ('074' /*Tesco*/ , '918' /*PaySbuy*/, 'HCD' /*HCD*/ , '075'  /* BIG-C */ , 'CTS'  /* Counterservice */)
 )
 SEGMENTED BY hash(AS_OF_DT,RECN_GW) ALL NODES;
 
@@ -133,7 +134,7 @@ SELECT  BK.AS_OF_DT AS_OF_DT,
         CAST(BK.RECN_RC AS VARCHAR(100)) RECN_RC,
         BK.BANK_CD BANK_CD,
         CAST(BK.BANK_NAME AS CHAR(50)) BANK_NAME,
-        LPAD(TO_CHAR(BK.BANK_BRNC_CD),4,'0') BANK_BRNC_CD,
+        LPAD(TO_CHAR(BK.BANK_BRNC_CD),5,'0') BANK_BRNC_CD,
         CAST(BK.BANK_BRNC_NAME AS VARCHAR(40)) BANK_BRNC_NAME,
         CAST(BK.CHNL_CD AS VARCHAR(4)) CHNL_CD,
         CAST(BK.CHNL_NAME AS CHAR(50)) CHNL_NAME,
@@ -160,13 +161,13 @@ SELECT  BK.AS_OF_DT AS_OF_DT,
         BK.TRNS_TYPE_CODE TRNS_TYPE_CODE,
         BK.SEQ
 FROM    ${DB_AGG}.ODS_RECN_GW_BANK BK
-        LEFT JOIN  ${DB_AGG} .ODS_RECN_GW_GATEWAY GW
+        LEFT JOIN  ${DB_AGG}.ODS_RECN_GW_GATEWAY GW
             ON  GW.AS_OF_DT = BK.AS_OF_DT
             AND GW.BANK_CODE = BK.BANK_CD
             AND TRIM(GW.RECN_BK) = TRIM(BK.RECN_GW)
             AND GW.SEQ = BK.SEQ
 WHERE   BK.AS_OF_DT =  '${DATE_DATE}'
-AND  BK.BANK_CD IN  ('074' /*Tesco*/ , '918' /*PaySbuy*/, 'HCD' /*HCD*/, '075'  /* BIG-C */)
+AND  BK.BANK_CD IN  ('074' /*Tesco*/ , '918' /*PaySbuy*/, 'HCD' /*HCD*/, '075'  /* BIG-C */ , 'CTS'  /* Counterservice */)
 AND GW.RECN_BK IS NULL
 ) SEGMENTED BY hash(AS_OF_DT,RECN_GW) ALL NODES;
 
