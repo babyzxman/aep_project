@@ -30,7 +30,7 @@
 #  ---------------------------------------------------------------------
 #  1.0       Chusakulchat R.       18-09-2020      Initial Version
 #  1.1       Suebsakul A.          29-09-2020      Review SQL Statement
-#
+#  1.2       Chantanat M.          18-05-2023      CHANGE ALLC_TYPE E2 >> ALLC_TYPE = 'N' to  ALLC_TYPE IN ('A' , 'M', 'N')
 ########################################################################
 ***********************************************************************/
 
@@ -98,7 +98,8 @@ FROM ( SELECT   *
             (
                 (
                     CARD_STYL     = 'E2'
-                    AND ALLC_TYPE = 'N'
+                    --AND ALLC_TYPE = 'N'
+					AND ALLC_TYPE IN ('A' , 'M', 'N')  
                 )
                 OR
                 (
