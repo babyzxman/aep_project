@@ -36,6 +36,8 @@
 #                                                    1. from MN_DAA_SPECIAL_OFFER table by add [AND DATE'${DATE_DATE}' +2 BETWEEN DAA.PERIOD_STRT_DT AND DAA.PERIOD_END_DT] codition 
 #                                                    2. from MN_MODEL_PP2PO_RPA table by add AND DATE'${DATE_DATE}' +2 BETWEEN EFFECTIVE_DT AND EXPIRED_DT
 #  1.9          Naruebej H.        2023-05-12       Add ACQ_PKG_SUSPEND_DT column
+#  2.0          Watcharin Ko.      2023-05-24       Fix bug SOS CREDIT in Prepaid Profile 
+#                                                    Change condition TO_CHAR(DATE'${DATE_DATE}'+2,'YYYMM')::INT to YYYYMM
 ########################################################################
 ***********************************************************************/
 
@@ -196,7 +198,7 @@ FROM ${DB_AGG_MN}.MN_DAA_SPECIAL_OFFER AS A
 --AND COALESCE(A.CRTD_DTTM, A.PERIOD_STRT_DT) = B.CRTD_DTTM
 --WHERE A.OPERATION_MNTH  = TO_CHAR(DATE'${DATE_DATE}','YYYYMM')::INT
 --WHERE A.OPERATION_MNTH  = (SELECT MAX(OPERATION_MNTH) FROM ${DB_AGG_MN}.MN_DAA_SPECIAL_OFFER)
-WHERE A.OPERATION_MNTH = TO_CHAR(DATE'${DATE_DATE}'+2,'YYYMM')::INT
+WHERE A.OPERATION_MNTH = TO_CHAR(DATE'${DATE_DATE}'+2,'YYYYMM')::INT
 AND DATE'${DATE_DATE}'+2 BETWEEN A.PERIOD_STRT_DT AND A.PERIOD_END_DT
 )
 ;
