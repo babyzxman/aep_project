@@ -27,6 +27,8 @@
 -- Change Date  Changed By             Change Description
 -- -----------  ---------------------  ---------------------------------------------------------------------------------
 -- 19/08/2014 : Create Version 1.0
+-- 08/06/2023	Kosin Y.			  	Modify Condition from Temp TMP_AR_INVOICE_PRE 
+--										AR_INV.TRANS_TYPE <> 'BLL' AND EDW_INV.INV_ID IS NULL   >>>> EDW_INV.INV_ID IS NULL
 --======================================================================================================================
 
 CREATE LOCAL TEMPORARY TABLE TMP_AR_INVOICE_PRE
@@ -80,7 +82,8 @@ LEFT  JOIN ${DB_BASE}.DEF_EDW_INVOICE AS EDW_INV
 ON    AR_INV.INVOICE_NO = EDW_INV.INV_ID
 
 WHERE AR_INV.FILE_DATE = '${NEXT_DATE_DATE}'
-AND   ((BLDT.INVOICE_ID IS NOT NULL AND EDW_INV.INV_ID IS NULL)     -- Billing Statement
+--AND   ((AR_INV.TRANS_TYPE <> 'BLL' AND EDW_INV.INV_ID IS NULL)     -- Billing Statement
+AND ((EDW_INV.INV_ID IS NULL) -- CBS Billing Statement
        OR (AR_INV.TRANS_TYPE <> 'BLL' AND EDW_INV.INV_ID IS NULL))  -- Non Billing Statement
 )SEGMENTED BY HASH(INVOICE_NO,COMP_CD) ALL NODES
 ;
