@@ -42,6 +42,7 @@
 #  10.0       Naruebej H.          2023-01-23     Midofy COALESCE(CRTD_DTTM, PERIOD_STRT_DT) DESC to LIMIT 1 OVER(PARTITION BY OPERATION_MNTH,SUBR_ID ORDER BY COALESCE(CRTD_DTTM, PERIOD_STRT_DT) DESC, PERIOD_STRT_DT DESC)
 #  11.0       Krailas S.           21-02-2023     Add Column  : ACTV_CITRINE_FLG
 #  12.0       Naruebej H.          2023-04-04     Midofy MN_DAA_SPECIAL_OFFER by add [AND DATE'${MONTH_LDATE}' BETWEEN DAA.PERIOD_STRT_DT AND DAA.PERIOD_END_DT] codition 
+#  13.0       Kanokwan R.          14-06-2023     Add column  : VC_SUBR_90D_FLAG,VC_SUBR_30D_FLAG,DATA_SUBR_90D_FLAG
 ########################################################################*/
 
 /* -------------------
@@ -535,6 +536,9 @@ SELECT  '${MONTH_ID}' AS MNTH_ID
 	   ,DTAC_ALL.NUMBER_OF_REDEMP_TXN
 	   ,COALESCE(DTAC_ALL.DTAC_APP_USR_FLG, 'N') AS DTAC_APP_USR_FLG
 	   ,COALESCE(A.CORP_INDI_FLAG, 'N') AS CORP_INDI_FLAG
+	   ,A.VC_SUBR_90D_FLAG
+	   ,A.VC_SUBR_30D_FLAG
+	   ,A.DATA_SUBR_90D_FLAG
 	   
 
 FROM VOL_BILL_SUBR BILL 
