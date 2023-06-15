@@ -1,4 +1,4 @@
-UPDATE ${DB_CONTROL}.aepprod.aep_context_bo
+UPDATE ${DB_CONTROL}.aep_context_bo
 SET  ctxval='INSERT INTO ~SCHEMAVR~.USERRPT002_START_MNTH_DTAC_DTN_RPT
 SELECT
   ~SCHEMAVA~.FCT_NET_ADD_SUM.DT                                                       as DT,
