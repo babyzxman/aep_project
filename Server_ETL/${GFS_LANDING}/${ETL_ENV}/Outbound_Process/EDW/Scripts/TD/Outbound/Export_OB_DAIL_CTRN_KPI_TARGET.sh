@@ -1,11 +1,18 @@
 #!/bin/ksh
 ##################################################################################################
 #
-# DESCRIPTION		: Export_D_CORPKPI_01.sh
+# DESCRIPTION		: Export_OB_DAIL_CTRN_KPI_TARGET.sh
 # AUTHOR	        : Kanokwan R.
 # CREATED DATE		: 2023-02-20
 # FILE_NAME		    : D_CORPKPI_TARGET_01_<YYYYMMDD>.txt.gpg
 #-------------------------------------------------------------------------------------------------
+# Change Date  Changed By             Change Description
+# -----------  ---------------------  -----------------------------------------------------------
+# 01-06-2023   Kanokwan R.             Change condition
+#                                        1	level Region change Area Code to use column T_ZONE_CD 
+#                                        2	level province from 77 province to be sale cluster 
+#                                          -	AREA_CD  = T_HOP_CD 
+#                                          -	AREA DESC = T_HOP_NM  
 ##################################################################################################
 
 
@@ -41,7 +48,10 @@ else
         return 9
 fi
 
-PathName=$(dirname "${EXPORT_FILE}")
+##PathName=$(dirname "${EXPORT_FILE}")
+
+PathName="/gfs_landing1/OUTPUT/OUTBOUND/Finance"
+
 
 LogTemp="${OutboundLogPath}/LOG_${PROCESS_NAME}.temp"
 FileTempA="${OutboundLogPath}/File_${PROCESS_NAME}.temp"
@@ -140,11 +150,11 @@ SELECT CAST(to_char(DAY_ID,'YYYYMMDD') AS INT) AS TM_KEY_DAY
             WHEN TARGET_TYPE IN ('Postpaid churn - SME' , 'Postpaid churn - Corp') THEN 'Postpaid Churn Sub B2B'
        END AS METRIC_NAME
       ,SUM(TARGET_VALUE) AS METRIC_VALUE
-      ,'DIA' AS COMP_CD
+      ,'DTAC' AS COMP_CD
       ,'T' AS VERSION
-      ,'ALL' AS AREA_CD
-      ,'Nation wide' AS AREA_DESC
-      ,'N' AS AREA_TYPE
+      ,'P' AS AREA_CD
+      ,'Nationwide' AS AREA_DESC
+      ,'P' AS AREA_TYPE
 	  ,'${DATE_DATE}'::timestamp AS LOAD_DATE
 	  ,NULL AS REMARK
 	  
@@ -182,16 +192,16 @@ SELECT CAST(to_char(DAY_ID,'YYYYMMDD') AS INT) AS TM_KEY_DAY
             WHEN TARGET_TYPE IN ('Postpaid churn - SME' , 'Postpaid churn - Corp') THEN 'Postpaid Churn Sub B2B'
        END AS METRIC_NAME
       ,SUM(TARGET_VALUE) AS METRIC_VALUE
-      ,'DIA' AS COMP_CD
+      ,'DTAC' AS COMP_CD
       ,'T' AS VERSION
-      ,CASE WHEN PROVINCE_CD < '0' THEN '-1' ELSE PROVINCE_CD END AS AREA_CD
-      ,CASE WHEN PROVINCE_CD < '0' THEN 'unknown' ELSE PROVINCE_EN END AS AREA_DESC
-      ,'P' AS AREA_TYPE
+	  ,CASE WHEN PROVINCE_CD < '0' THEN '-1' ELSE T_HOP_CD END  AS AREA_CD
+      ,CASE WHEN PROVINCE_CD < '0' THEN 'unknown' ELSE T_HOP_NM END AS AREA_DESC
+      ,'H' AS AREA_TYPE
 	  ,'${DATE_DATE}'::timestamp AS LOAD_DATE
 	  ,NULL AS REMARK
 	  
 FROM DTPVTA.ODS_DEF_CLSTR_TRGT AS TRGT
-LEFT JOIN (SELECT DISTINCT ACCT_TYPE_CD,CLSTR_CD,PROVINCE_CD,PROVINCE_EN
+LEFT JOIN (SELECT DISTINCT ACCT_TYPE_CD,CLSTR_CD,PROVINCE_CD,T_HOP_CD,T_HOP_NM
            FROM DTPVTA.ODS_DEF_CLSTR_MAST_POPP
            WHERE REC_END_DT::DATE = '9999-12-31') AS MAST
 ON TRGT.CLSTR_CD = MAST.CLSTR_CD
@@ -228,18 +238,9 @@ SELECT CAST(to_char(DAY_ID,'YYYYMMDD') AS INT) AS TM_KEY_DAY
             WHEN TARGET_TYPE IN ('Postpaid churn - SME' , 'Postpaid churn - Corp') THEN 'Postpaid Churn Sub B2B'
        END AS METRIC_NAME
       ,SUM(TARGET_VALUE) AS METRIC_VALUE
-      ,'DIA' AS COMP_CD
+      ,'DTAC' AS COMP_CD
       ,'T' AS VERSION
-      ,CASE WHEN REPLACE(UPPER(ZONE_EN),' ','') = 'BMA-EAST' THEN '1'
-             WHEN REPLACE(UPPER(ZONE_EN),' ','') = 'BMA-WEST' THEN '2'
-             WHEN REPLACE(UPPER(ZONE_EN),' ','') = 'CW'       THEN '3'
-             WHEN REPLACE(UPPER(ZONE_EN),' ','') = 'E'        THEN '4'
-             WHEN REPLACE(UPPER(ZONE_EN),' ','') = 'N'        THEN '5'
-             WHEN REPLACE(UPPER(ZONE_EN),' ','') = 'NE-1'     THEN '6'
-             WHEN REPLACE(UPPER(ZONE_EN),' ','') = 'NE-2'     THEN '7'
-             WHEN REPLACE(UPPER(ZONE_EN),' ','') = 'S'        THEN '8'
-             ELSE '99'
-        END AS AREA_CD
+      ,T_ZONE_CD AS AREA_CD
       ,CASE WHEN REPLACE(UPPER(ZONE_EN),' ','') = 'BMA-EAST' THEN 'BMA-East'
              WHEN REPLACE(UPPER(ZONE_EN),' ','') = 'BMA-WEST' THEN 'BMA-West'
              WHEN REPLACE(UPPER(ZONE_EN),' ','') = 'CW'       THEN 'CW'
@@ -250,12 +251,12 @@ SELECT CAST(to_char(DAY_ID,'YYYYMMDD') AS INT) AS TM_KEY_DAY
              WHEN REPLACE(UPPER(ZONE_EN),' ','') = 'S'        THEN 'S'
         	 ELSE 'unknown' 
         END AS AREA_DESC
-      ,'R' AS AREA_TYPE
+      ,'G' AS AREA_TYPE
 	  ,'${DATE_DATE}'::timestamp AS LOAD_DATE
 	  ,NULL AS REMARK
 	  
 FROM DTPVTA.ODS_DEF_CLSTR_TRGT AS TRGT
-LEFT JOIN (SELECT DISTINCT ACCT_TYPE_CD,CLSTR_CD,ZONE_CD,ZONE_EN
+LEFT JOIN (SELECT DISTINCT ACCT_TYPE_CD,CLSTR_CD,ZONE_CD,ZONE_EN,T_ZONE_CD
            FROM DTPVTA.ODS_DEF_CLSTR_MAST_POPP
            WHERE REC_END_DT::DATE = '9999-12-31') AS MAST
 ON TRGT.CLSTR_CD = MAST.CLSTR_CD
@@ -301,8 +302,8 @@ mv ${new_file} ${FullFileName}
      #rm -f ${FullFileName}*.tmp
 	 EN_FILE_NAME=${FullFileName}.gpg
 	 
-##	gpg --always-trust --output ${EN_FILE_NAME} -r itdp-di@truecorp.co.th --encrypt ${FullFileName}
-	gpg --always-trust --output ${EN_FILE_NAME} -r itdp-di@truecorp.co.th --encrypt ${FullFileName}
+##	gpg --always-trust --batch --yes --output ${EN_FILE_NAME} -r itdp-di@truecorp.co.th --encrypt ${FullFileName}
+	gpg --always-trust --batch --yes --output ${EN_FILE_NAME} -r itdp-di@truecorp.co.th --encrypt ${FullFileName}
 
     if [ $? -ne 0 ]
     then
@@ -357,6 +358,38 @@ then
     iecho "ERR: See Log File (${LOG_FILE_EXPORT})" | tee -a ${LOGFILE}
     return 9
 fi
+
+  # ======================================================== #
+  # Send mail                                                #
+  # ======================================================== #
+
+      message_body=${OutboundLogPath}/Mail_content_${PROCESS_NAME}.html
+    rm -f ${message_body}
+
+# Create HTML for send e-mail
+(
+echo "<html>"
+echo "<body>"
+echo "Dear all,"
+echo "<br/>"
+echo "<p>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Please kindly see the attached file.</p>"
+echo ""
+echo "<br/>"
+echo "<p>Best Regards,<br/>"
+echo "BI Data Management Team.<br/></p>"
+echo ""
+echo "</body>"
+echo "</html>"
+) > ${message_body}
+
+echo ${message_body}
+    
+  mail_to="manthana.thongkam@dtac.co.th"
+  mail_cc="VDPPBK03@dtac.co.th"
+  
+  mail_subj="Citrine Outbound KPI : Target as of ${YYYYMMDD}"
+ 
+  mutt -e "set content_type=text/html" -s "${mail_subj}" -c "${mail_cc}" -a "${CP_PATH_NAME}/${CP_FILE_NAME}" -- "${mail_to}" < ${message_body} 
 
 #cat  ${FileTempB} >>  ${FileTempA}
 iecho "TOTAL ROWS = ${ACTIVITY_COUNT}"
