@@ -1,5 +1,5 @@
 -- ======================================================================================================================
--- Script Name    : Transform_OLAP_AREA_DAIL_OB_CTRN_KPI_003.sql
+-- Script Name    : Transform_OLAP_FIN_FIN_DAIL_OB_CTRN_KPI_003.sql
 -- Project        :
 -- Area           : Campaign
 -- Source table   : ${DB_AGG}.DAIL_CTRN_PP_REVN_TTL
