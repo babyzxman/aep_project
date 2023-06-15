@@ -10,6 +10,8 @@
 # 2023-03-16 Kanokwan R.     change conditon from SALES_RESULT AS SALES_RESULT to WRAPUP_RESULT_LV1 AS SALES_RESULT
 # 2023-03-22 Kanokwan R.     add mail and change condition LEAD_CHNL IN ('Walk In','Self Service') to LEAD_CHNL = 'Walk In'
 # 2023-03-28 Kanokwan R.     rename column SALES_RESULT to SALES_RESULT_LV1 and add column SALES_RESULT_LV2
+# 2023-05-23 Kanokwan R.     add column CMPGN_TRNS_ID
+# 2023-06-15 Kanokwan R.     add mail : Wanicha.K@dtac.co.th;PitchanunP@dtac.co.th
 ##################################################################################################
 
 
@@ -110,7 +112,8 @@ select 'TRANSACTION_DATE'
 ,'CONSENT_IVR_STATUS'
 ,'INSTALLATION_DATE'
 ,'STATUS'
-,'INSTALLATION_FAIL_REASON';
+,'INSTALLATION_FAIL_REASON'
+,'CAMPAIGN_TRANSACTION_ID';
 
 --Data
   SELECT    CAST(LEAD_CRTD_DATE AS DATE) AS TRANSACTION_DATE
@@ -142,6 +145,7 @@ select 'TRANSACTION_DATE'
            ,INSTALLATION_DATE     AS INSTALLATION_DATE
            ,ORDER_STATUS          AS STATUS
            ,CNCL_RSN              AS INSTALLATION_FAIL_REASON
+           ,CMPGN_TRNS_ID AS CAMPAIGN_TRANSACTION_ID
     FROM ${DB_AGG}.DAIL_CMPGN_TELESALE AS A
     WHERE CAST(LEAD_CRTD_DATE AS DATE) BETWEEN DATE'${DATE_DATE}' -59 AND  DATE'${DATE_DATE}'
  AND DAY_ID =  DATE'${DATE_DATE}'
@@ -206,7 +210,7 @@ echo ${message_body}
   #mail_cc="manthana.thongkam@dtac.co.th"
   #mail_bcc="paradee.leelasettakul@dtac.co.th"
   
-  mail_to="PeerapatW@dtac.co.th;SuwimonTi@dtac.co.th;Puntrika@dtac.co.th;Nitipat@dtac.co.th;Voraphon@dtac.co.th;TradeCampaign@dtac.co.th;PhusadeeP@dtac.co.th;TassaneT@dtac.co.th;RangsanJ@dtac.co.th;KanokwaP@dtac.co.th;JirapanR@dtac.co.th;Pakavadee@dtac.co.th;SilachaW@dtac.co.th;Sarisa.T@dtac.co.th;Pornsarun@dtac.co.th;KanyaL@dtac.co.th;Kannika@dtac.co.th;ranitta.suksong@dtac.co.th"
+  mail_to="PeerapatW@dtac.co.th;SuwimonTi@dtac.co.th;Puntrika@dtac.co.th;Nitipat@dtac.co.th;Voraphon@dtac.co.th;TradeCampaign@dtac.co.th;PhusadeeP@dtac.co.th;TassaneT@dtac.co.th;RangsanJ@dtac.co.th;KanokwaP@dtac.co.th;JirapanR@dtac.co.th;Pakavadee@dtac.co.th;SilachaW@dtac.co.th;Sarisa.T@dtac.co.th;Pornsarun@dtac.co.th;KanyaL@dtac.co.th;Kannika@dtac.co.th;ranitta.suksong@dtac.co.th;Wanicha.K@dtac.co.th;PitchanunP@dtac.co.th"
   mail_cc=""
   mail_bcc="manthana.thongkam@dtac.co.th;TechMDTACL2@TechMahindra.com"
   
