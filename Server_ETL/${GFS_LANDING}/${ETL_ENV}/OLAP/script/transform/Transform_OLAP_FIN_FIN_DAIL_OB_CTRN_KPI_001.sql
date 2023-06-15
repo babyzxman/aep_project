@@ -1,5 +1,5 @@
 -- ======================================================================================================================
--- Script Name    : Transform_OLAP_AREA_DAIL_OB_CTRN_KPI_001.sql
+-- Script Name    : Transform_OLAP_FIN_FIN_DAIL_OB_CTRN_KPI_001.sql
 -- Project        :
 -- Area           : Campaign
 -- Source table   : ${DB_AGG}.DAIL_CTRN_PP_REVN_TTL
@@ -19,6 +19,11 @@
 -- Change Date  Changed By             Change Description
 -- -----------  ---------------------  ---------------------------------------------------------------------------------
 -- 17-02-2023   Kanokwan R.               Create Version 1.0
+-- 01-06-2023   Kanokwan R.               Change condition
+--                                        1	level Region change Area Code to use column T_ZONE_CD 
+--                                        2	level province from 77 province to be sale cluster 
+--                                          -	AREA_CD  = T_HOP_CD 
+--                                          -	AREA DESC = T_HOP_NM  
 -- =====================================================================================================================
 
 /* -------------------------------------------------------------
@@ -76,12 +81,14 @@ FROM (
 --Nation wide
 SELECT 'P' AS AREA_CD,
        'Nationwide' AS AREA_DESC,
-       'P' AS AREA_TYPE
+       'P' AS AREA_TYPE,
+	   'P' AS AREA_KEY
 
 UNION
 
 --Region
-SELECT  CASE WHEN REPLACE(UPPER(ZONE_EN),' ','') = 'BMA-EAST' THEN '1'
+--Change to area code true
+SELECT  /*CASE WHEN REPLACE(UPPER(ZONE_EN),' ','') = 'BMA-EAST' THEN '1'
              WHEN REPLACE(UPPER(ZONE_EN),' ','') = 'BMA-WEST' THEN '2'
              WHEN REPLACE(UPPER(ZONE_EN),' ','') = 'CW'       THEN '3'
              WHEN REPLACE(UPPER(ZONE_EN),' ','') = 'E'        THEN '4'
@@ -90,8 +97,10 @@ SELECT  CASE WHEN REPLACE(UPPER(ZONE_EN),' ','') = 'BMA-EAST' THEN '1'
              WHEN REPLACE(UPPER(ZONE_EN),' ','') = 'NE-2'     THEN '7'
              WHEN REPLACE(UPPER(ZONE_EN),' ','') = 'S'        THEN '8'
              ELSE '99'
-        END AS AREA_CD
-       ,CASE WHEN REPLACE(UPPER(ZONE_EN),' ','') = 'BMA-EAST' THEN 'BMA-East'
+        END AS AREA_CD*/
+		T_ZONE_CD AS AREA_CD
+       ,CASE WHEN PROVINCE_CD < '0' THEN 'unknown'
+        	 WHEN REPLACE(UPPER(ZONE_EN),' ','') = 'BMA-EAST' THEN 'BMA-East'
              WHEN REPLACE(UPPER(ZONE_EN),' ','') = 'BMA-WEST' THEN 'BMA-West'
              WHEN REPLACE(UPPER(ZONE_EN),' ','') = 'CW'       THEN 'CW'
              WHEN REPLACE(UPPER(ZONE_EN),' ','') = 'E'        THEN 'E'
@@ -102,6 +111,7 @@ SELECT  CASE WHEN REPLACE(UPPER(ZONE_EN),' ','') = 'BMA-EAST' THEN '1'
         	 ELSE 'unknown' 
         END AS AREA_DESC
        ,'G' AS AREA_TYPE
+	   ,'G' AS AREA_KEY
 
 FROM ${DB_AGG}.ODS_DEF_CLSTR_MAST_POPP 
 WHERE CAST(REC_END_DT AS DATE) = DATE'9999-12-31'
@@ -109,7 +119,7 @@ GROUP BY 1,2
 
 UNION ALL
 
---Province
+/*
 SELECT PROVINCE_CD AS AREA_CD
       ,CASE WHEN PROVINCE_CD < '0' THEN 'unknown' ELSE PROVINCE_EN END AS AREA_DESC
       ,'H' AS AREA_TYPE
@@ -117,6 +127,21 @@ SELECT PROVINCE_CD AS AREA_CD
 FROM ${DB_AGG}.ODS_DEF_CLSTR_MAST_POPP
 WHERE CAST(REC_END_DT AS DATE) = DATE'9999-12-31'
 GROUP BY 1,2
+
+) AS A
+ORDER BY AREA_TYPE,AREA_CD,AREA_DESC ;
+*/
+
+--Province
+--Cluster : Change to area code and description true
+SELECT T_HOP_CD AS AREA_CD
+	,CASE WHEN PROVINCE_CD < '0' THEN 'unknown' ELSE T_HOP_NM END AS AREA_DESC
+    ,'H' AS AREA_TYPE
+	,PROVINCE_CD||AMPHUR_CD||TUMBON_CD AS AREA_KEY
+
+FROM ${DB_AGG}.ODS_DEF_CLSTR_MAST_POPP
+WHERE CAST(REC_END_DT AS DATE) = DATE'9999-12-31'
+GROUP BY 1,2,3,4
 
 ) AS A
 ORDER BY AREA_TYPE,AREA_CD,AREA_DESC ;
