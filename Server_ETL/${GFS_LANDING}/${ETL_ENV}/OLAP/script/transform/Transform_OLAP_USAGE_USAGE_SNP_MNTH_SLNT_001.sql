@@ -23,6 +23,7 @@
 #  Version   Changed By              Date                    Descriptions
 #  ---------------------------------------------------------------------
 #  1.0     Thanyalak S.            2020-11-01              Initial Version
+#  2.0	   Phornlaphatsiri V.	   2023-06-20			   Add column SBSCRPN_PKG_LATEST_ACTY_DT,EXCHG_M2DAY_LATEST_ACTY_DT,OUTG_PRE2PRE_LATEST_ACTY_DT,INV_AGING_OLDEST_ACTY_DT,
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
@@ -41,8 +42,12 @@ INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}(
     SLNT_1WAY_LATEST_ACTY_DT,
     SLNT_2WAY_LATEST_ACTY_DT,
     SLNT_OUTG_LATEST_ACTY_DT,
+	INCM_LATEST_ACTY_DT,
     DIRECT_RFLL_LATEST_ACTY_DT,
-    INCM_LATEST_ACTY_DT,
+	SBSCRPN_PKG_LATEST_ACTY_DT,
+	EXCHG_M2DAY_LATEST_ACTY_DT,
+	OUTG_PRE2PRE_LATEST_ACTY_DT,
+	INV_AGING_OLDEST_ACTY_DT,
     REC_START_DT,
     REC_END_DT,
     REC_DELETED_FLAG,
@@ -68,11 +73,15 @@ INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}(
     SLNT_1WAY_LATEST_ACTY_DT,
     SLNT_2WAY_LATEST_ACTY_DT,
     SLNT_OUTG_LATEST_ACTY_DT,
-    DIRECT_RFLL_LATEST_ACTY_DT,
     INCM_LATEST_ACTY_DT,
+    DIRECT_RFLL_LATEST_ACTY_DT,
+	SBSCRPN_PKG_LATEST_ACTY_DT,
+	EXCHG_M2DAY_LATEST_ACTY_DT,
+	OUTG_PRE2PRE_LATEST_ACTY_DT,
+	INV_AGING_OLDEST_ACTY_DT,
     CAST('${DATE_DATE} 00:00:00' AS TIMESTAMP) AS REC_START_DT,
     CAST('9999-12-31 23:59:59'  AS TIMESTAMP) AS REC_END_DT,
-    0                                            AS REC_DELETED_FLAG,
+    0 AS REC_DELETED_FLAG,
     --'${CTL_ID}' AS CTL_ID ,
     --'${PROCESS_NAME}' AS INS_PROC_NAME ,
     --'${PROCESS_ID}' AS INS_TXF_BATCHID ,
