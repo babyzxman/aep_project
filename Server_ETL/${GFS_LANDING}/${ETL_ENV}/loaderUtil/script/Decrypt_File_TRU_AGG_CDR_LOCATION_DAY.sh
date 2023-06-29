@@ -1,7 +1,7 @@
 #!/bin/ksh
 ####################################################################################################
-## SCRIPT NAME  : Decrypt_File_CCAATT.sh
-## DESCRIPTION  : Scripts to Decrypt source file for TRU_CCAATT_YYYYMMDD*.txt.gpg
+## SCRIPT NAME  : Decrypt_File_TRU_AGG_CDR_LOCATION_DAY.sh
+## DESCRIPTION  : Scripts to Decrypt source file for TRU_AGG_CDR_LOCATION_DAY_YYYYMMDD*.txt.gpg
 ###################################################################################################
 
 ##---------------------------------
@@ -10,7 +10,7 @@
 
 if [ $# -ne 1 ]
 then
-  echo "usage: ksh Decrypt_File_CCAATT.sh [InputPath]"
+  echo "usage: ksh Decrypt_File_AGG_CDR_LOCATION_DAY.sh [InputPath]"
   exit 1
 fi
 
@@ -21,19 +21,19 @@ InputPath=`echo /gfs_landing1/SRC_DATA/TRU/${BD}`
 skip=$2
 if [ ${skip} -eq 1 ]
 then
-  echo "skip: File Decrypt_File_CCAATT.sh [BD]"
+  echo "skip: File Decrypt_File_TRU_AGG_CDR_LOCATION_DAY.sh [BD]"
   exit 0
 fi
 
 
-full_name=`echo ${InputPath}/TRU_CCAATT_[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]*.txt.gpg`
+full_name=`echo ${InputPath}/TRU_AGG_CDR_LOCATION_DAY_[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]*.txt.gpg`
 file_name=`echo ${full_name} | awk -F"/" '{print $NF}'`
 export_name=`echo ${file_name} | cut -d"." -f1,2`
   ##---------------------------------
   ## Define Function
   ##---------------------------------
 echo "+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++"
-echo "  Decrypt source file for TRU_CCAATT_YYYYMMDD"
+echo "  Decrypt source file for TRU_AGG_CDR_LOCATION_DAY_YYYYMMDD"
 echo "  Parameter:"
 echo "  Input path -> ${InputPath}"
 echo "+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++"

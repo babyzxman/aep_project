@@ -1,6 +1,6 @@
 #!/bin/ksh
 ####################################################################################################
-## SCRIPT NAME  : Decrypt_File_AGG_MKS_SUBS_DAY.sh
+## SCRIPT NAME  : Decrypt_File_TRU_AGG_MKS_SUBS_DAY.sh
 ## DESCRIPTION  : Scripts to Decrypt source file for TRU_AGG_MKS_SUBS_DAY_YYYYMMDD*.txt.gz.gpg
 ###################################################################################################
 
@@ -10,18 +10,18 @@
 
 if [ $# -ne 1 ]
 then
-  echo "usage: ksh Decrypt_File_AGG_MKS_SUBS_DAY.sh [InputPath]"
+  echo "usage: ksh Decrypt_File_TRU_AGG_MKS_SUBS_DAY.sh [InputPath]"
   exit 1
 fi
 
 ##InputPath=$1
 BD=$1
-InputPath=`echo /gfs_landing1/SRC_DATA/CMPGN/FMC/${BD}`
+InputPath=`echo /gfs_landing1/SRC_DATA/TRU/${BD}`
 
 skip=$2
 if [ ${skip} -eq 1 ]
 then
-  echo "skip: File Decrypt_File_AGG_MKS_SUBS_DAY.sh [BD]"
+  echo "skip: File Decrypt_File_TRU_AGG_MKS_SUBS_DAY.sh [BD]"
   exit 0
 fi
 
