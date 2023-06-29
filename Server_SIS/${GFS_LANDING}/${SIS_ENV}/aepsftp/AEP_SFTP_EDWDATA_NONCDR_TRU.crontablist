@@ -1,0 +1,3 @@
+ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed TRU_CCAATT
+ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed TRU_AGG_MKS_SUBS_DAY
+ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed TRU_AGG_CDR_LOCATION_DAY
