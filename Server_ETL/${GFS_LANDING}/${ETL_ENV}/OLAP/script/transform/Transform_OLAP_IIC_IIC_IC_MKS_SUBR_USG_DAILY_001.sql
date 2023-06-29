@@ -1,0 +1,101 @@
+/* #######################################################################
+#  Project       :  DTAC - AEP
+#  Script        :  Transform_OLAP_IIC_IIC_IC_MKS_SUBR_USG_DAILY_001.sql
+#  Team          :  BI
+#  --------------------------------------------------------------------
+#  Purpose       :  SQL Script to Impala for Preparing T3
+#  Target Table  :  DTPHTC.IC_MKS_SUBR_USG_DAILY
+#  ---------------------------------------------------------------------
+#  DATABASE VARIABLES AND SUBSTITUTE VALUES
+#      ${DB_RUNNING}  =  IMPALA
+#      ${DB_STAGE}    =  DTPHTT
+#      ${DB_ODS}      =  DTPHTO
+#      ${DB_AGG}      =  DTPHTA
+#      ${DB_TRG}      =  DTPHTC
+#      ${DB_COMMON}   =  DTPHTC
+#      ${DB_BASE}     =  DTPHTB
+#  ---------------------------------------------------------------------
+#  Change History:
+#  Version   Changed By            Date               Descriptions
+#  ---------------------------------------------------------------------
+#  1.0       Kanokwan R.           2023-05-22         Initial Version
+######################################################################## */
+
+TRUNCATE TABLE ${DB_STAGE}.TEMP_MKS_D_IC_SUBR_USG;
+--------------
+-- dtac CDR --
+--------------
+DROP TABLE IF EXISTS ${DB_STAGE}.TEMP_D_IC_CDR;
+CREATE TABLE ${DB_STAGE}.TEMP_D_IC_CDR STORED AS PARQUET AS (
+SELECT IC.NTWK_ACTY_START_DT
+      ,IC.SBSCRPN_ID
+      ,IC.ORIGNG_SRVC_NUM_VAL
+      ,IC.TRMNTNG_NMBR
+      ,CASE WHEN CO.NTWK_SRC_CD IN ('0001','0004','0042') THEN 'AIS'
+            WHEN CO.NTWK_SRC_CD IN ('0041','0099') THEN 'DTAC'
+            WHEN CO.NTWK_SRC_CD IN ('0002','0012','0043') THEN 'TM'
+            ELSE 'OTH' END AS ORIGNG_OPTR_NM
+      ,CASE WHEN CI.NTWK_SRC_CD IN ('0001','0004','0042') THEN 'AIS'
+            WHEN CI.NTWK_SRC_CD IN ('0041','0099') THEN 'DTAC'
+            WHEN CI.NTWK_SRC_CD IN ('0002','0012','0043') THEN 'TM'
+            ELSE 'OTH' END AS TRMNG_OPTR_NM
+      ,IC.INCMNG_OUTGNG_IND
+      ,SUM(IC.NO_OF_EVENTS) AS NCALL
+      ,SUM(IC.NET_ACTY_DUR_TM) AS DURN
+FROM  ${DB_COMMON}.IC_USAGE_DAILY AS IC
+INNER JOIN DTPV2HTB.NTWK AS NTWK
+ON    IC.TRNST_INTRCONN_NTWK_CD = NTWK.NTWK_CD
+INNER JOIN DTPV2HTB.NTWK AS CO
+ON    IC.ORIGNG_OPTR_ID = CO.NTWK_CD
+LEFT  JOIN DTPV2HTB.NTWK AS CI
+ON    IC.TRMNG_OPTR_ID = CI.NTWK_CD
+WHERE IC.NTWK_ACTY_START_DT = '${DATE_DATE}'
+AND   IC.SRVC_TYPE_CD = 0      /*Voice*/
+AND   IC.SBSCRPN_ID IS NOT NULL
+AND   NOT(NTWK.NTWK_SRC_CD = '0041' AND IC.ACCT_ID IS NULL)
+AND   NOT((CO.NTWK_SRC_CD = '0099' AND CI.NTWK_SRC_CD = '0099')
+          OR (CO.NTWK_SRC_CD = '0099' AND CI.NTWK_SRC_CD = '0041')
+          OR (CO.NTWK_SRC_CD = '0041' AND CI.NTWK_SRC_CD = '0099')
+          OR (CO.NTWK_SRC_CD = '0041' AND CI.NTWK_SRC_CD = '0041')) 
+AND   LENGTH(TRIM(IC.ORIGNG_SRVC_NUM_VAL)) = 11
+AND   LENGTH(TRIM(IC.TRMNTNG_NMBR)) = 11
+AND   CO.NTWK_SRC_CD IN ('0001','0004','0042','0041','0099','0002','0012','0043')
+AND   CI.NTWK_SRC_CD IN ('0001','0004','0042','0041','0099','0002','0012','0043')
+GROUP BY 1,2,3,4,5,6,7
+);
+
+-- --------------------------------------------------
+-- INSERT DATA INTO RTG_TABLE_NAME
+-- --------------------------------------------------
+INSERT INTO ${DB_STAGE}.TEMP_MKS_D_IC_SUBR_USG
+(
+ NTWK_ACTY_START_DT
+,MSISDN
+,OPTR_NM
+,CONTACT_MSISDN
+,CONTACT_OPTR_NM
+,VC_OUTG_NCALL
+,VC_OUTG_DURN_SEC
+,VC_INCM_NCALL
+,VC_INCM_DURN_SEC
+,SUBR_ID
+,SBSCRPN_ID
+,SBSCRPN_START_DT
+)
+SELECT IC.NTWK_ACTY_START_DT
+      ,CASE WHEN IC.INCMNG_OUTGNG_IND = 'Outgoing' THEN IC.ORIGNG_SRVC_NUM_VAL ELSE IC.TRMNTNG_NMBR END AS MSISDN
+      ,CASE WHEN IC.INCMNG_OUTGNG_IND = 'Outgoing' THEN IC.ORIGNG_OPTR_NM ELSE IC.TRMNG_OPTR_NM END AS OPTR_NM
+      ,CASE WHEN IC.INCMNG_OUTGNG_IND = 'Outgoing' THEN IC.TRMNTNG_NMBR ELSE IC.ORIGNG_SRVC_NUM_VAL END AS CONTACT_MSISDN
+      ,CASE WHEN IC.INCMNG_OUTGNG_IND = 'Outgoing' THEN IC.TRMNG_OPTR_NM ELSE IC.ORIGNG_OPTR_NM END AS CONTACT_OPTR_NM
+      ,SUM(CASE WHEN IC.INCMNG_OUTGNG_IND = 'Outgoing' THEN IC.NCALL ELSE 0 END) AS VC_OUTG_NCALL
+      ,SUM(CASE WHEN IC.INCMNG_OUTGNG_IND = 'Outgoing' THEN IC.DURN ELSE 0 END) AS VC_OUTG_DURN_SEC
+      ,SUM(CASE WHEN IC.INCMNG_OUTGNG_IND = 'Incoming' THEN IC.NCALL ELSE 0 END) AS VC_INCM_NCALL
+      ,SUM(CASE WHEN IC.INCMNG_OUTGNG_IND = 'Incoming' THEN IC.DURN ELSE 0 END) AS VC_INCM_DURN_SEC
+      ,SL.SUBR_ID
+      ,IC.SBSCRPN_ID
+      ,CAST(SL.SBSCRPN_START_DT AS VARCHAR) AS SBSCRPN_START_DT
+FROM  ${DB_STAGE}.TEMP_D_IC_CDR AS IC
+LEFT  JOIN ${DB_COMMON}.SBSCRPN_LOGIC AS SL
+ON    IC.SBSCRPN_ID = SL.CURR_SBSCRPN_ID
+GROUP BY 1,2,3,4,5,10,11,12
+;
