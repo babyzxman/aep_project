@@ -22,6 +22,19 @@
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
+------------------------------------
+-- Validate data
+------------------------------------
+-- Check Data 30day in ${DB_COMMON}.IC_MKS_SUBR_USG_DAILY 
+SELECT CASE WHEN COUNT(*) < 30 THEN THROW_ERROR('Failure 9999 : DATA 30DAY OF ${DB_COMMON}.IC_MKS_SUBR_USG_DAILY NOT COMPLETE.') END
+FROM 
+(
+SELECT DISTINCT DAY_ID
+FROM  ${DB_COMMON}.IC_MKS_SUBR_USG_DAILY 
+WHERE BUSINESS_DATE BETWEEN '${DATE_DATE}'::DATE -29 AND '${DATE_DATE}'::DATE
+) VLD;
+
+
 CREATE LOCAL TEMPORARY TABLE TEMP_IC_CLSTR_MAST ON COMMIT PRESERVE ROWS AS (
 SELECT PP_ZONE_EN AS ZONE_EN
       ,PROVINCE_CD
