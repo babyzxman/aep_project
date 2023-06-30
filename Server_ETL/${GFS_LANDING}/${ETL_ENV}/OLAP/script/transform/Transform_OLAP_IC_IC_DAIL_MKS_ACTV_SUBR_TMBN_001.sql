@@ -22,6 +22,20 @@
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
+------------------------------------
+-- Validate data
+------------------------------------
+-- Check Data in ${DB_AGG}.FCT_USG_DAIL
+SELECT CASE WHEN COUNT(*) = 0 THEN THROW_ERROR('Failure 9999 : ${DB_AGG}.FCT_USG_DAIL AS OF '||${DATE_DATE}||' NOT COMPLETE.') END
+FROM 
+(
+SELECT DT
+FROM  ${DB_AGG}.FCT_USG_DAIL AS USG
+WHERE USG.DT = '${DATE_DATE}'::DATE
+AND   UPPER(USG.INCMNG_OUTGNG_IND) = 'OUTGOING'
+LIMIT 1
+) VLD;
+
 ----------------------
 -- dtac Active Subr --
 ----------------------
@@ -43,7 +57,7 @@ SELECT USG.SUBR_ID
 FROM  ${DB_AGG}.FCT_USG_DAIL AS USG
 INNER JOIN ${DB_AGG}.DIM_CALL_TYPE AS DIM
 ON    USG.USG_SRVC_PROD_ID = DIM.USG_SRVC_PROD_ID
-WHERE USG.DT = '${DATE_DATE}'::DATE
+WHERE USG.DT BETWEEN '${DATE_DATE}'::DATE -29 AND '${DATE_DATE}'::DATE
 AND   UPPER(USG.INCMNG_OUTGNG_IND) = 'OUTGOING'
 AND   DIM.CALL_NATION = 'Domestic'
 AND   DIM.CALL_TYPE_GRP IN ('Voice','DATA')
@@ -124,7 +138,7 @@ SELECT CALL_ST_TM_KEY_DAY
       ,V_ONLY_SUBS
       ,D_ONLY_SUBS
       ,TRIM(COALESCE(PROVINCE_TH,''))||'-'||TRIM(COALESCE(DISTRICT_TH,''))||'-'||TRIM(COALESCE(SUB_DISTRICT_TH,'')) AS T_LOCN
-FROM  ${DB_ODS}.DWO_TRU_AGG_CDR_LOCATION_DAY   /* ${DB_ODS}.DWO_T_AGG_ACTV_SUBR */
+FROM  ${DB_ODS}.DWO_TRU_AGG_CDR_LOCATION_DAY
 WHERE FILE_DATE = '${DATE_DATE}'
 );
 
