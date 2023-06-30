@@ -34,6 +34,7 @@
 #                                                                CONSENT_NONTELCO_DTACALL_VRSN_STAT,CONSENT_NONTELCO_DTACALL_VRSN_STRT_DTTM,
 #                                                                CONSENT_NONTELCO_DTAC_STAT,CONSENT_NONTELCO_AFFILIATE_STAT	
 #  7.0       Krailas S.            21-02-2023      Add Column  : ACTV_CITRINE_FLG
+#  8.0       Kanokwan R.           14-06-2023      Add column  : VC_SUBR_90D_FLAG,VC_SUBR_30D_FLAG,DATA_SUBR_90D_FLAG
 ########################################################################*/
 
 
@@ -251,7 +252,10 @@ INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME} (
       ,UPD_TXF_BATCHID
       ,DTAC_ID
       ,M2M_FLAG
-	  ,CORP_INDI_FLAG	  
+	  ,CORP_INDI_FLAG	
+	  ,VC_SUBR_90D_FLAG
+	  ,VC_SUBR_30D_FLAG
+	  ,DATA_SUBR_90D_FLAG	  
       ,BUSINESS_DATE
 )
 SELECT MNTH_ID
@@ -463,6 +467,9 @@ SELECT MNTH_ID
       ,DTAC_ID
       ,M2M_FLAG
 	  ,CORP_INDI_FLAG
+	  ,VC_SUBR_90D_FLAG
+	  ,VC_SUBR_30D_FLAG
+	  ,DATA_SUBR_90D_FLAG	  
       ,'${MONTH_LDATE}'::DATE AS BUSINESS_DATE
 FROM ${DB_STAGE}.TEMP_SNP_DAIL_SUBR_PROFL_T1;
 
@@ -681,7 +688,10 @@ INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME} (
       ,UPD_TXF_BATCHID
       ,DTAC_ID
       ,M2M_FLAG
-	  ,CORP_INDI_FLAG	  
+	  ,CORP_INDI_FLAG
+	  ,VC_SUBR_90D_FLAG
+	  ,VC_SUBR_30D_FLAG
+	  ,DATA_SUBR_90D_FLAG	  
       ,BUSINESS_DATE
 )
 SELECT CAST(MNTH_ID AS INT) AS MNTH_ID
@@ -892,6 +902,9 @@ SELECT CAST(MNTH_ID AS INT) AS MNTH_ID
       ,null AS UPD_TXF_BATCHID
       ,DTAC_ID
       ,M2M_FLAG
-	  ,CORP_INDI_FLAG	  
+	  ,CORP_INDI_FLAG
+	  ,VC_SUBR_90D_FLAG
+	  ,VC_SUBR_30D_FLAG
+	  ,DATA_SUBR_90D_FLAG	  
       ,'${MONTH_LDATE}'::DATE AS BUSINESS_DATE
 FROM ${DB_STAGE}.TEMP_SNP_DAIL_SUBR_PROFL_T2;
