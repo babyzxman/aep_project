@@ -11,6 +11,7 @@
 # 2014-04-29 | Chokchai Th. | Changed in section of "Export file_name" from "a.CO_TYPE_CD=b.CO_TYPE_CD" to "COALESCE(a.CO_TYPE_CD,0)=COALESCE(b.CO_TYPE_CD,0)" to avoid null value .
 # 2014-07-10    : Khachornpop W. : Using ORG_NM instead ORG_PARTY_ID because 1 partner have 2 id (CCB,CBS)
 # 2017-03-17 | Thanapol P.  | change path output of user.
+# 2023-07-19 | Chantanat M | Add else if(length($2)==38) a=a+substr($2,15,10);  
 ##################################################################################################
 
 ############# Get Varible Parameter ##########
@@ -147,7 +148,8 @@ do
     echo "${PathName}/${FNAME}"
     cat  ${PathName}/${FNAME}
     echo "#########################################"
-    awk '{if(length($2)==36) a=a+substr($2,15,9); else a=a+substr($2,1,9)}END{printf("%s%.2f\n","'${FNAME}'|",a/100)}' ${PathName}/${FNAME}>>${SUM_FILE}
+    ##awk '{if(length($2)==36) a=a+substr($2,15,9); else a=a+substr($2,1,9)}END{printf("%s%.2f\n","'${FNAME}'|",a/100)}' ${PathName}/${FNAME}>>${SUM_FILE}
+	awk '{if(length($2)==36) a=a+substr($2,15,9); else if(length($2)==38) a=a+substr($2,15,10); else a=a+substr($2,1,9)}END{printf("%s%.2f\n","'${FNAME}'|",a/100)}' ${PathName}/${FNAME}>>${SUM_FILE}
     iecho "SUM_FILE=`cat $SUM_FILE`"
     rm -f ${SRC_FILE_HERD}.tmp
 done <${FILENAME_LIST}
@@ -253,7 +255,9 @@ src_po_amnt=$(grep "${_filename}" ${sourceCheck}| awk -F'|' '$1=="T"{print $3}')
 src_pp_totl_amnt=$(echo ${src_pp_totl_amnt:-0}+${src_pp_amnt:-0}|bc)
 src_po_totl_amnt=$(echo ${src_po_totl_amnt:-0}+${src_po_amnt:-0}|bc)
 
-File_amnt=$(awk '{if(length($2)==36) a=a+ substr($2,15,9); else b=b+substr($2,1,9)}END{printf("%.2f " "%.2f\n", a/100,b/100)}' ${PathName}/${_filename})
+##File_amnt=$(awk '{if(length($2)==36) a=a+ substr($2,15,9); else b=b+substr($2,1,9)}END{printf("%.2f " "%.2f\n", a/100,b/100)}' ${PathName}/${_filename})
+File_amnt=$(awk '{if(length($2)==36) a=a+ substr($2,15,9);else if(length($2)==38) a=a+substr($2,15,10);  else b=b+substr($2,1,9)}END{printf("%.2f " "%.2f\n", a/100,b/100)}' ${PathName}/${_filename})
+
 File_amnt_po=$(echo ${File_amnt}|awk '{print $1}')
 File_amnt_pp=$(echo ${File_amnt}|awk '{print $2}')
 File_totl_amnt_pp=$(echo ${File_totl_amnt_pp:-0}+${File_amnt_pp}|bc)
