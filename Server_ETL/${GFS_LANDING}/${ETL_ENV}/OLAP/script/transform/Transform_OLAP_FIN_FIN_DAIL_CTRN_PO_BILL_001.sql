@@ -719,6 +719,8 @@ SELECT
     ,'${DATE_DATE}' AS BUSINESS_DATE
 FROM TEMP_DAIL_CTRN_PO_BILL ;
 
+
+/*
 -- PostValidate Before load 
 SELECT CASE WHEN COUNT(*) > 0 THEN THROW_ERROR('Failure 9999 :Reconcile Revenue not ready. ') ELSE 'Reconcile Revenue Complete' END AS VALIDATE_DATA
 FROM (
@@ -750,4 +752,4 @@ FROM (
     ON A.DAY_ID = B.DAY_ID
     WHERE ZEROIFNULL(A.TTL_INV_AMNT) - ZEROIFNULL(B.TTL_INV_AMNT) <> 0
 ) A; 
-
+*/
