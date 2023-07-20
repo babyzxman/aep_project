@@ -1,0 +1,18 @@
+
+
+
+CREATE  VIEW ${DB_AGG}.OB_T_NPS_RPRT_AUTO AS
+ SELECT a.MNTH_ID,
+        a.LAST_SEND_DT,
+        a.DATA_LVL,
+        a.ZONE_ITEM,
+        a.ZONE_EN,
+        a.PROVINCE_EN,
+        CASE WHEN (a.MNTH_ID = ( SELECT to_char(add_months(max(OB_NPS_RPRT_AUTO.BUSINESS_DATE), (-1)), 'YYYYMM'::varchar(6)) AS TO_CHAR
+ FROM DTPVTC.OB_NPS_RPRT_AUTO)) THEN a.NO_ACTV_CALLER ELSE 0 END AS NO_ACTV_CALLER,
+        a.NPS_SCORE,
+        a.BUSINESS_DATE,
+        a.EXECUTION_ID,
+        a.PROCESS_NAME,
+        a.DW_LAST_UPDATE_TIME
+ FROM DTPVTC.OB_T_NPS_RPRT_AUTO a;
