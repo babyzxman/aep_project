@@ -391,7 +391,7 @@ echo "<html>"
 echo "<body>"
 echo "Dear all,"
 echo "<br/>"
-echo "<p>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Please kindly see the attached file.</p>"
+echo "<p>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Please find attached Dtac Reward Redeem file.</p>"
 echo ""
 echo "<br/>"
 echo "This email has been generated automatically from BI System. Please do not reply to this email. Any questions, please contact TechMDTACL2@TechMahindra.com."
@@ -411,9 +411,10 @@ echo ${message_body}
   #mail_bcc="paradee.leelasettakul@dtac.co.th"
   
   mail_to="papinya.yun@truedigital.com;Yuthasak.kit@truedigital.com;kanthanasith.sam@truedigital.com;"
+  #mail_to="nathawoot.k@ppbk-it.com"
   mail_cc=""
-  mail_bcc="nathawoot.k@ppbk-it.com"
-  mail_subj="FMC Lead : Outbound Report as of ${DATADATE}"
+  mail_bcc="nathawoot.k@ppbk-it.com;pornnapat.pannara@dtac.co.th"
+  mail_subj="Dtac Reward Redeem: as of ${DATE_DATE}"
  
   mutt -e "set content_type=text/html" -s "${mail_subj}" -c "${mail_cc}" -b "${mail_bcc}" -a "${FullFileName}" -- "${mail_to}" < ${message_body} 
   
