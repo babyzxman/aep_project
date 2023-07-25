@@ -15,6 +15,7 @@
 # 2023-02-13 Weerasak M.     Pelatro : Add 1 New Column : BAR_PROFILE
 #                                    : Drop 11 Column : OFFER_C_PKGGRP_1, OFFER_C_PKGCD_1, SEGMENT_C_TYPE, MODEL_PKG_CD_1, OFFER_R_PKGGRP_1, OFFER_R_PKGCD_1, SEGMENT_R_TYPE, MODEL_PKG_CD_2, OFFER_ONTOP_C_PKGCD_1, NEXT_UPSELL_PKG_FLG, OFFER_ONTOP_R_PKGCD_1
 # 2023-03-31 Weerasak M.     Pelatro : Add 6 New Column : OFFER_UP_PKGGRP_4, OFFER_UP_PKGGRP_5, BEST_SELLER_VC_1_PKGCD, BEST_SELLER_VC_2_PKGCD, BEST_SELLER_DATA_1_PKGCD, BEST_SELLER_DATA_2_PKGCD
+# 2023-07-21 Naruebej H.     Pelatro : Add 2 new column : PROPENSITY_BUY and LIFESTYLE_SEGMENT_2
 ##################################################################################################
 #PDUVREDW --- ${TGTVDB}
 #PDUVRCMN --- ${TODSDB}
@@ -254,8 +255,8 @@ do
         A.BEST_SELLER_VC_2_PKGCD,
         A.BEST_SELLER_DATA_1_PKGCD,
         A.BEST_SELLER_DATA_2_PKGCD,
-        '' AS DUMMY139,
-		'' AS DUMMY140,
+        A.LIFESTYLE_SEGMENT_2,
+		    A.PROPENSITY_BUY,
 		'' AS DUMMY141,
 		'' AS DUMMY142,
 		'' AS DUMMY143,
