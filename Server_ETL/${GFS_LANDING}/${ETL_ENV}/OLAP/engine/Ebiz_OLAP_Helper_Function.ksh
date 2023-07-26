@@ -1508,16 +1508,16 @@ Func_SQL_Handler()
      echo '\set ON_ERROR_STOP ON;'             >> ${v_temp_script}
      echo '\set AUTOCOMMIT ON;'                >> ${v_temp_script}
      echo '\timing'                            >> ${v_temp_script}
-     cat  ${v_script_name} | 
-     sed 's/^\( *\-\- *\t*\)\(select\|insert\|update\|delete\|create\)/\1/gI' | 
-     sed -z "s/\([ \n\t\r\n]\)\(create[ \n\t\r\n][ \n\t\r\n]*table[ \n\t\r\n][ \n\t\r\n]*[a-zA-Z_0-9\$\{\}][a-zA-Z_0-9\$\{\}]*\.[a-zA-Z_0-9\$\{\}][a-zA-Z_0-9\$\{\}]*[ \n\t\r\n][ \n\t\r\n]*as\)/\1\2 \/\*\+ LABEL\(${SUMMARY_NAME}\) \*\/ /gI" |
-    sed -z "s/\([ \n\t\r\n]\)\(create[ \n\t\r\n][ \n\t\r\n]*local[ \n\t\r\n][ \n\t\r\n]*temp\)\(orary\)*\([ \n\t\r\n][ \n\t\r\n]*table[ \n\t\r\n][ \n\t\r\n]*if[ \n\t\r\n][ \n\t\r\n]*not[ \n\t\r\n][ \n\t\r\n]*exists[ \n\t\r\n][ \n\t\r\n]*[a-zA-Z_0-9\$\{\}][a-zA-Z_0-9\$\{\}]*[ \n\t\r\n][ \n\t\r\n]*on[ \n\t\r\n][ \n\t\r\n]*commit[ \n\t\r\n][ \n\t\r\n]*preserve[ \n\t\r\n][ \n\t\r\n]*rows[ \n\t\r\n][ \n\t\r\n]*as\)/\0 \/\*\+ LABEL\(${SUMMARY_NAME}\) \*\/ /gI" |
-    sed -z "s/\([ \n\t\r\n]\)\(create[ \n\t\r\n][ \n\t\r\n]*local[ \n\t\r\n][ \n\t\r\n]*temp\)\(orary\)*\([ \n\t\r\n][ \n\t\r\n]*table[ \n\t\r\n][ \n\t\r\n]*[a-zA-Z_0-9\$\{\}][a-zA-Z_0-9\$\{\}]*[ \n\t\r\n][ \n\t\r\n]*on[ \n\t\r\n][ \n\t\r\n]*commit[ \n\t\r\n][ \n\t\r\n]*preserve[ \n\t\r\n][ \n\t\r\n]*rows[ \n\t\r\n][ \n\t\r\n]*as\)/\0 \/\*\+ LABEL\(${SUMMARY_NAME}\) \*\/ /gI" |
-    sed -z "s/\([ \n\t\r\n\(]\)\(insert\|update\|delete\|merge\)\([ \n\t\r\n][ \n\t\r\n]*\)\(\/\*+ *\)\([a-zA-Z,][a-zA-Z,]*\)\( *\*\/\)/\1\2\3 \/\*+ LABEL\(${SUMMARY_NAME}\), \5  \*\/ /gI" | 
-    sed -z "s/\([ \n\t\r\n\(]\)\(insert\|merge\)\([ \n\t\r\n][ \n\t\r\n]*\)\(into\)/\1\2\3 \/\*+ LABEL\(${SUMMARY_NAME}\) \*\/ \4/gI" |
-    sed -z "s/\([ \n\t\r\n\(]\)\(delete\)\([ \n\t\r\n][ \n\t\r\n]*\)\(from\)/\1\2\3 \/\*+ LABEL\(${SUMMARY_NAME}\) \*\/ \4/gI" |
+     cat  ${v_script_name} |
+     sed 's/^\( *\-\- *\t*\)\(select\|insert\|update\|delete\|create\)/\1/gI' |
+     sed -z "s/\([ \n\t\r\n]\)\(create[ \n\t\r\n][ \n\t\r\n]*table[ \n\t\r\n][ \n\t\r\n]*[a-zA-Z_0-9\$\{\}][a-zA-Z_0-9\$\{\}]*\.[a-zA-Z_0-9\$\{\}][a-zA-Z_0-9\$\{\}]*[ \n\t\r\n][ \n\t\r\n]*\(auto\|direct\|trickle\)*\([ \n\t\r\n][ \n\t\r\n]*\)*as\)/\1\2 \/\*\+ LABEL\(${SUMMARY_NAME}\) \*\/ /gI" |
+     sed -z "s/\([ \n\t\r\n]\)\(create[ \n\t\r\n][ \n\t\r\n]*local[ \n\t\r\n][ \n\t\r\n]*temp\)\(orary\)*\([ \n\t\r\n][ \n\t\r\n]*table[ \n\t\r\n][ \n\t\r\n]*\(if[ \n\t\r\n][ \n\t\r\n]*not[ \n\t\r\n][ \n\t\r\n]*exists[ \n\t\r\n][ \n\t\r\n]*\)*[a-zA-Z_0-9\$\{\}][a-zA-Z_0-9\$\{\}]*[ \n\t\r\n][ \n\t\r\n]*on[ \n\t\r\n][ \n\t\r\n]*commit[ \n\t\r\n][ \n\t\r\n]*preserve[ \n\t\r\n][ \n\t\r\n]*rows[ \n\t\r\n][ \n\t\r\n]*\(auto\|direct\|trickle\)*\([ \n\t\r\n][ \n\t\r\n]*\)*as\)/\0 \/\*\+ LABEL\(${SUMMARY_NAME}\) \*\/ /gI" |
+#    sed -z "s/\([ \n\t\r\n]\)\(create[ \n\t\r\n][ \n\t\r\n]*local[ \n\t\r\n][ \n\t\r\n]*temp\)\(orary\)*\([ \n\t\r\n][ \n\t\r\n]*table[ \n\t\r\n][ \n\t\r\n]*[a-zA-Z_0-9\$\{\}][a-zA-Z_0-9\$\{\}]*[ \n\t\r\n][ \n\t\r\n]*on[ \n\t\r\n][ \n\t\r\n]*commit[ \n\t\r\n][ \n\t\r\n]*preserve[ \n\t\r\n][ \n\t\r\n]*rows[ \n\t\r\n][ \n\t\r\n]*as\)/\0 \/\*\+ LABEL\(${SUMMARY_NAME}\) \*\/ /gI" |
+     sed -z "s/\([ \n\t\r\n\(]\)\(insert\|update\|delete\|merge\)\([ \n\t\r\n][ \n\t\r\n]*\)\(\/\*+ *\)\([a-zA-Z,][a-zA-Z,]*\)\( *\*\/\)/\1\2\3 \/\*+ LABEL\(${SUMMARY_NAME}\), \5  \*\/ /gI" |
+     sed -z "s/\([ \n\t\r\n\(]\)\(insert\|merge\)\([ \n\t\r\n][ \n\t\r\n]*\)\(into\)/\1\2\3 \/\*+ LABEL\(${SUMMARY_NAME}\) \*\/ \4/gI" |
+     sed -z "s/\([ \n\t\r\n\(]\)\(delete\)\([ \n\t\r\n][ \n\t\r\n]*\)\(from\)/\1\2\3 \/\*+ LABEL\(${SUMMARY_NAME}\) \*\/ \4/gI" |
 #    sed -z "s/\([ \n\t\r\n\(]\)\(select\)\([ \n\t\r\n][ \n\t\r\n]*\)\([a-zA-Z0-9'\*]\)/\1\2\3 \/\*+ LABEL\(${SUMMARY_NAME}\) \*\/ \4/gI" |
-    sed -z "s/\([ \n\t\r\n\(]\)\(update\)\([ \n\t\r\n][ \n\t\r\n]*\)\([a-zA-Z0-9_\$\{\}][a-zA-Z0-9_\$\{\}]*\)/\1\2\3 \/\*+ LABEL\(${SUMMARY_NAME}\) \*\/ \4/gI" >> ${v_temp_script}
+     sed -z "s/\([ \n\t\r\n\(]\)\(update\)\([ \n\t\r\n][ \n\t\r\n]*\)\([a-zA-Z0-9_\$\{\}][a-zA-Z0-9_\$\{\}]*\)/\1\2\3 \/\*+ LABEL\(${SUMMARY_NAME}\) \*\/ \4/gI" >> ${v_temp_script}
 
      echo ''                                    >> ${v_temp_script}
      echo '!EOF'                                >> ${v_temp_script}
