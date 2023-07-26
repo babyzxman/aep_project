@@ -413,7 +413,7 @@ echo ${message_body}
   mail_to="papinya.yun@truedigital.com;Yuthasak.kit@truedigital.com;kanthanasith.sam@truedigital.com;"
   #mail_to="nathawoot.k@ppbk-it.com"
   mail_cc=""
-  mail_bcc="nathawoot.k@ppbk-it.com;pornnapat.pannara@dtac.co.th"
+  mail_bcc="nathawoot.k@ppbk-it.com;pornnapat.pannara@dtac.co.th;BIOperationSupportTeam@dtac.co.th;TechMDTACL2@TechMahindra.com;"
   mail_subj="Dtac Reward Redeem: as of ${DATE_DATE}"
  
   mutt -e "set content_type=text/html" -s "${mail_subj}" -c "${mail_cc}" -b "${mail_bcc}" -a "${FullFileName}" -- "${mail_to}" < ${message_body} 
