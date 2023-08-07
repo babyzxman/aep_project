@@ -28,6 +28,7 @@
 -- 05-01-2023   NARUEBEJ H.             Add PLAN_SEG_NM column
 --                                      Performance tuning for get data from Event_payload table
 -- 28-02-2023   NARUEBEJ H.             Change 'PO_FUP': from 58711 to 185419
+-- 27-02-2023   NARUEBEJ H.             SR135263: change join condition for event_payload
 -- ======================================================================================================================
 
 ------------------------------------
@@ -204,7 +205,9 @@ AND CONT.CUSTOMER_IDENTIFIER = RPT.CUSTOMER_IDENTIFIER
 AND (CONT.OFFER_SHELF = RPT.REPORT_PARAM_ID
   OR RPT.REPORT_PARAM_ID IN ('93639','104219','104859')
     ) 
-AND CONT.CREATED_TIME::date = RPT.CREATED_TIME::date 
+--AND CONT.CREATED_TIME::date = RPT.CREATED_TIME::date 
+AND RPT.CREATED_TIME::TIMESTAMP(0) >= CONT.CREATED_TIME::TIMESTAMP(0)
+AND TIMESTAMPDIFF('second',CONT.CREATED_TIME::TIMESTAMP(0),RPT.CREATED_TIME::TIMESTAMP(0)) <= 10
 WHERE CONT.CREATED_TIME::DATE = RPT.FILE_DATE  
 AND RPT.FILE_DATE = '${DATE_DATE}'::DATE 
 LIMIT 1 over(partition by CONT.TRANSACTION_ID
@@ -213,7 +216,7 @@ LIMIT 1 over(partition by CONT.TRANSACTION_ID
       ,CONT.CREATED_TIME::TIMESTAMP(0) 
       ,CONT.CMPGN_GRP_NM   
       ,CONT.CAMPAIGN_ID
-      ,CONT.OFFER_ID,RPT.REPORT_PARAM_ID order by ABS(TIMESTAMPDIFF('second',CONT.CREATED_TIME::TIMESTAMP(0),RPT.CREATED_TIME::TIMESTAMP(0))) )    
+      ,CONT.OFFER_ID,RPT.REPORT_PARAM_ID order by COALESCE(TIMESTAMPDIFF('second',CONT.CREATED_TIME::TIMESTAMP(0),RPT.CREATED_TIME::TIMESTAMP(0)),0) )    
 ) AS AA 
 GROUP BY 1,2,3,4,5,6,7
 ORDER BY 1,2
