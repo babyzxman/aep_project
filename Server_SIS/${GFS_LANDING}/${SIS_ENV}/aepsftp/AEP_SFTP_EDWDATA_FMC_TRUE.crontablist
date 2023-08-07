@@ -1,5 +1,8 @@
-ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed d_lead_created
-ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed d_callresult
-ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed d_orderstatus
-ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed agent_profile_braned_van
-ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed agent_profile_callcenter
+ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed D_LEAD_CREATED
+ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed D_CALLRESULT
+ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed D_ORDERSTATUS
+ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed AGENT_PROFILE_BRANED_VAN
+ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed AGENT_PROFILE_CALLCENTER
+#NPS
+ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed T_SUBSCRIBER_SURVEY
+ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed T_SUMMARY_NPS
