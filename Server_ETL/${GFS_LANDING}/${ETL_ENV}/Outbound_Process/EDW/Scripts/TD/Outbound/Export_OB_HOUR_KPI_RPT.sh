@@ -18,6 +18,7 @@
 #  2021-10-14      Watcharin Ko.               Add Topping and split raw data 3 file (Revenue,GA,Topping)
 #  2021-11-03      Watcharin Ko.               Add step update LOADSTATUS = 0 for support process sftp 
 #  2022-07-06      Watcharin Ko.               Change database and add function for setp sftp
+#  2023-08-17      Watcharin Ko.               Change email to MS Team
 ##################################################################################################
 
 #-- Get Varible Parameter --#
@@ -178,25 +179,15 @@ FLAG_DOD=`awk -F"|" '{print $4}' ${expdate}`
 #-- Checking Variable Flag %DoD = Y or Variable Hour Check Validity data is missing
 ##################################################################################################
 
-#HOUR_CHK=""
-#FLAG_DOD="Y"
 if [ "${FLAG_DOD}" = "Y" ] || [ "z${HOUR_CHK}" = "z" ]
 then 
 
-#RED='\033[0;31m'
-#NC='\033[0m' # No Color
-#echo -e "`date +[%Y-%m-%d][%H:%M:%S]`: ${RED}WRN: Process \"${PROCESS_NAME}\" data as of ${HOUR}:00 incomplete !!${NC}" | tee -a ${LOGFILE}
+ iecho "WRN: Process \"${PROCESS_NAME}\" data as of ${HOUR}:00 incomplete !!" | tee -a ${LOGFILE}
 
-iecho "WRN: Process \"${PROCESS_NAME}\" data as of ${HOUR}:00 incomplete !!" | tee -a ${LOGFILE}
-
-#-- Send Email to Operations Team & BI Team --#
  mailsubj="Warning Process \"${PROCESS_NAME}\" - data as of ${HOUR}:00 incomplete !!"
-#mailsubj="Warning Process \"P_OB_HOUR_KPI_RPT_D\" - data as of ${HOUR}:00 incomplete !!"
  message_body="${OutboundLogPath}/Warning_Message.html"
- TO_EMAIL="SGM Group <58fea590.telenorgroup.com@emea.teams.ms>"
- BB_EMAIL="watcharin.kn@diserve.co.th"
- GROUP_OPER="Thanid Thampaisarn <thanid.thampaisarn@dtac.co.th>,TechM DTAC AEP <TechMDTACAEP@TechMahindra.com>,BI Operation Support Team <BIOperationSupportTeam@dtac.co.th>,anon.y <anon.y@ppbk-it.com>"
- GROUP_BI="Manthana Thongkam <manthana.thongkam@dtac.co.th>,Porntip Soponchai <PorntipS@dtac.co.th>,Kosin Yodped <kosin.yodped@dtac.co.th>"
+ GROUP_OPER="Anon Yindesook <Anon.Yindesook@dtac.co.th>,TechM DTAC AEP <TechMDTACAEP@TechMahindra.com>,BI Operation Support Team <BIOperationSupportTeam@dtac.co.th>"
+ GROUP_BI="Manthana Thongkam <manthana.thongkam@dtac.co.th>,Kosin Yodped <kosin.yodped@dtac.co.th>"
 
 #-- Warning Message --#
 if [ "${FLAG_DOD}" = "Y" ] 
@@ -284,7 +275,6 @@ echo "  </tr>"
 echo "</table>"
 echo ""
 echo "<br/>"
-#echo "<b>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;SQL:</b> SELECT HOUR(NOW()) AS 'Period Time',MAX(HOUR_ID) AS 'Hour Id' FROM ${DB_AGG}.OB_HOUR_KPI_RPT WHERE DAY_ID = '${BUSINESSDATE}' ::DATE;"
 echo "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<b style=\"color:red\">Action</b><br/>"
 echo "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;1. Check CDR ODS Process on Talend run complete every round or not.<br/>"
 echo "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;2. Check status of dependency process dependency process<br/>"
@@ -301,14 +291,8 @@ echo "<p>Best Regards,<br/>"
 echo "BI Data Management Team.<br/></p>"
 ) > ${message_body}  
 fi
- #Test
- #TO_EMAIL="${BB_EMAIL}"
- #mutt -e "set content_type=text/html" -s "${mailsubj}" "${TO_EMAIL}" -b "${BB_EMAIL}" < ${message_body}
  mutt -e "set content_type=text/html" -s "${mailsubj}" "${GROUP_OPER}" -c "${GROUP_BI}" -b "${BB_EMAIL}" < ${message_body}
 
-# Update Loadstatus = 0 for support sftp error #
-
-# Update Loadstatus = 0 for support sftp error #
 
    ExpQry="SELECT COUNT(*) AS CNT FROM ${CTLMCDB}.CTLFW_SYSTEM_FILE_EXTRACT
    WHERE CTL_ID = 52 AND FILE_ID = 786
@@ -364,7 +348,7 @@ ExpQry="insert into ${CTLMCDB}.CTLFW_SYSTEM_FILE_EXTRACT (
 ,CURRENT_TIME AS UPDATE_TIME
 FROM ${CTLMCDB}.CTLFW_SYSTEM_FILE_EXTRACT
 WHERE CTL_ID = 52 AND FILE_ID = 786
-AND BUSINESSDATE = DATE'${BUSINESSDATE}'-1
+AND BUSINESSDATE = DATE'${BUSINESSDATE}' - INTERVAL 1 DAY
 AND LOADSTATUS IN (2);
 
 commit;
@@ -541,7 +525,6 @@ fi
     echo "<th style=\"border: 1px solid black; border-collapse: collapse; text-align: center; background-color: #D8D8D8; width: 10%; height:5px;\">NE-1</th>"
     echo "<th style=\"border: 1px solid black; border-collapse: collapse; text-align: center; background-color: #D8D8D8; width: 10%; height:5px;\">NE-2</th>"
     echo "<th style=\"border: 1px solid black; border-collapse: collapse; text-align: center; background-color: #D8D8D8; width: 10%; height:5px;\">S</th>"
-#   echo "<th style=\"border: 1px solid black; border-collapse: collapse; text-align: center; background-color: #D8D8D8; height:5px;\">Unknown</th>"
     echo "</tr>"
 
     while read xLine 
@@ -568,32 +551,21 @@ fi
     echo "${xLine}" | awk -F"|" '{print "<td style=\"border: 1px solid black; border-collapse: collapse; text-align: right;\">"$12"&nbsp;</td>"}'
     echo "${xLine}" | awk -F"|" '{print "<td style=\"border: 1px solid black; border-collapse: collapse; text-align: right;\">"$13"&nbsp;</td>"}'
     echo "${xLine}" | awk -F"|" '{print "<td style=\"border: 1px solid black; border-collapse: collapse; text-align: right;\">"$14"&nbsp;</td>"}'
-#   echo "${xLine}" | awk -F"|" '{print "<td style=\"border: 1px solid black; border-collapse: collapse; text-align: right;\">"$15"&nbsp;</td>"}'
     echo "</tr>"
 
     PRE_KPI_GROUP=$(echo "${xLine}" | awk -F"|" '{print $4}')
     done < ${Output_file}
 
     echo "</table>"
-    
-#   echo "<br/>"
-#   echo "<b>Formula</b>"
-#   echo "<br/>"
-#   echo "Today = Accumulated value of today from midnight to reporting time."
-#   echo "<br/>"
-#   echo "%DoD = %change of today vs yesterday from midnight to reporting time."
-#   echo "<br/>"
-#   echo "AVG = 30-day rolling average from midnight to reporting time."
-#   echo "<br/><br/>"
 
     echo "</body>"
     echo "</html>"
-	
+
 ) > ${HTML_EMAIL}
 
 SUBJ_EMAIL=""
-TO_EMAIL="Management Group <760fa9cb.telenorgroup.com@emea.teams.ms>"
-#TO_EMAIL="HOURLY TEST <58fea590.telenorgroup.com@emea.teams.ms>"
+#TO_EMAIL="Management Group <760fa9cb.telenorgroup.com@emea.teams.ms>"
+TO_EMAIL="Management Group <8986e172.true.th@apac.teams.ms>"
 BB_EMAIL=""
 
 #-- Send Email Olny --#
