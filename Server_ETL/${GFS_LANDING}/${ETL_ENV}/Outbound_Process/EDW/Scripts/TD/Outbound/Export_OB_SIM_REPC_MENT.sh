@@ -11,6 +11,7 @@
 #  2020-12-22     : Suebsakul A. Change Schema Database migrate to Vertica
 #  2021-01-08     : Suebsakul A. Change Schema Database migrate to Vertica
 #  2023-02-27     : Kanokwan R. Add step file control and send via mail 
+#  2023-08-17     : Watcharin Ko. Change email 
 ##################################################################################################
 
 
@@ -586,7 +587,7 @@ ACTIVITY_COUNT=${TOTAL_ROWS}
 
      CP_LOG_PATH="/gfs_landing1/OUTPUT/OUTBOUND/SIM_Replacement/"
      CP_LOG_NAME=SIMReplacement_${BD_YEAR}${BD_MNTH}${BD_DAY}.log
-	 
+
       FILE_SIZE=`ls -l ${FullFileName}|awk '{print $5}'`
 
     # echo "$(date +'%Y%m%d%H%M%S') P_OB_SIM_REPC_MENT_D ==> ${FILE_SIZE:-0} bytes Unloaded ${ACTIVITY_COUNT:-0} Records" > ${CP_LOG_PATH}/${CP_LOG_NAME}
@@ -607,7 +608,8 @@ ACTIVITY_COUNT=${TOTAL_ROWS}
 mailsubj=""
 
 
-TO_EMAIL="SIM Replacement DTAC <c9049bc3.telenorgroup.com@emea.teams.ms>"
+#TO_EMAIL="SIM Replacement DTAC <c9049bc3.telenorgroup.com@emea.teams.ms>"
+TO_EMAIL="SIM Replacement DTAC <96b085c8.true.th@apac.teams.ms>"
 
 mutt -e "set content_type=text/html" -s "${mailsubj}" "${TO_EMAIL}" -a "${FullFileName}" -a "${CP_LOG_PATH}/${CP_LOG_NAME}" < /dev/null
 
