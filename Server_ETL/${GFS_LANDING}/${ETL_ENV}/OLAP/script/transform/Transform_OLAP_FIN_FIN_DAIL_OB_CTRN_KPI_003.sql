@@ -18,7 +18,8 @@
 -- Change History :
 -- Change Date  Changed By             Change Description
 -- -----------  ---------------------  ---------------------------------------------------------------------------------
--- 17-02-2023   Kanokwan R.               Create Version 1.0
+-- 17-02-2023   Kanokwan R.            Create Version 1.0
+-- 17-08-2023   Watcharin Ko.          Remove step insert to ready to target
 -- =====================================================================================================================
 TRUNCATE TABLE ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_REGION; 
 
@@ -1234,7 +1235,7 @@ SELECT 	DAY_ID AS TM_KEY_DAY
        ,AREA_CD AS AREA_CD
        ,AREA_DESC  AS AREA_DESC
        ,AREA_TYPE AS AREA_TYPE
-	   
+
 FROM TEMP_MTD_ZONE
 INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA
 ON ZONE_EN = AREA.AREA_DESC
@@ -1248,153 +1249,153 @@ SELECT DROP_PARTITIONS('${DB_AGG}.DAIL_OB_CTRN_KPI', DATE '${DATE_DATE}' -9, DAT
 /* -------------------------------------------------------------
  --Insert/Update => ${DB_AGG}.DAIL_OB_CTRN_KPI_NAION
 ----------------------------------------------------------------*/
-INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}(
- TM_KEY_DAY
-,METRIC_CD
-,METRIC_NAME
-,METRIC_VALUE
-,COMP_CD
-,VERSION
-,AREA_CD
-,AREA_DESC
-,AREA_TYPE
-,LOAD_DATE
-,REMARK
-,REC_START_DT
-,REC_END_DT
-,REC_DELETED_FLAG
-,CTL_ID
-,INS_PROC_NAME
-,INS_TXF_BATCHID
-,UPD_PROC_NAME
-,UPD_TXF_BATCHID
-,BUSINESS_DATE
-
-)
-SELECT  TM_KEY_DAY
-       ,METRIC_CD
-       ,METRIC_NAME
-       ,METRIC_VALUE
-       ,COMP_CD
-       ,VERSION
-       ,AREA_CD
-       ,AREA_DESC
-       ,AREA_TYPE
-       ,'${DATE_DATE}'::TIMESTAMP AS LOAD_DATE
-	   ,NULL AS REMARK
-	   ,CAST('${DATE_DATE}' || ' 00:00:00' AS TIMESTAMP(6)) AS REC_START_DT
-       ,'9999-12-31 23:59:59'::TIMESTAMP(0) AS REC_END_DT
-       ,'0' AS REC_DELETED_FLAG
-       ,'0' AS CTL_ID
-       ,null AS INS_PROC_NAME
-       ,null AS INS_TXF_BATCHID
-       ,null AS UPD_PROC_NAME
-       ,null AS UPD_TXF_BATCHID
-       ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
-
-FROM ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION;
-
-/* -------------------------------------------------------------
- --Insert/Update => ${DB_AGG}.DAIL_OB_CTRN_KPI_NAION
-----------------------------------------------------------------*/
-INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}(
- TM_KEY_DAY
-,METRIC_CD
-,METRIC_NAME
-,METRIC_VALUE
-,COMP_CD
-,VERSION
-,AREA_CD
-,AREA_DESC
-,AREA_TYPE
-,LOAD_DATE
-,REMARK
-,REC_START_DT
-,REC_END_DT
-,REC_DELETED_FLAG
-,CTL_ID
-,INS_PROC_NAME
-,INS_TXF_BATCHID
-,UPD_PROC_NAME
-,UPD_TXF_BATCHID
-,BUSINESS_DATE
-
-)
-SELECT  TM_KEY_DAY
-       ,METRIC_CD
-       ,METRIC_NAME
-       ,METRIC_VALUE
-       ,COMP_CD
-       ,VERSION
-       ,AREA_CD
-       ,AREA_DESC
-       ,AREA_TYPE
-       ,'${DATE_DATE}'::TIMESTAMP AS LOAD_DATE
-	   ,NULL AS REMARK
-	   ,CAST('${DATE_DATE}' || ' 00:00:00' AS TIMESTAMP(6)) AS REC_START_DT
-       ,'9999-12-31 23:59:59'::TIMESTAMP(0) AS REC_END_DT
-       ,'0' AS REC_DELETED_FLAG
-       ,'0' AS CTL_ID
-       ,null AS INS_PROC_NAME
-       ,null AS INS_TXF_BATCHID
-       ,null AS UPD_PROC_NAME
-       ,null AS UPD_TXF_BATCHID
-       ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
-
-FROM ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE;
-
-/* -------------------------------------------------------------
- --Insert/Update => ${DB_AGG}.DAIL_OB_CTRN_KPI_NAION
-----------------------------------------------------------------*/
-INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}(
- TM_KEY_DAY
-,METRIC_CD
-,METRIC_NAME
-,METRIC_VALUE
-,COMP_CD
-,VERSION
-,AREA_CD
-,AREA_DESC
-,AREA_TYPE
-,LOAD_DATE
-,REMARK
-,REC_START_DT
-,REC_END_DT
-,REC_DELETED_FLAG
-,CTL_ID
-,INS_PROC_NAME
-,INS_TXF_BATCHID
-,UPD_PROC_NAME
-,UPD_TXF_BATCHID
-,BUSINESS_DATE
-
-)
-SELECT  TM_KEY_DAY
-       ,METRIC_CD
-       ,METRIC_NAME
-       ,METRIC_VALUE
-       ,COMP_CD
-       ,VERSION
-       ,AREA_CD
-       ,AREA_DESC
-       ,AREA_TYPE
-       ,'${DATE_DATE}'::TIMESTAMP AS LOAD_DATE
-	   ,NULL AS REMARK
-	   ,CAST('${DATE_DATE}' || ' 00:00:00' AS TIMESTAMP(6)) AS REC_START_DT
-       ,'9999-12-31 23:59:59'::TIMESTAMP(0) AS REC_END_DT
-       ,'0' AS REC_DELETED_FLAG
-       ,'0' AS CTL_ID
-       ,null AS INS_PROC_NAME
-       ,null AS INS_TXF_BATCHID
-       ,null AS UPD_PROC_NAME
-       ,null AS UPD_TXF_BATCHID
-       ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
-
-FROM ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_REGION;
-
+--INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}(
+-- TM_KEY_DAY
+--,METRIC_CD
+--,METRIC_NAME
+--,METRIC_VALUE
+--,COMP_CD
+--,VERSION
+--,AREA_CD
+--,AREA_DESC
+--,AREA_TYPE
+--,LOAD_DATE
+--,REMARK
+--,REC_START_DT
+--,REC_END_DT
+--,REC_DELETED_FLAG
+--,CTL_ID
+--,INS_PROC_NAME
+--,INS_TXF_BATCHID
+--,UPD_PROC_NAME
+--,UPD_TXF_BATCHID
+--,BUSINESS_DATE
+--
+--)
+--SELECT  TM_KEY_DAY
+--       ,METRIC_CD
+--       ,METRIC_NAME
+--       ,METRIC_VALUE
+--       ,COMP_CD
+--       ,VERSION
+--       ,AREA_CD
+--       ,AREA_DESC
+--       ,AREA_TYPE
+--       ,'${DATE_DATE}'::TIMESTAMP AS LOAD_DATE
+--       ,NULL AS REMARK
+--       ,CAST('${DATE_DATE}' || ' 00:00:00' AS TIMESTAMP(6)) AS REC_START_DT
+--       ,'9999-12-31 23:59:59'::TIMESTAMP(0) AS REC_END_DT
+--       ,'0' AS REC_DELETED_FLAG
+--       ,'0' AS CTL_ID
+--       ,null AS INS_PROC_NAME
+--       ,null AS INS_TXF_BATCHID
+--       ,null AS UPD_PROC_NAME
+--       ,null AS UPD_TXF_BATCHID
+--       ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
+--
+--FROM ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION;
+--
+--/* -------------------------------------------------------------
+-- --Insert/Update => ${DB_AGG}.DAIL_OB_CTRN_KPI_NAION
+------------------------------------------------------------------*/
+--INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}(
+-- TM_KEY_DAY
+--,METRIC_CD
+--,METRIC_NAME
+--,METRIC_VALUE
+--,COMP_CD
+--,VERSION
+--,AREA_CD
+--,AREA_DESC
+--,AREA_TYPE
+--,LOAD_DATE
+--,REMARK
+--,REC_START_DT
+--,REC_END_DT
+--,REC_DELETED_FLAG
+--,CTL_ID
+--,INS_PROC_NAME
+--,INS_TXF_BATCHID
+--,UPD_PROC_NAME
+--,UPD_TXF_BATCHID
+--,BUSINESS_DATE
+--
+--)
+--SELECT  TM_KEY_DAY
+--       ,METRIC_CD
+--       ,METRIC_NAME
+--       ,METRIC_VALUE
+--       ,COMP_CD
+--       ,VERSION
+--       ,AREA_CD
+--       ,AREA_DESC
+--       ,AREA_TYPE
+--       ,'${DATE_DATE}'::TIMESTAMP AS LOAD_DATE
+--       ,NULL AS REMARK
+--       ,CAST('${DATE_DATE}' || ' 00:00:00' AS TIMESTAMP(6)) AS REC_START_DT
+--       ,'9999-12-31 23:59:59'::TIMESTAMP(0) AS REC_END_DT
+--       ,'0' AS REC_DELETED_FLAG
+--       ,'0' AS CTL_ID
+--       ,null AS INS_PROC_NAME
+--       ,null AS INS_TXF_BATCHID
+--       ,null AS UPD_PROC_NAME
+--       ,null AS UPD_TXF_BATCHID
+--       ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
+--
+--FROM ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE;
+--
+--/* -------------------------------------------------------------
+-- --Insert/Update => ${DB_AGG}.DAIL_OB_CTRN_KPI_NAION
+------------------------------------------------------------------*/
+--INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}(
+-- TM_KEY_DAY
+--,METRIC_CD
+--,METRIC_NAME
+--,METRIC_VALUE
+--,COMP_CD
+--,VERSION
+--,AREA_CD
+--,AREA_DESC
+--,AREA_TYPE
+--,LOAD_DATE
+--,REMARK
+--,REC_START_DT
+--,REC_END_DT
+--,REC_DELETED_FLAG
+--,CTL_ID
+--,INS_PROC_NAME
+--,INS_TXF_BATCHID
+--,UPD_PROC_NAME
+--,UPD_TXF_BATCHID
+--,BUSINESS_DATE
+--
+--)
+--SELECT  TM_KEY_DAY
+--       ,METRIC_CD
+--       ,METRIC_NAME
+--       ,METRIC_VALUE
+--       ,COMP_CD
+--       ,VERSION
+--       ,AREA_CD
+--       ,AREA_DESC
+--       ,AREA_TYPE
+--       ,'${DATE_DATE}'::TIMESTAMP AS LOAD_DATE
+--       ,NULL AS REMARK
+--       ,CAST('${DATE_DATE}' || ' 00:00:00' AS TIMESTAMP(6)) AS REC_START_DT
+--       ,'9999-12-31 23:59:59'::TIMESTAMP(0) AS REC_END_DT
+--       ,'0' AS REC_DELETED_FLAG
+--       ,'0' AS CTL_ID
+--       ,null AS INS_PROC_NAME
+--       ,null AS INS_TXF_BATCHID
+--       ,null AS UPD_PROC_NAME
+--       ,null AS UPD_TXF_BATCHID
+--       ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
+--
+--FROM ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_REGION;
+--
 /*-------------------------------------------------------------
  --Clear data table amount
 ----------------------------------------------------------------*/
-TRUNCATE TABLE ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION; 
-TRUNCATE TABLE ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE; 
-TRUNCATE TABLE ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_REGION; 
+--TRUNCATE TABLE ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION;
+--TRUNCATE TABLE ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE;
+--TRUNCATE TABLE ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_REGION;
