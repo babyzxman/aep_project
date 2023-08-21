@@ -27,7 +27,7 @@
 -- 13/02/2023 : Weerasak M. : Add 1 new column : BAR_PROFILE
 -- 31/03/2023 : Weerasak M. : Add 6 new column : OFFER_UP_PKGGRP_4, OFFER_UP_PKGGRP_5, BEST_SELLER_VC_1_PKGCD, BEST_SELLER_VC_2_PKGCD, BEST_SELLER_DATA_1_PKGCD, BEST_SELLER_DATA_2_PKGCD
 -- 20/07/2023 : Naruebej H. : Add 2 new column : PROPENSITY_BUY and LIFESTYLE_SEGMENT_2
--- 21/08/2023 : Naruebej H. : Edit 1 column :  LIFESTYLE_SEGMENT_2 add condition TRDL: Transportation delivery 
+-- 21/08/2023 : OSnattawut K. : Edit 1 column :  LIFESTYLE_SEGMENT_2 add condition TRDL: Transportation delivery 
 --======================================================================================================================
 
 CREATE LOCAL TEMPORARY TABLE VOL_SUBR_PROF_CMP
