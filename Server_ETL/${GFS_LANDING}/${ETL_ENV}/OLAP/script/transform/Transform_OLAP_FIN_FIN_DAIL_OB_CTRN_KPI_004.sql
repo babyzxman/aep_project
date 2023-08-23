@@ -19,6 +19,7 @@
 -- Change Date  Changed By           Change Description
 -- -----------  ------------------------------------------------------------------------------------------------------
 -- 02-08-2023   Watcharin KO.        Create Version 1.0 for MKS
+-- 23-08-2023   Watcharin KO.        Create comp code METRIC_CD VIN00010,VIN00009,VIN00008,VIN00007
 -- =====================================================================================================================
 
 DROP TABLE IF EXISTS TEMP_DAIL_MKS_RPT_DATA;
@@ -265,7 +266,7 @@ INNER JOIN (
 SELECT PROVINCE_CD AS AREA_CD
       ,CASE WHEN PROVINCE_CD < '0' THEN 'unknown' ELSE PROVINCE_EN END AS AREA_DESC
       ,'H' AS AREA_TYPE
-FROM ${DB_AGG}.ODS_DEF_CLSTR_MAST_POPP
+FROM  ${DB_AGG}.ODS_DEF_CLSTR_MAST_POPP
 WHERE CAST(REC_END_DT AS DATE) = DATE'9999-12-31'
 AND   PROVINCE_CD > 0 
 GROUP BY 1,2
@@ -459,7 +460,12 @@ SELECT
    ,METRIC_CD
    ,METRIC_NAME
    ,TRUNC(METRIC_VALUE,4) AS METRIC_VALUE
-   ,COMP_CD
+   ,CASE METRIC_CD 
+         WHEN 'VIN00007' THEN 'ALL'
+         WHEN 'VIN00008' THEN 'ALL'
+         WHEN 'VIN00009' THEN 'TRUE'
+         WHEN 'VIN00010' THEN 'DTAC'
+    END AS COMP_CD
    ,VERSION
    ,AREA_CD
    ,AREA_DESC

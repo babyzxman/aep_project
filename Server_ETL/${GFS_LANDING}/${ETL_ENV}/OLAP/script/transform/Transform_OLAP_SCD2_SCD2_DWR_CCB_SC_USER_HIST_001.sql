@@ -23,6 +23,7 @@
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       sasipin s.         2020-11-16       Initial Version
+#  1.1       Watcharin KO       2023-08-22       change condtition case join null
 #  ---------------------------------------------------------------------
 ########################################################################*/
  /*---------------------------------------------------------------
@@ -61,18 +62,18 @@ ON ODS.USER_CODE = PREV.USER_CODE
 WHERE ODS.FILE_DATE = '${DATE_DATE}'::DATE
 AND (	HIST.USER_CODE IS NULL 
 		OR 
-		(	PREV.GRUP_CODE <> ODS.GRUP_CODE
-			OR PREV.LOCN_CODE <> ODS.LOCN_CODE
-			OR PREV.DATA_GRUP <> ODS.DATA_GRUP
-			OR PREV.USER_NAME <> ODS.USER_NAME
-			OR PREV.WEB_GRUP_CODE <> ODS.WEB_GRUP_CODE
-			OR PREV.USER_CHNL <> ODS.USER_CHNL
-			OR PREV.EFFC_DATE <> ODS.EFFC_DATE
-			OR PREV.EXPR_DATE <> ODS.EXPR_DATE
-			OR PREV.CRTD_DTTM <> ODS.CRTD_DTTM
-			OR PREV.CRTD_BY <> ODS.CRTD_BY
-			OR PREV.LAST_CHNG_DTTM <> ODS.LAST_CHNG_DTTM
-			OR PREV.LAST_CHNG_BY <>  ODS.LAST_CHNG_BY
+		(	   PREV.GRUP_CODE      <=> ODS.GRUP_CODE
+			OR PREV.LOCN_CODE      <=> ODS.LOCN_CODE
+			OR PREV.DATA_GRUP      <=> ODS.DATA_GRUP
+			OR PREV.USER_NAME      <=> ODS.USER_NAME
+			OR PREV.WEB_GRUP_CODE  <=> ODS.WEB_GRUP_CODE
+			OR PREV.USER_CHNL      <=> ODS.USER_CHNL
+			OR PREV.EFFC_DATE      <=> ODS.EFFC_DATE
+			OR PREV.EXPR_DATE      <=> ODS.EXPR_DATE
+			OR PREV.CRTD_DTTM      <=> ODS.CRTD_DTTM
+			OR PREV.CRTD_BY        <=> ODS.CRTD_BY
+			OR PREV.LAST_CHNG_DTTM <=> ODS.LAST_CHNG_DTTM
+			OR PREV.LAST_CHNG_BY   <=> ODS.LAST_CHNG_BY
 		)
 	); 
 
