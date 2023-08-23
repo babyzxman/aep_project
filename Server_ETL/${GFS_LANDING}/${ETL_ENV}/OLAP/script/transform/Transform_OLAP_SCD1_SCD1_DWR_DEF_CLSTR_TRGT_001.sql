@@ -2,7 +2,7 @@
 #######################################################################
 #
 #  Project         :  DTAC - AEP
-#  Process name    :  Transform_OLAP_SCD1_SCD1_DWR_CCB_CS_PMPT_RWRD_001.sql
+#  Process name    :  SCD1_DWR_DEF_CLSTR_TRGT
 #  Team            :  BI
 #  --------------------------------------------------------------------
 #  Purpose         :  SQL Script to load T3 To maintain daily master Sale Profile
