@@ -18,6 +18,7 @@
 -- Change Date  Changed By             Change Description
 -- -----------  ---------------------  ---------------------------------------------------------------------------------
 -- 20-01-2021   Sunisa N.              Create Version 1.0
+-- 01-07-2023   Kosin Y.               Add Column  - INACT_SUB_POST , REACT_POST , INACT_OUT_POST
 -- ======================================================================================================================
 
 -----------------------------------------------------------
@@ -61,6 +62,9 @@ INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
       ,INACT_SUB_PRE
       ,REACT_PRE
       ,INACT_OUT_PRE
+	  ,INACT_SUB_POST
+	  ,REACT_POST
+	  ,INACT_OUT_POST
       ,REC_START_DT
       ,REC_END_DT
       ,REC_DELETED_FLAG
@@ -101,6 +105,9 @@ SELECT CAST(TO_CHAR(DAY_ID,'YYYYMM') AS INTEGER)
       ,SUM(INACT_SUB_PRE)
       ,SUM(REACT_PRE)
       ,SUM(INACT_OUT_PRE)
+	  ,SUM(INACT_SUB_POST)
+	  ,SUM(REACT_POST)
+	  ,SUM(INACT_OUT_POST)
       ,CAST('${MONTH_LDATE}' || ' 00:00:00' AS TIMESTAMP(0))  AS REC_START_DT
       ,'9999-12-31 23:59:59' AS REC_END_DT
       ,'0' AS REC_DELETED_FLAG
