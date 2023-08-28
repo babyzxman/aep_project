@@ -39,6 +39,7 @@
 #  2.0          Watcharin Ko.      2023-05-24       Fix bug SOS CREDIT in Prepaid Profile 
 #                                                    Change condition TO_CHAR(DATE'${DATE_DATE}'+2,'YYYMM')::INT to YYYYMM
 #  2.1          Naruebej H.        2023-07-24        Add 3 new column : DNA_CONTENT_INDEX, DNA_SPORTS_INDEX and PROPENSITY_BUY
+#  2.2          Naruebej H.        24-08-2023      Add Column  : CMT_CMPGN_OFFER_1 
 ########################################################################
 ***********************************************************************/
 
@@ -107,6 +108,7 @@ SELECT
     ,SBR.SWTCH_OFF_DT AS SWTCH_OFF_DT
 	,SBR.DOB_TELENOR_SEGMENT
 	,SBR.DOB_TELENOR_REV_LAST_30D
+    ,SBR.CMT_CMPGN_OFFER_1
 FROM ${DB_AGG}.SUBR_PROF_CMP AS SBR
 WHERE SBR.ACCT_TYPE_NM = 'PREPAID'
 ) SEGMENTED BY HASH(SUBR_ID) ALL NODES;
@@ -750,6 +752,7 @@ SELECT DISTINCT
     ,STYLE_TAG.SPORTS_INDEX AS DNA_SPORTS_INDEX
     ,VCAU.ACCUM_ARPU_L90D AS ACCUM_ARPU_L90D
     ,FMC.PROPENSITY_BUY
+    ,SBR.CMT_CMPGN_OFFER_1
 FROM VOL_SUBR_PROF_CMP AS SBR
 LEFT OUTER JOIN VOL_SBR_PRF_CMP_OFFER AS PKG
  ON SBR.SUBR_ID = PKG.SUBR_ID 
@@ -977,6 +980,7 @@ DNA_SPORTS_INDEX,
 ACCUM_ARPU_L90D,
 ACQ_PKG_SUSPEND_DT,
 PROPENSITY_BUY,
+CMT_CMPGN_OFFER_1,
 BUSINESS_DATE
  --EXECUTION_ID,
  --PROCESS_NAME,
@@ -1124,6 +1128,7 @@ DNA_SPORTS_INDEX,
 ACCUM_ARPU_L90D,
 ACQ_PKG_SUSPEND_DT,
 PROPENSITY_BUY,
+CMT_CMPGN_OFFER_1,
 '${DATA_DATE}'
 --${EXECUTION_ID},
 --'${PROCESS_NAME}',
