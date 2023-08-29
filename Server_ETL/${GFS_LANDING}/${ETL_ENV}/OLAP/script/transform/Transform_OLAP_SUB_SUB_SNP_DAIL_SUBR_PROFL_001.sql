@@ -36,6 +36,7 @@
 #                                                                CONSENT_NONTELCO_DTAC_STAT,CONSENT_NONTELCO_AFFILIATE_STAT	          
 #  10.0      Krailas S.            21-02-2023      Add Column  : ACTV_CITRINE_FLG
 #  11.0      Kanokwan R.           14-06-2023      Add column  : VC_SUBR_90D_FLAG,VC_SUBR_30D_FLAG,DATA_SUBR_90D_FLAG
+#  12.0      Watcharin KO.         18-07-2023      Add Column  : ACTV_USAGE_FLG
 ########################################################################*/
 
 /* --------------
@@ -635,6 +636,7 @@ INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME} (
  PROD_SBSCRPN_NUM,
  ACTV_TELENOR_FLG,
  ACTV_CITRINE_FLG,
+ ACTV_USAGE_FLG,
  ACTV_DTAC_FLG,
  VC_USR_FLG,
  VC_OUTG_USR_FLG,
@@ -802,6 +804,7 @@ SELECT SUB_DAILY.DT
 ,SUB_DAILY.PROD_SBSCRPN_NUM AS PROD_SBSCRPN_NUM
 ,null AS ACTV_TELENOR_FLG
 ,null AS ACTV_CITRINE_FLG
+,null AS ACTV_USAGE_FLG
 ,SUB_DAILY.ACTV_DTAC_FLG AS ACTV_DTAC_FLG
 ,null AS VC_USR_FLG
 ,null AS VC_OUTG_USR_FLG
