@@ -26,6 +26,7 @@
 #  2.0     Anon Y.                  2021-07-15         Modify transform condition of NTWK_CONN column
 #  3.0     Anon Y.                  2021-09-17         Add Condition WHEN SITE_ID  LIKE '%G09' THEN '2G'
 #  4.0     Wasin P.                 2021-12-07         Add Columns USG_REV_MAIN_AMT, USG_REV_LOAN_AMT, USG_REV_DEBT_AMT, USG_REV_OTH_AMT,USG_REV_BONUS_HAPPY_NETCALL_AMT, USG_REV_BONUS_HAPPY_ONETCALL_AMT, USG_REV_BONUS_OTH_AMT
+#  5.0     Nattawut K.              2023-08-25         Add Condition Add condition in step IUSAGE_FCT_USG_DAIL_NDATA_CBS_T10 => OPR_ID <> '1007'  -- TUC
 #  ---------------------------------------------------------------------
 ########################################################################*/
 DROP TABLE IF EXISTS ${DB_STAGE}.IUSAGE_FCT_USG_DAIL_DIM_CALL_TYPE;
@@ -528,6 +529,7 @@ LEFT JOIN DTPHTB.DWR_CCB_CS_SPKD_PCN OFFER
     AND OFFER.PACK_TYPE='10'
 WHERE CDR.ONNET_OFFNET_IND = 'Onnet'
 AND CDR.CALL_TYPE_GRP in ('SMS','MMS','Voice')
+AND CDR.OPR_ID <> '1007' --TUC
 ) V
 WHERE V.row_id=1
 );

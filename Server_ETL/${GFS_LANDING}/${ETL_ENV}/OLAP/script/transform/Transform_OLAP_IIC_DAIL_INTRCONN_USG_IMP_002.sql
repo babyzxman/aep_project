@@ -63,7 +63,7 @@ SELECT
 	,CAST(SBSCRPN_ID AS STRING) --,TMP_O.OFFER_ID -- Package Code
 	,CAST(NAIU.TRNST_GEOG_AREA_ID AS INTEGER) AS POI_AREA_CD
 	,NAIU.NET_ACTY_PATH_TYPE_CD AS CALL_TYPE
-	,CAST(CASE WHEN Antwk_src_cd IN ('0099','0041','0048') AND Bntwk_src_cd IN ('0099','0041','0048')   /* 0099 = DTAC, 0041 = DTN(Domestic), 0048 = DTNFIXED */
+	,CAST(CASE WHEN (Antwk_src_cd IN ('0099','0041','0048') AND Bntwk_src_cd IN ('0099','0041','0048')) OR (Antwk_src_cd = '0041' and Bntwk_src_cd = '0043')    /* 0099 = DTAC, 0041 = DTN(Domestic), 0048 = DTNFIXED , 0043 = TRUE*/
 		THEN 0  -- on net
 		ELSE 1 --off net
 		END AS INTEGER) AS CALL_PATH_TYPE

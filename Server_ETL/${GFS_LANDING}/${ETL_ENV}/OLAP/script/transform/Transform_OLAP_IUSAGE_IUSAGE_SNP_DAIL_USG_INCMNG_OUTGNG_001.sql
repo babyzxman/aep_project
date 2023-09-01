@@ -23,6 +23,7 @@
 #  Version   Changed By              Date                    Descriptions
 #  ---------------------------------------------------------------------
 #  1.0     Thanyalak S.            2020-11-04              Initial Version
+#  2.0     Nathawut K.          2023-08-24                 Add condition step Incoming On-Net CBS >> COALESCE(A.TRMNG_HM_NTWK_OPR_ID,'-1') <> '1007'
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
@@ -63,6 +64,7 @@ AND    PRE_PST_NOW_PMT_CD IN ('0', '1') --Prepaid = 0 Add new Postpaid = 1
 AND    TRMNG_SBSCRPN_ID IS NOT NULL
 AND    A.NTWK_ACTY_PATH_TYPE_CD = 0 -- On-Net
 AND    C.CALL_TYPE_GRP in ('SMS','MMS','Voice')
+AND    COALESCE(A.TRMNG_HM_NTWK_OPR_ID,'-1') <> '1007'
 GROUP BY 1, 2, 3;
 
 -- Incoming Off-Net
