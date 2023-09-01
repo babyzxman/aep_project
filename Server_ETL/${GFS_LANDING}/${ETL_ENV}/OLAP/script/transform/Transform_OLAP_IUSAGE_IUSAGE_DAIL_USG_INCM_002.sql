@@ -23,6 +23,7 @@
 #  Version   Changed By              Date                    Descriptions
 #  ---------------------------------------------------------------------
 #  1.0     Ugrite H.            2020-11-04         Initial Version
+#  2.0     Nathawut K.          2023-08-24         Add condition in step IUSAGE_DAIL_USG_INCM_POP_ONNET_CBS => COALESCE(TRMNG_HM_NTWK_OPR_ID,'-1') <> '1007'
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
@@ -53,6 +54,7 @@ WHERE NARU.DATA_DT >= '${PREV_DATE_DATE[1]}'
   AND NARU.NTWK_ACTY_START_DT     = '${DATE_DATE}'
   AND NARU.NTWK_ACTY_PATH_TYPE_CD = 0 -- OnNet
   AND NARU.TRMNG_ACCS_METH_ID IS NOT NULL
+  AND COALESCE(NARU.TRMNG_HM_NTWK_OPR_ID,'-1') <> '1007'
   group by 1,2,3,4,5,6,7,8,9,10,11
 );
 
