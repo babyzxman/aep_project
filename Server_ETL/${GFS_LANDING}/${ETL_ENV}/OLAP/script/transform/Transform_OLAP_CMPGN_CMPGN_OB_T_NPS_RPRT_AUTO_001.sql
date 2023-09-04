@@ -27,16 +27,17 @@
 #  Change History:
 #  Version   Changed By            Date            Descriptions
 #  -----------------------------------------------------------------------
-#  1.0       Watcharin KO.         ${DATE_DATE}      Initial Version
+#  1.0       Watcharin KO.         2023-07-01      Initial Version
+#  1.1       Watcharin KO.         2023-09-03      Remove CHECK THROW_ERROR : Run Date
 #  -----------------------------------------------------------------------
 ##########################################################################*/
 -----------------------------------------------------------------------
 ----- CHECK THROW_ERROR : Run Date ------
 -----------------------------------------------------------------------
-SELECT 
-CASE WHEN DAY(DATE'2023-07-17') <> 3 THEN 
-     CASE WHEN DAYOFWEEK(DATE'2023-07-17') <> 2 THEN THROW_ERROR('Business Date ' || DATE'2023-07-17' || ' not match') END
-END ;
+-- SELECT 
+-- CASE WHEN DAY(DATE'${DATE_DATE}') <> 3 THEN 
+--      CASE WHEN DAYOFWEEK(DATE'${DATE_DATE}') <> 1 THEN THROW_ERROR('Business Date : ' || DATE'${DATE_DATE}' || ' not match') END
+-- END ;
 
 -----------------------------------------------------------------------
 ----- CHECK THROW_ERROR : DAIL_NPS_SURVEY ------
@@ -55,7 +56,8 @@ LIMIT 1
 -----------------------------------------------------------------------
 
 -- Generate Data Cluster Mast 12 Month 
-CREATE LOCAL TEMPORARY TABLE IF NOT EXISTS VOL_CLSTR_MAST
+DROP TABLE IF EXISTS TEMP_CLSTR_MAST;
+CREATE LOCAL TEMPORARY TABLE TEMP_CLSTR_MAST
 ON COMMIT PRESERVE ROWS
 AS
   SELECT 
@@ -90,7 +92,7 @@ SELECT
    ,SUM( CASE WHEN NPS_SCORE IN ( 9 , 10 ) THEN 1 ELSE 0 END) AS H_SCORE_NSUBR
    ,SUM( CASE WHEN NPS_SCORE IN ( 0,1,2,3,4,5,6 ) THEN 1 ELSE 0 END) AS L_SCORE_NSUBR
    ,COUNT(*) AS TTL_NSUBR
-FROM  ${DB_AGG}..DAIL_T_NPS_SURVEY NPS
+FROM  ${DB_AGG}.DAIL_T_NPS_SURVEY NPS
 WHERE NPS_CONTACT_DT::DATE BETWEEN TO_DATE(TO_CHAR(ADD_MONTHS(DATE '${DATE_DATE}' - 2 ,-11)),'YYYY-MM') AND DATE'${DATE_DATE}'-2
 AND   NPS_SCORE IS NOT NULL
 AND   NPS.NPS_SURVEY_TYPE_FLAG = '01) Normal'
@@ -98,7 +100,7 @@ GROUP BY 1,2,3
 ORDER BY 1,2,3;
 
 
--- NO ACTIVE CALLTER CURRENT WEEK
+-- NO ACTIVE CALLTER previous month
 DROP TABLE IF EXISTS TEMP_ACTV_CALLER;
 CREATE LOCAL TEMPORARY TABLE TEMP_ACTV_CALLER ON COMMIT PRESERVE ROWS AS
 SELECT
@@ -114,7 +116,7 @@ FROM ${DB_BASE}.DWR_T_SUMMARY_NPS
 WHERE 1=1 
 AND ZONE_EN NOT IN ('UNIDENTIFIED','TRUE CORP')
 AND PROVINCE_EN NOT IN ('UNIDENTIFIED','TRUE CORP')
-AND DATA_LVL NOT IN ('D','N')
+AND DATA_LVL NOT IN ('D','N') 
 AND MNTH_ID = '${PREV_MONTH_ID}'
 ORDER BY 1,2,3,4,5,6;
 
@@ -126,15 +128,16 @@ SELECT
    ,1 ZONE_ITEM
    ,'Nationwide' AS ZONE_EN --CASE ZONE_EN WHEN 'NATIONWIDE' THEN 'Nationwide' WHEN 'BMA-EAST' THEN 'BMA-East' WHEN 'BMA-WEST' THEN 'BMA-West'ELSE ZONE_EN END ZONE_EN
    ,'Nationwide' AS PROVINCE_EN --CASE PROVINCE_EN WHEN 'NATIONWIDE' THEN 'Nationwide' WHEN 'BMA-EAST' THEN 'BMA-East' WHEN 'BMA-WEST' THEN 'BMA-West'ELSE PROVINCE_EN END PROVINCE_EN 
-   ,NO_ACTV_CALLER
-   ,NPS_SCORE
+   ,SUM(NO_ACTV_CALLER) AS NO_ACTV_CALLER
+   ,SUM(NPS_SCORE) AS NPS_SCORE
 FROM ${DB_BASE}.DWR_T_SUMMARY_NPS
 WHERE 1=1 
 AND ZONE_EN NOT IN ('UNIDENTIFIED','TRUE CORP')
 AND PROVINCE_EN NOT IN ('UNIDENTIFIED','TRUE CORP')
-AND DATA_LVL NOT IN ('D','N')
+AND DATA_LVL  = 'R'
 AND MNTH_ID = '${PREV_MONTH_ID}'
-ORDER BY 1,2,3,4,5,6;
+GROUP BY 1,2,3,4
+ORDER BY 1,2,3,4;
 
 
 -----------------------------------------------------------------------
@@ -255,10 +258,9 @@ SELECT DISTINCT
 FROM TEMP_CLSTR_MAST AS CLSTR_MAST
 LEFT JOIN
 (
-SELECT MNTH_ID , 
-((SUM(H_SCORE_NSUBR) - SUM(L_SCORE_NSUBR) ) / CAST(SUM(TTL_NSUBR) AS DECIMAL(18,6))) * 100 AS NPS_SCORE
+SELECT MNTH_ID , ((SUM(H_SCORE_NSUBR) - SUM(L_SCORE_NSUBR) ) / CAST(SUM(TTL_NSUBR) AS DECIMAL(18,6))) * 100 AS NPS_SCORE
 FROM TEMP_NPS_SCORE
-WHERE 1 = 1
+WHERE MNTH_ID =  CAST(TO_CHAR(DATE '${DATE_DATE}' - 2,'YYYYMM') AS INT)
 GROUP BY MNTH_ID 
 ) CURR_NPS
 ON CLSTR_MAST.MNTH_ID = CURR_NPS.MNTH_ID
@@ -277,6 +279,7 @@ GROUP BY MNTH_ID ,DATA_LVL , LAST_SEND_DT
 LIMIT 1 OVER (PARTITION BY DATA_LVL ORDER BY LAST_SEND_DT DESC)
 ) PREV_NPS
 ON PREV_NPS.MNTH_ID <= CLSTR_MAST.MNTH_ID
+WHERE CAST(LAST_SEND_DT AS DATE) = DATE '${DATE_DATE}'- 2 
 ;
 
 
