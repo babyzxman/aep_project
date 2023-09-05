@@ -35,6 +35,7 @@
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Watcharin KO          2023-02-16      Initial Version
+#  2.0       Watcharin KO.         2023-07-18      Add column ACTV_USAGE_NSUBR
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
@@ -329,6 +330,7 @@ SELECT
     ,0 AS ACTV_DTAC_NSUBR
     ,0 AS ACTV_TELENOR_NSUBR
     ,0 AS ACTV_CITRINE_NSUBR
+    ,0 AS ACTV_USAGE_NSUBR
     ,0 AS ACTV_CALLER_NSUBR
     ,0 AS ACTV_CALLER_VC_DOM_NSUBR
     ,0 AS ACTV_CALLER_DATA_DOM_NSUBR
