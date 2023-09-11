@@ -27,6 +27,7 @@
 #  2.0       Watcharin Ko.         2021-10-11      Add REFRESH Statement
 #  3.0		 Nathawoot K.		   2021-12-13	   Add ROW_NUMBER() OVER (PARTITION BY LOANAMOUNT ORDER BY FILE_DATE DESC) AS ROW_NUM
 #  2.0       Naruebej H.           2022-12-27      Change Execution_ID variable to Process_Name variable
+#  4.0		 Krailas S.			   2023-09-06	   Chenge cast type Integer to BIGINT-- CAST(COALESCE(CAST(VOU.VOUCHERSEQUENCE AS BIGINT), CAST(VG.SERIALNO AS BIGINT)) AS VARCHAR(20)) AS RECHRG_VCHR_NUM
 #  ---------------------------------------------------------------------
 ########################################################################*/
 --Step 1 : Set Memory and Drop Temp Table--
@@ -323,7 +324,7 @@ SELECT
             WHEN GFT.REFERENCEID IS NOT NULL then 'Happy Bank Recharge'
     END AS VARCHAR(50)) AS RECHRG_RSN_DESC
 	,VOU.USAGESERVICETYPE AS USG_SRVC_TYPE
-	,CAST(COALESCE(CAST(VOU.VOUCHERSEQUENCE AS INTEGER), CAST(VG.SERIALNO AS INTEGER)) AS VARCHAR(20)) AS RECHRG_VCHR_NUM
+	,CAST(COALESCE(CAST(VOU.VOUCHERSEQUENCE AS BIGINT), CAST(VG.SERIALNO AS BIGINT)) AS VARCHAR(20)) AS RECHRG_VCHR_NUM
 	,CAST(CASE 
 				WHEN GNV.VOCH_CTGR= 'VO' AND COALESCE(VVT.LOAD_CHNL, 'I') = 'I' AND VVT.VOCH_TYPE_DESC NOT LIKE '%Free%'  AND VVT.VOCH_TYPE_DESC NOT LIKE '%Internal%' THEN 'Voucher Card Refill' 
 				WHEN GNV.VOCH_CTGR= 'VO' AND COALESCE(VVT.LOAD_CHNL, 'I') = 'I' AND VVT.VOCH_TYPE_DESC LIKE '%Free%' THEN 'Lucky Draw from Voucher Card'
