@@ -58,7 +58,7 @@ FROM
 (select *
  from ${DB_AGG}_MN.PO_CREDIT_SCOR 
  where KEY_MNTH = TO_CHAR('${DATE_DATE}'::DATE - INTERVAL '1 MONTH','YYYYMM')
-  ) as VLD_PERIOD
+  ) as VLD_PERIOD ;
  
 -------------------------------------------------------------------------------
 -------------------------------------------------------------------------------
