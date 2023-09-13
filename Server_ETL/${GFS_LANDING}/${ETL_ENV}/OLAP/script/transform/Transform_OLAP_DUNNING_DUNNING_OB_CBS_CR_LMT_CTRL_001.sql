@@ -47,9 +47,19 @@
 #												   7. Temp INDV_ACCT_INFO_DG  : Add PKG_CD for LIMIT 1 OVER(PARTITION BY ACCT_ID ORDER BY xSWON, PKG_CD)
 #												   8. Temp INDV_PMT_INDUE , CORP_PMT_INDUE : Add COALESCE(PMT.RVSL_DTTM , PMT.PMT_DTTM) for LIMIT 1 OVER(PARTITION BY CRPD2.ACCT_ID,BLST.INV_ID
 #													  ORDER BY PMT_ALLC.ALLC_PMT_DATE DESC, COALESCE(PMT.RVSL_DTTM , PMT.PMT_DTTM) DESC )
+#  3.0       Krailas S.   	    2021-02-08		   Validate data table DTPVTA_MN.PO_CREDIT_SCOR
 #  ---------------------------------------------------------------------
 ########################################################################*/
+--------------------------------------------------------------------
+-- Validate data table DTPVTA_MN.PO_CREDIT_SCOR 
 
+ SELECT CASE WHEN COUNT(*) < 1 THEN THROW_ERROR('Failure 9999 : NOT HAVE DATA IN PERIOD OF ${DB_AGG}_MN.PO_CREDIT_SCOR ') END
+FROM 
+(select *
+ from ${DB_AGG}_MN.PO_CREDIT_SCOR 
+ where KEY_MNTH = TO_CHAR('${DATE_DATE}'::DATE - INTERVAL '1 MONTH','YYYYMM')
+  ) as VLD_PERIOD
+ 
 -------------------------------------------------------------------------------
 -------------------------------------------------------------------------------
 --3.1 Credit Segmentation
