@@ -32,19 +32,18 @@
 CREATE LOCAL TEMPORARY TABLE T_GAP_DATA_INSERT_DATE ON COMMIT PRESERVE ROWS	 
 AS
 (
-
 SELECT 
 '${DATE_DATE}'::DATE - 2  AS MIN_INSERT_DATE,
 '${DATE_DATE}'::DATE  AS MAX_INSERT_DATE,
-add_months(CAST(CURRENT_DATE AS DATE) -1 ,-4)-(day(CURRENT_DATE)-2)  AS Last_4_Month_Date,
-CAST(to_char(add_months(CAST(CURRENT_DATE AS DATE) -1 ,-7), 'YYYYMM') AS INT) AS Last_7_Month,
-CAST(to_char(add_months(CAST(CURRENT_DATE AS DATE) -1 ,-6), 'YYYYMM') AS INT) AS Last_6_Month,
-CAST(to_char(add_months(CAST(CURRENT_DATE AS DATE) -1 ,-5), 'YYYYMM') AS INT) AS Last_5_Month,
-CAST(to_char(add_months(CAST(CURRENT_DATE AS DATE) -1 ,-4), 'YYYYMM') AS INT) AS Last_4_Month,
-CAST(to_char(add_months(CAST(CURRENT_DATE AS DATE) -1 ,-3), 'YYYYMM') AS INT) AS Last_3_Month,
-CAST(to_char(add_months(CAST(CURRENT_DATE AS DATE) -1 ,-2), 'YYYYMM') AS INT) AS Last_2_Month,
-CAST(to_char(add_months(CAST(CURRENT_DATE AS DATE) -1 ,-1), 'YYYYMM') AS INT) AS Last_Month,
-CAST(to_char(CAST(CURRENT_DATE AS DATE) -1, 'YYYYMM') AS INT) Current_Month 
+DATE_TRUNC('month', add_months(CAST('${DATE_DATE}' AS DATE) ,-4))::date AS Last_4_Month_Date,
+CAST(to_char(add_months('${DATE_DATE}'::DATE ,-7), 'YYYYMM') AS INT) AS Last_7_Month,
+CAST(to_char(add_months('${DATE_DATE}'::DATE ,-6), 'YYYYMM') AS INT) AS Last_6_Month,
+CAST(to_char(add_months('${DATE_DATE}'::DATE ,-5), 'YYYYMM') AS INT) AS Last_5_Month,
+CAST(to_char(add_months('${DATE_DATE}'::DATE ,-4), 'YYYYMM') AS INT) AS Last_4_Month,
+CAST(to_char(add_months('${DATE_DATE}'::DATE ,-3), 'YYYYMM') AS INT) AS Last_3_Month,
+CAST(to_char(add_months('${DATE_DATE}'::DATE ,-2), 'YYYYMM') AS INT) AS Last_2_Month,
+CAST(to_char(add_months('${DATE_DATE}'::DATE ,-1), 'YYYYMM') AS INT) AS Last_Month,
+CAST(to_char('${DATE_DATE}'::DATE, 'YYYYMM') AS INT) Current_Month 
 );
 
 CREATE LOCAL TEMPORARY TABLE T_GAP_PP2PO_SUBR ON COMMIT PRESERVE ROWS	 
