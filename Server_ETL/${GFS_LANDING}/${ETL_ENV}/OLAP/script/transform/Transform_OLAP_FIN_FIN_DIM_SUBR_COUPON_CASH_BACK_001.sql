@@ -6,6 +6,7 @@
 #  Developer     :  Kosin Y.
 #  SA            :  Kosin Y.
 #  Description   :  List of subs participating in the Cash back campaign
+#					- not purging data (keep data all time) 
 #  --------------------------------------------------------------------
 #  Purpose       :  SQL Script for load data to semantic table DIM_SUBR_COUPON_CASH_BACK
 #  Target Table  :  DTPVTA.DIM_SUBR_COUPON_CASH_BACK
