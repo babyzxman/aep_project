@@ -1,338 +1,218 @@
-UPDATE aepprod.aep_context_bo
-SET region='BKK', ctxarea='Business_Object', ctxjob='EDW_RTS_AFARI128', ctxkey='stgqry1', ctxval='
-insert into ~SCHEMAVR~.EDW_RTS_AFARI128
-SELECT
-  ~SCHEMAVA~.MNTH_SPCL_SIM_SUM.MNTH_ID AS MNTH_ID ,
-  ~SCHEMAVA~.MAST_DMS_PROD.PROD_SKU_CD AS PROD_SKU_CD,
-  ~SCHEMAVA~.MAST_DMS_PROD.PROD_SKU_NM AS PROD_SKU_NM,
-  ~SCHEMAVA~.MNTH_SPCL_SIM_SUM.OPEX_TYPE AS OPEX_TYPE ,
-  ~SCHEMAVA~.MAST_SPCL_SIM_TYPE.FLAG AS FLAG,
-  ~SCHEMAVA~.MAST_SPCL_SIM_TYPE.FLAG_TYPE AS FLAG_TYPE,
-  ~SCHEMAVA~.MNTH_SPCL_SIM_SUM.SIM_PRICE AS SIM_PRICE,
-  ~SCHEMAVA~.MNTH_SPCL_SIM_SUM.SELL_PRICE AS SELL_PRICE,
-  ~SCHEMAVA~.MNTH_SPCL_SIM_SUM.TAX_RATE AS TAX_RATE,
-  ~SCHEMAVA~.MNTH_SPCL_SIM_SUM.ORG_NM AS ORG_NM,
-  sum(COALESCE(~SCHEMAVA~.MNTH_SPCL_SIM_SUM.NO_OF_SELL_SIM,0)-COALESCE(~SCHEMAVA~.MNTH_SPCL_SIM_SUM.NO_OF_CNCL_SIM,0)) AS no_of_sell_sim,
-  sum(~SCHEMAVA~.MNTH_SPCL_SIM_SUM.NO_OF_ACTV_SIM)AS NO_OF_ACTV_SIM,
-  sum(~SCHEMAVA~.MNTH_SPCL_SIM_SUM.NO_OF_EXPR_SIM)AS NO_OF_EXPR_SIM,
-  sum(~SCHEMAVA~.MNTH_SPCL_SIM_SUM.PREV_BAL) AS PREV_BAL,
-  sum(~SCHEMAVA~.MNTH_SPCL_SIM_SUM.CURR_BAL) AS CURR_BAL,
-  CURRENT_DATE as load_date,
-  ~SCHEMAVA~.MNTH_SPCL_SIM_SUM.MNTH_ID as data_date
-FROM
-  ~SCHEMAVA~.MAST_DMS_PROD RIGHT JOIN ~SCHEMAVA~.MNTH_SPCL_SIM_SUM ON ~SCHEMAVA~.MNTH_SPCL_SIM_SUM.PART_CODE=~SCHEMAVA~.MAST_DMS_PROD.PROD_SKU_CD
-     LEFT JOIN ~SCHEMAVA~.MAST_SPCL_SIM_TYPE ON ~SCHEMAVA~.MNTH_SPCL_SIM_SUM.SIM_TYPE=~SCHEMAVA~.MAST_SPCL_SIM_TYPE.FLAG
-WHERE
-   ~SCHEMAVA~.MNTH_SPCL_SIM_SUM.ORG_NM  = ''DTN''
-   AND ~SCHEMAVA~.MNTH_SPCL_SIM_SUM.MNTH_ID =to_char(TO_DATE(~DATEINTERVAL~,''YYYY-MM''),''YYYYMM'')
-GROUP BY 
- 1,2,3,4,5,6,7,8,9,10
-', remarks='step 1'
-WHERE id=21596;
-UPDATE aepprod.aep_context_bo
-SET region='BKK', ctxarea='Business_Object', ctxjob='EDW_RTS_AFARI128', ctxkey='stgqry2', ctxval='
-insert into ~SCHEMAVR~.EDW_RTS_AFARI128_INCL_VAT_RPT
-select 
-ROW_NUMBER() over (order by mnth_id,sim_type,SELL_ORD,decode(row_type,''T'',1,2),sell) as seq_no
-,mnth_id,sim_type,part_code,sell
-,case when tax_rate =0 and SOURCE_NM =''Opex'' then '' - Vat0''
-	when tax_rate =0 and SOURCE_NM =''No Opex'' then '' - Vat0_no opex''
-else '''' end as tax_desc	
-,DISCOUNT,bf_Available,no_of_sell_sim,Activation
-,Expire,CF_Available,row_type,SOURCE_NM,load_date,sim_type_desc,sell_ord,DATA_DATE
-from (
-select mnth_id,
-flag as sim_type,
-prod_sku_cd ||'' ''||PROD_SKU_NM as part_code,
-sell_price as sell,
-TAX_RATE,
-SIM_PRICE - SELL_PRICE AS DISCOUNT,
-prev_bal as bf_Available,
-no_of_sell_sim,
-NO_OF_ACTV_SIM as Activation,
-NO_OF_EXPR_SIM as Expire,
-CURR_BAL as CF_Available,
-''D'' as row_type,
-''Opex'' as SOURCE_NM,
-CURRENT_DATE as load_date,
-flag_type as sim_type_desc,
-SIM_PRICE as sell_ord,
-DATA_DATE
-from ~SCHEMAVR~.EDW_RTS_AFARI128 
--- where prod_sku_cd  NOT IN  
--- (''PRCO0001511'',''PRCO0001671'',''PRCO0001751'',''SSPR0000011'',''PRCO0001801'',''PRCO0001811'',''PRCO0001821'',''FOCS0000001 '',''PRCO0002011'',''PRCO0002251'',''PRCO0002301'',''SSPR0000031'',''PRCO0002071'',''PRCO0002081'',''ESPR0000001'',''PRCO0002581'',''PRCO0002631'',''PRCO0002601'',''PRCO0002591'',''PRCO0002711'',''ESPR0000003'',''FOCS0000001'',''FOCS0000008'',''FOCS0000009'',''FOCS0000002'',''FOCS0000005'',''FOCS0000006'',''FOCS0000007'',''PRCO0002761'',''ESPR0000007'',''SSFOC000001'')
-where OPEX_TYPE = ''Opex''
-and flag is not null
-AND mnth_id=to_char(TO_DATE(~DATEINTERVAL~,''YYYY-MM''),''YYYYMM'')
-union all
-select mnth_id,sim_type,part_code,sell,null as tax_rate,NULL AS DISCOUNT,
-sum(bf_Available) as bf_Available,sum(no_of_sell_sim)as no_of_sell_sim,
-sum(Activation),sum(Expire),sum(CF_Available),
-''T'' as row_type,SOURCE_NM,load_date,sim_type_desc,sell_ord,DATA_DATE
-from (
-select mnth_id,
-flag as sim_type,
-prod_sku_cd ||'' ''||PROD_SKU_NM as part_code,
-sim_price as sell,
-prev_bal as bf_Available,
-no_of_sell_sim,
-NO_OF_ACTV_SIM as Activation,
-NO_OF_EXPR_SIM as Expire,
-CURR_BAL as CF_Available,
-''Opex'' as SOURCE_NM,
-CURRENT_DATE as load_date,
-flag_type as sim_type_desc,
-sim_price as sell_ord,
-DATA_DATE
-from ~SCHEMAVR~.EDW_RTS_AFARI128
--- where prod_sku_cd  NOT IN  
--- (''PRCO0001511'',''PRCO0001671'',''PRCO0001751'',''SSPR0000011'',''PRCO0001801'',''PRCO0001811'',''PRCO0001821'',''FOCS0000001 '',''PRCO0002011'',''PRCO0002251'',''PRCO0002301'',''SSPR0000031'',''PRCO0002071'',''PRCO0002081'',''ESPR0000001'',''PRCO0002581'',''PRCO0002631'',''PRCO0002601'',''PRCO0002591'',''PRCO0002711'',''ESPR0000003'',''FOCS0000001'',''FOCS0000008'',''FOCS0000009'',''FOCS0000002'',''FOCS0000005'',''FOCS0000006'',''FOCS0000007'',''PRCO0002761'',''ESPR0000007'',''SSFOC000001'')
-where OPEX_TYPE = ''Opex''
-and flag is not null
-AND mnth_id=to_char(TO_DATE(~DATEINTERVAL~,''YYYY-MM''),''YYYYMM'')
-)a
-group by mnth_id,sim_type,part_code,SOURCE_NM,a.sell,a.load_date,a.sim_type_desc,a.sell_ord,a.DATA_DATE
-union all
-select mnth_id,
-flag as sim_type,
-prod_sku_cd ||'' ''||PROD_SKU_NM as part_code,
-sell_price as sell,
-tax_rate,
-SIM_PRICE - SELL_PRICE AS DISCOUNT,
-prev_bal as bf_Available,
-no_of_sell_sim,
-NO_OF_ACTV_SIM as Activation,
-NO_OF_EXPR_SIM as Expire,
-CURR_BAL as CF_Available,
-''D'' as row_type,
-''No Opex'' as SOURCE_NM,
-CURRENT_DATE as load_date,
-flag_type as sim_type_desc,
-SIM_PRICE as sell_ord,
-DATA_DATE
-from ~SCHEMAVR~.EDW_RTS_AFARI128 
--- where prod_sku_cd  IN  
--- (''PRCO0001511'',''PRCO0001671'',''PRCO0001751'',''SSPR0000011'',''PRCO0001801'',''PRCO0001811'',''PRCO0001821'',''FOCS0000001 '',''PRCO0002011'',''PRCO0002251'',''PRCO0002301'',''SSPR0000031'',''PRCO0002071'',''PRCO0002081'',''ESPR0000001'',''PRCO0002581'',''PRCO0002631'',''PRCO0002601'',''PRCO0002591'',''PRCO0002711'',''ESPR0000003'',''FOCS0000001'',''FOCS0000008'',''FOCS0000009'',''FOCS0000002'',''FOCS0000005'',''FOCS0000006'',''FOCS0000007'',''PRCO0002761'',''ESPR0000007'',''SSFOC000001'')
--- and flag is not null
-where OPEX_TYPE = ''No Opex''
-AND  mnth_id=to_char(TO_DATE(~DATEINTERVAL~,''YYYY-MM''),''YYYYMM'')
-union all
-select mnth_id,sim_type,part_code,sell,null as tax_rate,NULL AS DISCOUNT,
-sum(bf_Available) as bf_Available,sum(no_of_sell_sim)as no_of_sell_sim,
-sum(Activation),sum(Expire),sum(CF_Available),
-''T'' as row_type,SOURCE_NM,load_date,sim_type_desc,sell_ord,DATA_DATE
-from (
-select mnth_id,
-flag as sim_type,
-prod_sku_cd ||'' ''||PROD_SKU_NM as part_code,
-sim_price as sell,
-prev_bal as bf_Available,
-no_of_sell_sim,
-NO_OF_ACTV_SIM as Activation,
-NO_OF_EXPR_SIM as Expire,
-CURR_BAL as CF_Available,
-''No Opex'' as SOURCE_NM,
-CURRENT_DATE as load_date,
-flag_type as sim_type_desc,
-SIM_PRICE as sell_ord,
-DATA_DATE
-from ~SCHEMAVR~.EDW_RTS_AFARI128
--- where prod_sku_cd  IN  
--- (''PRCO0001511'',''PRCO0001671'',''PRCO0001751'',''SSPR0000011'',''PRCO0001801'',''PRCO0001811'',''PRCO0001821'',''FOCS0000001 '',''PRCO0002011'',''PRCO0002251'',''PRCO0002301'',''SSPR0000031'',''PRCO0002071'',''PRCO0002081'',''ESPR0000001'',''PRCO0002581'',''PRCO0002631'',''PRCO0002601'',''PRCO0002591'',''PRCO0002711'',''ESPR0000003'',''FOCS0000001'',''FOCS0000008'',''FOCS0000009'',''FOCS0000002'',''FOCS0000005'',''FOCS0000006'',''FOCS0000007'',''PRCO0002761'',''ESPR0000007'',''SSFOC000001'')
--- and flag is not null
-where OPEX_TYPE = ''No Opex''
-AND mnth_id=to_char(TO_DATE(~DATEINTERVAL~,''YYYY-MM''),''YYYYMM'')
-)b
-group by mnth_id,sim_type,part_code,SOURCE_NM,b.sell,b.load_date,b.sim_type_desc,b.sell_ord,B.DATA_DATE
-)c
-', remarks='step 2'
-WHERE id=21597;
-UPDATE aepprod.aep_context_bo
-SET region='BKK', ctxarea='Business_Object', ctxjob='EDW_RTS_AFARI128', ctxkey='stgqry3', ctxval='
-insert into ~SCHEMAVR~.EDW_RTS_AFARI128_EXCL_VAT_RPT
-select 
-ROW_NUMBER() over ( order by mnth_id,sim_type,SELL_ORD,decode(row_type,''T'',1,2),sell_with_vat) as seq_no
-,mnth_id,sim_type,part_code,sell
-,case when tax_rate =0 and SOURCE_NM =''Opex'' then '' - Vat0''
-	  when tax_rate =0 and SOURCE_NM =''No Opex'' then '' - Vat0_no opex''
-else '''' end as tax_desc	
-,DISCOUNT,rev_bf_available,rev_no_of_sell_sim,REV_Activation,REV_Expire
-,REV_CF_Available,cost_bf_available,cost_no_of_sell_sim,cost_Activation,cost_Expire,cost_CF_Available,row_type,SOURCE_NM
-,load_date,sim_type_desc,sell_ord,DATA_DATE
-from 
-(
-select mnth_id,
-flag as sim_type,
-prod_sku_cd ||'' ''||PROD_SKU_NM as part_code,
-CASE WHEN TAX_RATE=0 THEN sell_price ELSE round(SELL_PRICE*(100/107),2)
-END as sell,
-sell_price as sell_with_vat,
-TAX_RATE,
-CASE WHEN TAX_RATE=0 THEN round(SIM_PRICE*(100/107),4) - SELL_PRICE
-ELSE round(SIM_PRICE*(100/107),2) - round(SELL_PRICE*(100/107),2)
-END AS DISCOUNT,
-prev_bal*round(SIM_PRICE*(100/107),2) as rev_bf_available,
-no_of_sell_sim*round(SIM_PRICE*(100/107),2) AS rev_no_of_sell_sim,
-NO_OF_ACTV_SIM*round(SIM_PRICE*(100/107),2)as REV_Activation,
-NO_OF_EXPR_SIM*round(SIM_PRICE*(100/107),2) as REV_Expire,
-CURR_BAL*round(SIM_PRICE*(100/107),2) as REV_CF_Available,
-CASE WHEN TAX_RATE=0 THEN prev_bal * (round(SIM_PRICE*(100/107),2) - SELL_PRICE)
-else prev_bal * (round(SIM_PRICE*(100/107),2)- round(SELL_PRICE*(100/107),2)) end as cost_bf_available,
-CASE WHEN TAX_RATE=0 THEN no_of_sell_sim * (round(SIM_PRICE*(100/107),2) - SELL_PRICE)
-else no_of_sell_sim * (round(SIM_PRICE*(100/107),2)-round(SELL_PRICE*(100/107),2)) end as cost_no_of_sell_sim,
-CASE WHEN TAX_RATE=0 THEN NO_OF_ACTV_SIM * (round(SIM_PRICE*(100/107),2) - SELL_PRICE)
-else NO_OF_ACTV_SIM * (round(SIM_PRICE*(100/107),2)-round(SELL_PRICE*(100/107),2)) end as cost_Activation,
-CASE WHEN TAX_RATE=0 THEN NO_OF_EXPR_SIM * (round(SIM_PRICE*(100/107),2) - SELL_PRICE)
-else NO_OF_EXPR_SIM * (round(SIM_PRICE*(100/107),2)-round(SELL_PRICE*(100/107),2)) end as cost_Expire,
-CASE WHEN TAX_RATE=0 THEN CURR_BAL *(round(SIM_PRICE*(100/107),2) - SELL_PRICE)
-else CURR_BAL *(round(SIM_PRICE*(100/107),2)-round(SELL_PRICE*(100/107),2)) end as cost_CF_Available,
-''D'' as row_type,
-''Opex'' as SOURCE_NM,
-CURRENT_DATE as load_date
-,flag_type as sim_type_desc
-,round(sim_price*(100/107),4) as sell_ord,
-DATA_DATE
-from ~SCHEMAVR~.EDW_RTS_AFARI128
--- where prod_sku_cd  NOT IN  
--- (''PRCO0001511'',''PRCO0001671'',''PRCO0001751'',''SSPR0000011'',''PRCO0001801'',''PRCO0001811'',''PRCO0001821'',''FOCS0000001 '',''PRCO0002011'',''PRCO0002251'',''PRCO0002301'',''SSPR0000031'',''PRCO0002071'',''PRCO0002081'',''ESPR0000001'',''PRCO0002581'',''PRCO0002631'',''PRCO0002601'',''PRCO0002591'',''PRCO0002711'',''ESPR0000003'',''FOCS0000001'',''FOCS0000008'',''FOCS0000009'',''FOCS0000002'',''FOCS0000005'',''FOCS0000006'',''FOCS0000007'',''PRCO0002761'',''ESPR0000007'',''SSFOC000001'')
-where OPEX_TYPE = ''Opex''
-and flag is not null
-AND mnth_id=to_char(TO_DATE(~DATEINTERVAL~,''YYYY-MM''),''YYYYMM'')
-union all
-select mnth_id,sim_type,part_code,a.sell,null as sell_with_vat,
-null as tax_rate,
-null as DISCOUNT,
-sum (rev_bf_available) as rev_bf_available,
-sum(rev_no_of_sell_sim) as rev_no_of_sell_sim,
-sum(REV_Activation) as REV_Activation,
-sum(REV_Expire) as REV_Expire,
-sum(REV_CF_Available) as REV_CF_Available,
-sum(cost_bf_available) as cost_bf_available,
-sum(cost_no_of_sell_sim) as cost_no_of_sell_sim,
-sum(cost_Activation) as cost_Activation,
-sum(cost_Expire) as cost_Expire,
-sum(cost_cf_available) as cost_cf_available,
-''T'' as row_type,
-source_nm,load_date,sim_type_desc,sell_ord,DATA_DATE
-from(
-select mnth_id,
-flag as sim_type,
-prod_sku_cd ||'' ''||PROD_SKU_NM as part_code,
-round(sim_price*(100/107),2) as sell,
-prev_bal*round(SIM_PRICE*(100/107),2) as rev_bf_available,
-no_of_sell_sim*round(SIM_PRICE*(100/107),2) AS rev_no_of_sell_sim,
-NO_OF_ACTV_SIM*round(SIM_PRICE*(100/107),2)as REV_Activation,
-NO_OF_EXPR_SIM*round(SIM_PRICE*(100/107),2) as REV_Expire,
-CURR_BAL*round(SIM_PRICE*(100/107),2) as REV_CF_Available,
-CASE WHEN TAX_RATE=0 THEN prev_bal *(round(SIM_PRICE*(100/107),2) - SELL_PRICE)
-else prev_bal * (round(SIM_PRICE*(100/107),2)- round(SELL_PRICE*(100/107),2)) end as cost_bf_available,
-CASE WHEN TAX_RATE=0 THEN no_of_sell_sim * (round(SIM_PRICE*(100/107),2) - SELL_PRICE)
-else no_of_sell_sim * (round(SIM_PRICE*(100/107),2)-round(SELL_PRICE*(100/107),2)) end as cost_no_of_sell_sim,
-CASE WHEN TAX_RATE=0 THEN NO_OF_ACTV_SIM *(round(SIM_PRICE*(100/107),2) - SELL_PRICE)
-else NO_OF_ACTV_SIM *(round(SIM_PRICE*(100/107),2)-round(SELL_PRICE*(100/107),2)) end as cost_Activation,
-CASE WHEN TAX_RATE=0 THEN NO_OF_EXPR_SIM *(round(SIM_PRICE*(100/107),2) - SELL_PRICE)
-else NO_OF_EXPR_SIM *(round(SIM_PRICE*(100/107),2)-round(SELL_PRICE*(100/107),2)) end as cost_Expire,
-CASE WHEN TAX_RATE=0 THEN CURR_BAL *(round(SIM_PRICE*(100/107),2) - SELL_PRICE)
-else CURR_BAL * (round(SIM_PRICE*(100/107),2)-round(SELL_PRICE*(100/107),2)) end as cost_CF_Available,
-''Opex'' as SOURCE_NM,
-CURRENT_DATE as load_date
-,flag_type as sim_type_desc
-,round(sim_price*(100/107),4) as sell_ord
+UPDATE aepprod.aep_context_bo SET region='BKK', ctxarea='Business_Object', ctxjob='USERRPT003_RPT', ctxkey='stgqry1', ctxval='
+INSERT INTO ~SCHEMAVR~.USERRPT003_IDD_RPT
+SELECT 
+ ROW_NUMBER () OVER(ORDER BY NTWK_ACTY_START_DT,USG_SRVC_PROD_NM_ORD,ACCT_TYPE_DESC,ACCT_CLASS_NM,CUST_SRVC_TYPE) AS SEQ
+,GREG_YR_ID
+,GREG_MTH_DESC
+,NTWK_ACTY_START_DT
+,PROD_NM
+,USG_SRVC_PROD_NM
+,USG_SRVC_PROD_ID
+,CO_TYPE_SHRT_NM
+,ACCT_TYPE_DESC
+,ACCT_CLASS_NM
+,CUST_SRVC_TYPE
+,N_CALL
+,ORIGNG_SRVC_NUM_VAL
+,ACTL_AMT_EXC_VAT
+,ACTL_AMT_INC_VAT
+,ACTL_DUR_MIN
+,CHRG_DUR_MIN
+,GREG_MTH_ID
 ,DATA_DATE
-from ~SCHEMAVR~.EDW_RTS_AFARI128
--- where prod_sku_cd  NOT IN  
--- (''PRCO0001511'',''PRCO0001671'',''PRCO0001751'',''SSPR0000011'',''PRCO0001801'',''PRCO0001811'',''PRCO0001821'',''FOCS0000001 '',''PRCO0002011'',''PRCO0002251'',''PRCO0002301'',''SSPR0000031'',''PRCO0002071'',''PRCO0002081'',''ESPR0000001'',''PRCO0002581'',''PRCO0002631'',''PRCO0002601'',''PRCO0002591'',''PRCO0002711'',''ESPR0000003'',''FOCS0000001'',''FOCS0000008'',''FOCS0000009'',''FOCS0000002'',''FOCS0000005'',''FOCS0000006'',''FOCS0000007'',''PRCO0002761'',''ESPR0000007'',''SSFOC000001'')
-where OPEX_TYPE = ''Opex''
-and flag is not null
-AND mnth_id=to_char(TO_DATE(~DATEINTERVAL~,''YYYY-MM''),''YYYYMM'')
-)a
-group by  mnth_id,sim_type,part_code,source_nm,a.sell,a.load_date,a.sim_type_desc,a.sell_ord,a.data_date
-union all
-select mnth_id,
-flag as sim_type,
-prod_sku_cd ||'' ''||PROD_SKU_NM as part_code,
-CASE WHEN TAX_RATE=0 THEN sell_price ELSE round(SELL_PRICE*(100/107),2)
-END as sell,sell_price as sell_with_vat,
-tax_rate,
-CASE WHEN TAX_RATE=0 THEN round(SIM_PRICE*(100/107),2) - SELL_PRICE
-ELSE round(SIM_PRICE*(100/107),2) - round(SELL_PRICE*(100/107),2)
-END AS DISCOUNT,
-prev_bal*round(SIM_PRICE*(100/107),2) as rev_bf_available,
-no_of_sell_sim*round(SIM_PRICE*(100/107),2) AS rev_no_of_sell_sim,
-NO_OF_ACTV_SIM*round(SIM_PRICE*(100/107),2)as REV_Activation,
-NO_OF_EXPR_SIM*round(SIM_PRICE*(100/107),2) as REV_Expire,
-CURR_BAL*round(SIM_PRICE*(100/107),2) as REV_CF_Available,
-CASE WHEN TAX_RATE=0 THEN prev_bal *(round(SIM_PRICE*(100/107),2) - SELL_PRICE)
-else prev_bal * (round(SIM_PRICE*(100/107),2)- round(SELL_PRICE*(100/107),2))end as cost_bf_available,
-CASE WHEN TAX_RATE=0 THEN no_of_sell_sim *(round(SIM_PRICE*(100/107),2) - SELL_PRICE)
-else no_of_sell_sim * (round(SIM_PRICE*(100/107),2)-round(SELL_PRICE*(100/107),2)) end as cost_no_of_sell_sim,
-CASE WHEN TAX_RATE=0 THEN NO_OF_ACTV_SIM * (round(SIM_PRICE*(100/107),2) - SELL_PRICE)
-else NO_OF_ACTV_SIM * (round(SIM_PRICE*(100/107),2)-round(SELL_PRICE*(100/107),2)) end as cost_Activation,
-CASE WHEN TAX_RATE=0 THEN NO_OF_EXPR_SIM *(round(SIM_PRICE*(100/107),2) - SELL_PRICE)
-else NO_OF_EXPR_SIM * (round(SIM_PRICE*(100/107),2)-round(SELL_PRICE*(100/107),2)) end as cost_Expire,
-CASE WHEN TAX_RATE=0 THEN CURR_BAL *(round(SIM_PRICE*(100/107),2) - SELL_PRICE)
-else CURR_BAL *(round(SIM_PRICE*(100/107),2)-round(SELL_PRICE*(100/107),2)) end as cost_CF_Available,
-''D'' as row_type,
-''No Opex'' as SOURCE_NM,
-CURRENT_DATE as load_date
-,flag_type as sim_type_desc
-,trunc(sim_price*(100/107),4) as sell_ord
-,data_date
-from ~SCHEMAVR~.EDW_RTS_AFARI128
--- where prod_sku_cd IN  
--- (''PRCO0001511'',''PRCO0001671'',''PRCO0001751'',''SSPR0000011'',''PRCO0001801'',''PRCO0001811'',''PRCO0001821'',''FOCS0000001 '',''PRCO0002011'',''PRCO0002251'',''PRCO0002301'',''SSPR0000031'',''PRCO0002071'',''PRCO0002081'',''ESPR0000001'',''PRCO0002581'',''PRCO0002631'',''PRCO0002601'',''PRCO0002591'',''PRCO0002711'',''ESPR0000003'',''FOCS0000001'',''FOCS0000008'',''FOCS0000009'',''FOCS0000002'',''FOCS0000005'',''FOCS0000006'',''FOCS0000007'',''PRCO0002761'',''ESPR0000007'',''SSFOC000001'')
---and flag is not null
-where OPEX_TYPE = ''No Opex''
-AND mnth_id=to_char(TO_DATE(~DATEINTERVAL~,''YYYY-MM''),''YYYYMM'')
-union all
-select mnth_id,sim_type,part_code,c.sell,null as sell_with_vat,
-null as tax_rate,
-null as DISCOUNT,
-sum (rev_bf_available) as rev_bf_available,
-sum(rev_no_of_sell_sim) as rev_no_of_sell_sim,
-sum(REV_Activation) as REV_Activation,
-sum(REV_Expire) as REV_Expire,
-sum(REV_CF_Available) as REV_CF_Available,
-sum(cost_bf_available) as cost_bf_available,
-sum(cost_no_of_sell_sim) as cost_no_of_sell_sim,
-sum(cost_Activation) as cost_Activation,
-sum(cost_Expire) as cost_Expire,
-sum(cost_cf_available) as cost_cf_available,
-''T'' as row_type,
-source_nm,load_date,sim_type_desc,sell_ord,data_date
-from(
-select mnth_id,
-flag as sim_type,
-prod_sku_cd ||'' ''||PROD_SKU_NM as part_code,
-round(sim_price*(100/107),2) as sell,
-prev_bal*round(SIM_PRICE*(100/107),2) as rev_bf_available,
-no_of_sell_sim*round(SIM_PRICE*(100/107),2) AS rev_no_of_sell_sim,
-NO_OF_ACTV_SIM*round(SIM_PRICE*(100/107),2)as REV_Activation,
-NO_OF_EXPR_SIM*round(SIM_PRICE*(100/107),2) as REV_Expire,
-CURR_BAL*round(SIM_PRICE*(100/107),2) as REV_CF_Available,
-CASE WHEN TAX_RATE=0 THEN prev_bal *(round(SIM_PRICE*(100/107),2) - SELL_PRICE)
-else prev_bal *(round(SIM_PRICE*(100/107),2)- round(SELL_PRICE*(100/107),2)) end as cost_bf_available,
-CASE WHEN TAX_RATE=0 THEN no_of_sell_sim *(round(SIM_PRICE*(100/107),2) - SELL_PRICE)
-else no_of_sell_sim *(round(SIM_PRICE*(100/107),2)-round(SELL_PRICE*(100/107),2)) end as cost_no_of_sell_sim,
-CASE WHEN TAX_RATE=0 THEN NO_OF_ACTV_SIM *(round(SIM_PRICE*(100/107),2) - SELL_PRICE)
-else NO_OF_ACTV_SIM *(round(SIM_PRICE*(100/107),2)-round(SELL_PRICE*(100/107),2)) end as cost_Activation,
-CASE WHEN TAX_RATE=0 THEN NO_OF_EXPR_SIM *(round(SIM_PRICE*(100/107),2) - SELL_PRICE)
-else NO_OF_EXPR_SIM *(round(SIM_PRICE*(100/107),2)-round(SELL_PRICE*(100/107),2)) end as cost_Expire,
-CASE WHEN TAX_RATE=0 THEN CURR_BAL *(round(SIM_PRICE*(100/107),2) - SELL_PRICE)
-else CURR_BAL *(round(SIM_PRICE*(100/107),2)-round(SELL_PRICE*(100/107),2)) end as cost_CF_Available,
-''No Opex'' as SOURCE_NM
-,CURRENT_DATE as load_date
-,flag_type as sim_type_desc
-,trunc(sim_price*(100/107),4) as sell_ord
-,data_date
-from ~SCHEMAVR~.EDW_RTS_AFARI128
--- where prod_sku_cd IN  
--- (''PRCO0001511'',''PRCO0001671'',''PRCO0001751'',''SSPR0000011'',''PRCO0001801'',''PRCO0001811'',''PRCO0001821'',''FOCS0000001 '',''PRCO0002011'',''PRCO0002251'',''PRCO0002301'',''SSPR0000031'',''PRCO0002071'',''PRCO0002081'',''ESPR0000001'',''PRCO0002581'',''PRCO0002631'',''PRCO0002601'',''PRCO0002591'',''PRCO0002711'',''ESPR0000003'',''FOCS0000001'',''FOCS0000008'',''FOCS0000009'',''FOCS0000002'',''FOCS0000005'',''FOCS0000006'',''FOCS0000007'',''PRCO0002761'',''ESPR0000007'',''SSFOC000001'')
--- and flag is not null
-where OPEX_TYPE = ''No Opex''
-AND mnth_id=to_char(TO_DATE(~DATEINTERVAL~,''YYYY-MM''),''YYYYMM'')
-)c
-group by  mnth_id,sim_type,part_code,source_nm,c.sell,c.load_date,c.sim_type_desc,c.sell_ord,c.data_date
-)b
-', remarks='step 3'
-WHERE id=21598;
+,LOAD_DATE
+FROM (
+SELECT
+  TO_CHAR(DIOU.NTWK_ACTY_START_DT, ''YYYY'') ::INT AS GREG_YR_ID,
+  TO_CHAR(DIOU.NTWK_ACTY_START_DT, ''Month'') AS GREG_MTH_DESC,
+  DIOU.NTWK_ACTY_START_DT,
+  CASE WHEN DCL.USG_SRVC_PROD_ID = ''300''              OR DCL.USG_SRVC_PROD_NM = ''IDD-CAT 001''   THEN ''001''
+       WHEN DCL.USG_SRVC_PROD_ID = ''6800''             OR DCL.USG_SRVC_PROD_NM = ''IDD-CAT 009''   THEN ''009''
+       WHEN DCL.USG_SRVC_PROD_ID IN (''16329'',''16122'') OR DCL.USG_SRVC_PROD_NM = ''IDD-DTN 004''   THEN ''004''
+       WHEN DCL.USG_SRVC_PROD_ID = ''18352''            OR DCL.USG_SRVC_PROD_NM = ''IDD-DTN 00400'' THEN ''00400''
+       WHEN DCL.USG_SRVC_PROD_ID IN (''16327'',''15922'') OR DCL.USG_SRVC_PROD_NM = ''IDD-DTN Plus''  THEN ''+''
+       WHEN DCL.USG_SRVC_PROD_ID = ''6900''             OR DCL.USG_SRVC_PROD_NM = ''IDD-TOT 008''   THEN ''008''
+       WHEN DCL.USG_SRVC_PROD_ID = ''800''              OR DCL.USG_SRVC_PROD_NM = ''IDD-TOT 007''   THEN ''007''
+  END AS PROD_NM,
+  UPPER(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(DCL.USG_SRVC_PROD_NM,'' '',''''),''-'',''''),''+'',''''),'','',''''),''.'',''''),''/'',''''),'')'',''''),''('',''''))AS USG_SRVC_PROD_NM_ord,
+  DCL.USG_SRVC_PROD_NM AS USG_SRVC_PROD_NM,
+  DCL.USG_SRVC_PROD_ID AS USG_SRVC_PROD_ID,
+
+  CASE DIOU.CO_TYPE_CD WHEN ''10'' THEN ''DTAC'' WHEN ''20'' THEN ''TriNet'' END CO_TYPE_SHRT_NM,
+  CASE DIOU.ACCT_TYPE_CD WHEN 0 THEN ''PREPAID'' WHEN 1 THEN ''POSTPAID'' ELSE ''Unknown'' END ACCT_TYPE_DESC,
+  CASE NVL(DIOU.ACCT_CLASS_CD,''I'') WHEN ''I'' THEN ''Individual'' WHEN ''C'' THEN ''Corporate'' WHEN ''S'' THEN ''SME'' END AS ACCT_CLASS_NM,
+  NVL(MST.SUB_SRVC_TYPE,''not M2M'') CUST_SRVC_TYPE,
+
+  SUM(DIOU.N_CALL) AS N_CALL ,
+  COUNT(DISTINCT(DIOU.ORIGNG_SRVC_NUM_VAL)) AS ORIGNG_SRVC_NUM_VAL,
+  SUM(DIOU.ACTL_AMT_EXC_VAT) AS ACTL_AMT_EXC_VAT,
+  SUM(DIOU.ACTL_AMT_INC_VAT) AS ACTL_AMT_INC_VAT,
+  SUM(DIOU.ACTL_DUR_MIN) AS ACTL_DUR_MIN,
+  SUM(DIOU.CHRG_DUR_MIN) AS CHRG_DUR_MIN,
+
+  TO_CHAR(DIOU.NTWK_ACTY_START_DT, ''YYYYMM'') ::INT AS GREG_MTH_ID,
+  CAST(DIOU.NTWK_ACTY_START_DT AS VARCHAR) AS DATA_DATE,
+  CURRENT_DATE AS LOAD_DATE
+  
+FROM ~SCHEMAVA~.DAIL_IDD_OUTGNG_USG AS DIOU
+INNER JOIN ~SCHEMAVA~.SBSCRPN_INFO AS SBSC_INFO
+ON SBSC_INFO.SBSCRPN_ID = DIOU.SBSCRPN_ID
+
+INNER JOIN ~SCHEMAVA~.SBSCRPN_LOGIC AS LC
+ON SBSC_INFO.SBSCRPN_ID = LC.CURR_SBSCRPN_ID
+
+LEFT JOIN ~SCHEMAVA~.SNP_DAIL_SUBR_PROFL AS SDSP
+ON  SDSP.SUBR_ID = LC.SUBR_ID
+AND SDSP.DT = LAST_DAY(TO_DATE(~DATEINTERVAL~,''YYYY-MM-DD''))
+
+LEFT JOIN ~SCHEMAVA~.DIM_CALL_TYPE AS DCL
+ON DIOU.USG_SRVC_PROD_ID = DCL.USG_SRVC_PROD_ID
+LEFT JOIN ~SCHEMAVA~.MAPP_PACK AS MP
+ON MP.OFFER_ID = DIOU.MAIN_OFFER_ID
+LEFT JOIN ~SCHEMAVA~.ODS_DEF_MAST_SRVC_TYPE AS MST
+ON MST.PACK_CD = MP.PACK_CD
+
+WHERE SBSC_INFO.SBSCRPN_CLASS_CD NOT IN ( ''V'',''S'' )
+  AND DIOU.CO_TYPE_CD IN (''10'',''20'')
+  AND TO_CHAR(DIOU.NTWK_ACTY_START_DT,''YYYYMM'')=TO_CHAR(TO_DATE(~DATEINTERVAL~,''YYYY-MM''), ''YYYYMM'')
+  AND COALESCE(SDSP.ACTV_TELENOR_FLG,''N'') =''Y'' AND COALESCE(SDSP.VC_SUBR_90D_FLAG,''N'') = ''Y''
+GROUP BY 1,2,3,4,6,7,8,9,10,11,18,19,20 ) A
+', remarks='step 1' WHERE id=21033;
+
+
+UPDATE aepprod.aep_context_bo SET region='BKK', ctxarea='Business_Object', ctxjob='USERRPT003_RPT', ctxkey='stgqry2', ctxval='
+INSERT INTO ~SCHEMAVR~.USERRPT003_RPT
+SELECT 
+ ROW_NUMBER() OVER(ORDER BY DT,COMP_SHRT_NM,CALL_TYPE_SUB_GRP,ONNET_OFFNET_IND,CALL_NATION,SUBR_TYPE,ACCT_CLASS_NM,CUST_SRVC_TYPE,NTWK_CONN_ORD) AS SEQ
+,DT
+,COMP_SHRT_NM
+,CALL_TYPE_SUB_GRP
+,ONNET_OFFNET_IND
+,CALL_NATION
+,SUBR_TYPE
+,ACCT_CLASS_NM
+,CUST_SRVC_TYPE
+,NTWK_CONN
+,SUM_OF_ACTL_DUR
+,SUM_OF_MOU
+,SUM_OF_ACTL_VOL
+,USG_REV
+,SUM_OF_CHRG_DUR
+,SUM_OF_CHRG_VOL
+,NO_OF_EVENTS
+,DATA_DATE
+,LOAD_DATE
+FROM (
+SELECT
+  TO_CHAR(FUM.DT ,''YYYYMM'')::INT AS DT,
+  FUM.COMP_SHRT_NM AS COMP_SHRT_NM,
+  COALESCE(DCT.CALL_TYPE_SUB_GRP,''No Information'') AS CALL_TYPE_SUB_GRP,
+  FUM.ONNET_OFFNET_IND AS ONNET_OFFNET_IND,
+  COALESCE(DCT.CALL_NATION,''No Information'') AS CALL_NATION,
+  FUM.SUBR_TYPE AS SUBR_TYPE,
+  CASE NVL(SDSP.ACCT_CLASS_CD,''I'') WHEN ''I'' THEN ''Individual'' WHEN ''C'' THEN ''Corporate'' WHEN ''S'' THEN ''SME'' END AS ACCT_CLASS_NM,
+  NVL(MST.SUB_SRVC_TYPE,''not M2M'') CUST_SRVC_TYPE,
+  COALESCE(FUM.NTWK_CONN,'''') AS NTWK_CONN,
+  UPPER(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(FUM.NTWK_CONN,''''),'' '',''''),''-'',''''),''+'',''''),'','',''''),''.'',''''),''/'',''''),'')'',''''),''('','''')) AS NTWK_CONN_ORD,
+  SUM(CASE WHEN DCT.CALL_TYPE_SUB_GRP = ''Voice'' THEN CASE WHEN COALESCE(SDSP.ACTV_CITRINE_FLG,''N'') = ''Y'' AND COALESCE(SDSP.VC_SUBR_90D_FLAG,''N'') = ''Y''   THEN FUM.SUM_OF_ACTL_DUR ELSE 0 END
+           WHEN DCT.CALL_TYPE_SUB_GRP = ''DATA''  THEN CASE WHEN COALESCE(SDSP.ACTV_CITRINE_FLG,''N'') = ''Y'' AND COALESCE(SDSP.DATA_SUBR_90D_FLAG,''N'') = ''Y'' THEN FUM.SUM_OF_ACTL_DUR ELSE 0 END
+           ELSE FUM.SUM_OF_ACTL_DUR
+  END) AS SUM_OF_ACTL_DUR,
+
+  SUM(CASE WHEN DCT.CALL_TYPE_SUB_GRP = ''Voice'' THEN CASE WHEN COALESCE(SDSP.ACTV_CITRINE_FLG,''N'') = ''Y'' AND COALESCE(SDSP.VC_SUBR_90D_FLAG,''N'') = ''Y''   THEN FUM.SUM_OF_MOU ELSE 0 END 
+           WHEN DCT.CALL_TYPE_SUB_GRP = ''DATA''  THEN CASE WHEN COALESCE(SDSP.ACTV_CITRINE_FLG,''N'') = ''Y'' AND COALESCE(SDSP.DATA_SUBR_90D_FLAG,''N'') = ''Y'' THEN FUM.SUM_OF_MOU ELSE 0 END 
+           ELSE FUM.SUM_OF_MOU
+  END) AS SUM_OF_MOU,
+
+  SUM(CASE WHEN DCT.CALL_TYPE_SUB_GRP = ''Voice'' THEN CASE WHEN COALESCE(SDSP.ACTV_CITRINE_FLG,''N'') = ''Y'' AND COALESCE(SDSP.VC_SUBR_90D_FLAG,''N'') = ''Y''   THEN CAST(FUM.SUM_OF_ACTL_VOL AS DECIMAL(18,4))/CAST(1024 * 1024 AS DECIMAL(18, 4)) ELSE 0 END 
+           WHEN DCT.CALL_TYPE_SUB_GRP = ''DATA''  THEN CASE WHEN COALESCE(SDSP.ACTV_CITRINE_FLG,''N'') = ''Y'' AND COALESCE(SDSP.DATA_SUBR_90D_FLAG,''N'') = ''Y'' THEN CAST(FUM.SUM_OF_ACTL_VOL AS DECIMAL(18,4))/CAST(1024 * 1024 AS DECIMAL(18, 4)) ELSE 0 END 
+           ELSE CAST(FUM.SUM_OF_ACTL_VOL AS DECIMAL(18,4))/CAST(1024 * 1024 AS DECIMAL(18, 4))
+  END) AS SUM_OF_ACTL_VOL,
+
+  SUM(CASE WHEN DCT.CALL_TYPE_SUB_GRP = ''Voice'' THEN CASE WHEN COALESCE(SDSP.ACTV_CITRINE_FLG,''N'') = ''Y'' AND COALESCE(SDSP.VC_SUBR_90D_FLAG,''N'') = ''Y''   THEN FUM.USG_REV ELSE 0 END 
+           WHEN DCT.CALL_TYPE_SUB_GRP = ''DATA''  THEN CASE WHEN COALESCE(SDSP.ACTV_CITRINE_FLG,''N'') = ''Y'' AND COALESCE(SDSP.DATA_SUBR_90D_FLAG,''N'') = ''Y'' THEN FUM.USG_REV ELSE 0 END 
+           ELSE FUM.USG_REV
+  END) AS USG_REV,
+
+  SUM(CASE WHEN DCT.CALL_TYPE_SUB_GRP = ''Voice'' THEN CASE WHEN COALESCE(SDSP.ACTV_CITRINE_FLG,''N'') = ''Y'' AND COALESCE(SDSP.VC_SUBR_90D_FLAG,''N'') = ''Y''   THEN FUM.SUM_OF_CHRG_DUR ELSE 0 END 
+           WHEN DCT.CALL_TYPE_SUB_GRP = ''DATA''  THEN CASE WHEN COALESCE(SDSP.ACTV_CITRINE_FLG,''N'') = ''Y'' AND COALESCE(SDSP.DATA_SUBR_90D_FLAG,''N'') = ''Y'' THEN FUM.SUM_OF_CHRG_DUR ELSE 0 END 
+           ELSE FUM.SUM_OF_CHRG_DUR
+  END) AS SUM_OF_CHRG_DUR,
+
+  SUM(CASE WHEN DCT.CALL_TYPE_SUB_GRP = ''Voice'' THEN CASE WHEN COALESCE(SDSP.ACTV_CITRINE_FLG,''N'') = ''Y'' AND COALESCE(SDSP.VC_SUBR_90D_FLAG,''N'') = ''Y''   THEN CAST(FUM.SUM_OF_CHRG_VOL AS DECIMAL(18,4))/CAST(1024 * 1024 AS DECIMAL(18, 4)) ELSE 0 END 
+           WHEN DCT.CALL_TYPE_SUB_GRP = ''DATA''  THEN CASE WHEN COALESCE(SDSP.ACTV_CITRINE_FLG,''N'') = ''Y'' AND COALESCE(SDSP.DATA_SUBR_90D_FLAG,''N'') = ''Y'' THEN CAST(FUM.SUM_OF_CHRG_VOL AS DECIMAL(18,4))/CAST(1024 * 1024 AS DECIMAL(18, 4)) ELSE 0 END 
+           ELSE FUM.USG_REV
+  END) AS SUM_OF_CHRG_VOL,
+
+  SUM(CASE WHEN DCT.CALL_TYPE_SUB_GRP = ''Voice'' THEN CASE WHEN COALESCE(SDSP.ACTV_CITRINE_FLG,''N'') = ''Y'' AND COALESCE(SDSP.VC_SUBR_90D_FLAG,''N'') = ''Y''   THEN CAST(FUM.NO_OF_EVENTS AS DECIMAL(18,0)) ELSE 0 END 
+           WHEN DCT.CALL_TYPE_SUB_GRP = ''DATA''  THEN CASE WHEN COALESCE(SDSP.ACTV_CITRINE_FLG,''N'') = ''Y'' AND COALESCE(SDSP.DATA_SUBR_90D_FLAG,''N'') = ''Y'' THEN CAST(FUM.NO_OF_EVENTS AS DECIMAL(18,0)) ELSE 0 END 
+           ELSE CAST(FUM.NO_OF_EVENTS AS DECIMAL(18,0))
+  END) AS NO_OF_EVENTS,
+
+  TO_CHAR(FUM.DT , ''YYYYMM'')::INT AS DATA_DATE,
+  CURRENT_DATE AS LOAD_DATE
+FROM ~SCHEMAVA~.FCT_USG_MNTH AS FUM
+INNER JOIN ~SCHEMAVA~.DIM_CALL_TYPE AS DCT
+ON DCT.USG_SRVC_PROD_ID=FUM.USG_SRVC_PROD_ID
+
+LEFT JOIN ~SCHEMAVA~.SNP_DAIL_SUBR_PROFL AS SDSP
+ON  SDSP.SUBR_ID = FUM.SUBR_ID
+AND SDSP.DT = FUM.DT
+
+LEFT JOIN ~SCHEMAVA~.MAPP_PACK AS MP
+ON MP.OFFER_ID = FUM.OFFER_ID
+LEFT JOIN  ~SCHEMAVA~.ODS_DEF_MAST_SRVC_TYPE AS MST
+ON MST.PACK_CD = MP.PACK_CD
+
+WHERE FUM.SRC = ''CDR''
+AND FUM.INCMNG_OUTGNG_IND = ''Outgoing''
+AND TO_CHAR(FUM.DT ,''YYYYMM'')::VARCHAR=TO_CHAR(TO_DATE(~DATEINTERVAL~,''YYYY-MM''), ''YYYYMM'')
+ AND FUM.SUBR_ID NOT IN (
+SELECT A.SUBR_ID FROM ~SCHEMAVA~.SNP_DAIL_SUBR_PROFL AS A WHERE A.SBSCRPN_CLASS_CD IN ( ''V'' , ''S'' )
+AND TO_CHAR(DT ,''YYYYMM'')::VARCHAR=to_char(TO_DATE(~DATEINTERVAL~,''YYYY-MM''), ''YYYYMM''))
+GROUP BY 1,2,3,4,5,6,7,8,9 ) A 
+', remarks='step 2' WHERE id=21034;
+
+UPDATE aepprod.aep_context_bo
+SET region='BKK', ctxarea='Business_Object', ctxjob='USERRPT002_START_MNTH_DTAC_DTN_RPT', ctxkey='stgqry1', ctxval='
+INSERT INTO ~SCHEMAVR~.USERRPT002_START_MNTH_DTAC_DTN_RPT
+SELECT
+  ~SCHEMAVA~.FCT_NET_ADD_SUM.DT                                                     as DT,
+  NVL(~SCHEMAVA~.FCT_NET_ADD_SUM.ACCT_TYPE_NM,'''')                                   as Account_Type_Name,
+  CASE NVL(~SCHEMAVA~.FCT_NET_ADD_SUM.ACCT_CLASS_CD,''I'') WHEN ''I'' THEN ''Individual'' WHEN ''C'' THEN ''Corporate'' WHEN ''S'' THEN ''SME'' END as Account_Class_Name,
+  CASE NVL(~SCHEMAVA~.FCT_NET_ADD_SUM.CORP_M2M,''0'') WHEN ''1'' THEN ''M2M'' WHEN ''0'' THEN ''not M2M'' END as Customer_Service_Type,
+  NVL(CAST(~SCHEMAVA~.FCT_NET_ADD_SUM.ACTVN AS VARCHAR),'')                         as Activation,
+  NVL(CAST(~SCHEMAVA~.FCT_NET_ADD_SUM.PORT_IN AS VARCHAR),'')                       as Port_In,
+  NVL(CAST(~SCHEMAVA~.FCT_NET_ADD_SUM.PO2PP AS VARCHAR),'')                         as Post_to_Pre,
+  NVL(CAST(~SCHEMAVA~.FCT_NET_ADD_SUM.CLSE_CHURN AS VARCHAR),'')                    as Closing_Churn,
+  NVL(CAST(~SCHEMAVA~.FCT_NET_ADD_SUM.FRC_CHURN AS VARCHAR),'')                     as Force_Churn,
+  NVL(CAST(~SCHEMAVA~.FCT_NET_ADD_SUM.PORT_OUT AS VARCHAR),'')                      as Port_Out,
+  NVL(CAST(~SCHEMAVA~.FCT_NET_ADD_SUM.PP2PO AS VARCHAR),'')                         as Pre_to_Post,
+  NVL(CAST(~SCHEMAVA~.FCT_NET_ADD_SUM.INACT_SUB_PRE AS VARCHAR),'')                 as Inactive_Sub_Prepaid,
+  NVL(CAST(~SCHEMAVA~.FCT_NET_ADD_SUM.REACT_PRE AS VARCHAR),'')                     as Reactive_Prepaid,
+  NVL(CAST(~SCHEMAVA~.FCT_NET_ADD_SUM.INACT_OUT_PRE AS VARCHAR),'')                 as Inactive_Out_Prepaid,
+  NVL(CAST(~SCHEMAVA~.FCT_NET_ADD_SUM.INACT_SUB_POST AS VARCHAR),'')                as Inactive_Sub_Postpaid,
+  NVL(CAST(~SCHEMAVA~.FCT_NET_ADD_SUM.REACT_POST AS VARCHAR),'')                    as Reactive_Postpaid,
+  NVL(CAST(~SCHEMAVA~.FCT_NET_ADD_SUM.INACT_OUT_POST AS VARCHAR),'')                as Inactive_Out_Postpaid,
+  NVL(CAST(~SCHEMAVA~.FCT_NET_ADD_SUM.TRINET_PORT_IN AS VARCHAR),'')                as DTN_Migration,
+  NVL(CAST(~SCHEMAVA~.FCT_NET_ADD_SUM.ACTV_TELENOR AS VARCHAR),'')                  as Active_Subscribers_Telenor_Incl_Special_SIM,
+  NVL(CAST(~SCHEMAVA~.FCT_NET_ADD_SUM.ACTV_CITRINE AS VARCHAR),'')                  as Active_Subscribers_Citrine_Incl_Special_SIM,
+  NVL(CAST(~SCHEMAVA~.FCT_NET_ADD_SUM.ACTV_DTAC AS VARCHAR),'')                     as Active_Subscribers_DTAC_Incl_Special_SIM,
+  NVL(CAST(~SCHEMAVA~.FCT_NET_ADD_SUM.ACCU_INACT_SUB AS VARCHAR),'')                as Accumulate_Inactive_Sub,
+  NVL(CAST(~SCHEMAVA~.FCT_NET_ADD_SUM.ACTV_TELENOR_EXCL_SPCL_SIM AS VARCHAR),'')    as Active_Subscribers_Telenor_Excl_Special_SIM,
+  NVL(CAST(~SCHEMAVA~.FCT_NET_ADD_SUM.ACTV_DTAC_EXCL_SPCL_SIM AS VARCHAR),'')       as Active_Subscribers_DTAC_Excl_Special_SIM,
+  NVL(CAST(~SCHEMAVA~.FCT_NET_ADD_SUM.ACTV_DTAC_NBTC AS VARCHAR),'')                as Active_Subscribers_DTAC_NBTC_Version,
+  NVL(CAST(~SCHEMAVA~.FCT_NET_ADD_SUM.ACTV_EXCL_SPCL_SIM AS VARCHAR),'')            as Activation_Excl_Special_SIM,
+  NVL(CAST(~SCHEMAVA~.FCT_NET_ADD_SUM.VC_SUBR_30D AS VARCHAR),'')                   as Voice_Subscribers_30_Days,
+  NVL(CAST(~SCHEMAVA~.FCT_NET_ADD_SUM.VC_SUBR_90D AS VARCHAR),'')                   as Voice_Subscribers_90_Days,
+  NVL(CAST(~SCHEMAVA~.FCT_NET_ADD_SUM.COMP_NM AS VARCHAR),'''')                     as Company_Name,
+  CAST(~SCHEMAVA~.FCT_NET_ADD_SUM.MONTH_ID AS INT)                                  as Start_Month_ID,
+  CAST(~SCHEMAVA~.FCT_NET_ADD_SUM.MONTH_ID AS INT)                                  as End_Month_ID,
+  ''Net Add - Total (DTAC + DTN)''                                                  as Report_Category,
+  CAST(TO_CHAR(~SCHEMAVA~.FCT_NET_ADD_SUM.DT,''YYYYMM'') || '''' AS VARCHAR)        as Data_Date,
+  CURRENT_DATE                                                                      as Load_Date
+FROM ~SCHEMAVA~.FCT_NET_ADD_SUM
+WHERE CAST(TO_CHAR(~SCHEMAVA~.FCT_NET_ADD_SUM.DT,''YYYYMM'') AS VARCHAR) = TO_CHAR(TO_DATE(~DATEINTERVAL~,''YYYY-MM''), ''YYYYMM'')
+
+', remarks='step 1'
+WHERE id=13304;
