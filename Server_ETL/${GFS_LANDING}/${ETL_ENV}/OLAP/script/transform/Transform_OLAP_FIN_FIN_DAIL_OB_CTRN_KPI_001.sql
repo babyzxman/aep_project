@@ -20,10 +20,11 @@
 -- -----------  ---------------------  ---------------------------------------------------------------------------------
 -- 17-02-2023   Kanokwan R.               Create Version 1.0
 -- 01-06-2023   Kanokwan R.               Change condition
---                                        1	level Region change Area Code to use column T_ZONE_CD 
---                                        2	level province from 77 province to be sale cluster 
---                                          -	AREA_CD  = T_HOP_CD 
---                                          -	AREA DESC = T_HOP_NM  
+--                                        1 level Region change Area Code to use column T_ZONE_CD 
+--                                        2 level province from 77 province to be sale cluster 
+--                                          - AREA_CD  = T_HOP_CD 
+--                                          - AREA DESC = T_HOP_NM  
+-- 18-07-2023   Watcharin KO.             Change ACTV_CITRINE_NSUBR to ACTV_USAGE_NSUBR
 -- =====================================================================================================================
 
 /* -------------------------------------------------------------
@@ -887,7 +888,7 @@ TM_KEY_DAY
 SELECT 	DAY_ID AS TM_KEY_DAY
        ,'DB1S000500'	AS METRIC_CD
        ,'Prepay Usage Subs' AS METRIC_NAME
-       ,CASE WHEN DAY_ID >= '2023-02-01'::DATE THEN SUM(IFNULL(ACTV_CITRINE_NSUBR,0)) ELSE 0 END AS METRIC_VALUE
+       ,CASE WHEN DAY_ID >= '2023-02-01'::DATE THEN SUM(IFNULL(ACTV_USAGE_NSUBR,0)) ELSE 0 END AS METRIC_VALUE
        ,'DTAC' AS COMP_CD
        ,'A' AS VERSION
        ,'P' AS AREA_CD

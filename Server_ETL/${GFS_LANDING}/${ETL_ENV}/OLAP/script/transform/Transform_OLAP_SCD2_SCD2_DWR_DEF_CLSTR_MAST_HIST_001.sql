@@ -1,6 +1,6 @@
 /*#######################################################################
 #  Project         :  DTAC - AEP
-#  Process name    :  Transform_OLAP_SCD2_SCD2_DWR_ACCT_CREDIT_LIMIT_HIST_001.sql
+#  Process name    :  SCD2_DWR_DEF_CLSTR_MAST_HIST
 #  Team            :  BI
 #  --------------------------------------------------------------------
 #  Purpose         :  SQL Script to load SCD2

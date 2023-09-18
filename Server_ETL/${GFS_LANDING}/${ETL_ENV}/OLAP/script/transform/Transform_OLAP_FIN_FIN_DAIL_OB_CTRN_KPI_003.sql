@@ -20,6 +20,7 @@
 -- -----------  ---------------------  ---------------------------------------------------------------------------------
 -- 17-02-2023   Kanokwan R.            Create Version 1.0
 -- 17-08-2023   Watcharin Ko.          Remove step insert to ready to target
+-- 18-07-2023   Watcharin KO.          Change ACTV_CITRINE_NSUBR to ACTV_USAGE_NSUBR
 -- =====================================================================================================================
 TRUNCATE TABLE ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_REGION; 
 
@@ -805,7 +806,7 @@ TM_KEY_DAY
 SELECT 	DAY_ID AS TM_KEY_DAY
        ,'DB1S000500'	AS METRIC_CD
        ,'Prepay Usage Subs' AS METRIC_NAME
-       ,CASE WHEN DAY_ID >= '2023-02-01'::DATE THEN SUM(IFNULL(ACTV_CITRINE_NSUBR,0)) ELSE 0 END AS METRIC_VALUE
+       ,CASE WHEN DAY_ID >= '2023-02-01'::DATE THEN SUM(IFNULL(ACTV_USAGE_NSUBR,0)) ELSE 0 END AS METRIC_VALUE
        ,'DTAC' AS COMP_CD
        ,'A' AS VERSION
        ,AREA_CD AS AREA_CD
