@@ -27,6 +27,7 @@
 #  ---------------------------------------------------------------------
 #  1.0		Kanokwan R.	 2021-08-25	  Initial Version
 #  1.1          Kanokwan R.      2021-11-19       Add condition Column CHANNEL (Postpaid VAN)
+#  1.2     Chantanat R. 2023-09-21 Cancel Checking Data
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
@@ -47,7 +48,7 @@ CREATE LOCAL TEMP TABLE VOL_TEMP_DATE  ON COMMIT PRESERVE ROWS AS
 ------------------------------------------------------------------------------
 --CHECK DATA DATE
 ------------------------------------------------------------------------------
-
+/*
 SELECT CASE WHEN ZEROIFNULL(SUM(1)) <= 0 THEN THROW_ERROR('2301: CLSTR_DAIL_NET_ADD data date not ready.') END AS VALIDATE_RESULT
 FROM ( 
     	SELECT COUNT(DT) AS NDT
@@ -63,12 +64,12 @@ FROM (
 	     )AS X
 	HAVING COUNT(DT) = MAX(NDAY)   
      ) AS TMP
-;
+;*/
 	
 ------------------------------------------------------------------------------
 --CHECK THRESHOLD
 ------------------------------------------------------------------------------	
-
+/*
 SELECT CASE WHEN ZEROIFNULL(SUM(1)) <= 0 THEN THROW_ERROR('2501: CLSTR_DAIL_NET_ADD out of trend.') END AS VALIDATE_RESULT
 	  ,ZEROIFNULL(SUM(1))
 	FROM ( 
@@ -94,7 +95,7 @@ SELECT CASE WHEN ZEROIFNULL(SUM(1)) <= 0 THEN THROW_ERROR('2501: CLSTR_DAIL_NET_
            AND Y.KEY_NM = 'NO_TRNS'
            HAVING COUNT(DT) = MAX(NDAY)
     ) AS TMP	
-;
+;*/
 
 --============================================================================
 --------CHECK DTPVTA.CLSTR_DAIL_PACK_FEE
@@ -102,7 +103,7 @@ SELECT CASE WHEN ZEROIFNULL(SUM(1)) <= 0 THEN THROW_ERROR('2501: CLSTR_DAIL_NET_
 ------------------------------------------------------------------------------
 --CHECK DATA DATE
 ------------------------------------------------------------------------------
-
+/*
 SELECT CASE WHEN ZEROIFNULL(SUM(1)) <= 0 THEN THROW_ERROR('2302: CLSTR_DAIL_PACK_FEE data date not ready.') END AS VALIDATE_RESULT
 FROM ( 
     	SELECT COUNT(DT) AS NDT
@@ -117,12 +118,12 @@ FROM (
 		     )AS X
 	HAVING COUNT(DT) = MAX(NDAY)   
     ) AS TMP
-;
+;*/
 	
 ------------------------------------------------------------------------------
 --CHECK THRESHOLD
 ------------------------------------------------------------------------------	
-
+/*
 SELECT  CASE WHEN ZEROIFNULL(SUM(1)) <= 0 THEN THROW_ERROR('2502: CLSTR_DAIL_PACK_FEE out of trend.') END AS VALIDATE_RESULT
 	      ,ZEROIFNULL(SUM(1))
 	FROM ( 
@@ -147,7 +148,7 @@ SELECT  CASE WHEN ZEROIFNULL(SUM(1)) <= 0 THEN THROW_ERROR('2502: CLSTR_DAIL_PAC
             AND Y.KEY_NM = 'NO_TRNS'
            HAVING COUNT(DT) = MAX(NDAY)
     ) AS TMP	
-;
+;*/
 
 
 ------------------------------------------------------------------------------------------
