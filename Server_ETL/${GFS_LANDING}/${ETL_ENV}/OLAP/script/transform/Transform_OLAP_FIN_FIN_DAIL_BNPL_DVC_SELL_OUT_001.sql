@@ -19,6 +19,8 @@
 -- -----------  ---------------------  ---------------------------------------------------------------------------------
 -- 27/08/2020   Sunisa N.              Create Version 1.0
 -- 29/09/2022   Sunisa N.              Modify source for INSTALLMENT_PLAN_DETAIL_HIST
+-- 03/10/2023   Kosin Y.			   Add Update CONTRACT_STATUS
+--                                        -- case change status from inactive --> active
 --======================================================================================================================
 
 DROP TABLE IF EXISTS TEMP_BNPL_SELL_OUT;
@@ -170,5 +172,27 @@ AND    STATUS > 1
 GROUP BY 1,2,3
 ) SRC
 WHERE TGT.SALE_ORDER_ID = SRC.SALE_ORDER_ID 
+;
+
+
+-----------------------------------------------------------
+-- UPDATE CONTRACT STATUS 
+-- *** case change status from inactive --> active
+-----------------------------------------------------------
+UPDATE ${DB_AGG}.DAIL_BNPL_DVC_SELL_OUT AS TGT
+SET 
+       CONTRACT_STATUS = SRC.STATUS
+      ,CONTRACT_INACTIVE_DATE = null
+      ,CONTRACT_CLOSE_DATE = null
+      ,CONTRACT_CLOSURE_DESCRIPTION = null
+FROM 
+(
+SELECT SALE_ORDER_ID, STATUS
+FROM   ${DB_BASE}.DWR_LCBS_INSTALLMENT_PLAN_DETAIL 
+AND    STATUS = 1
+GROUP BY 1,2
+) SRC
+WHERE TGT.SALE_ORDER_ID = SRC.SALE_ORDER_ID 
+AND TGT.CONTRACT_STATUS <> 1
 ;
 
