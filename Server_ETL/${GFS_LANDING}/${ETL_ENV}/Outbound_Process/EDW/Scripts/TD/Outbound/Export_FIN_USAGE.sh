@@ -89,6 +89,33 @@ FROM
 ORDER BY ACCT_TYPE DESC,COMP_CODE,CUST_SRVC_TYPE,SEQ ASC;
 "`
 
+
+# ======================================================== #
+# Call FastExport Mode for Export data from Teradata table #
+# ======================================================== #
+. ${MasterFxp} -tb "${TABLE_NAME}" -db "${DB}" -md "command" -cm "${ExpQry}" -ef "${Output_file}" -lf "${LOG_FILE_EXPORT}"
+
+RETURN_CODE=$?
+TOTAL_ROWS=${ACTIVITY_COUNT}
+echo $RETURN_CODE
+if [ ${RETURN_CODE} -ne 0 ]
+then
+    if [ ${TOTAL_ROWS} -eq 0 ]
+    then
+        iecho "Remark: There are no data in selection. ::" | tee -a ${LOGFILE}
+        return 9
+    else
+        iecho "ERR: Export file Fail" | tee -a ${LOGFILE}
+        iecho "ERR: See Log File (${LOG_FILE_EXPORT})" | tee -a ${LOGFILE}
+        return 9
+    fi
+else
+    if ! [ -s ${Output_file} ]
+    then
+        iecho "ERR: File size 0 byte" | tee -a ${LOGFILE}
+        return 9
+    fi
+
 rm -f ${Output_5Gfile}
 
 header_file_5G="MNTH_ID,ACCT_TYPE,ACCT_CLASS,M2M,COMP_CODE,DATA_BAND,SUM_MB,NO_SURB"
@@ -128,33 +155,6 @@ FROM
 )AS USG
 ORDER BY ACCT_TYPE DESC,COMP_CODE,CUST_SRVC_TYPE,SEQ ASC;
 "`
-
-
-# ======================================================== #
-# Call FastExport Mode for Export data from Teradata table #
-# ======================================================== #
-. ${MasterFxp} -tb "${TABLE_NAME}" -db "${DB}" -md "command" -cm "${ExpQry}" -ef "${Output_file}" -lf "${LOG_FILE_EXPORT}"
-
-RETURN_CODE=$?
-TOTAL_ROWS=${ACTIVITY_COUNT}
-echo $RETURN_CODE
-if [ ${RETURN_CODE} -ne 0 ]
-then
-    if [ ${TOTAL_ROWS} -eq 0 ]
-    then
-        iecho "Remark: There are no data in selection. ::" | tee -a ${LOGFILE}
-        return 9
-    else
-        iecho "ERR: Export file Fail" | tee -a ${LOGFILE}
-        iecho "ERR: See Log File (${LOG_FILE_EXPORT})" | tee -a ${LOGFILE}
-        return 9
-    fi
-else
-    if ! [ -s ${Output_file} ]
-    then
-        iecho "ERR: File size 0 byte" | tee -a ${LOGFILE}
-        return 9
-    fi
 
 # ======================================================== #
 # Call FastExport Mode for Export data from Teradata table #
@@ -227,4 +227,4 @@ fi
     fi
     return 0
 fi
-
+fi
