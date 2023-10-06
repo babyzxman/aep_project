@@ -24,6 +24,8 @@
 #  Version   Changed By       Date               Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Kosin Y.        2023-07-13         Initial Version
+#  1.1       Kosin Y.        2023-10-05         Fix Issue from Discovery 
+#                                                 - add package ('31004790', '31004791')
 #  ---------------------------------------------------------------------
 ######################################################################## */ 
 
@@ -48,7 +50,7 @@ SELECT
 FROM ${DB_ODS}.DWO_DCVRY_SELL_OUT 
 WHERE 1=1
 AND FILE_DATE = DATE '${DATE_DATE}' 
-AND PACKAGE_CODE IN('31004752', '31004753', '31004754', '31004755', '31004756')
+AND PACKAGE_CODE IN('31004752', '31004753', '31004754', '31004755', '31004756', '31004790', '31004791')
 AND TRANSACTION_TYPE = 'SL'  
 AND IMEI_NUMBER IS NOT NULL 
 ORDER BY IMEI_NUMBER, DOCUMENT_DTTM
@@ -166,7 +168,8 @@ FROM VOL_DVC_COUPON_CASH_BACK AS A
 INNER JOIN ${DB_AGG}.DIM_PKG_SPLMNTRY AS B
 	ON A.SBSCRPN_ID = B.SBSCRPN_ID
 	AND A.SALE_ORDER_DTTM::DATE BETWEEN B.PKG_START_DT::DATE AND B.PKG_START_DT::DATE + 14
-	AND A.PACKAGE_CODE = B.PKG_ID
+	--AND A.PACKAGE_CODE = B.PKG_ID
+	AND B.PKG_CD IN ('31004752', '31004753', '31004754', '31004755', '31004756')
 LEFT JOIN ${DB_AGG}.DIM_PROD AS C
 	ON B.PKG_ID = C.PROD_ID  
 LIMIT 1 OVER (PARTITION BY A.SALE_DOCUMENT_NUMB ORDER BY B.CREATE_DT DESC)
