@@ -10,7 +10,7 @@ SELECT
         cast(file_date_p as varchar(10)) as business_date
 FROM ${DB_ODS}.DWO_MD_DATA_ROAMING
 WHERE FILE_DATE_P = '${DATE_DATE}'
-AND PLMN = '52099'
+AND PLMN in ('52099','52019')
 GROUP BY STRT_CALL_DTTM, PLMN, BUSINESS_DATE
 ;
 
