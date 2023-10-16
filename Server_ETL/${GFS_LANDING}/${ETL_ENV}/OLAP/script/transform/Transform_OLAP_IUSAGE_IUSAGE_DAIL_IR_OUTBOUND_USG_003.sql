@@ -24,6 +24,7 @@
 #  ---------------------------------------------------------------------
 #  1.0     Aman M.            2020-12-03         Initial Version
 #  2.0     Gun  T.            2021-03-15         IR Outbound data source usage Postpaid.
+#  3.0     Nattawut K.        2023-10-09         Add column IMSI_NUM
 #  ---------------------------------------------------------------------
 ########################################################################*/
 DROP TABLE IF EXISTS DTPHTT.DAIL_IR_OUTB_USG_POP;
@@ -71,7 +72,10 @@ SELECT
     ,USG.PRIM_PROD_ID                  AS CHRGD_PROD_ID
     ,USG.USG_SRVC_PROD_ID              AS SRVC_PROD_ID
     ,CAST(USG.CHRGD_ACCT_ID AS BIGINT) AS CHRGD_ACCT_ID
-    ,DIM.USG_SRVC_PROD_SRC_CD 
+    ,DIM.USG_SRVC_PROD_SRC_CD
+	,(CASE WHEN USG.NTWK_ACTY_DIRCTN_DSC = 'MT' /* Mobile terminating*/ 
+           THEN USG.TRMNG_IMSI_NUM
+           ELSE USG.ORIGNG_IMSI_NUM END) AS IMSI_NUM
     ,CAST(SUM(COALESCE(USG.NTWK_ACTY_CHRG_AMT_MAIN,0)+COALESCE(USG.NTWK_ACTY_CHRG_AMT_LOAN,0)+
               COALESCE(USG.NTWK_ACTY_CHRG_AMT_BONUS,0)+COALESCE(USG.NTWK_ACTY_CHRG_AMT_BONUS_HAPPY,0)+
               COALESCE(USG.NTWK_ACTY_CHRG_AMT_OTHER,0)+COALESCE(USG.NTWK_ACTY_CHRG_DEBT_AMT,0)) AS DECIMAL(18,4)) AS NTWK_ACTY_CHRG_AMT
@@ -125,6 +129,7 @@ SELECT
     ,CAST(1 AS INT)                                                       AS INFO_SRC -- Data from CDR Source.
     ,CAST(IR_USG.CO_PARTY_ID AS VARCHAR(2))                                   AS CO_TYPE_CD
     ,CAST(IR_USG.RAT_TYPE_CD AS INTEGER)                                  AS RAT_TYPE_CD
+	,IR_USG.IMSI_NUM
 	,SUM(IR_USG.NCALL)                                                    AS NCALL
     ,CAST(SUM(CASE WHEN IR_USG.DUR_UOM_CD = 'Second' THEN IR_USG.DUR_MEAS  
                    WHEN IR_USG.DUR_UOM_CD = 'Items'  THEN IR_USG.DUR_MEAS * 60 
@@ -151,7 +156,7 @@ LEFT JOIN DTPHTB.DWR_ACCT_CLASS_HIST          AS ACH
  AND CAST(ACH.RCRD_END_DT AS TIMESTAMP)  >= IR_USG.NTWK_ACTY_START_DTTM
 LEFT JOIN DTPHTA.CNTRY                        AS CTHC
  ON IR_USG.TRMNG_CNTRY_ID = CTHC.CNTRY_ID
-GROUP BY  1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22
+GROUP BY  1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23
 );
 
 

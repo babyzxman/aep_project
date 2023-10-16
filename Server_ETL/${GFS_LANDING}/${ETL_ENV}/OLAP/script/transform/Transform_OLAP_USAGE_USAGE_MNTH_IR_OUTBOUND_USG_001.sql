@@ -25,6 +25,7 @@
 #  1.0     Thanyalak S.            2020-11-20              Initial Version
 #  2.0     Anon Y.                 2021-08-11              Add Cast Column ORIGNG_CNTRY_ID,TRMNG_CNTRY_ID
 #  2.1     Ugrite H.               2021-09-11              Remove Cast Column ORIGNG_CNTRY_ID,TRMNG_CNTRY_ID
+#  3.0     Nattawut K.             2023-10-09              Add column IMSI_NUM
 #  ---------------------------------------------------------------------
 ########################################################################*/
 DROP TABLE IF EXISTS ${DB_STAGE}.USAGE_MNTH_IR_OUTBOUND_USG_T01;
@@ -53,6 +54,7 @@ SELECT
     ,PREP_CAML_IND AS PREP_CAML_IND
     ,INFO_SRC AS INFO_SRC
     ,CO_TYPE_CD AS CO_TYPE_CD
+	,IMSI_NUM
     ,SUM(NCALL) AS NCALL
     ,SUM(ACTL_DUR_SEC) AS ACTL_DUR_SEC
     ,SUM(ACTL_DUR_MIN) AS ACTL_DUR_MIN
@@ -66,7 +68,7 @@ SELECT
 FROM  DTPVTA.DAIL_IR_OUTBOUND_USG
 WHERE REC_START_DT >= '${MONTH_FDATE}'::DATE
   AND REC_START_DT <= '${MONTH_LDATE}'::DATE
-GROUP BY 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21
+GROUP BY 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22
 );
 
 TRUNCATE TABLE ${DB_STAGE}.${RTG_TABLE_NAME};
@@ -114,7 +116,8 @@ INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
     --UPD_TXF_BATCHID,
    -- mnth_id,
     dw_last_update_time,
-    business_date
+    business_date,
+	IMSI_NUM
 )
 SELECT
     NTWK_ACTY_START_MNTH,
@@ -160,7 +163,8 @@ SELECT
     --NULL AS UPD_TXF_BATCHID,
     --CAST('${MONTH_LDATE}' as DATE)             AS MNTH_ID,
     now()::timestamp                           AS DW_LAST_UPDATE_TIME,
-    CAST('${DATE_DATE}' AS DATE) AS BUSINESS_DATE
+    CAST('${DATE_DATE}' AS DATE) AS BUSINESS_DATE,
+	IMSI_NUM
 FROM ${DB_STAGE}.USAGE_MNTH_IR_OUTBOUND_USG_T01;
 
 DROP TABLE IF EXISTS ${DB_STAGE}.USAGE_MNTH_IR_OUTBOUND_USG_T01;
