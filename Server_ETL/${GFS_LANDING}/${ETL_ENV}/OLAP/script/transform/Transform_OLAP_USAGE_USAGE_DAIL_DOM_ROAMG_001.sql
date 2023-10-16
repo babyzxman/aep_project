@@ -25,6 +25,7 @@
 #  1.0     Thanyalak S.            2020-11-19              Initial Version
 #  2.0     Watcharin Ko.           2022-08-31              Add condition PLMN = 52099 to INOP0002 --TRUE MOVE
 #  3.0	   Weerasak M.			   2023-02-08			   Add LPAD for LAC and CELL_ID at ORIGNG_CELL_SITE_ID
+#  4.0     Nattawut K.             2023-10-11              Add condition PLMN = 52019 to INOP0002 --TRUE MOVE
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
@@ -185,6 +186,7 @@ SELECT ROAM.STRT_CALL_DTTM AS NTWK_ACTY_START_DTTM
       ,ROAM.UP_VOLUMN + ROAM.DOWN_VOLUMN AS TTL_DATA_VOL_NUM
       ,CASE  ROAM.PLMN WHEN '52047' THEN 'INOP0005' /*TOT*/
                        WHEN '52099' THEN 'INOP0002' /*TrueMove*/
+		       WHEN '52019' THEN 'INOP0002' /*TrueMove*/
                        ELSE 'INOP0099' /*DTAC to DTN*/ END AS ORIGNG_ROAMG_NTWK_OPR_ID
 /*    (Coalesce(Trim(A_NUMB),'') || '_' || Coalesce(Trim(B_NUMB),'') || '_' ||
     Coalesce(Cast(STRT_CALL_DTTM AS DATE)||'','') || '_'  ||
