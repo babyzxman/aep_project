@@ -24,6 +24,7 @@
 #  ---------------------------------------------------------------------
 #  1.0     Aman M.            2020-12-03         Initial Version
 #  2.0     Gun  T.            2021-03-15         IR Outbound data source TAP.
+#  3.0     Nattawut K.        2023-10-09         Add column IMSI_NUM
 #  ---------------------------------------------------------------------
 ########################################################################*/
 --
@@ -82,6 +83,9 @@ SELECT
 	COALESCE(USG.origng_imsi,USG.trmng_imsi,'-9'),
 	COALESCE(USG.ntwk_actvty_dirctn_cd,'-9'),
 	COALESCE(USG.SRVC_TYPE_CD,'-9')) as uni_ncall
+	,(CASE WHEN USG.ntwk_actvty_dirctn_nm like 'Incoming%' 
+           THEN USG.TRMNG_IMSI_NUM
+           ELSE USG.ORIGNG_IMSI_NUM END)  AS IMSI_NUM
 FROM  DTPHTC.USG_T_NTWK_ACTVTY_TAP_DATA   AS USG
 WHERE USG.START_DATE = '${DATE_DATE}'
   AND NOT (USG.TAP_FILENAME LIKE 'CDTHA%')
@@ -165,6 +169,7 @@ STORED AS PARQUET AS
     ,(CASE WHEN IR_USG.CAMEL_SRVC_LVL_TYPE_CD IS NOT NULL THEN 1 ELSE 0 END)       AS PREP_CAML_IND
     ,CAST(2 AS INT)                      AS INFO_SRC  /* Data from TAPIN Source*/ 
     ,IR_USG.CO_PARTY_ID                  AS CO_TYPE_CD
+	,IR_USG.IMSI_NUM
     ,COUNT(DISTINCT uni_ncall)           AS NCALL
     ,SUM(CAST(CASE WHEN IR_USG.TAP_CHRG_ITEM_CD = 'E' /* Event based Charge*/      THEN 60 
                    WHEN IR_USG.TAP_CHRG_ITEM_CD = 'D' /* Duration based charge */  THEN IR_USG.DUR_MEAS
@@ -198,6 +203,6 @@ STORED AS PARQUET AS
 -- find country
  LEFT JOIN DTPHTA.CNTRY                        AS CTHC
  ON CTHC.CNTRY_ID = IR_USG.TRMNG_CNTRY_ID
-GROUP BY  1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21
+GROUP BY  1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22
 );
 
