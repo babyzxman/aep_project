@@ -24,6 +24,7 @@
 #  Version   Changed By              Date                    Descriptions
 #  ---------------------------------------------------------------------
 #  1.0     Gun T.            2020-10-28         Initial Version
+#  2.0     Nattawut K.       2023-10-09         Add column IMSI_NUM
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
@@ -204,6 +205,7 @@ SELECT
     ,CAML_IND
     ,2           AS INFO_SRC  /*TAP*/
     ,CO_PARTY_ID AS CO_TYPE_CD
+	,ORIGNG_IMSI_NUM AS IMSI_NUM
     ,COUNT(DISTINCT to_char(NTWK_ACTY_START_DTTM,'YYYYMMDDHHMISS')||TRIM(ORIGNG_IMSI_NUM)||NTWK_ACTVTY_DIRCTN_ID||TRIM(SRVC_TYPE_CD) ) AS NCALL
     ,SUM(ACTL_DUR_SEC) AS ACTL_DUR_SEC /* TAP      */
     ,SUM(ACTL_DUR_MIN) AS ACTL_DUR_MIN /* TAP      */
@@ -215,7 +217,7 @@ SELECT
     ,SUM(SDR_AMNT)     AS SDR_AMNT     /* TAP_CHRG */
     ,SUM(BASE_AMNT)    AS BASE_AMNT    /* IDD_CHRG */
 FROM ${DB_STAGE}.USAGE_DAIL_IR_INBOUND_USG_IDDTAP
-GROUP BY 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17
+GROUP BY 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18
 )
 SEGMENTED BY HASH(ORIGNG_SRVC_NUM_VAL) ALL NODES KSAFE 1;
 
@@ -259,6 +261,7 @@ INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
     ,UPD_PROC_NAME
     ,UPD_TXF_BATCHID
     ,BUSINESS_DATE
+	,IMSI_NUM
   )
 SELECT
      NTWK_ACTY_START_DT
@@ -296,5 +299,6 @@ SELECT
     ,NULL                             AS UPD_PROC_NAME
     ,NULL                             AS UPD_TXF_BATCHID
     ,'${DATE_DATE}'::DATE             AS BUSINESS_DATE
+	,IMSI_NUM
 FROM  ${DB_STAGE}.USAGE_DAIL_IR_INBOUND_USG_SUM;
 

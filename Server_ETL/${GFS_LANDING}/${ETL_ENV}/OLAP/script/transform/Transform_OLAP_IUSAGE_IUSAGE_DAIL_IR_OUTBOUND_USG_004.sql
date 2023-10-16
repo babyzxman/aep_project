@@ -24,6 +24,7 @@
 #  ---------------------------------------------------------------------
 #  1.0     Aman M.            2020-12-03         Initial Version
 #  2.0     Gun  T.            2021-03-15         Combine TAP, PREPAID, POSTPAID.
+#  3.0     Nattawut K.        2023-10-09         Add column IMSI_NUM
 #  ---------------------------------------------------------------------
 ########################################################################*/
 TRUNCATE ${DB_STAGE}.${RTG_TABLE_NAME};
@@ -74,6 +75,7 @@ INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
     ,PROCESS_NAME
     ,EXECUTION_ID
     ,REC_START_DT
+	,IMSI_NUM
 )
 SELECT
      CAST(NTWK_ACTY_START_DT AS VARCHAR(10)) AS NTWK_ACTY_START_DT
@@ -119,6 +121,7 @@ SELECT
     ,CAST('${PROCESS_NAME}'       AS VARCHAR(300)  ) AS PROCESS_NAME
     ,CAST(${EXECUTION_ID}         AS BIGINT        ) AS EXECUTION_ID
     ,CAST('${DATE_DATE}'          AS VARCHAR(10)   ) AS REC_START_DT
+	,IMSI_NUM
 FROM  DTPHTT.VOL_DAIL_IR_OUTB_USG_TAP;
 
 -- PREPAID.
@@ -167,6 +170,7 @@ INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
     ,PROCESS_NAME
     ,EXECUTION_ID
     ,REC_START_DT
+	,IMSI_NUM
 )
 SELECT
      CAST(NTWK_ACTY_START_DT AS VARCHAR(10)) AS NTWK_ACTY_START_DT
@@ -212,6 +216,7 @@ SELECT
     ,CAST('${PROCESS_NAME}'       AS VARCHAR(300)  ) AS PROCESS_NAME
     ,CAST(${EXECUTION_ID}         AS BIGINT        ) AS EXECUTION_ID
     ,CAST('${DATE_DATE}'          AS VARCHAR(10)   ) AS REC_START_DT
+	,IMSI_NUM
 FROM  DTPHTT.VOL_DAIL_IR_OUTB_USG_PRP;
 
 -- POSTPAID.
@@ -260,6 +265,7 @@ INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
     ,PROCESS_NAME
     ,EXECUTION_ID
     ,REC_START_DT
+	,IMSI_NUM
 )
 SELECT
      CAST(NTWK_ACTY_START_DT AS VARCHAR(10)) AS NTWK_ACTY_START_DT
@@ -305,6 +311,7 @@ SELECT
     ,CAST('${PROCESS_NAME}'       AS VARCHAR(300)  ) AS PROCESS_NAME
     ,CAST(${EXECUTION_ID}         AS BIGINT        ) AS EXECUTION_ID
     ,CAST('${DATE_DATE}'          AS VARCHAR(10)   ) AS REC_START_DT
+	,IMSI_NUM
 FROM  DTPHTT.VOL_DAIL_IR_OUTB_USG_POP;
 
 REFRESH ${DB_STAGE}.${RTG_TABLE_NAME};
