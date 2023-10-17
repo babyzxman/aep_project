@@ -84,8 +84,8 @@ SELECT
 	COALESCE(USG.ntwk_actvty_dirctn_cd,'-9'),
 	COALESCE(USG.SRVC_TYPE_CD,'-9')) as uni_ncall
 	,(CASE WHEN USG.ntwk_actvty_dirctn_nm like 'Incoming%' 
-           THEN USG.TRMNG_IMSI_NUM
-           ELSE USG.ORIGNG_IMSI_NUM END)  AS IMSI_NUM
+           THEN USG.trmng_imsi 
+           ELSE USG.origng_imsi END)  AS IMSI_NUM
 FROM  DTPHTC.USG_T_NTWK_ACTVTY_TAP_DATA   AS USG
 WHERE USG.START_DATE = '${DATE_DATE}'
   AND NOT (USG.TAP_FILENAME LIKE 'CDTHA%')
