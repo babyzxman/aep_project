@@ -24,6 +24,7 @@
 #  ---------------------------------------------------------------------
 #  1.0     Aman M.            2020-11-13         Initial Version
 #  2.0     Gun  T.            2021-03-10         Summary IR_USG part Postpaid.
+#  3.0     Nattawut K.        2023-10-09         Add column IMSI_NUM
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
@@ -61,6 +62,7 @@ SELECT NARU.NTWRK_ACTVTY_ID
       ,NARU.CALL_TYPE_CD
       ,NARU.CHRG_DUR_UOM_CD
       ,NARU.DUR_UOM_CD
+	  ,NARU.ORIGNG_IMSI_NUM AS IMSI_NUM
       ,sum(NARU.NCALL)                   AS NCALL
       ,sum(NARU.NTWK_ACTY_CHRG_AMT_MAIN) AS NTWK_ACTY_CHRG_AMT_MAIN
       ,sum(NARU.NTWK_ACTY_CHRG_AMT)      AS NTWK_ACTY_CHRG_AMT
@@ -73,7 +75,7 @@ WHERE NARU.DATA_DT     = '${DATE_DATE}' -- 2021-03-04
 --  AND NARU.PRE_PST_NOW_PMT_CD = '1'  -- Postpaid.
   AND NARU.CALL_NATION = 'Roaming'
 -- and naru.ntwrk_actvty_id ='30000000047517735740000000000000000000dtWX3J7qfFk'
-  GROUP BY 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26
+  GROUP BY 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27
 );
 
 DROP TABLE IF EXISTS ${DB_STAGE}.VOL_IR_CDR;
@@ -141,6 +143,7 @@ SELECT   NARU.NTWK_ACTY_START_DT                    AS DT
          ,ZEROIFNULL(NARU.TTL_DATA_VOL_NUM)         AS ACTL_VOL
          ,DT.CO_TYPE_SRC_CD                         AS COMP_CD
          ,DT.CO_TYPE_SHRT_NM                        AS COMP_SHRT_NM
+		 ,NARU.IMSI_NUM								AS IMSI_NUM
 FROM ${DB_STAGE}.VOL_IR_CDR_UNI                     AS NARU
 INNER JOIN /*+ broadcast */ DTPHTA.DIM_CALL_TYPE    AS DCT
    ON NARU.USG_SRVC_PROD_ID = DCT.USG_SRVC_PROD_ID
@@ -174,6 +177,7 @@ SELECT   CAST(STG.DT AS VARCHAR(10))                                            
         ,CAST(STG.CONTNT_APP_CD AS INT)                                             AS CONTNT_APP_CD
         ,CAST(STG.COMP_CD AS VARCHAR(2))                                            AS COMP_CD
         ,CAST(STG.COMP_SHRT_NM AS VARCHAR(50))                                      AS COMP_SHRT_NM
+		,CAST(STG.IMSI_NUM AS VARCHAR(50))											AS IMSI_NUM
         ,CAST(SUM(STG.NO_EVENT) AS INT)                                             AS NO_OF_EVENTS
         ,CAST(SUM(STG.CHRG_DUR) AS DECIMAL(38,4))                                   AS SUM_OF_CHRG_DUR
         ,CAST(SUM(STG.ACTL_DUR) AS DECIMAL(38,4))                                   AS SUM_OF_ACTL_DUR
@@ -195,6 +199,6 @@ LEFT JOIN DTPHTC.SBSCRPN_LOGIC         AS SUBR
     ON STG.SBSCRPN_ID = SUBR.CURR_SBSCRPN_ID
 LEFT JOIN /*+ broadcast */ DTPHTA.CNTRY AS CNTRY 
     ON STG.DEST_CD = CNTRY.CNTRY_ID
-GROUP BY 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17
+GROUP BY 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18
 );
 

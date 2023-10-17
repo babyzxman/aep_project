@@ -24,6 +24,7 @@
 #  ---------------------------------------------------------------------
 #  1.0     Thanyalak S.            2020-11-10              Initial Version
 #  2.0     Gun T.                  2021-02-17              Tuning - combine management month,calendar month. 
+#  3.0     Nattawut K.             2023-10-09              Add column IMSI_NUM
 #  ---------------------------------------------------------------------
 ########################################################################*/
 TRUNCATE TABLE ${DB_STAGE}.${RTG_TABLE_NAME};
@@ -68,6 +69,7 @@ INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
    ,EXECUTION_ID
    ,PROCESS_NAME
    -- ,BUSINESS_DATE
+   ,IMSI_NUM
 )
 SELECT
      DT
@@ -107,6 +109,7 @@ SELECT
     ,${EXECUTION_ID}                                    AS EXECUTION_ID
     ,CAST('${PROCESS_NAME}' AS VARCHAR(300)) AS PROCESS_NAME
 	-- ,CAST('${MONTH_LDATE}'  AS VARCHAR(10))  AS BUSINESS_DATE
+	,IMSI_NUM
 FROM ${DB_STAGE}.IUSAGE_FCT_IR_USG_MNTH_BILL;
 
 -- FCT_IR_USG daily.
@@ -149,6 +152,7 @@ INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
    ,EXECUTION_ID
    ,PROCESS_NAME
    -- ,BUSINESS_DATE
+   ,IMSI_NUM
 )
 SELECT
      DT
@@ -188,5 +192,6 @@ SELECT
     ,${EXECUTION_ID}                                    AS EXECUTION_ID
     ,CAST('${PROCESS_NAME}' AS VARCHAR(300)) AS PROCESS_NAME
     -- ,CAST('${MONTH_LDATE}'  AS VARCHAR(10))  AS BUSINESS_DATE
+	,IMSI_NUM
 FROM ${DB_STAGE}.IUSAGE_FCT_IR_USG_MNTH_CDR;
 

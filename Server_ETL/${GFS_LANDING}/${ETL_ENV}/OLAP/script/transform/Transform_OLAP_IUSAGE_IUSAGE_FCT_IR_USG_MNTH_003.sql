@@ -24,6 +24,7 @@
 #  ---------------------------------------------------------------------
 #  1.0     Thanyalak S.            2020-11-10              Initial Version
 #  2.0     Gun T.                  2021-02-17              Part data from FCT_IR_USG, Calendar month.
+#  3.0     Nattawut K.             2023-10-09              Add column IMSI_NUM
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
@@ -53,6 +54,7 @@ ROW FORMAT DELIMITED FIELDS TERMINATED BY '|'
       ,CONTNT_APP_CD
       ,COMP_CD
       ,COMP_SHRT_NM
+	  ,IMSI_NUM
       ,CAST(SUM(NO_OF_EVENTS) AS BIGINT)           AS NO_OF_EVENTS
       ,CAST(SUM(SUM_OF_CHRG_DUR) AS DECIMAL(38,4)) AS SUM_OF_CHRG_DUR
       ,CAST(SUM(SUM_OF_ACTL_DUR) AS DECIMAL(38,4)) AS SUM_OF_ACTL_DUR
@@ -65,6 +67,6 @@ WHERE dt >= '${MONTH_FDATE}'
   AND dt <= '${MONTH_LDATE}'
   AND business_date >= '${MONTH_FDATE}'
   AND business_date <= '${NEXT_DATE_DATE[9]}' -- EOM + 9 Days.
-GROUP BY 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19
+GROUP BY 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20
 );
 

@@ -23,6 +23,7 @@
 #  Version   Changed By              Date                    Descriptions
 #  ---------------------------------------------------------------------
 #  1.0     Aman M.            2020-11-13         Initial Version
+#  2.0     Nattawut K.        2023-10-09         Add column IMSI_NUM
 #  ---------------------------------------------------------------------
 ########################################################################*/
 TRUNCATE TABLE ${DB_STAGE}.${RTG_TABLE_NAME};
@@ -62,6 +63,7 @@ INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
       ,UPD_PROC_NAME
       ,UPD_TXF_BATCHID
       ,BUSINESS_DATE
+	  ,IMSI_NUM
 )
 SELECT DT
       ,SUBR_ID
@@ -96,5 +98,6 @@ SELECT DT
       ,UPD_PROC_NAME
       ,UPD_TXF_BATCHID
       ,BUSINESS_DATE
+	  ,IMSI_NUM
 FROM  ${DB_STAGE}.VOL_FCT_IR_USG;
 

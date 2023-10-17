@@ -24,6 +24,7 @@
 #  ---------------------------------------------------------------------
 #  1.0     Thanyalak S.            2020-11-10              Initial Version
 #  2.0     Gun T.                  2021-02-17              Tuning - part prepare cdr 1 management month.
+#  3.0     Nattawut K.             2023-10-09              Add column IMSI_NUM
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
@@ -56,6 +57,7 @@ ROW FORMAT DELIMITED FIELDS TERMINATED BY '|'
 	,VNARU.CALLD_FROM_ROAMG_CNTRY_ID
 	,VNARU.PROD_ID
 	,VNARU.SBSCRPN_ID
+	,VNARU.IMSI_NUM
 	,VNARU.ACTL_DUR
 	,VNARU.CHRG_DUR
 	,VNARU.MOU
@@ -112,6 +114,7 @@ ROW FORMAT DELIMITED FIELDS TERMINATED BY '|'
 	,DT.CO_TYPE_SRC_CD        AS COMP_CD
 	,DT.CO_TYPE_SHRT_NM       AS COMP_SHRT_NM
     ,NARU.CALLD_TO_ROAMG_CNTRY_ID
+	,NARU.IMSI_NUM
 FROM ${DB_STAGE}.IUSAGE_FCT_IR_USG_MNTH_CYCL       AS NARU
 INNER JOIN DTPHTA.DIM_CO_TYPE AS DT 
 ON NARU.CO_PARTY_ID = DT.CO_TYPE_CD
@@ -144,6 +147,7 @@ SELECT CAST('${DATE_DATE}' AS VARCHAR(10))                    AS DT
       ,CAST(CONTNT_APP_CD AS INT)                AS CONTNT_APP_CD
       ,CAST(COMP_CD AS VARCHAR(2))               AS COMP_CD
       ,COMP_SHRT_NM
+	  ,STG.IMSI_NUM
       ,CAST(SUM(STG.NCALL)    AS BIGINT)         AS NO_OF_EVENTS
       ,CAST(SUM(STG.CHRG_DUR) AS DECIMAL(38,4))  AS SUM_OF_CHRG_DUR
       ,CAST(SUM(STG.ACTL_DUR) AS DECIMAL(38,4))  AS SUM_OF_ACTL_DUR
@@ -156,7 +160,7 @@ LEFT JOIN DTPHTC.SBSCRPN_LOGIC                   AS SUBR
     ON STG.SBSCRPN_ID = SUBR.CURR_SBSCRPN_ID 
 LEFT JOIN /*+ broadcast */ DTPHTA.CNTRY          AS CNTRY
     ON STG.DEST_CD = CNTRY.CNTRY_ID
-GROUP BY 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19
+GROUP BY 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20
 );
 
 REFRESH ${DB_STAGE}.IUSAGE_FCT_IR_USG_MNTH_BILL;
