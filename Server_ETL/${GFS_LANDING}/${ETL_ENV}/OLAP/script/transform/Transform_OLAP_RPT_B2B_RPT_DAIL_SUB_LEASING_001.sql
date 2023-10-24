@@ -38,7 +38,7 @@
 # ---------------------------------------------------------------------
 ########################################################################*/
 
-TRUNCATE TABLE ${DB_TRG}.SUB_LEASING_BEJ;
+TRUNCATE TABLE ${DB_TRG}.SUB_LEASING;
 
 insert into ${DB_STAGE}.${RTG_TABLE_NAME}
 SELECT

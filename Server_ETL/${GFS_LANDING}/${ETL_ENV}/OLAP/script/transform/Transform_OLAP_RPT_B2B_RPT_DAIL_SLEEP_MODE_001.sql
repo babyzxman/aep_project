@@ -86,7 +86,7 @@ and EXPR_FLAG = 'N'
 and PKG_CD ='64000101'
 ;
 
-TRUNCATE TABLE ${DB_TRG}.SLEEP_MODE_BEJ;
+TRUNCATE TABLE ${DB_TRG}.SLEEP_MODE;
 
 insert into ${DB_STAGE}.${RTG_TABLE_NAME}
 select distinct

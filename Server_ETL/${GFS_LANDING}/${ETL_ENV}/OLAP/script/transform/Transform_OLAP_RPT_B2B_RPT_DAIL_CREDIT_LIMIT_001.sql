@@ -38,7 +38,7 @@
 # ---------------------------------------------------------------------
 ########################################################################*/
 
-TRUNCATE TABLE ${DB_TRG}.CREDIT_LIMIT_BEJ;
+TRUNCATE TABLE ${DB_TRG}.CREDIT_LIMIT;
 
 INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
 SELECT 

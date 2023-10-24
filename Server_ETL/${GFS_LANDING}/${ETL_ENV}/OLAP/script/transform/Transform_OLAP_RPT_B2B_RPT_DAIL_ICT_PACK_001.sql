@@ -38,7 +38,7 @@
 # ---------------------------------------------------------------------
 ########################################################################*/
 
-TRUNCATE TABLE ${DB_TRG}.ICT_PACK_BEJ;
+TRUNCATE TABLE ${DB_TRG}.ICT_PACK;
 
 INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
 SELECT P.CORP_GRP_CD AS CORP_GROUP_CODE,
