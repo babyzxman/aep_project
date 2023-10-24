@@ -23,9 +23,10 @@
 
  
 ------------------------------------------------------------------------------------------
--- GAMING NATION
+-- GAMING NATION 
 ------------------------------------------------------------------------------------------
-DROP TABLE IF EXISTS TEMP_GAMING_NATION;
+--# Refund
+DROP TABLE IF EXISTS TEMP_GAMING_NATION; 
 CREATE LOCAL TEMP TABLE TEMP_GAMING_NATION ON COMMIT PRESERVE ROWS AS
 (
 SELECT 
@@ -74,6 +75,7 @@ ORDER BY CURR.SERVICE_ID
 )
 SEGMENTED BY HASH(SERVICE_ID) ALL NODES KSAFE 1;
 
+--# Success
 INSERT INTO TEMP_GAMING_NATION
 SELECT 
        CURR.CREATED_AT
