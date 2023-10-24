@@ -38,7 +38,7 @@
 # ---------------------------------------------------------------------
 ########################################################################*/
 
-TRUNCATE TABLE ${DB_TRG}.SUB_FULL_BEJ;
+TRUNCATE TABLE ${DB_TRG}.SUB_FULL;
 
 INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
 SELECT

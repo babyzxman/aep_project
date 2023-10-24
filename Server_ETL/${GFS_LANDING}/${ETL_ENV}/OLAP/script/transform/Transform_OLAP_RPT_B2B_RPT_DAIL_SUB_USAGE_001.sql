@@ -38,7 +38,7 @@
 # ---------------------------------------------------------------------
 ########################################################################*/
 
-TRUNCATE TABLE ${DB_TRG}.SUB_USAGE_BEJ;
+TRUNCATE TABLE ${DB_TRG}.SUB_USAGE;
 
 insert into ${DB_STAGE}.${RTG_TABLE_NAME}
 SELECT

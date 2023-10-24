@@ -38,7 +38,7 @@
 # ---------------------------------------------------------------------
 ########################################################################*/
 
-TRUNCATE TABLE ${DB_TRG}.SUB_BY_PACKAGE_BEJ;
+TRUNCATE TABLE ${DB_TRG}.SUB_BY_PACKAGE;
 
 insert into ${DB_STAGE}.${RTG_TABLE_NAME}
 SELECT 

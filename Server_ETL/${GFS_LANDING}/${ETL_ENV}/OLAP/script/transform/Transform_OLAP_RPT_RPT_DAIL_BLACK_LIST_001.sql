@@ -38,7 +38,7 @@
 # ---------------------------------------------------------------------
 ########################################################################*/
 
-TRUNCATE TABLE ${DB_TRG}.BLACK_LIST_RPT_BEJ;
+TRUNCATE TABLE ${DB_TRG}.BLACK_LIST_RPT;
 
 INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
 select
