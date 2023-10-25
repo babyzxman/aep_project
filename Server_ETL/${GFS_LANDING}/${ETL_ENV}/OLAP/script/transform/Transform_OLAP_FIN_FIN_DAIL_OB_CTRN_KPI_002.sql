@@ -21,6 +21,7 @@
 -- 17-02-2023   Kanokwan R.               Create Version 1.0
 -- 01-06-2023   Kanokwan R.               Change key join from AREA_CD to AREA_KEY
 -- 18-07-2023   Watcharin KO.             Change ACTV_CITRINE_NSUBR to ACTV_USAGE_NSUBR
+-- 26-09-2023   Kosin Y.                    - Add Step from Project v-insigth LOT#1
 -- =====================================================================================================================
 TRUNCATE TABLE ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE;
 
@@ -970,7 +971,9 @@ SELECT A.*
             ELSE IFNULL(MTD_INDI_PO_CHURN,0)/(IFNULL(INDI_PO_ACTV_TELENOR,0) + IFNULL(MTD_INDI_PO_GA,0)) END AS Postpaid_Churn_Rate_B2C
       ,CASE WHEN (IFNULL(PP_ACTV_TELENOR,0) + IFNULL(MTD_PP_GA_EXCL_PO2PP,0)) = 0 THEN 0 
             ELSE IFNULL(MTD_PP_CHURN,0)/(IFNULL(PP_ACTV_TELENOR,0) + IFNULL(MTD_PP_GA_EXCL_PO2PP,0)) END AS Prepay_Churn_Rate
-
+	  ,IFNULL(PP_ACTV_TELENOR,0) + IFNULL(MTD_PP_GA_EXCL_PO2PP,0) AS Prepaid_Churn_Denominator
+	  ,IFNULL(PO_ACTV_TELENOR,0) + IFNULL(MTD_PO_GA,0) AS Postpaid_Churn_Denominator
+	  ,IFNULL(INDI_PO_ACTV_TELENOR,0) + IFNULL(MTD_INDI_PO_GA,0) AS Postpaid_Churn_Denominator_B2C 
 FROM ( SELECT DAY_ID,PROVNC_CD,AMPHUR_CD,TMBN_CD,
               SUM(MTD_PO_GA) AS MTD_PO_GA ,
               SUM(MTD_PO_CHURN) AS MTD_PO_CHURN ,
@@ -1045,6 +1048,9 @@ SELECT A.*
             ELSE IFNULL(MTD_INDI_PO_CHURN,0)/(IFNULL(INDI_PO_ACTV_TELENOR,0) + IFNULL(MTD_INDI_PO_GA,0)) END AS Postpaid_Churn_Rate_B2C
       ,CASE WHEN (IFNULL(PP_ACTV_TELENOR,0) + IFNULL(MTD_PP_GA_EXCL_PO2PP,0)) = 0 THEN 0 
             ELSE IFNULL(MTD_PP_CHURN,0)/(IFNULL(PP_ACTV_TELENOR,0) + IFNULL(MTD_PP_GA_EXCL_PO2PP,0)) END AS Prepay_Churn_Rate
+	  ,IFNULL(PP_ACTV_TELENOR,0) + IFNULL(MTD_PP_GA_EXCL_PO2PP,0) AS Prepaid_Churn_Denominator
+	  ,IFNULL(PO_ACTV_TELENOR,0) + IFNULL(MTD_PO_GA,0) AS Postpaid_Churn_Denominator
+	  ,IFNULL(INDI_PO_ACTV_TELENOR,0) + IFNULL(MTD_INDI_PO_GA,0) AS Postpaid_Churn_Denominator_B2C 
 FROM ( SELECT DAY_ID ,PROVNC_CD,AMPHUR_CD,TMBN_CD,
               SUM(MTD_PO_GA) AS MTD_PO_GA ,
               SUM(MTD_PO_CHURN) AS MTD_PO_CHURN ,
@@ -1112,6 +1118,9 @@ SELECT DAY_ID
       ,Postpaid_Churn_Rate
       ,Postpaid_Churn_Rate_B2C
       ,Prepay_Churn_Rate
+	  ,Prepaid_Churn_Denominator
+	  ,Postpaid_Churn_Denominator
+	  ,Postpaid_Churn_Denominator_B2C
 FROM TEMP_CURRENT_MTD_PROVINCE
 
 UNION
@@ -1122,6 +1131,9 @@ SELECT DAY_ID
       ,Postpaid_Churn_Rate
       ,Postpaid_Churn_Rate_B2C
       ,Prepay_Churn_Rate
+	  ,Prepaid_Churn_Denominator
+	  ,Postpaid_Churn_Denominator
+	  ,Postpaid_Churn_Denominator_B2C
 FROM TEMP_PREV_MTD_PROVINCE;
 
  /* -------------------------------------------------------------
@@ -1216,5 +1228,2128 @@ FROM TEMP_MTD_PROVINCE
 INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA
 ON PROVNC_CD||AMPHUR_CD||TMBN_CD = AREA.AREA_KEY
 WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+##				Add Step from Project v-insigth LOT#1
+ ----------------------------------------------------------------*/
+/* -------------------------------------------------------------
+ --Insert data : Prepaid Inflow M1 : DTAC
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	REVN_DT AS TM_KEY_DAY
+       ,'DB1R000900' AS METRIC_CD
+       ,'Prepaid Inflow M1 : DTAC' AS METRIC_NAME
+       ,SUM(IFNULL(REVN_AMNT_AFTER_SHARING,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM ${DB_AGG_DASH}.DAIL_PP_SUBR_REVN
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA 
+ON PROVINCE_CD||AMPHUR_CD||TUMBON_CD = AREA.AREA_KEY
+WHERE REVN_DT BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND SUBR_TYPE = 'GA M1'
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Prepaid Inflow M1 : DTAC : Branded Retail
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	REVN_DT AS TM_KEY_DAY
+       ,'DB1R000900AC' AS METRIC_CD
+       ,'Prepaid Inflow M1 : DTAC : Branded Retail' AS METRIC_NAME
+       ,SUM(IFNULL(REVN_AMNT_AFTER_SHARING,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM ${DB_AGG_DASH}.DAIL_PP_SUBR_REVN
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA 
+ON PROVINCE_CD||AMPHUR_CD||TUMBON_CD = AREA.AREA_KEY
+WHERE REVN_DT BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND SUBR_TYPE = 'GA M1' 
+AND CHANNEL IN ('dtac Hall','COCO','FOFO')
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Prepaid Inflow M1 : DTAC : Direct Sales
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	REVN_DT AS TM_KEY_DAY
+       ,'DB1R000900AE' AS METRIC_CD
+       ,'Prepaid Inflow M1 : DTAC : Direct Sales' AS METRIC_NAME
+       ,SUM(IFNULL(REVN_AMNT_AFTER_SHARING,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM ${DB_AGG_DASH}.DAIL_PP_SUBR_REVN
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA 
+ON PROVINCE_CD||AMPHUR_CD||TUMBON_CD = AREA.AREA_KEY
+WHERE REVN_DT BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND SUBR_TYPE = 'GA M1' 
+AND CHANNEL IN ('Direct Sales')
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Prepaid Inflow M1 : DTAC : Key Account
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	REVN_DT AS TM_KEY_DAY
+       ,'DB1R000900AF' AS METRIC_CD
+       ,'Prepaid Inflow M1 : DTAC : Key Account' AS METRIC_NAME
+       ,SUM(IFNULL(REVN_AMNT_AFTER_SHARING,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM ${DB_AGG_DASH}.DAIL_PP_SUBR_REVN
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA 
+ON PROVINCE_CD||AMPHUR_CD||TUMBON_CD = AREA.AREA_KEY
+WHERE REVN_DT BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND SUBR_TYPE = 'GA M1' 
+AND CHANNEL IN ('Key Account')
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Prepaid Inflow M1 : DTAC : Modern Trade
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	REVN_DT AS TM_KEY_DAY
+       ,'DB1R000900AG' AS METRIC_CD
+       ,'Prepaid Inflow M1 : DTAC : Modern Trade' AS METRIC_NAME
+       ,SUM(IFNULL(REVN_AMNT_AFTER_SHARING,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM ${DB_AGG_DASH}.DAIL_PP_SUBR_REVN
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA 
+ON PROVINCE_CD||AMPHUR_CD||TUMBON_CD = AREA.AREA_KEY
+WHERE REVN_DT BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND SUBR_TYPE = 'GA M1' 
+AND CHANNEL IN ('Modern Trade')
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Prepaid Inflow M1 : DTAC : Others
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	REVN_DT AS TM_KEY_DAY
+       ,'DB1R000900AH' AS METRIC_CD
+       ,'Prepaid Inflow M1 : DTAC : Others' AS METRIC_NAME
+       ,SUM(IFNULL(REVN_AMNT_AFTER_SHARING,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM ${DB_AGG_DASH}.DAIL_PP_SUBR_REVN
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA 
+ON PROVINCE_CD||AMPHUR_CD||TUMBON_CD = AREA.AREA_KEY
+WHERE REVN_DT BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND SUBR_TYPE = 'GA M1' 
+AND CHANNEL IN ('Other')
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Prepaid Inflow M1 : DTAC : Retail Sales
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	REVN_DT AS TM_KEY_DAY
+       ,'DB1R000900AJ' AS METRIC_CD
+       ,'Prepaid Inflow M1 : DTAC : Retail Sales' AS METRIC_NAME
+       ,SUM(IFNULL(REVN_AMNT_AFTER_SHARING,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM ${DB_AGG_DASH}.DAIL_PP_SUBR_REVN
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA 
+ON PROVINCE_CD||AMPHUR_CD||TUMBON_CD = AREA.AREA_KEY
+WHERE REVN_DT BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND SUBR_TYPE = 'GA M1' 
+AND CHANNEL IN ('Retail Sales')
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Prepaid Inflow M1 : DTAC : Wholesales
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	REVN_DT AS TM_KEY_DAY
+       ,'DB1R000900AK' AS METRIC_CD
+       ,'Prepaid Inflow M1 : DTAC : Wholesales' AS METRIC_NAME
+       ,SUM(IFNULL(REVN_AMNT_AFTER_SHARING,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM ${DB_AGG_DASH}.DAIL_PP_SUBR_REVN
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA 
+ON PROVINCE_CD||AMPHUR_CD||TUMBON_CD = AREA.AREA_KEY
+WHERE REVN_DT BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND SUBR_TYPE = 'GA M1' 
+AND CHANNEL IN ('Whole Sales')
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+
+/* -------------------------------------------------------------
+ --Insert data : Prepaid Inflow M2 : DTAC
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	REVN_DT AS TM_KEY_DAY
+       ,'DB1R001000' AS METRIC_CD
+       ,'Prepaid Inflow M2 : DTAC' AS METRIC_NAME
+       ,SUM(IFNULL(REVN_AMNT_AFTER_SHARING,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM ${DB_AGG_DASH}.DAIL_PP_SUBR_REVN
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA 
+ON PROVINCE_CD||AMPHUR_CD||TUMBON_CD = AREA.AREA_KEY
+WHERE REVN_DT BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND SUBR_TYPE = 'GA M2'
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Prepaid Inflow M2 : DTAC : Branded Retail
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	REVN_DT AS TM_KEY_DAY
+       ,'DB1R001000AC' AS METRIC_CD
+       ,'Prepaid Inflow M2 : DTAC : Branded Retail' AS METRIC_NAME
+       ,SUM(IFNULL(REVN_AMNT_AFTER_SHARING,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM ${DB_AGG_DASH}.DAIL_PP_SUBR_REVN
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA 
+ON PROVINCE_CD||AMPHUR_CD||TUMBON_CD = AREA.AREA_KEY
+WHERE REVN_DT BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND SUBR_TYPE = 'GA M2' 
+AND CHANNEL IN ('dtac Hall','COCO','FOFO')
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Prepaid Inflow M2 : DTAC : Direct Sales
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	REVN_DT AS TM_KEY_DAY
+       ,'DB1R001000AE' AS METRIC_CD
+       ,'Prepaid Inflow M2 : DTAC : Direct Sales' AS METRIC_NAME
+       ,SUM(IFNULL(REVN_AMNT_AFTER_SHARING,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM ${DB_AGG_DASH}.DAIL_PP_SUBR_REVN
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA 
+ON PROVINCE_CD||AMPHUR_CD||TUMBON_CD = AREA.AREA_KEY
+WHERE REVN_DT BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND SUBR_TYPE = 'GA M2' 
+AND CHANNEL IN ('Direct Sales')
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Prepaid Inflow M2 : DTAC : Key Account
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	REVN_DT AS TM_KEY_DAY
+       ,'DB1R001000AF' AS METRIC_CD
+       ,'Prepaid Inflow M2 : DTAC : Key Account' AS METRIC_NAME
+       ,SUM(IFNULL(REVN_AMNT_AFTER_SHARING,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM ${DB_AGG_DASH}.DAIL_PP_SUBR_REVN
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA 
+ON PROVINCE_CD||AMPHUR_CD||TUMBON_CD = AREA.AREA_KEY
+WHERE REVN_DT BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND SUBR_TYPE = 'GA M2' 
+AND CHANNEL IN ('Key Account')
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Prepaid Inflow M2 : DTAC : Modern Trade
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	REVN_DT AS TM_KEY_DAY
+       ,'DB1R001000AG' AS METRIC_CD
+       ,'Prepaid Inflow M2 : DTAC : Modern Trade' AS METRIC_NAME
+       ,SUM(IFNULL(REVN_AMNT_AFTER_SHARING,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM ${DB_AGG_DASH}.DAIL_PP_SUBR_REVN
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA 
+ON PROVINCE_CD||AMPHUR_CD||TUMBON_CD = AREA.AREA_KEY
+WHERE REVN_DT BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND SUBR_TYPE = 'GA M2' 
+AND CHANNEL IN ('Modern Trade')
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Prepaid Inflow M2 : DTAC : Others
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	REVN_DT AS TM_KEY_DAY
+       ,'DB1R001000AH' AS METRIC_CD
+       ,'Prepaid Inflow M2 : DTAC : Others' AS METRIC_NAME
+       ,SUM(IFNULL(REVN_AMNT_AFTER_SHARING,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM ${DB_AGG_DASH}.DAIL_PP_SUBR_REVN
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA 
+ON PROVINCE_CD||AMPHUR_CD||TUMBON_CD = AREA.AREA_KEY
+WHERE REVN_DT BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND SUBR_TYPE = 'GA M2' 
+AND CHANNEL IN ('Other')
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Prepaid Inflow M2 : DTAC : Retail Sales
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	REVN_DT AS TM_KEY_DAY
+       ,'DB1R001000AJ' AS METRIC_CD
+       ,'Prepaid Inflow M2 : DTAC : Retail Sales' AS METRIC_NAME
+       ,SUM(IFNULL(REVN_AMNT_AFTER_SHARING,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM ${DB_AGG_DASH}.DAIL_PP_SUBR_REVN
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA 
+ON PROVINCE_CD||AMPHUR_CD||TUMBON_CD = AREA.AREA_KEY
+WHERE REVN_DT BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND SUBR_TYPE = 'GA M2' 
+AND CHANNEL IN ('Retail Sales')
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Prepaid Inflow M2 : DTAC : Wholesales
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	REVN_DT AS TM_KEY_DAY
+       ,'DB1R001000AK' AS METRIC_CD
+       ,'Prepaid Inflow M2 : DTAC : Wholesales' AS METRIC_NAME
+       ,SUM(IFNULL(REVN_AMNT_AFTER_SHARING,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM ${DB_AGG_DASH}.DAIL_PP_SUBR_REVN
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA 
+ON PROVINCE_CD||AMPHUR_CD||TUMBON_CD = AREA.AREA_KEY
+WHERE REVN_DT BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND SUBR_TYPE = 'GA M2' 
+AND CHANNEL IN ('Whole Sales')
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ -- Gross-Add By Channel
+ ----------------------------------------------------------------*/
+CREATE LOCAL TEMPORARY TABLE TEMP_CURRENT_PX_GA_CHNL_PROVINCE ON COMMIT PRESERVE ROWS AS
+SELECT 
+	A.DAY_ID
+	,A.PROVNC_CD
+	,A.AMPHUR_CD
+	,A.TMBN_CD
+	,CASE WHEN A.ACCT_TYPE_CD = 0 
+		THEN 
+			CASE WHEN B.MAP_PRTNR_CHNL_TYPE = 'Retail'  THEN 'Retail Sales'
+			   WHEN B.MAP_PRTNR_CHNL_TYPE = 'Consumer Direct Sales' AND B.MAP_PRTNR_CHNL_SUB_TYPE = 'Direct sales' THEN 'Direct Sales'
+			   WHEN B.MAP_PRTNR_CHNL_TYPE = 'Branded' AND B.MAP_RTR_TYPE = 'dtac center FOFO' THEN 'FOFO'
+			   WHEN B.MAP_PRTNR_CHNL_TYPE = 'Branded' AND B.MAP_RTR_TYPE = 'dtac hall'  THEN 'dtac Hall'
+			   WHEN B.MAP_PRTNR_CHNL_TYPE = 'Branded' AND B.MAP_RTR_TYPE = 'dtac center COCO' THEN 'COCO' 
+			   WHEN B.MAP_PRTNR_CHNL_TYPE = 'Partner' AND B.MAP_PRTNR_CHNL_SUB_TYPE = 'Wholesales & Alternative' THEN 'Whole Sales'
+			   WHEN B.MAP_PRTNR_CHNL_TYPE = 'Partner' AND B.MAP_PRTNR_CHNL_SUB_TYPE = 'Moderntrade'  THEN 'Modern Trade'
+			   WHEN B.MAP_PRTNR_CHNL_TYPE = 'Partner' AND B.MAP_PRTNR_CHNL_SUB_TYPE = 'Telco Chain Stores  & IT Chain Stores' THEN 'Key Account'
+			   ELSE 'Other'
+			END
+		ELSE 
+			CASE WHEN A.CHNL = 'Call center' THEN 'l) Call center'
+				 WHEN A.CHNL = 'OnlineMedia' OR A.CHNL = 'OnlineStore' THEN 'm) Digital'
+				 WHEN A.CHNL = 'Online' THEN 'm) Digital'
+				 WHEN A.CHNL = 'SelfService' THEN 'n) SelfService'
+				 WHEN B.MAP_PRTNR_CHNL_TYPE = 'Branded' AND B.MAP_RTR_TYPE = 'dtac center FOFO'  THEN 'a) FOFO'
+				 WHEN B.MAP_PRTNR_CHNL_TYPE = 'Branded' AND B.MAP_RTR_TYPE = 'dtac hall' AND B.MAP_RTR_SUB_TYPE <> 'Postpaid VAN' THEN 'b) dtac Hall'
+				 WHEN B.MAP_PRTNR_CHNL_TYPE = 'Branded' AND B.MAP_RTR_TYPE = 'dtac center COCO' THEN 'c) COCO'
+				 WHEN B.MAP_PRTNR_CHNL_TYPE = 'Branded' AND B.MAP_RTR_TYPE = 'dtac express' THEN 'd) dtac Express'
+				 WHEN B.MAP_PRTNR_CHNL_TYPE = 'Retail'  AND ( UPPER(B.MAP_RTR_SUB_TYPE) LIKE '%BLUE SHOP%' OR UPPER(B.MAP_RTR_SUB_TYPE) in ('FIGHTBACK – BLUE SHOP','FIGHTBACK – SIM WHOLESALES','FIGHTBACK & WIN BACK -  BLUE SHOP','FIGHTBACK & WIN BACK -  SIM WHOLESALES','SIM WHOLESALES','WIN BACK -  BLUE SHOP')) THEN 'e) Blue Shop'
+				 WHEN B.MAP_PRTNR_CHNL_TYPE = 'Branded' AND B.MAP_RTR_TYPE = 'dtac hall' AND B.MAP_RTR_SUB_TYPE = 'Postpaid VAN' THEN 'f) Postpaid VAN'
+                             WHEN B.MAP_PRTNR_CHNL_TYPE = 'Consumer Direct Sales' AND B.MAP_RTR_TYPE = 'Van' AND B.MAP_RTR_SUB_TYPE = 'Van'  THEN 'f) Postpaid VAN'
+				 WHEN B.MAP_PRTNR_CHNL_TYPE = 'Consumer Direct Sales' AND B.MAP_PRTNR_CHNL_SUB_TYPE = 'Event' THEN 'g) Key Account'
+				 WHEN B.MAP_PRTNR_CHNL_TYPE = 'Partner' AND B.MAP_PRTNR_CHNL_SUB_TYPE = 'Telco Chain Stores  & IT Chain Stores' THEN 'g) Key Account'
+				 WHEN B.MAP_PRTNR_CHNL_TYPE = 'Partner' AND B.MAP_PRTNR_CHNL_SUB_TYPE = 'Moderntrade'  THEN 'h) Modern Trade'
+				 WHEN B.MAP_PRTNR_CHNL_TYPE = 'SME' THEN 'i) SME'
+				 WHEN A.SGMT_CD = '3000' THEN 'i) SME'
+				 WHEN A.SGMT_CD = '1000' AND COALESCE(A.CORP_M2M,-1) = 0 THEN 'j) Corp'
+				 WHEN A.SGMT_CD = '1000' AND COALESCE(A.CORP_M2M,-1) = 1 THEN 'k) Corp M2M'
+				 ELSE 'o) Others' 
+			END
+	END AS CHANNEL
+	,DVC_BUNDLED
+	,SUM(CASE WHEN A.ACCT_TYPE_CD = 0 THEN ZEROIFNULL(A.ACTVN) + ZEROIFNULL(A.PORT_IN) ELSE 0 END) AS PP_GA
+	,SUM(CASE WHEN A.ACCT_TYPE_CD = 1 THEN ZEROIFNULL(A.ACTVN) + ZEROIFNULL(A.PORT_IN) + ZEROIFNULL(A.PP2PO) ELSE 0 END) AS PO_GA 
+	,SUM(CASE WHEN A.ACCT_TYPE_CD = 1 THEN ZEROIFNULL(A.PP2PO) ELSE 0 END) AS PO_PP2PO
+	,SUM(CASE WHEN A.ACCT_TYPE_CD = 1 AND A.ACCT_CLASS_CD = 'I' THEN ZEROIFNULL(A.PP2PO) ELSE 0 END) AS B2C_PO_PP2PO 
+	,SUM(CASE WHEN A.ACCT_TYPE_CD = 1 THEN ZEROIFNULL(A.PORT_IN) ELSE 0 END) AS PO_PORT_IN
+	,SUM(CASE WHEN A.ACCT_TYPE_CD = 1 AND A.ACCT_CLASS_CD = 'I' THEN ZEROIFNULL(A.PORT_IN) ELSE 0 END) AS B2C_PO_PORT_IN
+	,SUM(CASE WHEN A.ACCT_TYPE_CD = 1 AND COALESCE(A.DVC_BUNDLED,'1) SIM Only') = '1) SIM Only' THEN ZEROIFNULL(A.ACTVN) + ZEROIFNULL(A.PORT_IN) + ZEROIFNULL(A.PP2PO) ELSE 0 END) AS PO_SIM_ONLY
+	,SUM(CASE WHEN A.ACCT_TYPE_CD = 1 AND COALESCE(A.DVC_BUNDLED,'1) SIM Only') = '2) Device Bundled' THEN ZEROIFNULL(A.ACTVN) + ZEROIFNULL(A.PORT_IN) + ZEROIFNULL(A.PP2PO) ELSE 0 END) AS PO_DEVICE_BNDL
+	,SUM(CASE WHEN A.ACCT_TYPE_CD = 1 AND A.ACCT_CLASS_CD = 'I' AND COALESCE(A.DVC_BUNDLED,'1) SIM Only') = '1) SIM Only' THEN ZEROIFNULL(A.ACTVN) + ZEROIFNULL(A.PP2PO) ELSE 0 END) AS B2C_PO_SIM_ONLY
+	,SUM(CASE WHEN A.ACCT_TYPE_CD = 1 AND A.ACCT_CLASS_CD = 'I' AND COALESCE(A.DVC_BUNDLED,'1) SIM Only') = '2) Device Bundled' THEN ZEROIFNULL(A.ACTVN) + ZEROIFNULL(A.PP2PO) ELSE 0 END) AS B2C_PO_DEVICE_BNDL
+FROM ${DB_AGG}.CLSTR_DAIL_NET_ADD AS A
+LEFT JOIN ${DB_AGG}.CLSTR_DMS_PRTNR_MAPP_CHANNEL AS B
+	ON A.RTR_ID = B.PRTNR_ID
+WHERE A.DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND ( ZEROIFNULL(A.ACTVN) + ZEROIFNULL(A.PORT_IN) + ZEROIFNULL(A.PP2PO) ) > 0
+GROUP BY 1,2,3,4,5,6
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Prepaid Gross Add : DTAC : Branded Retail
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	DAY_ID AS TM_KEY_DAY
+       ,'DB1S000101AC' AS METRIC_CD
+       ,'Prepaid Gross Add : DTAC : Branded Retail' AS METRIC_NAME
+       ,SUM(IFNULL(PP_GA,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM TEMP_CURRENT_PX_GA_CHNL_PROVINCE
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA 
+ON PROVNC_CD||AMPHUR_CD||TMBN_CD = AREA.AREA_KEY
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND CHANNEL IN ('dtac Hall','COCO','FOFO')
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Prepaid Gross Add : DTAC : Direct Sales
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	DAY_ID AS TM_KEY_DAY
+       ,'DB1S000101AE' AS METRIC_CD
+       ,'Prepaid Gross Add : DTAC : Direct Sales' AS METRIC_NAME
+       ,SUM(IFNULL(PP_GA,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM TEMP_CURRENT_PX_GA_CHNL_PROVINCE
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA 
+ON PROVNC_CD||AMPHUR_CD||TMBN_CD = AREA.AREA_KEY
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND CHANNEL IN ('Direct Sales')
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Prepaid Gross Add : DTAC : Key Account
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	DAY_ID AS TM_KEY_DAY
+       ,'DB1S000101AF' AS METRIC_CD
+       ,'Prepaid Gross Add : DTAC : Key Account' AS METRIC_NAME
+       ,SUM(IFNULL(PP_GA,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM TEMP_CURRENT_PX_GA_CHNL_PROVINCE
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA 
+ON PROVNC_CD||AMPHUR_CD||TMBN_CD = AREA.AREA_KEY
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND CHANNEL IN ('Key Account')
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Prepaid Gross Add : DTAC : Modern Trade
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	DAY_ID AS TM_KEY_DAY
+       ,'DB1S000101AG' AS METRIC_CD
+       ,'Prepaid Gross Add : DTAC : Modern Trade' AS METRIC_NAME
+       ,SUM(IFNULL(PP_GA,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM TEMP_CURRENT_PX_GA_CHNL_PROVINCE
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA 
+ON PROVNC_CD||AMPHUR_CD||TMBN_CD = AREA.AREA_KEY
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND CHANNEL IN ('Modern Trade')
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Prepaid Gross Add : DTAC : Others
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	DAY_ID AS TM_KEY_DAY
+       ,'DB1S000101AH' AS METRIC_CD
+       ,'Prepaid Gross Add : DTAC : Others' AS METRIC_NAME
+       ,SUM(IFNULL(PP_GA,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM TEMP_CURRENT_PX_GA_CHNL_PROVINCE
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA 
+ON PROVNC_CD||AMPHUR_CD||TMBN_CD = AREA.AREA_KEY
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND CHANNEL IN ('Other')
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Prepaid Gross Add : DTAC : Retail Sales
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	DAY_ID AS TM_KEY_DAY
+       ,'DB1S000101AJ' AS METRIC_CD
+       ,'Prepaid Gross Add : DTAC : Retail Sales' AS METRIC_NAME
+       ,SUM(IFNULL(PP_GA,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM TEMP_CURRENT_PX_GA_CHNL_PROVINCE
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA 
+ON PROVNC_CD||AMPHUR_CD||TMBN_CD = AREA.AREA_KEY
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND CHANNEL IN ('Retail Sales')
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Prepaid Gross Add : DTAC : Wholesales
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	DAY_ID AS TM_KEY_DAY
+       ,'DB1S000101AK' AS METRIC_CD
+       ,'Prepaid Gross Add : DTAC : Wholesales' AS METRIC_NAME
+       ,SUM(IFNULL(PP_GA,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM TEMP_CURRENT_PX_GA_CHNL_PROVINCE
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA 
+ON PROVNC_CD||AMPHUR_CD||TMBN_CD = AREA.AREA_KEY
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND CHANNEL IN ('Whole Sales')
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Postpaid Gross Add : DTAC : B2B
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	DAY_ID AS TM_KEY_DAY
+       ,'DB2S000100AB' AS METRIC_CD
+       ,'Postpaid Gross Add : DTAC : B2B' AS METRIC_NAME
+       ,SUM(IFNULL(PO_GA,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM TEMP_CURRENT_PX_GA_CHNL_PROVINCE
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA 
+ON PROVNC_CD||AMPHUR_CD||TMBN_CD = AREA.AREA_KEY
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND CHANNEL IN ('i) SME', 'j) Corp','FOFO', 'k) Corp M2M')
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Postpaid Gross Add : DTAC : Branded Retail
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	DAY_ID AS TM_KEY_DAY
+       ,'DB2S000100AC' AS METRIC_CD
+       ,'Postpaid Gross Add : DTAC : Branded Retail' AS METRIC_NAME
+       ,SUM(IFNULL(PO_GA,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM TEMP_CURRENT_PX_GA_CHNL_PROVINCE
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA 
+ON PROVNC_CD||AMPHUR_CD||TMBN_CD = AREA.AREA_KEY
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND CHANNEL IN ('a) FOFO' , 'b) dtac Hall', 'c) COCO', 'd) dtac Express')
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Postpaid Gross Add : DTAC : Contact Center
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	DAY_ID AS TM_KEY_DAY
+       ,'DB2S000100AD' AS METRIC_CD
+       ,'Postpaid Gross Add : DTAC : Contact Center' AS METRIC_NAME
+       ,SUM(IFNULL(PO_GA,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM TEMP_CURRENT_PX_GA_CHNL_PROVINCE
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA 
+ON PROVNC_CD||AMPHUR_CD||TMBN_CD = AREA.AREA_KEY
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND CHANNEL IN ('l) Call center')
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Postpaid Gross Add : DTAC : Direct Sales
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	DAY_ID AS TM_KEY_DAY
+       ,'DB2S000100AE' AS METRIC_CD
+       ,'Postpaid Gross Add : DTAC : Direct Sales' AS METRIC_NAME
+       ,SUM(IFNULL(PO_GA,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM TEMP_CURRENT_PX_GA_CHNL_PROVINCE
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA 
+ON PROVNC_CD||AMPHUR_CD||TMBN_CD = AREA.AREA_KEY
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND CHANNEL IN ('f) Postpaid VAN')
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Postpaid Gross Add : DTAC : Key Account
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	DAY_ID AS TM_KEY_DAY
+       ,'DB2S000100AF' AS METRIC_CD
+       ,'Postpaid Gross Add : DTAC : Key Account' AS METRIC_NAME
+       ,SUM(IFNULL(PO_GA,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM TEMP_CURRENT_PX_GA_CHNL_PROVINCE
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA 
+ON PROVNC_CD||AMPHUR_CD||TMBN_CD = AREA.AREA_KEY
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND CHANNEL IN ('g) Key Account')
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Postpaid Gross Add : DTAC : Modern Trade
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	DAY_ID AS TM_KEY_DAY
+       ,'DB2S000100AG' AS METRIC_CD
+       ,'Postpaid Gross Add : DTAC : Modern Trade' AS METRIC_NAME
+       ,SUM(IFNULL(PO_GA,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM TEMP_CURRENT_PX_GA_CHNL_PROVINCE
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA 
+ON PROVNC_CD||AMPHUR_CD||TMBN_CD = AREA.AREA_KEY
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND CHANNEL IN ('h) Modern Trade')
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Postpaid Gross Add : DTAC : Others
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	DAY_ID AS TM_KEY_DAY
+       ,'DB2S000100AH' AS METRIC_CD
+       ,'Postpaid Gross Add : DTAC : Others' AS METRIC_NAME
+       ,SUM(IFNULL(PO_GA,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM TEMP_CURRENT_PX_GA_CHNL_PROVINCE
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA 
+ON PROVNC_CD||AMPHUR_CD||TMBN_CD = AREA.AREA_KEY
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND CHANNEL IN ('o) Others')
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Postpaid Gross Add : DTAC : Own Digital
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	DAY_ID AS TM_KEY_DAY
+       ,'DB2S000100AI' AS METRIC_CD
+       ,'Postpaid Gross Add : DTAC : Own Digital' AS METRIC_NAME
+       ,SUM(IFNULL(PO_GA,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM TEMP_CURRENT_PX_GA_CHNL_PROVINCE
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA 
+ON PROVNC_CD||AMPHUR_CD||TMBN_CD = AREA.AREA_KEY
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND CHANNEL IN ('m) Digital', 'n) SelfService')
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Postpaid Gross Add : DTAC : Retail Sales
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	DAY_ID AS TM_KEY_DAY
+       ,'DB2S000100AJ' AS METRIC_CD
+       ,'Postpaid Gross Add : DTAC : Retail Sales' AS METRIC_NAME
+       ,SUM(IFNULL(PO_GA,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM TEMP_CURRENT_PX_GA_CHNL_PROVINCE
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA 
+ON PROVNC_CD||AMPHUR_CD||TMBN_CD = AREA.AREA_KEY
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND CHANNEL IN ('e) Blue Shop')
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Prepaid Activation Subs : Thai Mass : DTAC
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	DAY_ID AS TM_KEY_DAY
+      ,'DB1S000102'	AS METRIC_CD
+      ,'Prepaid Activation Subs : Thai Mass : DTAC' AS METRIC_NAME
+      ,SUM(IFNULL(PP_GA_SALE_NSUBR,0) + IFNULL(PP_GA_PORT_IN_NSUBR,0)) AS METRIC_VALUE
+      ,'DTAC' AS COMP_CD
+      ,'A' AS VERSION
+      ,AREA_CD AS AREA_CD
+      ,AREA_DESC  AS AREA_DESC
+      ,AREA_TYPE AS AREA_TYPE
+FROM ${DB_AGG}.DAIL_CTRN_PX_ACTV
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA 
+ON PROVNC_CD||AMPHUR_CD||TMBN_CD = AREA.AREA_KEY
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND SIM_TYPE = 'Thai Mass'
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Prepaid Activation Subs : AEC/Migrants : DTAC
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	DAY_ID AS TM_KEY_DAY
+      ,'DB1S000103'	AS METRIC_CD
+      ,'Prepaid Activation Subs : AEC/Migrants : DTAC' AS METRIC_NAME
+      ,SUM(IFNULL(PP_GA_SALE_NSUBR,0) + IFNULL(PP_GA_PORT_IN_NSUBR,0)) AS METRIC_VALUE
+      ,'DTAC' AS COMP_CD
+      ,'A' AS VERSION
+      ,AREA_CD AS AREA_CD
+      ,AREA_DESC  AS AREA_DESC
+      ,AREA_TYPE AS AREA_TYPE
+FROM ${DB_AGG}.DAIL_CTRN_PX_ACTV
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA 
+ON PROVNC_CD||AMPHUR_CD||TMBN_CD = AREA.AREA_KEY
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND SIM_TYPE = 'Migrants'
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Prepaid Activation Subs : Tourists (IN + OUT) : DTAC
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	DAY_ID AS TM_KEY_DAY
+      ,'DB1S000104'	AS METRIC_CD
+      ,'Prepaid Activation Subs : Tourists (IN + OUT) : DTAC' AS METRIC_NAME
+      ,SUM(IFNULL(PP_GA_SALE_NSUBR,0) + IFNULL(PP_GA_PORT_IN_NSUBR,0)) AS METRIC_VALUE
+      ,'DTAC' AS COMP_CD
+      ,'A' AS VERSION
+      ,AREA_CD AS AREA_CD
+      ,AREA_DESC  AS AREA_DESC
+      ,AREA_TYPE AS AREA_TYPE
+FROM ${DB_AGG}.DAIL_CTRN_PX_ACTV
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA 
+ON PROVNC_CD||AMPHUR_CD||TMBN_CD = AREA.AREA_KEY
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND SIM_TYPE = 'Tourists'
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Total Monthly Fee (Main + Topping) : DTAC
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	DAY_ID AS TM_KEY_DAY
+      ,'DB2R000200'	AS METRIC_CD
+      ,'Total Monthly Fee (Main + Topping) : DTAC' AS METRIC_NAME
+      ,SUM(IFNULL(FEE_TOPPING_AF_SHAR_AMNT,0)) AS METRIC_VALUE
+      ,'DTAC' AS COMP_CD
+      ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM ${DB_AGG}.DAIL_CTRN_PP_REVN_TTL
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA
+ON PROVNC_CD||AMPHUR_CD||TMBN_CD = AREA.AREA_KEY
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE 
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Total Monthly Fee (Main + Topping) : DTAC
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	DAY_ID AS TM_KEY_DAY
+      ,'DB2R000200'	AS METRIC_CD
+      ,'Total Monthly Fee (Main + Topping) : DTAC' AS METRIC_NAME
+      ,SUM(IFNULL(FEE_MAIN_AF_SHAR_AMNT,0) + IFNULL(FEE_TOPPING_AF_SHAR_AMNT,0)) AS METRIC_VALUE
+      ,'DTAC' AS COMP_CD
+      ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM ${DB_AGG}.DAIL_CTRN_PO_REVN_TTL
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA
+ON PROVNC_CD||AMPHUR_CD||TMBN_CD = AREA.AREA_KEY
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE 
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Total Monthly Fee (Main + Topping) : DTAC
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	DAY_ID AS TM_KEY_DAY
+      ,'DB2R010200'	AS METRIC_CD
+      ,'Total Monthly Fee (Main + Topping) B2C : DTAC' AS METRIC_NAME
+      ,SUM(IFNULL(FEE_TOPPING_AF_SHAR_AMNT,0)) AS METRIC_VALUE
+      ,'DTAC' AS COMP_CD
+      ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM ${DB_AGG}.DAIL_CTRN_PP_REVN_TTL
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA
+ON PROVNC_CD||AMPHUR_CD||TMBN_CD = AREA.AREA_KEY
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND ACCT_CLASS_CD = 'I'
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Total Monthly Fee (Main + Topping) : DTAC
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	DAY_ID AS TM_KEY_DAY
+      ,'DB2R010200'	AS METRIC_CD
+      ,'Total Monthly Fee (Main + Topping) B2C : DTAC' AS METRIC_NAME
+      ,SUM(IFNULL(FEE_MAIN_AF_SHAR_AMNT,0) + IFNULL(FEE_TOPPING_AF_SHAR_AMNT,0)) AS METRIC_VALUE
+      ,'DTAC' AS COMP_CD
+      ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM ${DB_AGG}.DAIL_CTRN_PO_REVN_TTL
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA
+ON PROVNC_CD||AMPHUR_CD||TMBN_CD = AREA.AREA_KEY
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND ACCT_CLASS_CD = 'I'
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : SIM Only (Incd MNP) : DTAC
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	DAY_ID AS TM_KEY_DAY
+       ,'DB2S000101' AS METRIC_CD
+       ,'SIM Only (Incd MNP) : DTAC' AS METRIC_NAME
+       ,SUM(IFNULL(PO_SIM_ONLY,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM TEMP_CURRENT_PX_GA_CHNL_PROVINCE
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA 
+ON PROVNC_CD||AMPHUR_CD||TMBN_CD = AREA.AREA_KEY
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : With Device (Incd MNP) : DTAC
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	DAY_ID AS TM_KEY_DAY
+       ,'DB2S000102' AS METRIC_CD
+       ,'With Device (Incd MNP) : DTAC' AS METRIC_NAME
+       ,SUM(IFNULL(PO_DEVICE_BNDL,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM TEMP_CURRENT_PX_GA_CHNL_PROVINCE
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA 
+ON PROVNC_CD||AMPHUR_CD||TMBN_CD = AREA.AREA_KEY
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Pre to Post : DTAC
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	DAY_ID AS TM_KEY_DAY
+       ,'DB2S000103' AS METRIC_CD
+       ,'Pre to Post : DTAC' AS METRIC_NAME
+       ,SUM(IFNULL(PO_PP2PO,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM TEMP_CURRENT_PX_GA_CHNL_PROVINCE
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA 
+ON PROVNC_CD||AMPHUR_CD||TMBN_CD = AREA.AREA_KEY
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : MNP : DTAC
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	DAY_ID AS TM_KEY_DAY
+       ,'DB2S000104' AS METRIC_CD
+       ,'MNP : DTAC' AS METRIC_NAME
+       ,SUM(IFNULL(PO_PORT_IN,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM TEMP_CURRENT_PX_GA_CHNL_PROVINCE
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA 
+ON PROVNC_CD||AMPHUR_CD||TMBN_CD = AREA.AREA_KEY
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : SIM Only (Excld MNP) B2C : DTAC
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	DAY_ID AS TM_KEY_DAY
+       ,'DB2S010101' AS METRIC_CD
+       ,'SIM Only (Excld MNP) B2C : DTAC' AS METRIC_NAME
+       ,SUM(IFNULL(B2C_PO_SIM_ONLY,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM TEMP_CURRENT_PX_GA_CHNL_PROVINCE
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA 
+ON PROVNC_CD||AMPHUR_CD||TMBN_CD = AREA.AREA_KEY
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : With Device (Excld MNP) B2C : DTAC
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	DAY_ID AS TM_KEY_DAY
+       ,'DB2S010102' AS METRIC_CD
+       ,'With Device (Excld MNP) B2C : DTAC' AS METRIC_NAME
+       ,SUM(IFNULL(B2C_PO_DEVICE_BNDL,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM TEMP_CURRENT_PX_GA_CHNL_PROVINCE
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA 
+ON PROVNC_CD||AMPHUR_CD||TMBN_CD = AREA.AREA_KEY
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Pre to Post B2C : DTAC
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	DAY_ID AS TM_KEY_DAY
+       ,'DB2S010103' AS METRIC_CD
+       ,'Pre to Post B2C : DTAC' AS METRIC_NAME
+       ,SUM(IFNULL(B2C_PO_PP2PO,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM TEMP_CURRENT_PX_GA_CHNL_PROVINCE
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA 
+ON PROVNC_CD||AMPHUR_CD||TMBN_CD = AREA.AREA_KEY
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : MNP B2C : DTAC
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	DAY_ID AS TM_KEY_DAY
+       ,'DB2S010104' AS METRIC_CD
+       ,'MNP B2C : DTAC' AS METRIC_NAME
+       ,SUM(IFNULL(B2C_PO_PORT_IN,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM TEMP_CURRENT_PX_GA_CHNL_PROVINCE
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA 
+ON PROVNC_CD||AMPHUR_CD||TMBN_CD = AREA.AREA_KEY
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+
+/* -------------------------------------------------------------
+ -- Postpaid Inflow M1 - Revenue
+ ----------------------------------------------------------------*/
+CREATE LOCAL TEMPORARY TABLE TEMP_PO_M1_REVENUE_PROVINCE ON COMMIT PRESERVE ROWS AS
+SELECT 
+	A.DAY_ID
+	,A.PROVNC_CD	
+	,A.AMPHUR_CD	
+	,A.TMBN_CD
+	,CASE WHEN (A.SUBR_ID = -1 OR B.SUBR_ID IS NOT NULL) THEN 
+		CASE WHEN B.CHNL = 'Call center' THEN 'l) Call center'
+			 WHEN B.CHNL = 'OnlineMedia' OR B.CHNL = 'OnlineStore' THEN 'm) Digital'
+			 WHEN B.CHNL = 'Online' THEN 'm) Digital'
+			 WHEN B.CHNL = 'SelfService' THEN 'n) SelfService'
+			 WHEN C.MAP_PRTNR_CHNL_TYPE = 'Branded' AND C.MAP_RTR_TYPE = 'dtac center FOFO'  THEN 'a) FOFO'
+			 WHEN C.MAP_PRTNR_CHNL_TYPE = 'Branded' AND C.MAP_RTR_TYPE = 'dtac hall' AND C.MAP_RTR_SUB_TYPE <> 'Postpaid VAN' THEN 'b) dtac Hall'
+			 WHEN C.MAP_PRTNR_CHNL_TYPE = 'Branded' AND C.MAP_RTR_TYPE = 'dtac center COCO' THEN 'c) COCO'
+			 WHEN C.MAP_PRTNR_CHNL_TYPE = 'Branded' AND C.MAP_RTR_TYPE = 'dtac express' THEN 'd) dtac Express'
+			 WHEN C.MAP_PRTNR_CHNL_TYPE = 'Retail'  AND ( UPPER(C.MAP_RTR_SUB_TYPE) LIKE '%BLUE SHOP%' OR UPPER(C.MAP_RTR_SUB_TYPE) in ('FIGHTBACK – BLUE SHOP','FIGHTBACK – SIM WHOLESALES','FIGHTBACK & WIN BACK -  BLUE SHOP','FIGHTBACK & WIN BACK -  SIM WHOLESALES','SIM WHOLESALES','WIN BACK -  BLUE SHOP')) THEN 'e) Blue Shop'
+			 WHEN C.MAP_PRTNR_CHNL_TYPE = 'Branded' AND C.MAP_RTR_TYPE = 'dtac hall' AND C.MAP_RTR_SUB_TYPE = 'Postpaid VAN' THEN 'f) Postpaid VAN'
+                      WHEN C.MAP_PRTNR_CHNL_TYPE = 'Consumer Direct Sales' AND C.MAP_RTR_TYPE = 'Van' AND C.MAP_RTR_SUB_TYPE = 'Van'  THEN 'f) Postpaid VAN'
+			 WHEN C.MAP_PRTNR_CHNL_TYPE = 'Consumer Direct Sales' AND C.MAP_PRTNR_CHNL_SUB_TYPE = 'Event' THEN 'g) Key Account'
+			 WHEN C.MAP_PRTNR_CHNL_TYPE = 'Partner' AND C.MAP_PRTNR_CHNL_SUB_TYPE = 'Telco Chain Stores  & IT Chain Stores' THEN 'g) Key Account'
+			 WHEN C.MAP_PRTNR_CHNL_TYPE = 'Partner' AND C.MAP_PRTNR_CHNL_SUB_TYPE = 'Moderntrade'  THEN 'h) Modern Trade'
+			 WHEN C.MAP_PRTNR_CHNL_TYPE = 'SME' THEN 'i) SME'
+			 WHEN B.SGMT_CD = '3000' THEN 'i) SME'
+			 WHEN B.SGMT_CD = '1000' AND COALESCE(B.CORP_M2M,-1) = 0 THEN 'j) Corp'
+			 WHEN B.SGMT_CD = '1000' AND COALESCE(B.CORP_M2M,-1) = 1 THEN 'k) Corp M2M'
+			 ELSE 'o) Others' 
+		END 
+	END AS CHANNEL 
+	,SUM(REVN_AF_SHAR_AMNT) AS REVN_AF_SHAR_AMNT
+FROM ${DB_AGG}.DAIL_POP_SUBR_REVN_CLT_TTL AS A 
+INNER JOIN ${DB_AGG}.CLSTR_DAIL_NET_ADD AS B
+	ON A.SBSCRPN_ID = B.SBSCRPN_ID
+	AND ZEROIFNULL(B.ACTVN) + ZEROIFNULL(B.PORT_IN) + ZEROIFNULL(B.PP2PO) > 0 
+LEFT JOIN ${DB_AGG}.CLSTR_DMS_PRTNR_MAPP_CHANNEL AS C
+	ON B.RTR_ID = C.PRTNR_ID
+WHERE A.DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND A.DAY_ID BETWEEN B.DAY_ID AND LAST_DAY(B.DAY_ID)
+AND B.ACCT_TYPE_CD = 1
+GROUP BY 1,2,3,4,5 ;
+
+/* -------------------------------------------------------------
+ --Insert data : Postpaid Inflow M1 : DTAC
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	DAY_ID AS TM_KEY_DAY
+       ,'DB2R000500' AS METRIC_CD
+       ,'Postpaid Inflow M1 : DTAC' AS METRIC_NAME
+       ,SUM(IFNULL(REVN_AF_SHAR_AMNT,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM TEMP_PO_M1_REVENUE_PROVINCE
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA 
+ON PROVNC_CD||AMPHUR_CD||TMBN_CD = AREA.AREA_KEY
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Postpaid Inflow M1 : DTAC : B2B
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	DAY_ID AS TM_KEY_DAY
+       ,'DB2R000500AB' AS METRIC_CD
+       ,'Postpaid Inflow M1 : DTAC : B2B' AS METRIC_NAME
+       ,SUM(IFNULL(REVN_AF_SHAR_AMNT,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM TEMP_PO_M1_REVENUE_PROVINCE
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA 
+ON PROVNC_CD||AMPHUR_CD||TMBN_CD = AREA.AREA_KEY
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND CHANNEL IN ('i) SME' , 'j) Corp', 'k) Corp M2M')
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Postpaid Inflow M1 : DTAC : Branded Retail
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	DAY_ID AS TM_KEY_DAY
+       ,'DB2R000500AC' AS METRIC_CD
+       ,'Postpaid Inflow M1 : DTAC : Branded Retail' AS METRIC_NAME
+       ,SUM(IFNULL(REVN_AF_SHAR_AMNT,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM TEMP_PO_M1_REVENUE_PROVINCE
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA 
+ON PROVNC_CD||AMPHUR_CD||TMBN_CD = AREA.AREA_KEY
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND CHANNEL IN ('a) FOFO' , 'b) dtac Hall', 'c) COCO', 'd) dtac Express')
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Postpaid Inflow M1 : DTAC : Contact Center
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	DAY_ID AS TM_KEY_DAY
+       ,'DB2R000500AD' AS METRIC_CD
+       ,'Postpaid Inflow M1 : DTAC : Contact Center' AS METRIC_NAME
+       ,SUM(IFNULL(REVN_AF_SHAR_AMNT,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM TEMP_PO_M1_REVENUE_PROVINCE
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA 
+ON PROVNC_CD||AMPHUR_CD||TMBN_CD = AREA.AREA_KEY
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND CHANNEL IN ('l) Call center')
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Postpaid Inflow M1 : DTAC : Direct Sales
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	DAY_ID AS TM_KEY_DAY
+       ,'DB2R000500AE' AS METRIC_CD
+       ,'Postpaid Inflow M1 : DTAC : Direct Sales' AS METRIC_NAME
+       ,SUM(IFNULL(REVN_AF_SHAR_AMNT,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM TEMP_PO_M1_REVENUE_PROVINCE
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA 
+ON PROVNC_CD||AMPHUR_CD||TMBN_CD = AREA.AREA_KEY
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND CHANNEL IN ('f) Postpaid VAN')
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Postpaid Inflow M1 : DTAC : Key Account
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	DAY_ID AS TM_KEY_DAY
+       ,'DB2R000500AF' AS METRIC_CD
+       ,'Postpaid Inflow M1 : DTAC : Key Account' AS METRIC_NAME
+       ,SUM(IFNULL(REVN_AF_SHAR_AMNT,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM TEMP_PO_M1_REVENUE_PROVINCE
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA 
+ON PROVNC_CD||AMPHUR_CD||TMBN_CD = AREA.AREA_KEY
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND CHANNEL IN ('g) Key Account')
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Postpaid Inflow M1 : DTAC : Modern Trade
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	DAY_ID AS TM_KEY_DAY
+       ,'DB2R000500AG' AS METRIC_CD
+       ,'Postpaid Inflow M1 : DTAC : Modern Trade' AS METRIC_NAME
+       ,SUM(IFNULL(REVN_AF_SHAR_AMNT,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM TEMP_PO_M1_REVENUE_PROVINCE
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA 
+ON PROVNC_CD||AMPHUR_CD||TMBN_CD = AREA.AREA_KEY
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND CHANNEL IN ('h) Modern Trade')
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Postpaid Inflow M1 : DTAC : Others
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	DAY_ID AS TM_KEY_DAY
+       ,'DB2R000500AH' AS METRIC_CD
+       ,'Postpaid Inflow M1 : DTAC : Others' AS METRIC_NAME
+       ,SUM(IFNULL(REVN_AF_SHAR_AMNT,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM TEMP_PO_M1_REVENUE_PROVINCE
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA 
+ON PROVNC_CD||AMPHUR_CD||TMBN_CD = AREA.AREA_KEY
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND CHANNEL IN ('o) Others')
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Postpaid Inflow M1 : DTAC : Own Digital
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	DAY_ID AS TM_KEY_DAY
+       ,'DB2R000500AI' AS METRIC_CD
+       ,'Postpaid Inflow M1 : DTAC : Own Digital' AS METRIC_NAME
+       ,SUM(IFNULL(REVN_AF_SHAR_AMNT,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM TEMP_PO_M1_REVENUE_PROVINCE
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA 
+ON PROVNC_CD||AMPHUR_CD||TMBN_CD = AREA.AREA_KEY
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND CHANNEL IN ('m) Digital', 'n) SelfService')
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Postpaid Inflow M1 : DTAC : Retail Sales
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT 	DAY_ID AS TM_KEY_DAY
+       ,'DB2R000500AJ' AS METRIC_CD
+       ,'Postpaid Inflow M1 : DTAC : Retail Sales' AS METRIC_NAME
+       ,SUM(IFNULL(REVN_AF_SHAR_AMNT,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM TEMP_PO_M1_REVENUE_PROVINCE
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA 
+ON PROVNC_CD||AMPHUR_CD||TMBN_CD = AREA.AREA_KEY
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND CHANNEL IN ('e) Blue Shop')
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Prepaid Churn Denominator
+ ----------------------------------------------------------------*/ 
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+,METRIC_CD
+,METRIC_NAME
+,METRIC_VALUE
+,COMP_CD
+,VERSION
+,AREA_CD
+,AREA_DESC
+,AREA_TYPE
+)
+SELECT 	DAY_ID AS TM_KEY_DAY
+       ,'DB1S000201' AS METRIC_CD
+       ,'Prepaid Churn Denominator' AS METRIC_NAME
+       ,SUM(IFNULL(Prepaid_Churn_Denominator,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM TEMP_MTD_PROVINCE
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA
+ON PROVNC_CD||AMPHUR_CD||TMBN_CD = AREA.AREA_KEY
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Postpaid Churn Subs Voluntary B2C : DTAC
+ ----------------------------------------------------------------*/
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+,METRIC_CD
+,METRIC_NAME
+,METRIC_VALUE
+,COMP_CD
+,VERSION
+,AREA_CD
+,AREA_DESC
+,AREA_TYPE
+)
+SELECT 	DAY_ID AS TM_KEY_DAY
+       ,'DB2S010201' AS METRIC_CD
+       ,'Postpaid Churn Subs Voluntary B2C : DTAC' AS METRIC_NAME
+       ,SUM(IFNULL(PO_CHRN_CLSE_NSUBR,0) + IFNULL(PO_CHRN_PORT_OUT_NSUBR,0) + IFNULL(PO_CHRN_PO2PP_NSUBR,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM ${DB_AGG}.DAIL_CTRN_PX_ACTV
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA
+ON PROVNC_CD||AMPHUR_CD||TMBN_CD = AREA.AREA_KEY
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND COALESCE(ACCT_CLASS_CD) = 'I'
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Postpaid Churn Subs Voluntary B2B : DTAC
+ ----------------------------------------------------------------*/
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+,METRIC_CD
+,METRIC_NAME
+,METRIC_VALUE
+,COMP_CD
+,VERSION
+,AREA_CD
+,AREA_DESC
+,AREA_TYPE
+)
+SELECT 	DAY_ID AS TM_KEY_DAY
+       ,'DB2S020201' AS METRIC_CD
+       ,'Postpaid Churn Subs Voluntary B2B : DTAC' AS METRIC_NAME
+       ,SUM(IFNULL(PO_CHRN_CLSE_NSUBR,0) + IFNULL(PO_CHRN_PORT_OUT_NSUBR,0) + IFNULL(PO_CHRN_PO2PP_NSUBR,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM ${DB_AGG}.DAIL_CTRN_PX_ACTV
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA
+ON PROVNC_CD||AMPHUR_CD||TMBN_CD = AREA.AREA_KEY
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND COALESCE(ACCT_CLASS_CD) <> 'I'
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Postpaid Churn Subs Involuntary B2C : DTAC
+ ----------------------------------------------------------------*/
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+,METRIC_CD
+,METRIC_NAME
+,METRIC_VALUE
+,COMP_CD
+,VERSION
+,AREA_CD
+,AREA_DESC
+,AREA_TYPE
+)
+SELECT 	DAY_ID AS TM_KEY_DAY
+       ,'DB2S010202' AS METRIC_CD
+       ,'Postpaid Churn Subs Involuntary B2C : DTAC' AS METRIC_NAME
+       ,SUM(IFNULL(PO_CHRN_FRCE_NSUBR,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM ${DB_AGG}.DAIL_CTRN_PX_ACTV
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA
+ON PROVNC_CD||AMPHUR_CD||TMBN_CD = AREA.AREA_KEY
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND COALESCE(ACCT_CLASS_CD) = 'I'
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Postpaid Churn Subs Involuntary B2B : DTAC
+ ----------------------------------------------------------------*/
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+,METRIC_CD
+,METRIC_NAME
+,METRIC_VALUE
+,COMP_CD
+,VERSION
+,AREA_CD
+,AREA_DESC
+,AREA_TYPE
+)
+SELECT 	DAY_ID AS TM_KEY_DAY
+       ,'DB2S020202' AS METRIC_CD
+       ,'Postpaid Churn Subs Involuntary B2B : DTAC' AS METRIC_NAME
+       ,SUM(IFNULL(PO_CHRN_FRCE_NSUBR,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM ${DB_AGG}.DAIL_CTRN_PX_ACTV
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA
+ON PROVNC_CD||AMPHUR_CD||TMBN_CD = AREA.AREA_KEY
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND COALESCE(ACCT_CLASS_CD) <> 'I'
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Postpaid Churn Denominator : B2C : DTAC
+ ----------------------------------------------------------------*/ 
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+,METRIC_CD
+,METRIC_NAME
+,METRIC_VALUE
+,COMP_CD
+,VERSION
+,AREA_CD
+,AREA_DESC
+,AREA_TYPE
+)
+SELECT 	DAY_ID AS TM_KEY_DAY
+       ,'DB2S010203' AS METRIC_CD
+       ,'Postpaid Churn Denominator : B2C : DTAC' AS METRIC_NAME
+       ,SUM(IFNULL(Postpaid_Churn_Denominator_B2C,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM TEMP_MTD_PROVINCE
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA
+ON PROVNC_CD||AMPHUR_CD||TMBN_CD = AREA.AREA_KEY
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Postpaid Churn Denominator : B2B : DTAC
+ ----------------------------------------------------------------*/ 
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+,METRIC_CD
+,METRIC_NAME
+,METRIC_VALUE
+,COMP_CD
+,VERSION
+,AREA_CD
+,AREA_DESC
+,AREA_TYPE
+)
+SELECT 	DAY_ID AS TM_KEY_DAY
+       ,'DB2S020203' AS METRIC_CD
+       ,'Postpaid Churn Denominator : B2B : DTAC' AS METRIC_NAME
+       ,SUM(IFNULL(Postpaid_Churn_Denominator,0) - IFNULL(Postpaid_Churn_Denominator_B2C,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,AREA_CD AS AREA_CD
+       ,AREA_DESC  AS AREA_DESC
+       ,AREA_TYPE AS AREA_TYPE
+FROM TEMP_MTD_PROVINCE
+INNER JOIN ${DB_STAGE}.TEMP_AREA_CTRN_KPI AS AREA
+ON PROVNC_CD||AMPHUR_CD||TMBN_CD = AREA.AREA_KEY
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/* -------------------------------------------------------------
+ --Insert data : Total Inflow M1 : DTAC
+ ----------------------------------------------------------------*/
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE (
+TM_KEY_DAY
+ ,METRIC_CD
+ ,METRIC_NAME
+ ,METRIC_VALUE
+ ,COMP_CD
+ ,VERSION
+ ,AREA_CD
+ ,AREA_DESC
+ ,AREA_TYPE
+)
+SELECT
+	TM_KEY_DAY
+   ,'DB0R00010001' AS METRIC_CD
+   ,'Total Inflow M1 : DTAC' AS METRIC_NAME
+   ,SUM(METRIC_VALUE) AS METRIC_VALUE
+   ,COMP_CD
+   ,VERSION
+   ,AREA_CD
+   ,AREA_DESC
+   ,AREA_TYPE
+FROM ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE
+WHERE METRIC_NAME IN ('Prepaid Inflow M1 : DTAC' , 'Postpaid Inflow M1 : DTAC')
 GROUP BY 1,2,3,5,6,7,8,9
 ;
