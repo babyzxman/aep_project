@@ -365,5 +365,21 @@ find /gfs_landing1/OUTPUT/PTRO/CHANNEL_BARRING/LOG/ -type f -name "cmp_channel_b
 find /gfs_landing1/INPUT/OUTBOUND/SALEREPORT/ -type f -name "prepaid_performance_report_*" -mtime +7 -exec rm -rf {} \;
 find /gfs_landing1/INPUT/OUTBOUND/SALEREPORT/ -type f -name "prepaid_performance_by_serial_report_*" -mtime +7 -exec rm -rf {} \;
 find /gfs_landing1/OUTPUT/APIHUB/20??????/ -type d -name "20??????" -mtime +5 -exec rm -r  {} \;
+find /gfs_landing1/OUTPUT/OUTBOUND/DIGITAL/ -type f -name "DIGITAL_PROD_MISSING_*.csv" -mtime +30 -exec rm -rf {} \;
+find /gfs_landing1/OUTPUT/CMP/ -type f -name "TELESALE_DIRECTSALE_*.csv" -mtime +7 -exec rm -rf {} \;
+find /gfs_landing1/OUTPUT/CMP/LOG/ -type f -name "TELESALE_DIRECTSALE_*.log" -mtime +7 -exec rm -rf {} \;
 find /gfs/landing/backup_crontab/ -type -f -name "crontab.*" -mtime +30 -exec rm -f {} \;
+find /gfs/landing/dtac/Outbound_Process/EDW/TEMP/TD -type f   -mtime +7  -delete
+find /gfs_landing1/OUTPUT/FB_API/ -type f -name "FB_POST_**.TXT" -mtime +60 -exec rm -rf {} \;
+find /gfs_landing1/OUTPUT/FB_API/ -type f -name "FB_PRE_CM_**.TXT" -mtime +60 -exec rm -rf {} \;
+find /gfs_landing1/OUTPUT/FB_API/ -type f -name "FB_PRE_MN_**.TXT" -mtime +60 -exec rm -rf {} \;
+find /gfs_landing1/OUTPUT/FB_API/ -type f -name "FB_PRE_TH_EN_**.TXT" -mtime +60 -exec rm -rf {} \;
+find /gfs_landing1/OUTPUT/FB_API/LOG -type f -name "*.log" -mtime +60 -exec rm -rf {} \;
+find /gfs_landing1/OUTPUT/OUTBOUND/Finance/ -type f -name "D_CORPKPI_TARGET_01_*" -mtime +7 -exec rm -rf {} \;
+find /gfs_landing1/OUTPUT/OUTBOUND/Finance/ -type f -name "D_CORPKPI_ACTUAL_01_*" -mtime +7 -exec rm -rf {} \;
+find /gfs_landing1/OUTPUT/OUTBOUND/Finance/LOG/ -type f -name "D_CORPKPI_TARGET_01_*.log" -mtime +7 -exec rm -rf {} \;
+find /gfs_landing1/OUTPUT/OUTBOUND/Finance/LOG/ -type f -name "D_CORPKPI_ACTUAL_01_*.log" -mtime +7 -exec rm -rf {} \;
+
 exit 0
+
+
