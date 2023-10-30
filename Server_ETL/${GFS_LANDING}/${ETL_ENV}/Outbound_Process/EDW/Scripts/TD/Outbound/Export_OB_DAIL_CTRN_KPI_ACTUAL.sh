@@ -4,10 +4,12 @@
 # DESCRIPTION		: Export_D_CORPKPI_01.sh
 # AUTHOR	        : Kanokwan R.
 # CREATED DATE		: 2023-02-20
-# FILE_NAME		    : D_CORPKPI_ACTUAL_01_<YYYYMMDD>.txt.gpg
+# FILE_NAME             : D_CORPKPI_ACTUAL_01_<YYYYMMDD>.txt.gpg
 #-------------------------------------------------------------------------------------------------
 # CHANGED REVISION
 # 2023-03-16 Kanokwan R.     change condition METRIC_VALUE :  if Churn Rate then value*100
+# 2023-08-22 Watcharin Ko.   remove email vdppbk03
+# 2023-10-30 Watcharin KO.   remove sent email
 ##################################################################################################
 
 
@@ -134,8 +136,10 @@ SELECT  CAST(to_char(TM_KEY_DAY,'YYYYMMDD') AS INT) AS TM_KEY_DAY
 ,AREA_TYPE
 ,LOAD_DATE
 ,REMARK
-FROM DTPVTA.DAIL_OB_CTRN_KPI 
+FROM ${DB_AGG}.DAIL_OB_CTRN_KPI 
 WHERE TM_KEY_DAY BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE;
+--WHERE BUSINESS_DATE = '${DATE_DATE}'::DATE;
+
 "`
 
 rm -f ${FullFileName}
@@ -255,11 +259,11 @@ echo "</html>"
 echo ${message_body}
     
   mail_to="manthana.thongkam@dtac.co.th"
-  mail_cc=""
+  #mail_cc="vddserv01@dtac.co.th"
   
   mail_subj="Citrine Outbound KPI : Actual as of ${YYYYMMDD}"
  
-  mutt -e "set content_type=text/html" -s "${mail_subj}" -c "${mail_cc}" -a "${CP_PATH_NAME}/${CP_FILE_NAME}" -- "${mail_to}" < ${message_body} 
+  #mutt -e "set content_type=text/html" -s "${mail_subj}" -c "${mail_cc}" -a "${CP_PATH_NAME}/${CP_FILE_NAME}" -- "${mail_to}" < ${message_body} 
 
 #cat  ${FileTempB} >>  ${FileTempA}
 iecho "TOTAL ROWS = ${ACTIVITY_COUNT}"
