@@ -23,6 +23,7 @@
 -- 07-06-2022   Sunisa N.              Add column MOST_USED_XXXX
 -- 06-12-2022   Watcharin KO.          Add columns OTH_REVN_AMNT , OTHER_SIM_REVN_AMNT_PROJECT300 , OTHER_SIM_REVN_AMNT_OTHER , 
 --                                                     REVN_FEE_SMS_AMNT , REVN_FEE_IDD_AMNT , REVN_FEE_IR_AMNT , REVN_FEE_OTHE_AMNT
+-- 25-10-2023   Watcharin Ko.          Add [VOICE,SMS,MMS,DATA]_DOM,[VOICE,SMS,MMS,DATA]_IDD,[VOICE,SMS,MMS,DATA]_IR
 -- ======================================================================================================================
  
 -----------------------------------------------------------
@@ -136,6 +137,19 @@ SELECT
       ,SUM(REVN_FEE_IR_AMNT) AS REVN_FEE_IR_AMNT
       ,SUM(REVN_FEE_OTHER_AMNT) AS REVN_FEE_OTHER_AMNT
       ,SUM(OTHER_REVN) AS OTHER_REVN
+
+      ,SUM(VC_IR_USG_REVN   ) AS VC_IR_USG_REVN_AMNT
+      ,SUM(VC_IDD_USG_REVN  ) AS VC_IDD_USG_REVN_AMNT
+      ,SUM(SMS_DOM_USG_REVN ) AS SMS_DOM_USG_REVN_AMNT
+      ,SUM(SMS_IR_USG_REVN  ) AS SMS_IR_USG_REVN_AMNT
+      ,SUM(SMS_IDD_USG_REVN ) AS SMS_IDD_USG_REVN_AMNT
+      ,SUM(MMS_DOM_USG_REVN ) AS MMS_DOM_USG_REVN_AMNT
+      ,SUM(MMS_IR_USG_REVN  ) AS MMS_IR_USG_REVN_AMNT
+      ,SUM(MMS_IDD_USG_REVN ) AS MMS_IDD_USG_REVN_AMNT
+      ,SUM(DATA_DOM_USG_REVN) AS DATA_DOM_USG_REVN_AMNT
+      ,SUM(DATA_IR_USG_REVN ) AS DATA_IR_USG_REVN_AMNT
+      ,SUM(DATA_IDD_USG_REVN) AS DATA_IDD_USG_REVN_AMNT
+
       ,DATE'${DATE_DATE}' AS BUSINESS_DATE
       ,'${EXECUTION_ID}' AS EXECUTION_ID
       ,'${PROCESS_NAME}' AS PROCESS_NAME
