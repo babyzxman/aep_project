@@ -64,3 +64,4 @@ ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed CS_BRBN_ORDR
 ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed CS_BRBN_SBSP
 ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed CS_BRBN_HRDW
 ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed CS_BRBN_HIST
+ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed CS_NBTC_REGS
