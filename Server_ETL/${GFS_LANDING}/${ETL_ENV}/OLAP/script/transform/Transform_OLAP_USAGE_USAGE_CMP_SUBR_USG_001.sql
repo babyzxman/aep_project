@@ -27,6 +27,7 @@
 #  2.0      Sunisa N.               2021-05-19               Flexy Project : Modify condition for support DIY package
 #  2.1      Naruebej H.             2021-10-13               Column: for support Pelatro
 #  2.2      Naruebej H.             2022-12-15               add Response Code => 'PT.200.001.0004','PT.200.001.0003','PT.200.001.0002'
+#  2.2      Naruebej H.             2023-12-04               add PREPAID_LATEST_ACTY_DT column
 #  ---------------------------------------------------------------------
 ########################################################################*/
 --**************************************************************************************--
@@ -482,6 +483,7 @@ SELECT SUBR.AS_OF_DT AS AS_OF_DT
       ,ZEROIFNULL(ACTV.OUTG_ACTV_DAY_L30D) AS OUTG_ACTV_DAY_L30D
       ,ZEROIFNULL(REFILL.MAX_REFILL_AMT_L60D) AS MAX_REFILL_AMT_L60D
       ,SNP_SLNT.SLNT_2WAY_LATEST_ACTY_DT
+      ,SNP_SLNT.PREPAID_LATEST_ACTY_DT
       ,ZEROIFNULL(UNBILL.UNBILL_CPA) AS UNBILL_CPA
       ,CASE WHEN BY_TPPG.SUBR_ID IS NOT NULL THEN 'Y' ELSE 'N' END AS BUY_TOPPING_DTAC_APP
       ,CASE WHEN EVER_CHK.MSISDN IS NOT NULL THEN 'Y' ELSE 'N' END AS EVER_PRESS_CHK_BAL_30D
@@ -547,6 +549,7 @@ INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
     ,OUTG_ACTV_DAY_L30D
     ,MAX_REFILL_AMT_L60D
     ,SLNT_2WAY_LATEST_ACTY_DT
+    ,PREPAID_LATEST_ACTY_DT
     ,UNBILL_CPA
     ,BUY_TOPPING_DTAC_APP
     ,EVER_PRESS_CHK_BAL_30D
@@ -592,7 +595,8 @@ SELECT
     ,DATA_VC_REV_ACTV_L30D
     ,OUTG_ACTV_DAY_L30D
     ,MAX_REFILL_AMT_L60D
-    ,SLNT_2WAY_LATEST_ACTY_DT 
+    ,SLNT_2WAY_LATEST_ACTY_DT
+    ,PREPAID_LATEST_ACTY_DT 
     ,UNBILL_CPA
     ,BUY_TOPPING_DTAC_APP
     ,EVER_PRESS_CHK_BAL_30D
