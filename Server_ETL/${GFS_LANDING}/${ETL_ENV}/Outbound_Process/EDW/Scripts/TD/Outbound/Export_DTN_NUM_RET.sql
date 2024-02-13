@@ -4,6 +4,8 @@
 -- Script Author  :
 -- Created Date   : 
 -- 2024-01-31     Watcharin Ko.   SR165137 change switch off > 91 to 51 days 
+-- 2024-02-13     Watcharin Ko.   SR169734 remove conditon SBSCRPN_STAT_RSN_ANLS_GRP_NM = 'CHURN'
+--                                         add conditon DTAC_FLAG = '1' and LIVE_FLAG = 'N'
 ------------------------------------------------------------------------------*/
 
 SELECT public.VoltageSecureAccess(B.SUBR_NUMB USING PARAMETERS format='AlphaNumeric', config_dfs_path='/voltagesecure/conf' ) AS SUBR_NUMB
@@ -25,7 +27,7 @@ FROM (
                         SELECT SBSCRPN_STAT_RSN_SRC_CD
                         FROM  ${DB_AGG}.MAST_SBSCRPN_STAT_RSN
                         WHERE SBSCRPN_STAT_RSN_CLASS_NM = 'Switch Off'
-                        AND   SBSCRPN_STAT_RSN_ANLS_GRP_NM = 'CHURN'
+                        -- AND   SBSCRPN_STAT_RSN_ANLS_GRP_NM = 'CHURN'
                         AND   NOT(SBSCRPN_STAT_RSN_SRC_CD BETWEEN '5000' AND '5099') /* Exclude Port-out */
                         GROUP BY 1
                        ) AS C
@@ -34,10 +36,11 @@ FROM (
             AND   CAST(B.SWOF_DATE AS DATE) < CAST(DATE '${BUSINESSDATE}' - INTERVAL '51' DAY AS DATE)
             AND   B.RETN_FLAG = 'Y'
             AND   B.ALLW_RUSE = 'N'
+            AND   B.LIVE_FLAG = 'N'
             AND   B.COMP_CODE = '20' /* DTN */
             AND ( A.MNPI_STTS IS NOT NULL
             OR    B.ASGN_RESN_CODE = '01' /* Rocky Project */
-            OR    B.DTAC_FLAG = 'Y' /* Y:Dtac, 1:DTN, N:Other */
+            OR    B.DTAC_FLAG IN ('Y','1') /* Y:Dtac, 1:DTN, N:Other */
                 )
            ) AS A
           WHERE ( (A.OPERATOR_FLAG = 'Y' AND XRANK <= CAST((SELECT CRITERIA_VALUE FROM ${DB_BASE}.DEF_MAST_CRITERIA WHERE CRITERIA_GROUP = 'DTN Number Return(Cap Max)' ) * (SELECT CRITERIA_VALUE FROM DTPVTB.DEF_MAST_CRITERIA WHERE CRITERIA_GROUP = 'DTN Number Return(%From DTAC)') AS INT))
