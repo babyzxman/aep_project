@@ -24,6 +24,7 @@
 #  Changed By       Date               Descriptions
 #  -----------------------------------------------------------
 #  Kanokwan R.      2023-03-14         Initial Version
+#  Watcharin KO.    2024-01-08         Add column AMPHUR_EN,TUMBON_EN
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
@@ -46,69 +47,78 @@ FROM ( SELECT SUM(1) AS CHECK_DATA
        WHERE DAY_ID = DATE '${DATE_DATE}'
      ) RPT_DAIL_IC_CALLER ;
 
+
+-----------------------------------------------------------------------------------
+--# merge MARKET SHARE (IC Callers & IC Callers GA)
+-----------------------------------------------------------------------------------
+DROP TABLE IF EXISTS TEMP_IC_CALLER;
+CREATE LOCAL TEMP TABLE TEMP_IC_CALLER ON COMMIT PRESERVE ROWS AS (
+SELECT 
+    IC.DAY_ID
+   ,CAST('GA IC Caller' AS VARCHAR(100)) AS MKTSHARE_FLG
+   ,COALESCE(IC.ZONE_EN     , 'unknown' ) AS REGION_NM
+   ,COALESCE(IC.PROVINCE_EN , 'unknown' ) AS PROVINCE_EN
+   ,COALESCE(IC.AMPHUR_EN , 'unknown' ) AS AMPHUR_EN
+   ,COALESCE(IC.TUMBON_EN , 'unknown' ) AS TUMBON_EN
+   ,SUM(IC.DTAC_GA_NSUBR) AS DTAC_GA_NSUBR
+   ,SUM(IC.AIS_GA_NSUBR ) AS AIS_GA_NSUBR
+   ,SUM(IC.TM_GA_NSUBR  ) AS TM_GA_NSUBR
+
+FROM ${DB_AGG_DASH}.RPT_DAIL_IC_CALLER_GA AS IC
+WHERE IC.DAY_ID = '${DATE_DATE}'::DATE
+AND IC.PROVNC_NM <> 'UNKNOWN'
+GROUP BY 1,2,3,4,5,6
+
+UNION ALL
+
+SELECT
+    IC.DAY_ID
+   ,'IC Caller' AS MKTSHARE_FLG
+   ,COALESCE(IC.ZONE_EN   , 'unknown' ) AS REGION_NM
+   ,COALESCE(IC.PROVINCE_EN , 'unknown' ) AS PROVINCE_EN
+   ,COALESCE(IC.AMPHUR_EN , 'unknown' ) AS AMPHUR_EN
+   ,COALESCE(IC.TUMBON_EN , 'unknown' ) AS TUMBON_EN
+   ,SUM(IC.DTAC_NSUBR) AS DTAC_NSUBR
+   ,SUM(IC.AIS_NSUBR ) AS AIS_NSUBR
+   ,SUM(IC.TM_NSUBR  ) AS TM_NSUBR
+
+FROM ${DB_AGG_DASH}.RPT_DAIL_IC_CALLER AS IC
+WHERE IC.DAY_ID = '${DATE_DATE}'::DATE
+AND IC.PROVNC_NM <>'UNKNOWN'
+GROUP BY 1,2,3,4,5,6
+ORDER BY 1,2,3,4,5,6
+) ;
+
 -----------------------------------------------------------
 -- CLEAR DATA --
 -----------------------------------------------------------
 SELECT DROP_PARTITIONS('${DB_AGG_DASH}.DAIL_PERF_PP_MKTSHARE','${DATE_DATE}','${DATE_DATE}','true');
 
 ------------------------------------------------------------------------------------------
--- MARKET SHARE (IC Callers GA)
+-- MARKET SHARE (IC Callers & IC Callers GA)
 ------------------------------------------------------------------------------------------
---INSERT INTO ${DB_AGG_DASH}.DAIL_PERF_PP_MKTSHARE
 INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
 (
- DAY_ID,
- MKTSHARE_FLG,
- REGION_NM,
- PROVINCE_EN,
- DTAC_GA_NSUBR,
- AIS_GA_NSUBR,
- TM_GA_NSUBR,
- BUSINESS_DATE
+    DAY_ID
+   ,MKTSHARE_FLG
+   ,REGION_NM
+   ,PROVINCE_EN
+   ,AMPHUR_EN
+   ,TUMBON_EN
+   ,DTAC_GA_NSUBR
+   ,AIS_GA_NSUBR
+   ,TM_GA_NSUBR
+   ,BUSINESS_DATE
 )
-SELECT IC.DAY_ID
-	 ,CAST('GA IC Caller' AS VARCHAR(100)) AS MKTSHARE_FLG
-	 ,COALESCE(ZONE_EN     , 'unknown' ) AS REGION_NM	
-	 ,COALESCE(PROVNC_NM   , 'unknown' ) AS PROVINCE_EN
-	 ,SUM(DTAC_GA_NSUBR) AS DTAC_GA_NSUBR
-	 ,SUM(AIS_GA_NSUBR ) AS AIS_GA_NSUBR
-	 ,SUM(TM_GA_NSUBR  ) AS TM_GA_NSUBR
-	 ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
-
-FROM ${DB_AGG_DASH}.RPT_DAIL_IC_CALLER_GA AS IC
-WHERE IC.DAY_ID = '${DATE_DATE}'::DATE 
-AND IC.PROVNC_NM <> 'UNKNOWN'
-GROUP BY 1, 2, 3, 4
-ORDER BY 1, 2, 3, 4
-;
-
-------------------------------------------------------------------------------------------
--- MARKET SHARE (IC Callers)
-------------------------------------------------------------------------------------------
---INSERT INTO ${DB_AGG_DASH}.DAIL_PERF_PP_MKTSHARE
-INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
-(
- DAY_ID,
- MKTSHARE_FLG,
- REGION_NM,
- PROVINCE_EN,
- DTAC_GA_NSUBR,
- AIS_GA_NSUBR,
- TM_GA_NSUBR,
- BUSINESS_DATE
-)
-SELECT IC.DAY_ID
-	  ,'IC Caller' AS MKTSHARE_FLG
-	  ,COALESCE(ZONE_EN     , 'unknown' ) AS REGION_NM	
-	  ,COALESCE(PROVNC_NM   , 'unknown' ) AS PROVINCE_EN
-	  ,SUM(DTAC_NSUBR) AS DTAC_NSUBR
-	  ,SUM(AIS_NSUBR ) AS AIS_NSUBR
-	  ,SUM(TM_NSUBR  ) AS TM_NSUBR
-	 ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
-
-FROM ${DB_AGG_DASH}.RPT_DAIL_IC_CALLER AS IC
-WHERE IC.DAY_ID = '${DATE_DATE}'::DATE
-AND IC.PROVNC_NM <>'UNKNOWN'
-GROUP BY 1, 2, 3, 4
-ORDER BY 1, 2, 3, 4
-;
+SELECT 
+    DAY_ID
+   ,MKTSHARE_FLG
+   ,REGION_NM
+   ,PROVINCE_EN
+   ,AMPHUR_EN
+   ,TUMBON_EN
+   ,DTAC_GA_NSUBR
+   ,AIS_GA_NSUBR
+   ,TM_GA_NSUBR
+   ,DATE'${DATE_DATE}' AS BUSINESS_DATE
+FROM TEMP_IC_CALLER;
