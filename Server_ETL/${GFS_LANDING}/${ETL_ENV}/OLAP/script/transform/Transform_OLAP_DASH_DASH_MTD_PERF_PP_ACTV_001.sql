@@ -24,6 +24,7 @@
 #  Changed By         Date               Descriptions
 #  ---------------------------------------------------------------------
 #  Watcharin Ko.      2023-03-14         Initial Version
+#  Watcharin Ko.      2024-02-19         Change name REGION to REGION_NM
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
@@ -178,7 +179,7 @@ SELECT
     ,B.MTD_DATE
     ,'Prepaid' AS ACCT_TYPE
     ,A.SIM_TYPE
-    ,A.REGION AS REGION_NM
+    ,A.REGION_NM AS REGION_NM
     ,SUM(CAST(NVL(A.GROSSADD          ,0) AS DECIMAL(25,0))) AS GROSSADD
     ,SUM(CAST(NVL(A.SALE_GROSSADD     ,0) AS DECIMAL(25,0))) AS SALE_GROSSADD
     ,SUM(CAST(NVL(A.PORTIN_GROSSADD   ,0) AS DECIMAL(25,0))) AS PORTIN_GROSSADD
