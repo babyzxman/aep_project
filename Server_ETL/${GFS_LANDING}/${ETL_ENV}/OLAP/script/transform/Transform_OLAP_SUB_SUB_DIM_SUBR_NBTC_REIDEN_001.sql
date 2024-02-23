@@ -19,8 +19,8 @@
 #  Change History:
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
-#  1.0       Watcharin Ko.         29-01-2021      Initial Version
-#  
+#  1.0       Watcharin Ko.         2024-02-12      Initial Version
+#  2.0       Watcharin Ko.         2024-02-16      fix bug : Data Duplicate
 #######################################################################*/
 
 DROP TABLE IF EXISTS TEMP_DIM_CCB_CS_SFRS_PCN;
@@ -405,11 +405,11 @@ AND (A.SBSCRPN_STAT_CD <> B.SBSCRPN_STAT_CD
 OR A.SWOF_DTTM <> B.SWOF_DTTM )
 ORDER BY A.SBSCRPN_ID ;
 
---#######################################################################--
---# Delete Data and Insert Data
---#######################################################################--
-TRUNCATE TABLE ${DB_STAGE}.${RTG_TABLE_NAME};
 
+
+--#######################################################################--
+--# Insert Data
+--#######################################################################--
 INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
 (
      SUBR_ID
@@ -490,11 +490,13 @@ WHERE CURR_NBTC.SBSCRPN_ID = DIM_SUBR_NBTC_REIDEN.SBSCRPN_ID);
 
 SELECT PURGE_TABLE('${DB_AGG}.DIM_SUBR_NBTC_REIDEN');
 
-SELECT SBSCRPN_ID FROM ${DB_STAGE}.${RTG_TABLE_NAME} GROUP BY 1 HAVING COUNT(*) > 1 LIMIT 10;
+SELECT SBSCRPN_ID FROM ${DB_STAGE}.${RTG_TABLE_NAME} GROUP BY 1 HAVING COUNT > 1 LIMIT 10;
 
 SELECT CASE WHEN COUNT(*) > 1 THEN THROW_ERROR('TGT : Data Duplicate.') ELSE 'Successful' END 
 FROM (
-SELECT SBSCRPN_ID FROM ${DB_STAGE}.${RTG_TABLE_NAME} GROUP BY 1 HAVING COUNT(*) > 1 LIMIT 10
+SELECT SBSCRPN_ID FROM ${DB_STAGE}.${RTG_TABLE_NAME} GROUP BY 1 HAVING COUNT > 1 LIMIT 10;
 ) A ;
+
+
 
 

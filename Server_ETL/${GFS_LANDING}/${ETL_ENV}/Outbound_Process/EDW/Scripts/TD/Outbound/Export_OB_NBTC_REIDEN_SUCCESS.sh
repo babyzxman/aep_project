@@ -85,7 +85,8 @@ then
 fi
 
   mailsubj="NBTC Reidentification Success as of ${BD_Day}${BD_Month}${BD_Year}"
-  message_body="Please find NBTC ReIdentification Success Report in during 2024-01-16 to ${BUSINESS_DATE} ."
+  #message_body="Please find NBTC ReIdentification Success Report in during 2024-01-16 to ${BUSINESS_DATE} ."
+  message_body="Please find NBTC ReIdentification Success."
   htmlfile="${Output_path}Mail_content_NBTC_Reiden_Success_D_${BD_Day}${BD_Month}${BD_Year}.html"
 
   (
@@ -110,12 +111,13 @@ fi
   
   TO_EMAIL="Test access <b8215e0d.true.th@apac.teams.ms>"
   #TO_EMAIL="b8215e0d.true.th@apac.teams.ms;watcharin.kn@diserve.co.th"
-  CC_EMAIL="watcharin.kn@diserve.co.th;chatinthon.s@g-able.com;nantawit.k@g-able.com"
+  CC_EMAIL="watcharin.kn@diserve.co.th"
   #BCC_EMAIL=""
-
+rm -f  ${Output_NBTC}.gz
+gzip -9 ${Output_NBTC}
 
 #-- Send Email and Attach File --#
-mutt -e "set content_type=text/html" -s "${mailsubj}" -c "${CC_EMAIL}" -b "${BCC_EMAIL}" -a "${Output_NBTC}" -- "${TO_EMAIL}" < ${htmlfile}
+mutt -e "set content_type=text/html" -s "${mailsubj}" -c "${CC_EMAIL}" -b "${BCC_EMAIL}" -a "${Output_NBTC}.gz" -- "${TO_EMAIL}" < ${htmlfile}
 
 
 RETURN_CODE=$?
@@ -135,4 +137,4 @@ else
   iecho "+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++" | tee -a ${LOGFILE}
 fi
 
-FullFileName=${Output_NBTC}
+FullFileName=${Output_NBTC}.gz
