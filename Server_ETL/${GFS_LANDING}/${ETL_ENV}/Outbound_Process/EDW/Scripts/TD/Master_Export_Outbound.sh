@@ -1642,6 +1642,100 @@ Func_Check_Outbound_Expire()
 
 }
 
+#********************************************************************************
+# Function Name        : Func_gpg_File
+# Function Description : gpg output file.
+# Parameter            : No
+#********************************************************************************
+Func_gpg_File() {
+# ======================================================== #
+# Convert iso-8859-11 to UTF-8                             #
+# ======================================================== #
+new_file=${FullFileName}.new
+iconv -f iso-8859-11 -t UTF-8 ${FullFileName} > ${new_file}
+#remove gpg
+rm -f ${FullFileName}
+#change name
+FullFileName=`echo ${FullFileName} | sed 's/.gpg//g'`
+mv ${new_file} ${FullFileName}
+
+# ======================================================== #
+# GNU Privacy Guard
+# ======================================================== #
+GPG_FILE_NAME="${FullFileName}.gpg"
+gpg --always-trust --batch --yes --output ${GPG_FILE_NAME} -r itdp-di@truecorp.co.th --encrypt ${FullFileName}
+
+
+CTRL_FILE_NAME="${GPG_FILE_NAME}.ctrl"
+
+GPG_NAME="$(basename ${FullFileName})"
+
+echo "${GPG_NAME}|${ACTIVITY_COUNT}" > ${CTRL_FILE_NAME}
+
+FullFileName="${GPG_FILE_NAME} ${CTRL_FILE_NAME}"
+
+# ======================================================== #
+# Register ctlfw system file extract
+# ======================================================== #
+  ##### Get Configuration for MySQL
+  . ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
+# delete file original in system file extract
+  . ${MasterBteq} -md "mysql_command" -cm "${SQL_DELETE_CTLFW_SYSTEM_FILE_EXTRACT}" -lf "${OutboundLogPath}/Export_${TABLE_NAME}.log"  
+
+# insert file gpg to ctlfw system file extract
+  CMDFILE="${OutboundLogPath}/${PROCESS_NAME}_Register_Export_File_gpg.temp"
+  rm -f ${CMDFILE}
+  fileseq=1
+  iecho "INF: OutputFile :" | tee -a ${LOGFILE}
+
+  for FName in ${FullFileName}
+  do
+  iecho "       ${fileseq}. ${FName}" | tee -a ${LOGFILE}
+  FileName=${FName}
+  EXPORT_FILE_COUNT=$(wc -l ${FName} | nawk '{print $1}')
+
+  #  . ${ConfigPathVC}/VC_DB_CONFIG.conf
+
+  ##### Get Configuration for MySQL
+  . ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
+
+  echo ${SQL_EXEC_CTLFW_REGISTER_EXTRACT} >> ${CMDFILE}
+
+  let fileseq=${fileseq}+1
+  done
+
+   iecho "INF: Log File :" | tee -a ${LOGFILE}
+   fileseq=1
+   for LogName in ${iFullLogName}
+   do
+       iLogName=$(echo "$(basename ${LogName%.*})")
+       iFullLogName=${LogName}
+       iecho "       ${fileseq}. ${LogName}" | tee -a ${LOGFILE}
+   
+       ##### Get Configuration for MySQL
+       . ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
+   
+       echo ${SQL_EXEC_UPD_LOG_CTLFW_REGISTER_EXTRACT} >>  ${CMDFILE}
+   
+       let fileseq=${fileseq}+1
+   done
+
+   . ${MasterBteq} -db "${DB}" -md "runfile" -rf "${CMDFILE}" -lf "${OutboundLogPath}/Export_${TABLE_NAME}.log"
+   
+   RETURN_CODE=$?
+   
+   if [ ${RETURN_CODE} -eq 0 ]
+   then
+        iecho "INF: Register Extract File (${TABLE_NAME}) Successful.                            " | tee -a ${LOGFILE}
+        rm -f ${FileTemp}
+   else
+        iecho "ERR: Register Extract File (${TABLE_NAME}) Failed.                                " | tee -a ${LOGFILE}
+        iecho "INF: See Log File (${OutboundLogPath}/Export_${TABLE_NAME}.log)" | tee -a ${LOGFILE}
+        iecho "+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++\n" | tee -a ${LOGFILE}
+        Func_ErrorExit 3007
+   fi
+}
+
 #########################################################################################################
 ###                                                                                                   ###
 #                                       <<()  Main Program  ()>>                                        #
@@ -1890,6 +1984,15 @@ then
     # Call Function Split File Wish Header#
     Func_Split_WishHeader
 
+elif [ ${TRF_TYPE} -eq 19 ]
+then
+    # Call Function Export File #
+    Func_Load_Outbound
+    Func_Loading_Display_Summary
+    # Call Write Log Export File #
+    Func_wLogExport_Outbound
+    # Call Function gpg File #
+    Func_gpg_File
 
 else
 ### Else Only Export File ###
