@@ -8,14 +8,7 @@
 # Description   :  Performanc Prepaid 5G
 # --------------------------------------------------------------------
 # Purpose       :  SQL Script to load data 5G for preapid report
-# Source Table  :  DTPVTA.SNP_DAIL_SUBR_PROFL
-#                  DTPVTA.DIM_DVC
-#                  DTPVTA.ODS_DEF_CLSTR_MAST_POPP
-#                  DTPVTA.DIM_PKG_SPLMNTRY
-#                  DTPVTA.DAIL_USG_5G
-#                  DTPVTA.CLSTR_DAIL_SUBR_PP_REVN_TTL
-#                  ${DB_BASE}.DWR_SBSCRPN_DEVICE_HIST
-#                  DTPVTA.FCT_DAIL_DVC_SELL
+# Source Table  :  DTPVTA_DASH.DAIL_SUBR_PERF_5G
 # Target Table  :  ${DB_AGG_DASH}.DAIL_PERF_PP_5G
 # ---------------------------------------------------------------------
 # DATABASE VARIABLES AND SUBSTITUTE VALUES
@@ -69,7 +62,7 @@ SELECT
     ,SUM(INMNTH_REVN_AF_SHAR_AMNT) AS INMNTH_REVN_AF_SHAR_AMNT
     ,SUM(ROLLNG_30D_REVN_AF_SHAR_AMNT) AS ROLLNG_30D_REVN_AF_SHAR_AMNT
 
-FROM ${DB_AGG_DASH}.DAIL_SUBR_PREF_5G
+FROM ${DB_AGG_DASH}.DAIL_SUBR_PERF_5G
 WHERE DT BETWEEN DATE'${DATE_DATE}' - 1 AND DATE'${DATE_DATE}'
 AND ACCT_TYPE_CD = 0 -- Prepaid
 GROUP BY 1,2,3,4,5,6,7,8

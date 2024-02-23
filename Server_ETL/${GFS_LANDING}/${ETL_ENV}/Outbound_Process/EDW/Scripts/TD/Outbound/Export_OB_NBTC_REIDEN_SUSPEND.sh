@@ -79,7 +79,7 @@ then
     return 9
 fi
 
-  mailsubj="NBTC Reidentification Suspend as of ${BUSINESS_DATE}"
+  mailsubj="NBTC Reidentification Success as of ${BD_Day}${BD_Month}${BD_Year}"
   #message_body="Please find NBTC ReIdentification Suspend Report in during 2024-01-16 to ${BUSINESS_DATE} ."
   message_body="Please find NBTC ReIdentification Suspend."
   htmlfile="${Output_path}Mail_content_NBTC_Reiden_Suspend_D_${BD_Day}${BD_Month}${BD_Year}.html"
