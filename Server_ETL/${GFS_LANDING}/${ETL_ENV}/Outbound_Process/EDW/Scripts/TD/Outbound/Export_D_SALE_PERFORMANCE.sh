@@ -1,48 +1,40 @@
 #!/bin/ksh
 ##################################################################################################
-#
-# DESCRIPTION		: Export_D_SALE_PERFORMANCE.sh
-# AUTHOR	        : Krailas S.
-# CREATED DATE		: 2024-02-20
-# FILE_NAME             : D_SALE_PERFORMANCE_<YYYYMMDD>.txt.gpg
-#-------------------------------------------------------------------------------------------------
+# SCRIPT NAME      : Export_SALE_PERFORMANCE.sh
+# DESCRIPTION      : export file to landing zone for commission
+# AUTHOR           : Krailas S
+# CREATED DATE     : 2024-02-22
+##################################################################################################
 # CHANGED REVISION
-################################################
+##################################################################################################
 
 
-############ Get Varible Parameter ##########
+#-- Get Varible Parameter --#
 . ~${LOGNAME}/EDW.cfg
 
-############ Get Configuration file ##########
-
-##### Get Configuration file #####
+#-- Get Configuration file --#
 . ${TDENV}/EDW/CONF/TD/Global_Configuration.inc
-. ${TDENV}/EDW/CONF/TD/Database_Component.inc
+
 
 TOTAL_ROWS=0
 
-#PROGNAME=`basename $0`
-
 Usage()
 {
-        echo "usage: ${PROGNAME} [Process Name][Database Name] [Table Name] [Export File] [Log File] [Business Date] [Split Rows]"
+  echo "usage: ${PROGNAME} [ProcessName] [DatabaseName] [TableName] [ExportFile] [LogFile] [BusinessDate]"
 }
 
-if [ $# -ge 6 ];
+if [ $# -eq 6 ]
 then
-        PROCESS_NAME=$1
-        DB=$2
-        TABLE_NAME=$3
-        EXPORT_FILE=$4
-        LOG_FILE_EXPORT=$5
-        BUSINESSDATE=$6
-        SplitRows=$7
+  PROCESS_NAME=$1
+  DB=$2
+  TABLE_NAME=$3
+  EXPORT_FILE_NAME=$4
+  LOG_FILE_EXPORT=$5
+  BUSINESSDATE=$6
 else
-        Usage
-        return 9
+  Usage
+  return 9
 fi
-
-##PathName=$(dirname "${EXPORT_FILE}")
 
 PathName="/gfs_landing1/OUTPUT/OUTBOUND/Finance"
 
@@ -80,7 +72,7 @@ FileName="D_SALE_PERFORMANCE_${YYYYMMDD}.txt"
 FullFileName=`echo "${PathName}/${FileName}"`
 OutLogPath="${PathName}/LOG/"
 iFullLogName="${OutLogPath}D_SALE_PERFORMANCE_${YYYYMMDD}.crtl"
-#iFullLogName="${PathName}/D_SALE_PERFORMANCE_${YYYYMMDD}.crtl"
+#iFullLogName="${PathName}/D_SALE_PERFORMANCE${YYYYMMDD}.crtl"
 
 
 if [ ! -d ${OutLogPath} ]
@@ -92,32 +84,11 @@ mkdir ${OutLogPath}
 
 fi
 
-SCRIPT=$(echo "");
 
-#. ${MasterBteq} -db "${DB}" -md "command" -cm "${SCRIPT}" -ef "${LOG_FILE_EXPORT}" -lf "${LOG_FILE_EXPORT}"
+#-- Get Configuration file --#
+. ${TDENV}/EDW/CONF/TD/Database_Component.inc
 
-vsql -qtc "${SCRIPT}" >>  ${LOG_FILE_EXPORT}  2>&1
-
-
-if [ $? -ne 0 ]
-then
-    iecho "ERR: See Log File (${LOG_FILE_EXPORT})" | tee -a ${LOGFILE}
-    return 9
-fi
-
-
-ExpQry=`echo "
-
-select  TM_KEY_MONTH
-,TM_KEY_DAY
-,PRODUCT
-,MEASUREMENT_NAME
-,CHANNEL
-,ZONE_EN
-,HOP_CD
-,VALUE
-,UNIT
-,LOAD_DATE ;
+SCRIPT=`echo "
 
 DROP TABLE IF EXISTS VOL_TEMP_DATE;
 
@@ -130,7 +101,7 @@ SELECT GREG_MTH_ID AS MNTH_ID
 ,  '${DATE_DATE}'::DATE AS MAX_RUN_DATE 
 
 FROM DTPVTA.GEOG_CLDR
-WHERE GREG_MTH_ID = '${MNTH_ID}'
+WHERE GREG_MTH_ID = to_char('${DATE_DATE}'::DATE,'YYYYMM')
 GROUP BY 1, 2
 
 )
@@ -753,9 +724,47 @@ Union
 select * from TEMP_SUBR_PP_TOTAL_REVN_KRAI_2);
 
 
-select * from dtpvtt.TEMP_SUBR_TOTAL_REVN_KRAI_3;
+commit;"`
+. ${MasterBteq} -db "${DB}" -md "command" -cm "${SCRIPT}" -ef "${FileTempScript}" -lf "${LOG_FILE_EXPORT}"
 
-"`
+if [ ${RETURN_CODE} -ne 0 ]
+then
+  iecho "ERR: Prepare data FAIL" | tee -a ${LOGFILE}
+  iecho "ERR: See Log File (${LOG_FILE_EXPORT})" | tee -a ${LOGFILE}
+  return 9
+fi
+
+# ================================================================================== #
+# Export Path Name: /gfs_landing1/OUTPUT/DGT/                                        #
+# Export File Name: GA_YYYYMMDD.csv                                                  #
+# ================================================================================== #
+
+    ExpQry="
+--# Header #--
+select  'TM_KEY_MONTH'
+,'TM_KEY_DAY'
+,'PRODUCT'
+,'MEASUREMENT_NAME'
+,'CHANNEL'
+,'ZONE_EN'
+,'HOP_CD'
+,'VALUE'
+,'UNIT'
+,'LOAD_DATE' ;
+--# GA Postpaid #--
+select  TM_KEY_MONTH
+,TM_KEY_DAY
+,PRODUCT
+,MEASUREMENT_NAME
+,CHANNEL
+,ZONE_EN
+,HOP_CD
+,VALUE
+,UNIT
+,LOAD_DATE 
+ from dtpvtt.TEMP_SUBR_TOTAL_REVN_KRAI_3;
+
+"
 
 rm -f ${FullFileName}
 
@@ -786,7 +795,7 @@ mv ${new_file} ${FullFileName}
     #===========================================================#
     # CP_PATH_NAME=${TDENV}/EDW/OUTPUT/test
      CP_PATH_NAME=${PathName}
-     CP_FILE_NAME=D_SALE_PERFORMANCE_${YYYYMMDD}.txt
+     CP_FILE_NAME="D_SALE_PERFORMANCE_${YYYYMMDD}.txt"
      
     if [ $? -ne 0 ]
     then
@@ -796,9 +805,9 @@ mv ${new_file} ${FullFileName}
        return 9
     fi
 
-    FileTempA=${CP_PATH_NAME}List_File_Name.temp
-    echo ${FullFileName}.txt >> $FileTempA
-    chmod 775 ${FullFileName}.txt
+    FileTempA=${CP_PATH_NAME}/List_File_Name.temp
+    echo ${FullFileName} >> $FileTempA
+    chmod 775 ${FullFileName}
 	
  
     #===========================================================#
@@ -806,17 +815,12 @@ mv ${new_file} ${FullFileName}
     #   Export Path Name:          #
     #===========================================================#
      CP_LOG_PATH=${PathName}
-     CP_LOG_NAME=${FullFileName}.ctrl
+     CP_LOG_NAME="D_SALE_PERFORMANCE_${YYYYMMDD}.ctrl"
 
 
-     #echo "$(date +'%Y%m%d%H%M%S') ${PROCESS_NAME} ==> ${FILE_SIZE:-0} bytes Unloaded ${ACTIVITY_COUNT:-0} Records" > ${CP_LOG_NAME}
-	 #echo "${CP_FILE_NAME}|${ACTIVITY_COUNT:-0} " > ${CP_LOG_NAME}
-	 #echo file_name|row|sha256sum 
-	#sha256sum ${EN_FILE_NAME} | head -c 64 > ${CP_LOG_NAME}
-	 #SHASUM=`cat ${CP_LOG_NAME} | awk '{print $1}'|sort -u`
-	Row_rec=$(echo "${ACTIVITY_COUNT}-1"|bc)
+    Row_rec=$(echo "${ACTIVITY_COUNT}-1"|bc)
 	#echo "" > ${CP_LOG_NAME}
-	echo "${CP_FILE_NAME}|${Row_rec}" > ${CP_LOG_NAME}
+	echo "${CP_FILE_NAME}|${Row_rec}" > ${CP_LOG_PATH}/${CP_LOG_NAME}
 	 
 	
 
@@ -829,8 +833,8 @@ mv ${new_file} ${FullFileName}
      fi
 
     chmod 775 ${CP_LOG_NAME}
-    FileTempB=$CP_LOG_PATH/List_Log_File_Name.temp
-    echo ${CP_LOG_NAME} >> $FileTempB
+    FileTempB=${CP_LOG_PATH}/List_Log_File_Name.temp
+    echo ${CP_LOG_PATH}/${CP_LOG_NAME} >> $FileTempB
 
 
 #SCRIPT="DROP TABLE IF EXISTS ${DB_STAGE}.VOL_CMP_POST_CMPGN_PRO CASCADE;"
@@ -841,3 +845,15 @@ then
     iecho "ERR: See Log File (${LOG_FILE_EXPORT})" | tee -a ${LOGFILE}
     return 9
 fi
+
+
+
+#cat  ${FileTempB} >>  ${FileTempA}
+iecho "TOTAL ROWS = ${ACTIVITY_COUNT}"
+ACTIVITY_COUNT=${TOTAL_ROWS}
+iecho "TOTAL ROWS = ${ACTIVITY_COUNT}"
+FullFileName=`cat ${FileTempA}  ${FileTempB}| awk '{print $1}'|sort -u`
+iFullLogName=`cat ${FileTempB} | awk '{print $1}'|sort -u`
+echo "${FullFileName}"
+rm -f ${FileTempA} ${FileTempB}
+
