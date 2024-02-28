@@ -375,11 +375,25 @@ find /gfs_landing1/OUTPUT/FB_API/ -type f -name "FB_PRE_CM_**.TXT" -mtime +60 -e
 find /gfs_landing1/OUTPUT/FB_API/ -type f -name "FB_PRE_MN_**.TXT" -mtime +60 -exec rm -rf {} \;
 find /gfs_landing1/OUTPUT/FB_API/ -type f -name "FB_PRE_TH_EN_**.TXT" -mtime +60 -exec rm -rf {} \;
 find /gfs_landing1/OUTPUT/FB_API/LOG -type f -name "*.log" -mtime +60 -exec rm -rf {} \;
-find /gfs_landing1/OUTPUT/OUTBOUND/Finance/ -type f -name "D_CORPKPI_TARGET_01_*" -mtime +7 -exec rm -rf {} \;
 find /gfs_landing1/OUTPUT/OUTBOUND/Finance/ -type f -name "D_CORPKPI_ACTUAL_01_*" -mtime +7 -exec rm -rf {} \;
-find /gfs_landing1/OUTPUT/OUTBOUND/Finance/LOG/ -type f -name "D_CORPKPI_TARGET_01_*.log" -mtime +7 -exec rm -rf {} \;
-find /gfs_landing1/OUTPUT/OUTBOUND/Finance/LOG/ -type f -name "D_CORPKPI_ACTUAL_01_*.log" -mtime +7 -exec rm -rf {} \;
+find /gfs_landing1/OUTPUT/OUTBOUND/Finance/ -type f -name "D_CORPKPI_TARGET_01*" -mtime +7 -exec rm -rf {} \;
+find /gfs_landing1/OUTPUT/OUTBOUND/Finance/LOG/ -type f -name "D_CORPKPI_ACTUAL_01_*" -mtime +7 -exec rm -rf {} \;
+find /gfs_landing1/OUTPUT/OUTBOUND/Finance/LOG/ -type f -name "D_CORPKPI_TARGET_01*" -mtime +7 -exec rm -rf {} \;
+find /gfs_landing1/OUTPUT/OUTBOUND/PREPAID/ -type f -name "D_DAIL_PERF_PP_REVN_*" -mtime +7 -exec rm -rf {} \;
+find /gfs_landing1/OUTPUT/OUTBOUND/PREPAID/ -type f -name "D_DAIL_PERF_PP_USAG_*" -mtime +7 -exec rm -rf {} \;
+find /gfs_landing1/OUTPUT/OUTBOUND/PREPAID/ -type f -name "D_DAIL_PERF_PP_TOPPING_CHNL_*" -mtime +7 -exec rm -rf {} \;
+find /gfs_landing1/OUTPUT/OUTBOUND/PREPAID/ -type f -name "D_DAIL_PERF_PP_RFLL_CHNL_*" -mtime +7 -exec rm -rf {} \;
+find /gfs_landing1/OUTPUT/OUTBOUND/PREPAID/ -type f -name "D_DAIL_PERF_PP_GA_CHNL_*" -mtime +7 -exec rm -rf {} \;
+find /gfs_landing1/OUTPUT/OUTBOUND/PREPAID/ -type f -name "D_DAIL_PERF_PP_5G_*" -mtime +7 -exec rm -rf {} \;
+find /gfs_landing1/OUTPUT/OUTBOUND/PREPAID/ -type f -name "D_DAIL_PERF_PP_MKTSHARE_*" -mtime +7 -exec rm -rf {} \;
+find /gfs_landing1/OUTPUT/OUTBOUND/PREPAID/ -type f -name "D_DAIL_PERF_PP_ACTV_*" -mtime +7 -exec rm -rf {} \;
+find /gfs_landing1/OUTPUT/OUTBOUND/PREPAID/LOG/ -type f -name "D_DAIL_PERF_PP_REVN_*.log" -mtime +7 -exec rm -rf {} \;
+find /gfs_landing1/OUTPUT/OUTBOUND/PREPAID/LOG/ -type f -name "D_DAIL_PERF_PP_USAG_*.log" -mtime +7 -exec rm -rf {} \;
+find /gfs_landing1/OUTPUT/OUTBOUND/PREPAID/LOG/ -type f -name "D_DAIL_PERF_PP_TOPPING_CHNL_*.log" -mtime +7 -exec rm -rf {} \;
+find /gfs_landing1/OUTPUT/OUTBOUND/PREPAID/LOG/ -type f -name "D_DAIL_PERF_PP_RFLL_CHNL_*.log" -mtime +7 -exec rm -rf {} \;
+find /gfs_landing1/OUTPUT/OUTBOUND/PREPAID/LOG/ -type f -name "D_DAIL_PERF_PP_GA_CHNL_*.log" -mtime +7 -exec rm -rf {} \;
+find /gfs_landing1/OUTPUT/OUTBOUND/PREPAID/LOG/ -type f -name "D_DAIL_PERF_PP_5G_*.log" -mtime +7 -exec rm -rf {} \;
+find /gfs_landing1/OUTPUT/OUTBOUND/PREPAID/LOG/ -type f -name "D_DAIL_PERF_PP_MKTSHARE_*.log" -mtime +7 -exec rm -rf {} \;
+find /gfs_landing1/OUTPUT/OUTBOUND/PREPAID/LOG/ -type f -name "D_DAIL_PERF_PP_ACTV_*.log" -mtime +7 -exec rm -rf {} \;
 
 exit 0
-
-
