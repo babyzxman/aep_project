@@ -7,6 +7,7 @@
 #-------------------------------------------------------------------------------------------------
 # CHANGED REVISION
 # 2024-01-26         Watcharin Ko.                    Initial Version
+# 2024-02-28         watcharin Ko.                    change date 2024-02-22 to 2024-04-05 and 2024-07-22 to 2024-08-05
 #=================================================================================================
 
 #-- Get Varible Parameter --#
@@ -57,8 +58,8 @@ FROM DTPVTA.DIM_SUBR_NBTC_REIDEN
 WHERE REGS_STAT_CD IN ('F','N')
 AND SSPND_RESN_CD IS NOT NULL
 AND SBSCRPN_STAT_CD = 'S'
-AND ME_GRP_BAND = CASE WHEN DATE'2024-02-21' = DATE'${BUSINESS_DATE}' THEN 'ME >=101'
-                       WHEN DATE'2024-07-21' = DATE'${BUSINESS_DATE}' THEN 'ME 6-100'
+AND ME_GRP_BAND = CASE WHEN DATE'2024-03-05' = DATE'${BUSINESS_DATE}' THEN 'ME >=101'
+                       WHEN DATE'2024-08-05' = DATE'${BUSINESS_DATE}' THEN 'ME 6-100'
                        ELSE ME_GRP_BAND
                   END
 GROUP BY 1
