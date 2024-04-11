@@ -189,7 +189,7 @@ then
  message_body="${OutboundLogPath}/Warning_Message.html"
  GROUP_OPER="Anon Yindesook <Anon.Yindesook@dtac.co.th>,TechM DTAC AEP <TechMDTACAEP@TechMahindra.com>,BI Operation Support Team <BIOperationSupportTeam@dtac.co.th>"
  #GROUP_BI="Manthana Thongkam <manthana.thongkam@dtac.co.th>,Kosin Yodped <kosin.yodped@dtac.co.th>"
- GROUP_BI="Norramon Vitayamnuaykoon <norramon.vitayamnuaykoon@true.th>"
+ GROUP_BI="Pornnapat Pannara <Pornnapat.Pannara@truecorp.co.th>"
 #-- Warning Message --#
 if [ "${FLAG_DOD}" = "Y" ] 
 then 
@@ -568,9 +568,10 @@ SUBJ_EMAIL=""
 #TO_EMAIL="Management Group <760fa9cb.telenorgroup.com@emea.teams.ms>"
 TO_EMAIL="Management Group <8986e172.true.th@apac.teams.ms>"
 BB_EMAIL=""
+CC_EMAIL="Norramon Vitayamnuaykoon <norramon.vitayamnuaykoon@true.th>"
 
 #-- Send Email Olny --#
-mutt -e "set content_type=text/html" -s "${SUBJ_EMAIL}" "${TO_EMAIL}" < ${HTML_EMAIL}
+mutt -e "set content_type=text/html" -s "${SUBJ_EMAIL}" "${TO_EMAIL}" -c "${CC_EMAIL}"  < ${HTML_EMAIL}
 
 #-- Send Email and Attach File --#
 #mutt  -e "set content_type=text/html" -s "${SUBJ_EMAIL}" -a "${hourly_kpi}" -- "${TO_EMAIL}" < ${HTML_EMAIL}
