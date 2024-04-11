@@ -19,6 +19,7 @@
 #  2021-11-03      Watcharin Ko.               Add step update LOADSTATUS = 0 for support process sftp 
 #  2022-07-06      Watcharin Ko.               Change database and add function for setp sftp
 #  2023-08-17      Watcharin Ko.               Change email to MS Team
+#  2024-04-11      Naurebej H.                 Change email for CC
 ##################################################################################################
 
 #-- Get Varible Parameter --#
@@ -187,8 +188,8 @@ then
  mailsubj="Warning Process \"${PROCESS_NAME}\" - data as of ${HOUR}:00 incomplete !!"
  message_body="${OutboundLogPath}/Warning_Message.html"
  GROUP_OPER="Anon Yindesook <Anon.Yindesook@dtac.co.th>,TechM DTAC AEP <TechMDTACAEP@TechMahindra.com>,BI Operation Support Team <BIOperationSupportTeam@dtac.co.th>"
- GROUP_BI="Manthana Thongkam <manthana.thongkam@dtac.co.th>,Kosin Yodped <kosin.yodped@dtac.co.th>"
-
+ #GROUP_BI="Manthana Thongkam <manthana.thongkam@dtac.co.th>,Kosin Yodped <kosin.yodped@dtac.co.th>"
+ GROUP_BI="Norramon Vitayamnuaykoon <norramon.vitayamnuaykoon@true.th>"
 #-- Warning Message --#
 if [ "${FLAG_DOD}" = "Y" ] 
 then 
