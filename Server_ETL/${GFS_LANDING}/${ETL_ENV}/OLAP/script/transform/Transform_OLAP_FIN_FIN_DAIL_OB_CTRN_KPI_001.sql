@@ -102,21 +102,20 @@ SELECT  /*CASE WHEN REPLACE(UPPER(ZONE_EN),' ','') = 'BMA-EAST' THEN '1'
         END AS AREA_CD*/
 		T_ZONE_CD AS AREA_CD
        ,CASE WHEN PROVINCE_CD < '0' THEN 'unknown'
-        	 WHEN REPLACE(UPPER(ZONE_EN),' ','') = 'BMA-EAST' THEN 'BMA-East'
-             WHEN REPLACE(UPPER(ZONE_EN),' ','') = 'BMA-WEST' THEN 'BMA-West'
-             WHEN REPLACE(UPPER(ZONE_EN),' ','') = 'CW'       THEN 'CW'
-             WHEN REPLACE(UPPER(ZONE_EN),' ','') = 'E'        THEN 'E'
-             WHEN REPLACE(UPPER(ZONE_EN),' ','') = 'N'        THEN 'N'
-             WHEN REPLACE(UPPER(ZONE_EN),' ','') = 'NE-1'     THEN 'NE-1'
-             WHEN REPLACE(UPPER(ZONE_EN),' ','') = 'NE-2'     THEN 'NE-2'
-             WHEN REPLACE(UPPER(ZONE_EN),' ','') = 'S'        THEN 'S'
+        	 WHEN REPLACE(UPPER(pp_zone_en),' ','') = 'BMA-EAST' THEN 'BMA-East'
+             WHEN REPLACE(UPPER(pp_zone_en),' ','') = 'BMA-WEST' THEN 'BMA-West'
+             WHEN REPLACE(UPPER(pp_zone_en),' ','') = 'CW'       THEN 'CW'
+             WHEN REPLACE(UPPER(pp_zone_en),' ','') = 'E'        THEN 'E'
+             WHEN REPLACE(UPPER(pp_zone_en),' ','') = 'N'        THEN 'N'
+             WHEN REPLACE(UPPER(pp_zone_en),' ','') = 'NE-1'     THEN 'NE-1'
+             WHEN REPLACE(UPPER(pp_zone_en),' ','') = 'NE-2'     THEN 'NE-2'
+             WHEN REPLACE(UPPER(pp_zone_en),' ','') = 'S'        THEN 'S'
         	 ELSE 'unknown' 
         END AS AREA_DESC
        ,'G' AS AREA_TYPE
 	   ,'G' AS AREA_KEY
 
-FROM ${DB_AGG}.ODS_DEF_CLSTR_MAST_POPP 
-WHERE CAST(REC_END_DT AS DATE) = DATE'9999-12-31'
+FROM DTPVTT_FIX.clstr_mast_krai_20240322  
 GROUP BY 1,2
 
 UNION ALL
@@ -126,7 +125,7 @@ SELECT PROVINCE_CD AS AREA_CD
       ,CASE WHEN PROVINCE_CD < '0' THEN 'unknown' ELSE PROVINCE_EN END AS AREA_DESC
       ,'H' AS AREA_TYPE
 
-FROM ${DB_AGG}.ODS_DEF_CLSTR_MAST_POPP
+FROM DTPVTT_FIX.clstr_mast_krai_20240322 
 WHERE CAST(REC_END_DT AS DATE) = DATE'9999-12-31'
 GROUP BY 1,2
 
@@ -141,8 +140,7 @@ SELECT T_HOP_CD AS AREA_CD
     ,'H' AS AREA_TYPE
 	,PROVINCE_CD||AMPHUR_CD||TUMBON_CD AS AREA_KEY
 
-FROM ${DB_AGG}.ODS_DEF_CLSTR_MAST_POPP
-WHERE CAST(REC_END_DT AS DATE) = DATE'9999-12-31'
+FROM DTPVTT_FIX.clstr_mast_krai_20240322 
 GROUP BY 1,2,3,4
 
 ) AS A
@@ -151,13 +149,13 @@ ORDER BY AREA_TYPE,AREA_CD,AREA_DESC ;
 /*-------------------------------------------------------------
  --Clear data table amount
 ----------------------------------------------------------------*/
-TRUNCATE TABLE ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION;
+TRUNCATE TABLE ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION ;
 
 /*------------------- Nation wide ----------------------*/
  /* -------------------------------------------------------------
  --Insert data : Prepay Revenue
  ----------------------------------------------------------------*/ 
-INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -187,7 +185,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Prepay New Revenue
  ----------------------------------------------------------------*/ 
-INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -218,7 +216,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Prepay Existing Revenue
  ----------------------------------------------------------------*/ 
-INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -249,7 +247,7 @@ GROUP BY 1,2,3,5,6,7,8,9
  /* -------------------------------------------------------------
  --Insert data : Prepay Topping
  ----------------------------------------------------------------*/ 
-INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
 ,METRIC_CD
 ,METRIC_NAME
@@ -280,7 +278,7 @@ GROUP BY 1,2,3,5,6,7,8,9
  /* -------------------------------------------------------------
  --Insert data : Prepay Pay per use
  ----------------------------------------------------------------*/ 
-INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
 ,METRIC_CD
 ,METRIC_NAME
@@ -313,7 +311,7 @@ GROUP BY 1,2,3,5,6,7,8,9
  /* -------------------------------------------------------------
  --Insert data : Prepay Other Revenue
  ----------------------------------------------------------------*/ 
-INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
 ,METRIC_CD
 ,METRIC_NAME
@@ -351,7 +349,7 @@ GROUP BY 1,2,3,5,6,7,8,9
  /* -------------------------------------------------------------
  --Insert data : Prepay Activation sub
  ----------------------------------------------------------------*/ 
-INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
 ,METRIC_CD
 ,METRIC_NAME
@@ -381,7 +379,7 @@ GROUP BY 1,2,3,5,6,7,8,9
  /* -------------------------------------------------------------
  --Insert data : Prepay New sub
  ----------------------------------------------------------------*/ 
-INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
 ,METRIC_CD
 ,METRIC_NAME
@@ -411,7 +409,7 @@ GROUP BY 1,2,3,5,6,7,8,9
  /* -------------------------------------------------------------
  --Insert data : Prepay Churn sub
  ----------------------------------------------------------------*/ 
-INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
 ,METRIC_CD
 ,METRIC_NAME
@@ -441,7 +439,7 @@ GROUP BY 1,2,3,5,6,7,8,9
  /* -------------------------------------------------------------
  --Insert data : Prepay Revenue Subs
  ----------------------------------------------------------------*/
-INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
 ,METRIC_CD
 ,METRIC_NAME
@@ -472,7 +470,7 @@ GROUP BY 1,2,3,5,6,7,8,9
  /* -------------------------------------------------------------
  --Insert data : Postpaid activation sub
  ----------------------------------------------------------------*/
-INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
 ,METRIC_CD
 ,METRIC_NAME
@@ -502,7 +500,7 @@ GROUP BY 1,2,3,5,6,7,8,9
  /* -------------------------------------------------------------
  --Insert data : Postpaid Churn Sub
  ----------------------------------------------------------------*/
-INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
 ,METRIC_CD
 ,METRIC_NAME
@@ -532,7 +530,7 @@ GROUP BY 1,2,3,5,6,7,8,9
  /* -------------------------------------------------------------
  --Insert data : Postpaid net add
  ----------------------------------------------------------------*/
-INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
 ,METRIC_CD
 ,METRIC_NAME
@@ -563,7 +561,7 @@ GROUP BY 1,2,3,5,6,7,8,9
  /* -------------------------------------------------------------
  --Insert data : Postpaid Active Subs
  ----------------------------------------------------------------*/
-INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
 ,METRIC_CD
 ,METRIC_NAME
@@ -594,7 +592,7 @@ GROUP BY 1,2,3,5,6,7,8,9
  /* -------------------------------------------------------------
  --Insert data : Postpaid activation sub B2C
  ----------------------------------------------------------------*/
-INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
 ,METRIC_CD
 ,METRIC_NAME
@@ -624,7 +622,7 @@ GROUP BY 1,2,3,5,6,7,8,9
  /* -------------------------------------------------------------
  --Insert data : Postpaid Churn Sub B2C
  ----------------------------------------------------------------*/
-INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
 ,METRIC_CD
 ,METRIC_NAME
@@ -655,7 +653,7 @@ GROUP BY 1,2,3,5,6,7,8,9
  /* -------------------------------------------------------------
  --Insert data : Postpaid Net Add B2C
  ----------------------------------------------------------------*/
-INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
 ,METRIC_CD
 ,METRIC_NAME
@@ -687,7 +685,7 @@ GROUP BY 1,2,3,5,6,7,8,9
  /* -------------------------------------------------------------
  --Insert data : Postpaid Active Subs B2C
  ----------------------------------------------------------------*/
-INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
 ,METRIC_CD
 ,METRIC_NAME
@@ -718,7 +716,7 @@ GROUP BY 1,2,3,5,6,7,8,9
  /* -------------------------------------------------------------
  --Insert data : Postpaid activation sub B2B
  ----------------------------------------------------------------*/
-INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
 ,METRIC_CD
 ,METRIC_NAME
@@ -749,7 +747,7 @@ GROUP BY 1,2,3,5,6,7,8,9
  /* -------------------------------------------------------------
  --Insert data : Postpaid Churn Sub B2B
  ----------------------------------------------------------------*/
-INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
 ,METRIC_CD
 ,METRIC_NAME
@@ -779,7 +777,7 @@ GROUP BY 1,2,3,5,6,7,8,9
  /* -------------------------------------------------------------
  --Insert data : Postpaid Net Add B2B
  ----------------------------------------------------------------*/
-INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
 ,METRIC_CD
 ,METRIC_NAME
@@ -811,7 +809,7 @@ GROUP BY 1,2,3,5,6,7,8,9
  /* -------------------------------------------------------------
  --Insert data : Postpaid Active Sub B2B
  ----------------------------------------------------------------*/
-INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
 ,METRIC_CD
 ,METRIC_NAME
@@ -843,7 +841,7 @@ GROUP BY 1,2,3,5,6,7,8,9
  /* -------------------------------------------------------------
  --Insert data : Prepay Net Add
  ----------------------------------------------------------------*/ 
-INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
 ,METRIC_CD
 ,METRIC_NAME
@@ -875,7 +873,7 @@ GROUP BY 1,2,3,5,6,7,8,9
  /* -------------------------------------------------------------
  --Insert data : Prepay Usage Subs
  ----------------------------------------------------------------*/
-INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
 ,METRIC_CD
 ,METRIC_NAME
@@ -905,7 +903,7 @@ GROUP BY 1,2,3,5,6,7,8,9
  /* -------------------------------------------------------------
  --Insert data : Postpaid Revenue
  ----------------------------------------------------------------*/
-INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
 ,METRIC_CD
 ,METRIC_NAME
@@ -934,7 +932,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /*-------------------------------------------------------------
  --Insert data : Postpaid New Revenue
  ----------------------------------------------------------------*/
-INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
 ,METRIC_CD
 ,METRIC_NAME
@@ -964,7 +962,7 @@ GROUP BY 1,2,3,5,6,7,8,9
  /* -------------------------------------------------------------
  --Insert data : Postpaid Existing Revenue
  ----------------------------------------------------------------*/
-INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
 ,METRIC_CD
 ,METRIC_NAME
@@ -994,7 +992,7 @@ GROUP BY 1,2,3,5,6,7,8,9
  /* -------------------------------------------------------------
  --Insert data : Postpaid Revenue B2C
  ----------------------------------------------------------------*/
-INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
 ,METRIC_CD
 ,METRIC_NAME
@@ -1024,7 +1022,7 @@ GROUP BY 1,2,3,5,6,7,8,9
  /* -------------------------------------------------------------
  --Insert data : Postpaid Revenue B2B
  ----------------------------------------------------------------*/
-INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
 ,METRIC_CD
 ,METRIC_NAME
@@ -1215,7 +1213,7 @@ FROM TEMP_PREV_MTD_NATION;
  /* -------------------------------------------------------------
  --Insert data : Prepay Churn Rate
  ----------------------------------------------------------------*/ 
-INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
 ,METRIC_CD
 ,METRIC_NAME
@@ -1245,7 +1243,7 @@ GROUP BY 1,2,3,5,6,7,8,9
  /* -------------------------------------------------------------
  --Insert data : Prepay Churn Rate
  ----------------------------------------------------------------*/ 
-INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
 ,METRIC_CD
 ,METRIC_NAME
@@ -1275,7 +1273,7 @@ GROUP BY 1,2,3,5,6,7,8,9
  /* -------------------------------------------------------------
  --Insert data : Prepay Churn Rate
  ----------------------------------------------------------------*/ 
-INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
 ,METRIC_CD
 ,METRIC_NAME
@@ -1308,7 +1306,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Prepaid Inflow M1 : DTAC
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -1337,7 +1335,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Prepaid Inflow M1 : DTAC : Branded Retail
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -1367,7 +1365,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Prepaid Inflow M1 : DTAC : Direct Sales
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -1397,7 +1395,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Prepaid Inflow M1 : DTAC : Key Account
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -1427,7 +1425,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Prepaid Inflow M1 : DTAC : Modern Trade
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -1457,7 +1455,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Prepaid Inflow M1 : DTAC : Others
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -1487,7 +1485,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Prepaid Inflow M1 : DTAC : Retail Sales
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -1517,7 +1515,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Prepaid Inflow M1 : DTAC : Wholesales
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -1548,7 +1546,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Prepaid Inflow M2 : DTAC
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -1577,7 +1575,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Prepaid Inflow M2 : DTAC : Branded Retail
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -1607,7 +1605,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Prepaid Inflow M2 : DTAC : Direct Sales
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -1637,7 +1635,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Prepaid Inflow M2 : DTAC : Key Account
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -1667,7 +1665,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Prepaid Inflow M2 : DTAC : Modern Trade
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -1697,7 +1695,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Prepaid Inflow M2 : DTAC : Others
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -1727,7 +1725,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Prepaid Inflow M2 : DTAC : Retail Sales
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -1757,7 +1755,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Prepaid Inflow M2 : DTAC : Wholesales
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -1846,7 +1844,7 @@ GROUP BY 1,2,3
 /* -------------------------------------------------------------
  --Insert data : Prepaid Gross Add : DTAC : Branded Retail
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -1875,7 +1873,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Prepaid Gross Add : DTAC : Direct Sales
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -1904,7 +1902,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Prepaid Gross Add : DTAC : Key Account
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -1933,7 +1931,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Prepaid Gross Add : DTAC : Modern Trade
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -1962,7 +1960,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Prepaid Gross Add : DTAC : Others
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -1991,7 +1989,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Prepaid Gross Add : DTAC : Retail Sales
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -2020,7 +2018,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Prepaid Gross Add : DTAC : Wholesales
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -2049,7 +2047,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Postpaid Gross Add : DTAC : B2B
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -2078,7 +2076,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Postpaid Gross Add : DTAC : Branded Retail
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -2107,7 +2105,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Postpaid Gross Add : DTAC : Contact Center
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -2136,7 +2134,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Postpaid Gross Add : DTAC : Direct Sales
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -2165,7 +2163,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Postpaid Gross Add : DTAC : Key Account
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -2194,7 +2192,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Postpaid Gross Add : DTAC : Modern Trade
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -2223,7 +2221,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Postpaid Gross Add : DTAC : Others
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -2252,7 +2250,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Postpaid Gross Add : DTAC : Own Digital
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -2281,7 +2279,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Postpaid Gross Add : DTAC : Retail Sales
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -2310,7 +2308,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Prepaid Activation Subs : Thai Mass : DTAC
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -2339,7 +2337,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Prepaid Activation Subs : AEC/Migrants : DTAC
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -2368,7 +2366,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Prepaid Activation Subs : Tourists (IN + OUT) : DTAC
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -2397,7 +2395,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Total Monthly Fee (Main + Topping) : DTAC
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -2425,7 +2423,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Total Monthly Fee (Main + Topping) : DTAC
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -2453,7 +2451,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Total Monthly Fee (Main + Topping) : DTAC
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -2482,7 +2480,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Total Monthly Fee (Main + Topping) : DTAC
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -2511,7 +2509,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : SIM Only (Incd MNP) : DTAC
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -2539,7 +2537,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : With Device (Incd MNP) : DTAC
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -2567,7 +2565,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Pre to Post : DTAC
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -2595,7 +2593,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : MNP : DTAC
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -2623,7 +2621,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : SIM Only (Excld MNP) B2C : DTAC
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -2651,7 +2649,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : With Device (Excld MNP) B2C : DTAC
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -2679,7 +2677,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Pre to Post B2C : DTAC
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -2707,7 +2705,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : MNP B2C : DTAC
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -2776,7 +2774,7 @@ GROUP BY 1,2 ;
 /* -------------------------------------------------------------
  --Insert data : Postpaid Inflow M1 : DTAC
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -2804,7 +2802,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Postpaid Inflow M1 : DTAC : B2B
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -2833,7 +2831,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Postpaid Inflow M1 : DTAC : Branded Retail
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -2862,7 +2860,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Postpaid Inflow M1 : DTAC : Contact Center
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -2891,7 +2889,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Postpaid Inflow M1 : DTAC : Direct Sales
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -2920,7 +2918,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Postpaid Inflow M1 : DTAC : Key Account
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -2949,7 +2947,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Postpaid Inflow M1 : DTAC : Modern Trade
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -2978,7 +2976,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Postpaid Inflow M1 : DTAC : Others
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -3007,7 +3005,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Postpaid Inflow M1 : DTAC : Own Digital
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -3036,7 +3034,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Postpaid Inflow M1 : DTAC : Retail Sales
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -3065,7 +3063,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Prepaid Churn Denominator
  ----------------------------------------------------------------*/ 
-INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
 ,METRIC_CD
 ,METRIC_NAME
@@ -3093,7 +3091,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Postpaid Churn Subs Voluntary B2C : DTAC
  ----------------------------------------------------------------*/
-INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
 ,METRIC_CD
 ,METRIC_NAME
@@ -3122,7 +3120,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Postpaid Churn Subs Voluntary B2B : DTAC
  ----------------------------------------------------------------*/
-INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
 ,METRIC_CD
 ,METRIC_NAME
@@ -3151,7 +3149,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Postpaid Churn Subs Involuntary B2C : DTAC
  ----------------------------------------------------------------*/
-INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
 ,METRIC_CD
 ,METRIC_NAME
@@ -3180,7 +3178,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Postpaid Churn Subs Involuntary B2B : DTAC
  ----------------------------------------------------------------*/
-INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
 ,METRIC_CD
 ,METRIC_NAME
@@ -3209,7 +3207,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Postpaid Churn Denominator : B2C : DTAC
  ----------------------------------------------------------------*/ 
-INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
 ,METRIC_CD
 ,METRIC_NAME
@@ -3237,7 +3235,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Postpaid Churn Denominator : B2B : DTAC
  ----------------------------------------------------------------*/ 
-INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
 ,METRIC_CD
 ,METRIC_NAME
@@ -3265,7 +3263,7 @@ GROUP BY 1,2,3,5,6,7,8,9
 /* -------------------------------------------------------------
  --Insert data : Total Inflow M1 : DTAC
  ----------------------------------------------------------------*/
- INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+ INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION  (
 TM_KEY_DAY
  ,METRIC_CD
  ,METRIC_NAME
@@ -3286,7 +3284,274 @@ SELECT
    ,AREA_CD
    ,AREA_DESC
    ,AREA_TYPE
-FROM ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION
+FROM ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION 
 WHERE METRIC_NAME IN ('Prepaid Inflow M1 : DTAC' , 'Postpaid Inflow M1 : DTAC')
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+/*--------------------
+----- 60 DPD ------
+-----------------*/
+
+
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+TM_KEY_DAY
+,METRIC_CD
+,METRIC_NAME
+,METRIC_VALUE
+,COMP_CD
+,VERSION
+,AREA_CD
+,AREA_DESC
+,AREA_TYPE
+)
+SELECT 	DT AS TM_KEY_DAY
+      ,'DB2S010601' AS METRIC_CD
+      ,'Postpaid 60DPD B2C : DTAC' AS METRIC_NAME
+      ,COUNT(*) AS METRIC_VALUE
+      ,'DTAC' AS COMP_CD
+      ,'A' AS VERSION
+       ,'P' AS AREA_CD
+       ,'Nationwide'  AS AREA_DESC
+       ,'P' AS AREA_TYP
+FROM DTPVTA.SNP_DAIL_SUBR_PROFL AS A   
+WHERE SBSCRPN_CLASS_CD NOT IN ('V', 'S')
+AND A.CCB_STAT_CD IN ('A', 'S')
+AND A.ACCT_TYPE_CD = 1     
+AND A.ACCT_CLASS_CD = 'I'
+AND A.ACTV_CITRINE_FLG = 'Y'
+AND DT  BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+TM_KEY_DAY
+,METRIC_CD
+,METRIC_NAME
+,METRIC_VALUE
+,COMP_CD
+,VERSION
+,AREA_CD
+,AREA_DESC
+,AREA_TYPE
+)
+SELECT 	DT AS TM_KEY_DAY
+      ,'DB2S020601' AS METRIC_CD
+      ,'Postpaid 60DPD B2B : DTAC' AS METRIC_NAME
+      ,COUNT(*) AS METRIC_VALUE
+      ,'DTAC' AS COMP_CD
+      ,'A' AS VERSION
+       ,'P' AS AREA_CD
+       ,'Nationwide'  AS AREA_DESC
+       ,'P' AS AREA_TYP
+FROM DTPVTA.SNP_DAIL_SUBR_PROFL AS A   
+WHERE SBSCRPN_CLASS_CD NOT IN ('V', 'S')
+AND A.CCB_STAT_CD IN ('A', 'S')
+AND A.ACCT_TYPE_CD = 1     
+AND A.ACCT_CLASS_CD IN ('S','C')
+AND A.ACTV_CITRINE_FLG = 'Y'
+AND DT  BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+TM_KEY_DAY
+,METRIC_CD
+,METRIC_NAME
+,METRIC_VALUE
+,COMP_CD
+,VERSION
+,AREA_CD
+,AREA_DESC
+,AREA_TYPE
+)
+SELECT 	DT AS TM_KEY_DAY
+      ,'DB2S020602' AS METRIC_CD
+      ,'Postpaid SubBase B2B : DTAC' AS METRIC_NAME
+      ,COUNT(*) AS METRIC_VALUE
+      ,'DTAC' AS COMP_CD
+      ,'A' AS VERSION
+       ,'P' AS AREA_CD
+       ,'Nationwide'  AS AREA_DESC
+       ,'P' AS AREA_TYP
+FROM DTPVTA.SNP_DAIL_SUBR_PROFL AS A   
+WHERE SBSCRPN_CLASS_CD NOT IN ('V', 'S')
+AND A.CCB_STAT_CD IN ('A', 'S')
+AND A.ACCT_TYPE_CD = 1     
+AND A.ACCT_CLASS_CD IN ('S','C')
+AND DT  BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+TM_KEY_DAY
+,METRIC_CD
+,METRIC_NAME
+,METRIC_VALUE
+,COMP_CD
+,VERSION
+,AREA_CD
+,AREA_DESC
+,AREA_TYPE
+)
+SELECT 	DT AS TM_KEY_DAY
+      ,'DB2S020601X' AS METRIC_CD
+      ,'Postpaid 60DPD (Exclude M2M) B2B : DTAC' AS METRIC_NAME
+      ,COUNT(*) AS METRIC_VALUE
+      ,'DTAC' AS COMP_CD
+      ,'A' AS VERSION
+       ,'P' AS AREA_CD
+       ,'Nationwide'  AS AREA_DESC
+       ,'P' AS AREA_TYP
+FROM DTPVTA.SNP_DAIL_SUBR_PROFL AS A   
+WHERE SBSCRPN_CLASS_CD NOT IN ('V', 'S')
+AND A.CCB_STAT_CD IN ('A', 'S')
+AND A.ACCT_TYPE_CD = 1     
+AND A.ACCT_CLASS_CD IN ('S','C')
+AND A.ACTV_CITRINE_FLG = 'Y'
+AND A.M2M_FLAG = 'N'
+AND DT  BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+TM_KEY_DAY
+,METRIC_CD
+,METRIC_NAME
+,METRIC_VALUE
+,COMP_CD
+,VERSION
+,AREA_CD
+,AREA_DESC
+,AREA_TYPE
+)
+SELECT 	DT AS TM_KEY_DAY
+      ,'DB2S020602X' AS METRIC_CD
+      ,'Postpaid SubBase (Exclude M2M) B2B : DTAC' AS METRIC_NAME
+      ,COUNT(*) AS METRIC_VALUE
+      ,'DTAC' AS COMP_CD
+      ,'A' AS VERSION
+       ,'P' AS AREA_CD
+       ,'Nationwide'  AS AREA_DESC
+       ,'P' AS AREA_TYP
+FROM DTPVTA.SNP_DAIL_SUBR_PROFL AS A   
+WHERE SBSCRPN_CLASS_CD NOT IN ('V', 'S')
+AND A.CCB_STAT_CD IN ('A', 'S')
+AND A.ACCT_TYPE_CD = 1     
+AND A.ACCT_CLASS_CD IN ('S','C')
+AND A.M2M_FLAG = 'N'
+AND DT  BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+TM_KEY_DAY
+,METRIC_CD
+,METRIC_NAME
+,METRIC_VALUE
+,COMP_CD
+,VERSION
+,AREA_CD
+,AREA_DESC
+,AREA_TYPE
+) 
+SELECT 	DT AS TM_KEY_DAY
+      ,'DB2S010602' AS METRIC_CD
+      ,'Postpaid SubBase B2C : DTAC' AS METRIC_NAME
+      ,COUNT(*) AS METRIC_VALUE
+      ,'DTAC' AS COMP_CD
+      ,'A' AS VERSION
+       ,'P' AS AREA_CD
+       ,'Nationwide'  AS AREA_DESC
+       ,'P' AS AREA_TYP
+FROM DTPVTA.SNP_DAIL_SUBR_PROFL AS A   
+WHERE SBSCRPN_CLASS_CD NOT IN ('V', 'S')
+AND A.CCB_STAT_CD IN ('A', 'S')
+AND A.ACCT_TYPE_CD = 1     
+AND A.ACCT_CLASS_CD = 'I'
+AND  DT  BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+TM_KEY_DAY
+,METRIC_CD
+,METRIC_NAME
+,METRIC_VALUE
+,COMP_CD
+,VERSION
+,AREA_CD
+,AREA_DESC
+,AREA_TYPE
+)
+SELECT 	DAY_ID AS TM_KEY_DAY
+       ,'DB2S020101' AS METRIC_CD
+       ,'Postpaid Gross Add (Exclude M2M) B2B : DTAC' AS METRIC_NAME
+       ,SUM(IFNULL(PO_GA,0)) AS METRIC_VALUE
+       ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,'P' AS AREA_CD
+       ,'Nationwide'  AS AREA_DESC
+       ,'P' AS AREA_TYP
+FROM TEMP_CURRENT_PX_GA_CHNL_NATION
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND CHANNEL IN ('i) SME', 'j) Corp','FOFO')
+and CHANNEL NOT IN ('k) Corp M2M')
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+TM_KEY_DAY
+,METRIC_CD
+,METRIC_NAME
+,METRIC_VALUE
+,COMP_CD
+,VERSION
+,AREA_CD
+,AREA_DESC
+,AREA_TYPE
+)
+SELECT 	DAY_ID AS TM_KEY_DAY
+      ,'DB2S020201X' AS METRIC_CD
+      ,'Postpaid Churn (Exclude M2M) : DTAC'	AS METRIC_NAME
+      ,SUM(IFNULL(PO_CHRN_CLSE_NSUBR,0) + IFNULL(PO_CHRN_FRCE_NSUBR,0) + IFNULL(PO_CHRN_PORT_OUT_NSUBR,0) + IFNULL(PO_CHRN_PO2PP_NSUBR,0)) AS METRIC_VALUE
+      ,'DTAC' AS COMP_CD
+      ,'A' AS VERSION
+       ,'P' AS AREA_CD
+       ,'Nationwide'  AS AREA_DESC
+       ,'P' AS AREA_TYP
+FROM ${DB_AGG}.DAIL_CTRN_PX_ACTV
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND M2M_FLAG = 'N'
+GROUP BY 1,2,3,5,6,7,8,9
+;
+
+INSERT INTO ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION (
+TM_KEY_DAY
+,METRIC_CD
+,METRIC_NAME
+,METRIC_VALUE
+,COMP_CD
+,VERSION
+,AREA_CD
+,AREA_DESC
+,AREA_TYPE
+)
+SELECT 	DAY_ID AS TM_KEY_DAY
+      ,'DB2S020301' AS METRIC_CD
+      ,'Postpaid Net Add (Exclude M2M) B2B : DTAC' AS METRIC_NAME
+      ,SUM((IFNULL(PO_GA_SALE_NSUBR,0) + IFNULL(PO_GA_PORT_IN_NSUBR,0) + IFNULL(PO_GA_PP2PO_NSUBR,0))
+	     - (IFNULL(PO_CHRN_CLSE_NSUBR,0) + IFNULL(PO_CHRN_FRCE_NSUBR,0) + IFNULL(PO_CHRN_PORT_OUT_NSUBR,0) + IFNULL(PO_CHRN_PO2PP_NSUBR,0))) AS METRIC_VALUE
+      ,'DTAC' AS COMP_CD
+      ,'A' AS VERSION
+       ,'P' AS AREA_CD
+       ,'Nationwide'  AS AREA_DESC
+       ,'P' AS AREA_TYP
+FROM ${DB_AGG}.DAIL_CTRN_PX_ACTV
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND ACCT_CLASS_CD IN ('S','C')
+AND M2M_FLAG = 'N'
 GROUP BY 1,2,3,5,6,7,8,9
 ;
