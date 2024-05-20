@@ -1,12 +1,7 @@
 from pyspark import SparkContext, SparkConf
-from pyspark.sql.session import SparkSession
-from pyspark.sql.types import DoubleType
-from pyspark.sql.functions import *
 from pyspark.sql import *
-from pyspark import sql
 import sys
 import os
-
 
 
 spark = SparkSession.builder \
@@ -29,10 +24,10 @@ query = """
  
 df_clmMaster = spark.read.format('jdbc') \
     .option('driver', 'oracle.jdbc.OracleDriver') \
-    .option('url','jdbc:oracle:thin:@//10.94.154.210:1530/TDWPRD') \
+    .option('url',dmturl) \
     .option('dbtable',query) \
-    .option('user','TEDWBI1APPR') \
-    .option('password','Bor!Mar#062020') \
+    .option('user',dmtuser) \
+    .option('password',dmtpass) \
     .option("partitionColumn", "PARTITION_COL") \
     .option("lowerBound", "0") \
     .option("upperBound", "9") \

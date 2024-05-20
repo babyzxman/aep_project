@@ -26,7 +26,12 @@ echo "DATA_DATE=$DATA_DATE"
 #### -- Run Transform
 echo "OLAP_MASTER_CONTROL=${SPARK_MASTER_CONTROL}"
 
-. ${SPARK_MASTER_CONTROL} ${PROCESS_NAME}.cfg "${DATA_DATE}"
+#. ${SPARK_MASTER_CONTROL} ${PROCESS_NAME}.cfg "${DATA_DATE}"
+. /gfs_landing1/dtac/OLAP/spark_engine_test/SPARK_Master_Control.ksh ${PROCESS_NAME}.cfg "${DATA_DATE}"
 
-
-
+#spark-submit --master yarn \
+#--deploy-mode cluster \
+#--num-executors 10 \
+#--executor-cores 2 \
+#--jars '/gfs_landing1/dtac/oracle/ojdbc8.jar,/gfs_landing1/dtac/spark/lib/vertica-jdbc-9.2.1-0.jar,/gfs_landing1/dtac/spark/lib/vertica-spark2.1_scala2.11.jar' \
+#/gfs_landing1/dtac/OLAP/script/transform/Transform_OLAP_ORA2VCDM_ORA2VCDM_TRU_DIM_CLM_MASTER_001.py

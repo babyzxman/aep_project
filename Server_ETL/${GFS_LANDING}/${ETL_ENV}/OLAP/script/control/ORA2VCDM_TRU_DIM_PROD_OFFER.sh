@@ -26,7 +26,6 @@ echo "DATA_DATE=$DATA_DATE"
 #### -- Run Transform
 echo "OLAP_MASTER_CONTROL=${SPARK_MASTER_CONTROL}"
 
-. ${SPARK_MASTER_CONTROL} ${PROCESS_NAME}.cfg "${DATA_DATE}"
+#. ${SPARK_MASTER_CONTROL} ${PROCESS_NAME}.cfg "${DATA_DATE}"
 
-
-
+. /gfs_landing1/dtac/OLAP/spark_engine_test/SPARK_Master_Control.ksh ${PROCESS_NAME}.cfg "${DATA_DATE}"
