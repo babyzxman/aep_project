@@ -1,38 +1,38 @@
 from pyspark import SparkContext, SparkConf
-from pyspark.sql.session import SparkSession
-from pyspark.sql.types import DoubleType
-from pyspark.sql.functions import *
 from pyspark.sql import *
-from pyspark import sql
 import sys
 import os
 
+sys.path.append('/gfs_landing1/dtac/OLAP/spark_engine_test/utils')
+import connectionS3
 
-
-spark = SparkSession.builder \
-    .appName("oracle2s3") \
+spark=SparkSession.builder \
+    .appName("ORACLE2S3") \
     .config("spark.hadoop.fs.s3a.impl", "org.apache.hadoop.fs.s3a.S3AFileSystem") \
     .config("spark.hadoop.fs.s3a.path.style.access","true") \
-    .config("spark.hadoop.fs.s3a.access.key", "FS5RZIGMH94EHAKJ2TILHR2U102SJFESFS0KWAT6FHMHH6QQHT1S2PUI55TH5TOTXDQ0Q77QF3YS59XWYPHL7A4HN7CH24SDS0L") \
-    .config("spark.hadoop.fs.s3a.secret.key", "V33AKYBDDT90BJVOUBK") \
-	.config("spark.hadoop.fs.s3a.endpoint", "https://dataagora.dtacnetwork.co.th:9000") \
+    .config("spark.hadoop.fs.s3a.access.key",os.environ.get("ACCESS_KEY")) \
+    .config("spark.hadoop.fs.s3a.secret.key",os.environ.get("SECRET_KEY")) \
+    .config("spark.hadoop.fs.s3a.endpoint", "https://dataagora.dtacnetwork.co.th:9000") \
     .getOrCreate()
-	 
 
-query = """
+#dt= sys.argv[0]
+from connection import dmtuser,dmtpass,dmturl
+###################################
+
+query_com = """
         (
-        select subs.*  
-        from (SELECT /*+ parallel(2) */ MOD(COALESCE(CUST_KEY,0),9)  AS PARTITION_COL, t1.* from COMMONAPPO.DIM_CUST t1) subs
+        select subQ.*  
+        from (SELECT /*+ parallel(2) */ MOD(COALESCE(CUST_KEY,0),9)  AS PARTITION_COL, t1.* from COMMONAPPO.DIM_CUST t1) subQ
         ) oracle_table
 """
 
  
-df_fct = spark.read.format('jdbc') \
+df_com = spark.read.format('jdbc') \
     .option('driver', 'oracle.jdbc.OracleDriver') \
-    .option('url','jdbc:oracle:thin:@//10.94.154.210:1521/TDMDBPR') \
+    .option('url',dmturl) \
     .option('dbtable',query) \
-    .option('user','TEDWBI1APPR') \
-    .option('password','WSR4Kr96aG8Q#2Cq7bPt') \
+    .option('user',dmtuser) \
+    .option('password',dmtpass) \
     .option("partitionColumn", "PARTITION_COL") \
     .option("lowerBound", "0") \
     .option("upperBound", "9") \
@@ -40,9 +40,31 @@ df_fct = spark.read.format('jdbc') \
     .option("fetchsize", 100000) \
     .load()
 
- 
-# df_fct.write.mode("overwrite").format("parquet").save("s3a://datamart-landing1/SRC_DB/TDMDBPR/COMMONAPPO/TRU_DIM_CUST")
-df_fct.repartition(400) \
+#query_acs = """
+#        (
+#        select subQ.*  
+#        from (SELECT /*+ parallel(2) */ MOD(COALESCE(CUST_KEY,0),9)  AS PARTITION_COL2, t1.CUST_KEY,,rawtohex(standard_hash(concat(concat('240079#DataMonetiz@tion',lower(IDNT_NBR)),utl_raw.cast_to_varchar2(utl_encode.base64_encode(utl_raw.cast_to_raw(lower(IDNT_NBR))) )) ,'SHA256')) AS HASH_IDNT_NBR from TEDWACSAPPO.DIM_CUST t1) subQ
+#        ) oracle_table
+#"""
+# 
+#df_acs = spark.read.format('jdbc') \
+#    .option('driver', 'oracle.jdbc.OracleDriver') \
+#    .option('url','jdbc:oracle:thin:@//10.94.154.210:1530/TDWPRD') \
+#    .option('dbtable',query_acs) \
+#    .option('user','TEDWBI1APPR') \
+#    .option('password','Bor!Mar#062020') \
+#    .option("partitionColumn", "PARTITION_COL2") \
+#    .option("lowerBound", "0") \
+#    .option("upperBound", "9") \
+#    .option("numPartitions", "10") \
+#    .option("fetchsize", 100000) \
+#    .load()
+#    
+## Perform a join operation
+#joined_df = df_acs.join(df_com,'CUST_KEY','inner')
+#df_custtrue = joined_df.select('PARTITION_COL',df_acs.CUST_KEY,'CUST_ID','CUST_NBR','CUST_TYP_CD','RLTN_CUST_KEY','CUST_CTGRY','GD','BLK_LIST','BLK_STAT','BILL_CYCLE','IDNT_NBR','IDNT_TYP','IDNT_EXP_DATE','BRTH_DATE','CUST_TITLE','CUST_FULL_NAME','CUST_STAT','GNDR','MRTL','TRUE_CARD_NO','TRUE_CARD_STAT','TRUE_CARD_EXP_DT','TRUE_CARD_UPD_DT','CORP_CUST_ID','BUS_ID','SGMNT','BU','ADDR_KEY','START_DT','END_DT','PPN_TM','UPD_TM','AE_EMP_CD','AE_EMP_NM','SYN_DATE','CUST_SIZE','IDNT_TYP_CD','CORP_CUST_GD','CUST_NATION','CUST_ANNL_INCM','SRC_TYP','HASH_IDNT_NBR')   
+
+df_com.repartition(400) \
         .write.mode("overwrite") \
         .option("compression", "snappy") \
         .parquet("s3a://datamart-landing1/SRC_DB/TDMDBPR/COMMONAPPO/TRU_DIM_CUST")

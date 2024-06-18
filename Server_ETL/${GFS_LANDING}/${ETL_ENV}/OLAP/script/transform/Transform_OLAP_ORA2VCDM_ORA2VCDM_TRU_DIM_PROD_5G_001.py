@@ -1,12 +1,7 @@
 from pyspark import SparkContext, SparkConf
-from pyspark.sql.session import SparkSession
-from pyspark.sql.types import DoubleType
-from pyspark.sql.functions import *
 from pyspark.sql import *
-from pyspark import sql
 import sys
 import os
-
 
 
 spark = SparkSession.builder \
@@ -28,10 +23,10 @@ query = """
 
 df_fct = spark.read.format('jdbc') \
     .option('driver', 'oracle.jdbc.OracleDriver') \
-    .option('url','jdbc:oracle:thin:@//10.94.154.210:1521/TDMDBPR') \
+    .option('url',dmturl) \
     .option('dbtable',query) \
-    .option('user','TEDWBI1APPR') \
-    .option('password','WSR4Kr96aG8Q#2Cq7bPt') \
+    .option('user',dmtuser) \
+    .option('password',dmtpass) \
     .option("partitionColumn", "PARTITION_COL") \
     .option("lowerBound", "0") \
     .option("upperBound", "9") \
@@ -40,7 +35,6 @@ df_fct = spark.read.format('jdbc') \
     .load()
 
  
-# df_fct.write.mode("overwrite").format("parquet").save("s3a://datamart-landing1/SRC_DB/TDMDBPR/COMMONAPPO/TRU_DIM_PROD_5G")
 df_fct.repartition(400) \
         .write.mode("overwrite") \
         .option("compression", "snappy") \
