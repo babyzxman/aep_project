@@ -9,33 +9,36 @@
 ## Date Created   : 08-03-2024
 ###########################################################################################
 . ${HOME}/setpath.sh
-. ${PATH_OLAP_CONFIG}/Ebiz_OLAP_Global_Environment.ksh
-. ${PATH_ENGINE}/Ebiz_OLAP_Helper_Function.ksh
+#. ${PATH_OLAP_CONFIG}/Ebiz_OLAP_Global_Environment.ksh
+. ${PATH_OLAP_CONFIG}/Ebiz_OLAP_VCDM_Global_Environment.ksh
+#. ${PATH_ENGINE}/Ebiz_OLAP_Helper_Function.ksh
+. ${PATH_ENGINE}/Ebiz_OLAP_VCDM_Helper_Function.ksh
 
+cd ${PATH_OLAP_CONTROL}
+
+#export VSQL_USER='aepvuser'
 export DATA_DATE="$1"
 export PROCESS_NAME=$(basename ${0%.*})
-export AREA="ORA2VCDM"
+export AREA=${PROCESS_AREA[35]}
+export OLAP_VCDM_MASTER_CONTROL="${PATH_OLAP_PROJECT}/engine/Ebiz_OLAP_VCDM_Master_Control.ksh"																							   
+
+echo "DATA_DATE=${DATA_DATE}"
+echo "AREA=${AREA}"
+echo "PROCESS_NAME=${PROCESS_NAME}"
 
 if [[ "${DATA_DATE}" == "" ]]
 then
    DATA_DATE=$(date -d "- 1 day" +'%Y%m%d')
 fi
 
-echo "DATA_DATE=$DATA_DATE"
+echo "DATA_DATE2=${DATA_DATE}"
+## -- Run Transform
+#echo "OLAP_MASTER_CONTROL=${OLAP_MASTER_CONTROL}"
+echo "OLAP_VCDM_MASTER_CONTROL=${OLAP_VCDM_MASTER_CONTROL}"
+#. ${OLAP_MASTER_CONTROL} ${PROCESS_NAME}.cfg "${DATA_DATE}"
+. ${OLAP_VCDM_MASTER_CONTROL} ${PROCESS_NAME}.cfg "${DATA_DATE}"																
 
-#### -- Run Transform
-#echo "OLAP_MASTER_CONTROL=${SPARK_MASTER_CONTROL}"
+## -- Reconcile Data
+#Func_Run_Validate "${AREA}" "${PROCESS_NAME}" "Post" "${PostValdFlag}" "${DATA_DATE}"
 
-#. ${SPARK_MASTER_CONTROL} ${PROCESS_NAME}.cfg "${DATA_DATE}"
-
-
-spark-submit --master yarn \
---deploy-mode client \
- --num-executors 5  \
---executor-memory 10g \
---executor-cores 2 \
---jars '/landing1/dtac-dev/oracle/ojdbc8.jar,/landing1/dtac-dev/vertica/SparkConnector/lib/vertica-jdbc-12.0.4-0.jar,/landing1/dtac-dev/vertica/SparkConnector/lib/vertica-spark2.1_scala2.11.jar' \
---conf spark.yarn.maxAppAttempts=1 \
---conf spark.sql.broadcastTimeout=900 \
-/landing1/dtac-dev/OLAP/script/transform/Transform_OLAP_ORA2VCDM_ORA2VCDM_DIM_IDNT_MAPPING_001.py /landing1/dtac-dev/OLAP/config/Ebiz_OLAP_Global_Environment.ksh
-
+## -- END SCRIPT
