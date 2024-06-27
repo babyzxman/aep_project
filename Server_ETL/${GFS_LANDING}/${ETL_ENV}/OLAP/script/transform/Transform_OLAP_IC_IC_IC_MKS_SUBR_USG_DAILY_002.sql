@@ -18,7 +18,8 @@
 #  Change History:
 #  Version   Changed By              Date                    Descriptions
 #  ---------------------------------------------------------------------
-#  1.0     Kanokwan R.            2023-06-02         Initial Version
+#  1.0       Kanokwan R.           2023-06-02         Initial Version
+#  2.0       Naruebej H.           2024-05-15         dash_fb_mktshare_locn Project
 #  ---------------------------------------------------------------------
 ########################################################################*/
 --------------
@@ -29,7 +30,7 @@ CREATE EXTERNAL TABLE ${DB_STAGE}.TEMP_MKS_T_IC_SUBR_USG_IMP
 (
   DAY_ID VARCHAR(10),
   MSISDN VARCHAR(60),
-  AOU30D_FLG VARCHAR(10),
+  FIRST_SWON_DATE VARCHAR(30),
   SUBR_TYPE_NM VARCHAR(20),
   CONTACT_MSISDN VARCHAR(60),
   CONTACT_OPTR_NM VARCHAR(50),
@@ -46,7 +47,7 @@ DROP TABLE IF EXISTS ${DB_STAGE}.TEMP_MKS_T_IC_SUBR_USG;
 CREATE TABLE ${DB_STAGE}.TEMP_MKS_T_IC_SUBR_USG AS (
 SELECT TO_DATE(DAY_ID,'YYYYMMDD') AS DAY_ID
       ,MSISDN
-      ,AOU30D_FLG
+      ,FIRST_SWON_DATE::TIMESTAMP AS FIRST_SWON_DATE
       ,SUBR_TYPE_NM
       ,CONTACT_MSISDN
       ,CONTACT_OPTR_NM
@@ -92,7 +93,7 @@ DAY_ID
 ,SBSCRPN_ID
 ,SBSCRPN_START_DT
 ,SUBR_TYPE_NM
-,AOU30D_FLG
+,AOU_DAY
 ,SRC_FLG
 ,BUSINESS_DATE
 )
@@ -110,9 +111,9 @@ SELECT IC.DAY_ID
       ,IC.VC_INCM_NCALL
       ,NULL AS SUBR_ID
       ,NULL AS SBSCRPN_ID
-      ,NULL AS SBSCRPN_START_DT
+      ,FIRST_SWON_DATE AS SBSCRPN_START_DT
       ,SUBR_TYPE_NM
-      ,AOU30D_FLG
+      ,'${DATE_DATE}' - IC.FIRST_SWON_DATE::DATE + 1
       ,'T' AS SRC_FLG
       ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
 FROM  ${DB_STAGE}.TEMP_MKS_T_IC_SUBR_USG AS IC

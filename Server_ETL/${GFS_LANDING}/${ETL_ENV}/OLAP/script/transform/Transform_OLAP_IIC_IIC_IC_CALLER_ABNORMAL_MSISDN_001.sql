@@ -19,6 +19,7 @@
 #  Version   Changed By            Date               Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Kanokwan R.           2023-05-05         Initial Version
+#  2.0       Naruebej H.           2024-05-15         dash_fb_mktshare_locn Project
 ######################################################################## */
 
 SET MEM_LIMIT=10gb;

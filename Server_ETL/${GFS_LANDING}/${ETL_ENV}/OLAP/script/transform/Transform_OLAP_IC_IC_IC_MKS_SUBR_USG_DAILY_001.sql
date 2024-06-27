@@ -19,6 +19,7 @@
 #  Version   Changed By              Date                    Descriptions
 #  ---------------------------------------------------------------------
 #  1.0     Kanokwan R.            2023-05-22         Initial Version
+#  2.0     Naruebej H.            2024-05-15         dash_fb_mktshare_locn Project
 #  ---------------------------------------------------------------------
 ########################################################################*/
 --------------
@@ -75,6 +76,15 @@ WHERE LOCN.DT = '${DATE_DATE}'::DATE
 )
 SEGMENTED BY HASH(SUBR_ID) ALL NODES KSAFE 1;
 
+
+-- AOU_DAY 
+CREATE LOCAL TEMPORARY TABLE TEMP_FIRST_SWON ON COMMIT PRESERVE ROWS AS
+SELECT SUBR_ID
+      ,SBSCRPN_START_DT AS FIRST_SWON_DATE
+FROM ${DB_AGG}.SBSCRPN_LOGIC  
+LIMIT 1 OVER(PARTITION BY SUBR_ID ORDER BY SBSCRPN_START_DT ASC)
+SEGMENTED BY hash(SUBR_ID) ALL NODES KSAFE 1;
+
 -- --------------------------------------------------
 -- INSERT DATA INTO RTG_TABLE_NAME
 -- --------------------------------------------------
@@ -96,7 +106,7 @@ DAY_ID
 ,SBSCRPN_ID
 ,SBSCRPN_START_DT
 ,SUBR_TYPE_NM
-,AOU30D_FLG
+,AOU_DAY
 ,SRC_FLG
 ,BUSINESS_DATE
 )
@@ -116,10 +126,12 @@ SELECT TO_DATE(IC.NTWK_ACTY_START_DT,'YYYY-MM-DD') AS DAY_ID
       ,IC.SBSCRPN_ID
       ,IC.SBSCRPN_START_DT::TIMESTAMP AS SBSCRPN_START_DT
       ,IC.SUBR_TYPE_NM
-      ,'${DATE_DATE}' - IC.SBSCRPN_START_DT + 1
+      ,'${DATE_DATE}' - SWON.FIRST_SWON_DATE::DATE + 1
       ,'D' AS SRC_FLG
       ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
 FROM  ${DB_STAGE}.TEMP_MKS_D_IC_SUBR_USG AS IC
 LEFT  JOIN ${DB_STAGE}.TEMP_IC_SNP_DAIL_SUBR_LOCN AS LOCN
 ON    IC.SUBR_ID = LOCN.SUBR_ID
+LEFT  JOIN TEMP_FIRST_SWON AS SWON
+ON    IC.SUBR_ID = SWON.SUBR_ID
 ;
