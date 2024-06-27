@@ -1,0 +1,137 @@
+/*#######################################################################
+#  Project       :  DTAC - AEP
+#  Script        :  Transform_OLAP_IC_IC_DAIL_MKS_IC_LATEST_CALL_001.sql
+#  Team          :  BI
+#  --------------------------------------------------------------------
+#  Purpose       :  SQL Script to load T3 
+#  Target Table  :  DTPVTA.DAIL_MKS_IC_LATEST_CALL
+#  ---------------------------------------------------------------------
+#  DATABASE VARIABLES AND SUBSTITUTE VALUES
+#      ${DB_RUNNING}  =  VERTICA
+#      ${DB_STAGE}    =  DTPVTT
+#      ${DB_ODS}      =  DTPVTO
+#      ${DB_AGG}      =  DTPVTA
+#      ${DB_TRG}      =  DTPVTC
+#      ${DB_COMMON}   =  DTPVTC
+#      ${DB_BASE}     =  DTPVTB
+#  ---------------------------------------------------------------------
+#  Change History:
+#  Version   Changed By              Date                    Descriptions
+#  ---------------------------------------------------------------------
+#  1.0       Paradee L.            2023-06-20         Initial Version
+#  2.0       Naruebej H.           2024-05-15         dash_fb_mktshare_locn Project
+#  ---------------------------------------------------------------------
+########################################################################*/
+
+CREATE LOCAL TEMPORARY TABLE TEMP_IC_ABNORMAL_MSISDN ON COMMIT PRESERVE ROWS AS (
+SELECT  MSISDN, MAX(DAY_ID) DAY_ID
+FROM  ${DB_COMMON}.IC_MKS_ABNORMAL_MSISDN_DAILY
+GROUP BY 1
+--WHERE DAY_ID = '${DATE_DATE}'::DATE -1
+) UNSEGMENTED ALL NODES;
+
+CREATE LOCAL TEMPORARY TABLE TEMP_LATEST_IC_SUBR ON COMMIT PRESERVE ROWS AS (
+SELECT DISTINCT IC.MSISDN
+      ,IC.OPTR_NM
+      ,IC.CONTACT_MSISDN
+      ,IC.CONTACT_OPTR_NM
+      ,IC.DAY_ID
+FROM  ${DB_COMMON}.IC_MKS_SUBR_USG_DAILY AS IC
+LEFT  JOIN TEMP_IC_ABNORMAL_MSISDN AS AB
+ON    IC.MSISDN = AB.MSISDN
+AND   (IC.DAY_ID - AB.DAY_ID) <= 365
+WHERE IC.DAY_ID = '${DATE_DATE}'::DATE 
+AND   ZEROIFNULL(IC.VC_OUTG_NCALL) + ZEROIFNULL(IC.VC_OUTG_DURN_SEC) > 0   -- Outgoing
+AND   AB.MSISDN IS NULL
+);
+
+INSERT INTO TEMP_LATEST_IC_SUBR
+SELECT DISTINCT IC.MSISDN
+      ,IC.OPTR_NM
+      ,IC.CONTACT_MSISDN
+      ,IC.CONTACT_OPTR_NM
+      ,IC.DAY_ID
+FROM  ${DB_COMMON}.IC_MKS_SUBR_USG_DAILY AS IC
+LEFT  JOIN TEMP_IC_ABNORMAL_MSISDN AS AB
+ON    IC.CONTACT_MSISDN = AB.MSISDN
+AND   (IC.DAY_ID - AB.DAY_ID) <= 365
+WHERE IC.DAY_ID = '${DATE_DATE}'::DATE 
+AND   ZEROIFNULL(IC.VC_INCM_NCALL) + ZEROIFNULL(IC.VC_INCM_DURN_SEC) > 0   -- Incoming
+AND   AB.MSISDN IS NULL
+;
+
+CREATE LOCAL TEMPORARY TABLE TEMP_LATEST_IC_UNQ_SUBR ON COMMIT PRESERVE ROWS AS (
+SELECT DISTINCT MSISDN
+      ,OPTR_NM
+      ,DAY_ID
+FROM  TEMP_LATEST_IC_SUBR
+UNION
+SELECT DISTINCT CONTACT_MSISDN AS MSISDN
+      ,CONTACT_OPTR_NM AS OPTR_NM
+      ,DAY_ID
+FROM  TEMP_LATEST_IC_SUBR
+)
+SEGMENTED BY HASH(MSISDN, OPTR_NM) ALL NODES KSAFE 1;
+
+-- DROP TABLE IF EXISTS ${DB_STAGE}.TEMP_IC_LATEST_CALL_PREV;
+CREATE LOCAL TEMP TABLE TEMP_IC_LATEST_CALL_PREV 
+ ON COMMIT PRESERVE ROWS AS (
+SELECT MSISDN
+      ,OPTR_NM
+      ,FIRST_ACTIVE_DT
+      ,LAST_ACTIVE_DT
+FROM  ${DB_AGG}.DAIL_MKS_IC_LATEST_CALL
+WHERE DAY_ID = '${DATE_DATE}'::DATE -1
+)
+SEGMENTED BY HASH(MSISDN, OPTR_NM) ALL NODES KSAFE 1;
+
+-- Check Previous Data of ${DB_COMMON}.DAIL_MKS_IC_LATEST_CALL
+SELECT CASE WHEN dROW = 0 THEN THROW_ERROR('Failure 9999 : Data ' || '${DATE_DATE}'::DATE -1 || 'OF  ${DB_AGG}.DAIL_MKS_IC_LATEST_CALL not found.')
+            else 'Data OK' END infotxt
+FROM
+(
+SELECT COUNT(*) AS dROW
+FROM  TEMP_IC_LATEST_CALL_PREV
+) VLD;
+
+delete from ${DB_AGG}.DAIL_MKS_IC_LATEST_CALL
+where DAY_ID < '${DATE_DATE}'::DATE -7;
+
+INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
+(      DAY_ID
+      ,CDR_DAY_ID
+      ,MSISDN
+      ,OPTR_NM
+      ,FIRST_ACTIVE_DT
+      ,LAST_ACTIVE_DT
+      ,BUSINESS_DATE
+)
+SELECT '${DATE_DATE}'::DATE AS DAY_ID
+      ,'${DATE_DATE}'::DATE -1 AS CDR_DAY_ID
+      ,COALESCE(PREV.MSISDN, CURR.MSISDN) AS MSISDN
+      ,COALESCE(PREV.OPTR_NM, CURR.OPTR_NM) AS OPTR_NM
+      ,COALESCE(PREV.FIRST_ACTIVE_DT, CURR.DAY_ID) AS FIRST_ACTIVE_DT
+      ,COALESCE(CURR.DAY_ID, PREV.LAST_ACTIVE_DT) AS LAST_ACTIVE_DT
+      ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
+FROM  TEMP_IC_LATEST_CALL_PREV AS PREV
+FULL  JOIN TEMP_LATEST_IC_UNQ_SUBR AS CURR
+ON    PREV.MSISDN = CURR.MSISDN
+AND   PREV.OPTR_NM = CURR.OPTR_NM
+;
+
+--- DATA VALIDATION
+SELECT CASE WHEN ((cROW-pROW)*100)/pROW > 10 THEN THROW_ERROR('Failure 9999 : DATA between current and previous day over diff threshold (10%).')
+  ELSE 'NOW IS ' || ((cROW-pROW)*100)/pROW::numeric(18,4) || ' PERCENTs' END
+FROM (
+SELECT sum(cROW) cROW, sum(pROW) pROW
+FROM
+(
+SELECT 'Prev' txt, 0 as cROW, COUNT(*) AS pROW
+FROM  TEMP_IC_LATEST_CALL_PREV
+union
+SELECT 'Curr' txt, COUNT(*) AS cROW, 0 as pROWS
+FROM   ${DB_AGG}.DAIL_MKS_IC_LATEST_CALL
+where DAY_ID = '${DATE_DATE}'::DATE
+) VLD
+) X ;
+
