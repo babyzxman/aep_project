@@ -19,6 +19,7 @@
 #  Version   Changed By            Date               Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Kanokwan R.           2023-05-22         Initial Version
+#  2.0       Naruebej H.           2024-05-15         dash_fb_mktshare_locn Project
 ######################################################################## */
 
 TRUNCATE TABLE ${DB_STAGE}.TEMP_MKS_D_IC_SUBR_USG;
@@ -80,6 +81,7 @@ INSERT INTO ${DB_STAGE}.TEMP_MKS_D_IC_SUBR_USG
 ,VC_INCM_DURN_SEC
 ,SUBR_ID
 ,SBSCRPN_ID
+,SUBR_TYPE_NM
 ,SBSCRPN_START_DT
 )
 SELECT IC.NTWK_ACTY_START_DT
@@ -93,9 +95,10 @@ SELECT IC.NTWK_ACTY_START_DT
       ,SUM(CASE WHEN IC.INCMNG_OUTGNG_IND = 'Incoming' THEN IC.DURN ELSE 0 END) AS VC_INCM_DURN_SEC
       ,SL.SUBR_ID
       ,IC.SBSCRPN_ID
-      ,CAST(SL.SBSCRPN_START_DT AS VARCHAR) AS SBSCRPN_START_DT
+      ,CAST(SL.SUBR_TYPE_NM AS VARCHAR(20))
+      ,CAST(SL.SBSCRPN_START_DT AS VARCHAR(19)) AS SBSCRPN_START_DT
 FROM  ${DB_STAGE}.TEMP_D_IC_CDR AS IC
 LEFT  JOIN ${DB_COMMON}.SBSCRPN_LOGIC AS SL
 ON    IC.SBSCRPN_ID = SL.CURR_SBSCRPN_ID
-GROUP BY 1,2,3,4,5,10,11,12
+GROUP BY 1,2,3,4,5,10,11,12,13
 ;
