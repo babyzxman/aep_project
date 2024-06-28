@@ -19,6 +19,7 @@
 #  Version   Changed By            Date               Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Kanokwan R.           2023-05-05         Initial Version
+#  2.0       Naruebej H.           2024-05-15         dash_fb_mktshare_locn Project
 ######################################################################## */
 
 SET MEM_LIMIT=10gb;
@@ -54,7 +55,7 @@ AND   NAIU.TRMNTNG_NMBR NOT IN (SELECT MSISDN FROM DTPV2HTB.EXCLUDE_IC_MSISDN)
 /* Exclude call from INN and some mobile numbers */
 AND   NOT(NAIU.INCMNG_OUTGNG_IND = 'Outgoing' AND NAIU.ACCT_ID = 683596439)
 GROUP BY 1
-HAVING COUNT(DISTINCT NAIU.TRMNTNG_NMBR) >= 1000
+HAVING COUNT(DISTINCT NAIU.TRMNTNG_NMBR) >= 100
 ) ;
 
 REFRESH ${DB_STAGE}.TEMP_IC_CALLER_ABNORMAL;

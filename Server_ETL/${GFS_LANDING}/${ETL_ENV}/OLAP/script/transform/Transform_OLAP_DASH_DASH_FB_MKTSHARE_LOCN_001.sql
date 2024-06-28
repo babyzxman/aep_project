@@ -244,4 +244,3 @@ ON    FB.MNTH_ID = TGT.MNTH_ID
 AND   FB.DAY_ID  < TGT.DAY_ID
 ;  
  
-

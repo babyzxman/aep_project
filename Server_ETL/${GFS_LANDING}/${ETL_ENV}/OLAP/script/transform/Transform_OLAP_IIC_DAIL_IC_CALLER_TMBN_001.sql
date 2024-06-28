@@ -29,6 +29,7 @@
 #  4.0       Sunisa N.             2022-03-26         Add column INCMNG_OUTGNG_IND
 #  5.0       Kanokwan R.           2023-04-25         Add Step : Exclude call from INN and some mobile numbers
 #  6.0       Paradee L.            2023-05-09         Add exclude abnormal mobile number from table instead of fix value
+#  7.0       Naruebej H.           2024-05-15         dash_fb_mktshare_locn Project
 #  ---------------------------------------------------------------------
 ######################################################################## */
 SET MEM_LIMIT=10gb;
@@ -123,6 +124,7 @@ LEFT  JOIN DTPV2HTB.NTWK AS CI
 LEFT JOIN ${DB_COMMON}.IC_CALLER_ABNORMAL_MSISDN AB
     ON  NAIU.ORIGNG_SRVC_NUM_VAL = AB.MSISDN
     AND NAIU.NTWK_ACTY_START_DT BETWEEN AB.START_DATE AND AB.END_DATE
+    AND DATEDIFF(NAIU.NTWK_ACTY_START_DT , AB.START_DATE) <= 365   --- ignore scammer if event occur more than a year
 -- LEFT JOIN DTPV2HTB.SUB_D_SBSCRPN_LOGIC LOGIC
 --    ON NAIU.SBSCRPN_ID  = LOGIC.CURR_SBSCRPN_ID /*Defect NAIU.SBSCRPN_ID is not correct*/
 WHERE  NAIU.SRVC_TYPE_CD = 0 /*Voice*/
@@ -208,6 +210,7 @@ LEFT  JOIN DTPV2HTB.NTWK AS CO
 LEFT JOIN ${DB_COMMON}.IC_CALLER_ABNORMAL_MSISDN AB
     ON  NAIU.ORIGNG_SRVC_NUM_VAL = AB.MSISDN
     AND NAIU.NTWK_ACTY_START_DT BETWEEN AB.START_DATE AND AB.END_DATE
+    AND DATEDIFF(NAIU.NTWK_ACTY_START_DT , AB.START_DATE) <= 365   --- ignore scammer if event occur more than a year
 -- LEFT JOIN DTPV2HTB.SUB_D_SBSCRPN_LOGIC LOGIC
 --    ON NAIU.SBSCRPN_ID  = LOGIC.CURR_SBSCRPN_ID
 WHERE  NAIU.SRVC_TYPE_CD = 0 /*Voice*/
