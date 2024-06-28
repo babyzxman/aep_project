@@ -44,4 +44,3 @@ echo "OLAP_MASTER_CONTROL=${OLAP_MASTER_CONTROL}"
 ## -- Reconcile Data
 #Func_Run_Validate "${AREA}" "${PROCESS_NAME}" "Post" "${PostValdFlag}" "${DATA_DATE}"
 ## -- END SCRIPT
-
