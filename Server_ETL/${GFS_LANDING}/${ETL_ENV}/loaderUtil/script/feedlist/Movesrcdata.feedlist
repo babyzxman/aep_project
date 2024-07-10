@@ -117,3 +117,4 @@ CBS_BATCH_EXTSTOPBILL|Batch_ExtStopBill_<YYYYMMDD>*|.csv|.ctrl|/gfs_landing1/SRC
 target_prepaid_dashboard|Target_Prepaid_Dashboard*|.csv||/gfs/landing/USER_DATA/PP_PERFORMANCE||/gfs/landing/USER_DATA/PP_PERFORMANCE/<YYYYMMDD>||NOT_SET|COPY
 refill_counterservice|*counterservice*|.txt|NOT_SET|/gfs_landing1/SRC_DATA/BANKGW|NOT_SET|/gfs_landing1/SRC_DATA/BANKGW/<YYYYMMDD>|NOT_SET|NOT_SET|MOVE
 sale_order_bnpl_remark|sale_order_bnpl_remark*|.csv||/gfs/landing/USER_DATA/BNPL||/gfs/landing/USER_DATA/BNPL/<YYYYMMDD>||NOT_SET|COPY
+dna_du1|sdr_du1_nhour_1day_<YYYYMMDD>|.csv|.chk|/gfs_landing1/user/dnasftp/inbound|/gfs_landing1/user/dnasftp/inbound|/gfs_landing1/user/dnasftp/inbound/<YYYYMMDD>|/gfs_landing1/user/dnasftp/inbound/<YYYYMMDD>|NOT_SET|MOVE
