@@ -1,0 +1,26 @@
+
+--- BNIC_MOST_USE_CSITE_30D
+CREATE TABLE DTPVTA_MN.BNIC_MOST_USE_CSITE_30D
+(
+    ROOT_SBSCRPN_ID int,
+    CURR_SBSCRPN_ID int,
+    KEY_MNTH int NOT NULL,
+    DAY_ID date,
+    CELL_SITE_ID varchar(20),
+    NTWK_SITE_ID varchar(100),
+    CELL_SITE_DESC varchar(2000),
+    STD_SITE_NM  varchar(200),
+    STD_SITE_REF  varchar(200),
+    PROVINCE_CD varchar(20),
+    PROVINCE_NM varchar(400),
+    AMPHUR_CD varchar(20),
+    AMPHUR_NM varchar(400),
+    TUMBON_CD varchar(20),
+    TUMBON_NM varchar(400),
+    BUSINESS_DATE date,
+    EXECUTION_ID int,
+    PROCESS_NAME varchar(600),
+    DW_LAST_UPDATE_TIME timestamp(0)
+)
+SEGMENTED BY HASH(ROOT_SBSCRPN_ID, CURR_SBSCRPN_ID) ALL NODES
+PARTITION BY (DAY_ID);
