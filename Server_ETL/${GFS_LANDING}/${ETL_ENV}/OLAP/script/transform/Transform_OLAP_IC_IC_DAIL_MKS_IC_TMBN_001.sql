@@ -20,6 +20,7 @@
 #  ---------------------------------------------------------------------
 #  1.0       Kanokwan R.           2023-05-22         Initial Version
 #  2.0       Naruebej H.           2024-05-15         dash_fb_mktshare_locn Project
+#  2.1       Naruebej H.           2024-07-16         fix invalid data issue, record not valid by subr_type_nm(null, pre, post)
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
@@ -188,8 +189,8 @@ SEGMENTED BY HASH(MSISDN) ALL NODES KSAFE 1;
 DROP TABLE IF EXISTS ${DB_STAGE}.TEMP_D_IC_MKS_TRUE_SUBR_LOCN;
 CREATE TABLE ${DB_STAGE}.TEMP_D_IC_MKS_TRUE_SUBR_LOCN AS (
 SELECT CONTACT_MSISDN AS MSISDN
-      ,SUBR_TYPE_NM
-      ,AOU30D_FLG
+      --,SUBR_TYPE_NM
+      --,AOU30D_FLG
       ,CONTACT_OPTR_NM AS OPTR_NM
       ,ZONE_EN
       ,CLSTR_NM
@@ -203,8 +204,8 @@ FROM  --(SELECT *
        (SELECT SUBR_ID
                     ,CONTACT_MSISDN
                     ,CONTACT_OPTR_NM
-                    ,SUBR_TYPE_NM
-                    ,AOU30D_FLG
+                    --,SUBR_TYPE_NM
+                    --,AOU30D_FLG
                     ,ZONE_EN
                     ,CLSTR_NM
                     ,PROVNC_NM
@@ -216,7 +217,7 @@ FROM  --(SELECT *
                     ,MAX(DAY_ID) AS DAY_ID
               FROM  ${DB_STAGE}.TEMP_D_IC_MKS_SUBR_LOCN_UPD
               WHERE CONTACT_OPTR_NM = 'TM'
-              GROUP BY 1,2,3,4,5,6,7,8,9,10,11
+              GROUP BY 1,2,3,4,5,6,7,8,9 --,10,11
              ) A
      -- ) B
 --WHERE NROW = 1
@@ -238,7 +239,9 @@ SELECT MSISDN
       ,TMBN_NM
       ,SUBR_ID
 FROM  ${DB_STAGE}.TEMP_D_IC_MKS_SUBR_LOCN_UPD
-GROUP BY 1,2,3,4,5,6,7,8,9,10
+LIMIT 1 OVER(PARTITION BY MSISDN, OPTR_NM, ZONE_EN, CLSTR_NM, PROVNC_NM, AMPHUR_NM, TMBN_NM, SUBR_ID 
+             ORDER BY PROVNC_SEQ, DAY_ID DESC)
+-- GROUP BY 1,2,3,4,5,6,7,8,9,10
 )
 SEGMENTED BY HASH(MSISDN) ALL NODES KSAFE 1;
 
@@ -358,7 +361,9 @@ SELECT MSISDN
       ,AMPHUR_NM
       ,TMBN_NM
 FROM  ${DB_STAGE}.TEMP_T_IC_MKS_SUBR_LOCN_UPD
-GROUP BY 1,2,3,4,5,6,7,8,9
+LIMIT 1 OVER(PARTITION BY MSISDN, OPTR_NM, ZONE_EN, CLSTR_NM, PROVNC_NM, AMPHUR_NM, TMBN_NM 
+             ORDER BY PROVNC_SEQ, DAY_ID DESC)
+-- GROUP BY 1,2,3,4,5,6,7,8,9
 )
 SEGMENTED BY HASH(MSISDN) ALL NODES KSAFE 1;
 
