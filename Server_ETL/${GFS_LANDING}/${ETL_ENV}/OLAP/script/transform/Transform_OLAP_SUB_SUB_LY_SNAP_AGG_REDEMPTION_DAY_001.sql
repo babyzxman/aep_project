@@ -75,8 +75,8 @@ SELECT
 REDEMP_DT
 ,SUBR_ID
 ,MSISDN
-,PROD_RSLT_VAL
-s,CMPGN_CAT
+,PROD_RSLT_VAL AS PROD_RSLT_VAL
+,CMPGN_CAT
 ,SUB_CAT_DESC
 ,PRNTR_DESC
 ,PROJ_NAME
@@ -105,7 +105,7 @@ SELECT
 RE.REDEMP_DT
 ,RE.SUBR_ID
 ,RE.MSISDN
-,RE.PROD_RSLT_VAL
+,RE.PROD_RSLT_VAL  AS PROD_RSLT_VAL
 ,RE.CMPGN_CAT
 ,RE.SUB_CAT_DESC
 ,RE.PRNTR_DESC
@@ -138,9 +138,9 @@ RE.REDEMP_DT
 ,RE.CMPGN_CAT
 ,RE.SUB_CAT_DESC
 ,RE.PRNTR_DESC
-,NULL AS PROJ_NAME  --CMP_GRP.PROJ_NAME --> temporary assign as NULL
-,NULL AS GROUP_CATEGORY  --CMP_GRP.GROUP_CATEGORY --> temporary assign as NULL
-,NULL AS SUB_GROUP_CATEGORY  --CMP_GRP.SUB_GROUP_CATEGORY --> temporary assign as NULL
+,NULL  --CMP_GRP.PROJ_NAME --> temporary assign as NULL
+,NULL  --CMP_GRP.GROUP_CATEGORY --> temporary assign as NULL
+,NULL  --CMP_GRP.SUB_GROUP_CATEGORY --> temporary assign as NULL
 ,RE.DTAC_RWRD_SEGMENT
 ,RE.CMPGN_ID
 ,RE.CMPGN_NM
@@ -320,7 +320,6 @@ from
 )  cur
 left join prev_redemp prev
 ON 
---coalesce(cur.REDEMP_DT,'1900-01-01'::DATE) = coalesce(prev.REDEMP_DT,'1900-01-01'::DATE)
  coalesce(cur.SUBR_ID,-1) = coalesce(prev.SUBR_ID,-1)
 AND coalesce(cur.MSISDN,'na') = coalesce(prev.MSISDN,'na')
 AND coalesce(cur.PROD_RSLT_VAL,'na') = coalesce(prev.PROD_RSLT_VAL,'na')
