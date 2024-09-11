@@ -5,8 +5,8 @@
 # Project        : Ebiz/OLAP
 # Area           : VCDM - DIM_INV_BILL_CYCLE_DAILY
 # Summary period : Daily
-# Author         : Nakorn D.
-# Date Created   : 2024-07-30
+# Author         : Kirttiphoom T.
+# Date Created   : 2024-09-03
 ##########################################################################################
 . ${HOME}/setpath.sh
 . ${PATH_OLAP_CONFIG}/Ebiz_OLAP_Global_Environment.ksh
