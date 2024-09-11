@@ -5,14 +5,12 @@
 # Project        : Ebiz/OLAP
 # Area           : VCDM - DIM_PROFILE_ACCT_DAILY
 # Summary period : Daily
-# Author         : Tanapat W.
-# Date Created   : 2024-06-12
+# Author         : Kirttiphoom T.
+# Date Created   : 2024-09-03
 ##########################################################################################
 . ${HOME}/setpath.sh
-#. ${PATH_OLAP_CONFIG}/Ebiz_OLAP_Global_Environment.ksh
-. ${PATH_OLAP_CONFIG}/Ebiz_OLAP_VCDM_Global_Environment.ksh
-#. ${PATH_ENGINE}/Ebiz_OLAP_Helper_Function.ksh
-. ${PATH_ENGINE}/Ebiz_OLAP_VCDM_Helper_Function.ksh
+. ${PATH_OLAP_CONFIG}/Ebiz_OLAP_Global_Environment.ksh
+. ${PATH_ENGINE}/Ebiz_OLAP_Helper_Function.ksh
 
 cd ${PATH_OLAP_CONTROL}
 
@@ -20,7 +18,7 @@ cd ${PATH_OLAP_CONTROL}
 export DATA_DATE="$1"
 export PROCESS_NAME=$(basename ${0%.*})
 export AREA=${PROCESS_AREA[35]}
-export OLAP_VCDM_MASTER_CONTROL="${PATH_OLAP_PROJECT}/engine/Ebiz_OLAP_VCDM_Master_Control.ksh"																							   
+																						   
 
 echo "DATA_DATE=${DATA_DATE}"
 echo "AREA=${AREA}"
@@ -33,12 +31,5 @@ fi
 
 echo "DATA_DATE2=${DATA_DATE}"
 ## -- Run Transform
-#echo "OLAP_MASTER_CONTROL=${OLAP_MASTER_CONTROL}"
-echo "OLAP_VCDM_MASTER_CONTROL=${OLAP_VCDM_MASTER_CONTROL}"
-#. ${OLAP_MASTER_CONTROL} ${PROCESS_NAME}.cfg "${DATA_DATE}"
-. ${OLAP_VCDM_MASTER_CONTROL} ${PROCESS_NAME}.cfg "${DATA_DATE}"																
-
-## -- Reconcile Data
-#Func_Run_Validate "${AREA}" "${PROCESS_NAME}" "Post" "${PostValdFlag}" "${DATA_DATE}"
-
-## -- END SCRIPT
+echo "OLAP_MASTER_CONTROL=${OLAP_MASTER_CONTROL}"
+. ${OLAP_MASTER_CONTROL} ${PROCESS_NAME}.cfg "${DATA_DATE}"
