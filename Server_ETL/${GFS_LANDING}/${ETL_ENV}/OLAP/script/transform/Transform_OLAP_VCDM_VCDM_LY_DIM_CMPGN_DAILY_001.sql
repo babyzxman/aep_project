@@ -20,7 +20,7 @@
 ########################################################################*/   
 
  --STEP 1 TRUNCATE BEFORE INSERT DATA TO TABLE--
- DELETE FROM EDWACS.LY_DIM_CMPGN
+ DELETE FROM EDWACS.LY_DIM_CMPGN;
 
  --STEP 2 INSERT DATA TO TABLE--
 INSERT INTO EDWACS.LY_DIM_CMPGN
