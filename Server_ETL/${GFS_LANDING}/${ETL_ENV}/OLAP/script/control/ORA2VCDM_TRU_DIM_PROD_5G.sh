@@ -5,8 +5,8 @@
 ## Project        : Data Monetization
 ## Area           : Profile-ThaiID
 ## Summary period : Daily
-## Author         : Apipa K.
-## Date Created   : 08-03-2024
+## Author         : Phuwasit C.
+## Date Created   : 09-05-2024
 ###########################################################################################
 . ${HOME}/setpath.sh
 . ${PATH_OLAP_CONFIG}/Ebiz_OLAP_Global_Environment.ksh
@@ -16,9 +16,8 @@ export DATA_DATE="$1"
 export PROCESS_NAME=$(basename ${0%.*})
 export AREA="ORA2VCDM"
 
-if [[ "${DATA_DATE}" == "" ]]
-then
-   DATA_DATE=$(date -d "- 1 day" +'%Y%m%d')
+if [[ "${DATA_DATE}" == "" ]]; then
+  DATA_DATE=$(date -d "- 1 day" +'%Y%m%d')
 fi
 
 echo "DATA_DATE=$DATA_DATE"
@@ -26,6 +25,5 @@ echo "DATA_DATE=$DATA_DATE"
 #### -- Run Transform
 echo "OLAP_MASTER_CONTROL=${SPARK_MASTER_CONTROL}"
 
-#. ${SPARK_MASTER_CONTROL} ${PROCESS_NAME}.cfg "${DATA_DATE}"
-
-. /gfs_landing1/dtac/OLAP/spark_engine_test/SPARK_Master_Control.ksh ${PROCESS_NAME}.cfg "${DATA_DATE}"
+echo ". ${SPARK_MASTER_CONTROL} ${PROCESS_NAME}.cfg ${DATA_DATE}"
+. ${SPARK_MASTER_CONTROL} ${PROCESS_NAME}.cfg "${DATA_DATE}"
