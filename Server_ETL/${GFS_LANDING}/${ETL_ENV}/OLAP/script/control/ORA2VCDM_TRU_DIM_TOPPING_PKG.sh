@@ -16,9 +16,8 @@ export DATA_DATE="$1"
 export PROCESS_NAME=$(basename ${0%.*})
 export AREA="ORA2VCDM"
 
-if [[ "${DATA_DATE}" == "" ]]
-then
-   DATA_DATE=$(date -d "- 1 day" +'%Y%m%d')
+if [[ "${DATA_DATE}" == "" ]]; then
+  DATA_DATE=$(date -d "- 1 day" +'%Y%m%d')
 fi
 
 echo "DATA_DATE=$DATA_DATE"
@@ -26,9 +25,5 @@ echo "DATA_DATE=$DATA_DATE"
 #### -- Run Transform
 echo "OLAP_MASTER_CONTROL=${SPARK_MASTER_CONTROL}"
 
-#. ${SPARK_MASTER_CONTROL} ${PROCESS_NAME}.cfg "${DATA_DATE}"
-
-. /gfs_landing1/dtac/OLAP/spark_engine_test/SPARK_Master_Control.ksh ${PROCESS_NAME}.cfg "${DATA_DATE}"
-
-
-
+echo ". ${SPARK_MASTER_CONTROL} ${PROCESS_NAME}.cfg ${DATA_DATE}"
+. ${SPARK_MASTER_CONTROL} ${PROCESS_NAME}.cfg "${DATA_DATE}"

@@ -3,10 +3,10 @@
 ## Script Name    : ORA2VCDM_TRU_DIM_MULTI_SIM.sh
 ## Parameter      : DATA_DATE
 ## Project        : Data Monetization
-## Area           : Multi_SIM
+## Area           : Profile-ThaiID
 ## Summary period : Daily
-## Author         : Wannaput S.
-## Date Created   : 2024-09-25
+## Author         : Phuwasit C.
+## Date Created   : 09-05-2024
 ###########################################################################################
 . ${HOME}/setpath.sh
 . ${PATH_OLAP_CONFIG}/Ebiz_OLAP_Global_Environment.ksh
