@@ -1,0 +1,2212 @@
+-- ======================================================================================================================
+-- Script Name    : Transform_OLAP_FIN_FIN_DAIL_OB_CTRN_KPI_004.sql
+-- Project        :
+-- Area           : Campaign
+-- Source table   : ${DB_AGG}.DAIL_MKS_RPT
+-- Target table   : ${DB_AGG}.DAIL_OB_CTRN_KPI
+--
+-- VARIABLE ${DB_RUNNING}  -> VERTICA
+-- VARIABLE ${DB_STAGE}    -> DTPVTT
+-- VARIABLE ${DB_ODS}      -> DTPVTO
+-- VARIABLE ${DB_AGG}      -> DTPVTA
+-- VARIABLE ${DB_TRG}      -> DTPVTC
+-- VARIABLE ${DB_COMMON}   -> DTPVTC
+-- VARIABLE ${DB_BASE}     -> DTPVTB
+-- VARIABLE ${DB_AGG_DASH} -> DTPVTA_DASH
+--  
+-- Author         : Watcharin KO.
+-- Change History :
+-- Change Date  Changed By                  Change Description
+-- -----------  ------------------------------------------------------------------------------------------------------
+-- 02-08-2023   Watcharin KO.               Create Version 1.0 for MKS
+-- 23-08-2023   Watcharin KO.               Create comp code METRIC_CD VIN00014,VIN00013,VIN00012,VIN00011
+-- 26-09-2023   Kosin Y.                    - Add Step from Project v-insigth LOT#1
+-- =====================================================================================================================
+
+DROP TABLE IF EXISTS TEMP_DAIL_MKS_RPT_DATA;
+CREATE LOCAL TEMP TABLE TEMP_DAIL_MKS_RPT_DATA ON COMMIT PRESERVE ROWS AS
+(
+SELECT * 
+FROM ${DB_AGG_DASH}.DAIL_MKS_RPT
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+);
+
+
+DROP TABLE IF EXISTS TEMP_DAIL_MKS_RPT;
+CREATE LOCAL TEMP TABLE TEMP_DAIL_MKS_RPT ON COMMIT PRESERVE ROWS AS
+(
+---------------- Nationwide ---------------------
+SELECT
+     DAY_ID AS TM_KEY_DAY
+   ,'VIN00014' AS METRIC_CD
+   ,'Mobile Subs Share : DTAC' AS METRIC_NAME
+   ,SUM(DTAC_MKS) AS  METRIC_VALUE
+   ,'DTAC' AS COMP_CD
+   ,'A' AS VERSION
+   ,'P' AS AREA_CD
+   ,'Nationwide' AS AREA_DESC
+   ,'P' AS AREA_TYPE
+FROM  TEMP_DAIL_MKS_RPT_DATA
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND   REGION = 'NATIONWIDE'
+AND   PROVNC_NM = 'NATIONWIDE'
+GROUP BY 1,2,3,5,6,7,8,9
+
+UNION ALL
+
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00013' AS METRIC_CD
+   ,'Mobile Subs Share : TMH' AS METRIC_NAME
+   ,SUM(TRUE_MKS) AS METRIC_VALUE
+   ,'DTAC' AS COMP_CD
+   ,'A' AS VERSION
+   ,'P' AS AREA_CD
+   ,'Nationwide' AS AREA_DESC
+   ,'P' AS AREA_TYPE
+FROM  TEMP_DAIL_MKS_RPT_DATA
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND   REGION = 'NATIONWIDE'
+AND   PROVNC_NM = 'NATIONWIDE'
+GROUP BY 1,2,3,5,6,7,8,9
+
+UNION ALL
+
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00012' AS METRIC_CD
+   ,'Mobile Subs Share : AIS' AS METRIC_NAME
+   ,SUM(AIS_MKS) AS METRIC_VALUE
+   ,'DTAC' AS COMP_CD
+   ,'A' AS VERSION
+   ,'P' AS AREA_CD
+   ,'Nationwide' AS AREA_DESC
+   ,'P' AS AREA_TYPE
+FROM  TEMP_DAIL_MKS_RPT_DATA
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND   REGION = 'NATIONWIDE'
+AND   PROVNC_NM = 'NATIONWIDE'
+GROUP BY 1,2,3,5,6,7,8,9
+
+UNION ALL
+
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00011' AS METRIC_CD
+   ,'Mobile Subs Share : TMH & DTAC' AS METRIC_NAME
+   ,SUM(DTAC_MKS) + SUM(TRUE_MKS)  AS METRIC_VALUE
+   ,'DTAC' AS COMP_CD
+   ,'A' AS VERSION
+   ,'P' AS AREA_CD
+   ,'Nationwide' AS AREA_DESC
+   ,'P' AS AREA_TYPE
+FROM  TEMP_DAIL_MKS_RPT_DATA
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND   REGION = 'NATIONWIDE'
+AND   PROVNC_NM = 'NATIONWIDE'
+GROUP BY 1,2,3,5,6,7,8,9
+
+UNION ALL
+
+---------------- Region ---------------------
+SELECT 
+    A.TM_KEY_DAY
+   ,A.METRIC_CD
+   ,A.METRIC_NAME
+   ,SUM(A.METRIC_VALUE) AS METRIC_VALUE
+   ,'DTAC' AS COMP_CD
+   ,'A' AS VERSION
+   ,B.AREA_CD
+   ,B.AREA_DESC
+   ,B.AREA_TYPE
+FROM (
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00014' AS METRIC_CD
+   ,'Mobile Subs Share : DTAC' AS METRIC_NAME
+   ,REGION AS AREA_DESC
+   ,SUM(DTAC_MKS) AS  METRIC_VALUE
+FROM  TEMP_DAIL_MKS_RPT_DATA
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND   PROVNC_NM = 'ALL'
+GROUP BY 1,2,3,4
+
+UNION ALL
+
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00013' AS METRIC_CD
+   ,'Mobile Subs Share : TMH' AS METRIC_NAME
+   ,REGION AS AREA_DESC
+   ,SUM(TRUE_MKS) AS  METRIC_VALUE
+FROM  TEMP_DAIL_MKS_RPT_DATA
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND   PROVNC_NM = 'ALL'
+AND   REGION <> 'UNKNOWN'
+GROUP BY 1,2,3,4
+
+UNION ALL
+
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00012' AS METRIC_CD
+   ,'Mobile Subs Share : AIS' AS METRIC_NAME
+   ,REGION AS AREA_DESC
+   ,SUM(AIS_MKS) AS METRIC_VALUE
+FROM  TEMP_DAIL_MKS_RPT_DATA
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND   PROVNC_NM = 'ALL'
+AND   REGION <> 'UNKNOWN'
+GROUP BY 1,2,3,4
+
+UNION ALL
+
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00011' AS METRIC_CD
+   ,'Mobile Subs Share : TMH & DTAC' AS METRIC_NAME
+   ,REGION AS AREA_DESC
+   ,SUM(DTAC_MKS) + SUM(TRUE_MKS)  AS METRIC_VALUE
+FROM  TEMP_DAIL_MKS_RPT_DATA
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND   PROVNC_NM = 'ALL'
+AND   REGION <> 'UNKNOWN'
+GROUP BY 1,2,3,4
+) A
+INNER JOIN (
+SELECT 
+    T_ZONE_CD AS AREA_CD
+   ,CASE WHEN REPLACE(UPPER(ZONE_EN),' ','') = 'BMA-EAST' THEN 'BMA-East'
+         WHEN REPLACE(UPPER(ZONE_EN),' ','') = 'BMA-WEST' THEN 'BMA-West'
+         WHEN REPLACE(UPPER(ZONE_EN),' ','') = 'CW'       THEN 'CW'
+         WHEN REPLACE(UPPER(ZONE_EN),' ','') = 'E'        THEN 'E'
+         WHEN REPLACE(UPPER(ZONE_EN),' ','') = 'N'        THEN 'N'
+         WHEN REPLACE(UPPER(ZONE_EN),' ','') = 'NE-1'     THEN 'NE-1'
+         WHEN REPLACE(UPPER(ZONE_EN),' ','') = 'NE-2'     THEN 'NE-2'
+         WHEN REPLACE(UPPER(ZONE_EN),' ','') = 'S'        THEN 'S'
+    END AS AREA_DESC
+   ,'G' AS AREA_TYPE
+   ,'G' AS AREA_KEY
+FROM  ${DB_AGG}.ODS_DEF_CLSTR_MAST_POPP
+WHERE CAST(REC_END_DT AS DATE) = DATE'9999-12-31'
+AND   PROVINCE_CD > 0 
+GROUP BY 1,2
+) B
+ON A.AREA_DESC = B.AREA_DESC
+GROUP BY 1,2,3,5,6,7,8,9
+
+UNION ALL
+
+---------------- Province ---------------------
+SELECT 
+    A.TM_KEY_DAY
+   ,A.METRIC_CD
+   ,A.METRIC_NAME
+   ,SUM(A.METRIC_VALUE) AS METRIC_VALUE
+   ,'DTAC' AS COMP_CD
+   ,'A' AS VERSION
+   ,B.AREA_CD
+   ,B.AREA_DESC
+   ,B.AREA_TYPE
+FROM (
+SELECT
+     DAY_ID AS TM_KEY_DAY
+   ,'VIN00014' AS METRIC_CD
+   ,'Mobile Subs Share : DTAC' AS METRIC_NAME
+   ,CLSTR_NM AS AREA_DESC
+   ,SUM(DTAC_MKS) AS  METRIC_VALUE
+FROM  TEMP_DAIL_MKS_RPT_DATA
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND   REGION NOT IN ( 'NATIONWIDE' , 'UNKNOWN')
+AND   CLSTR_NM NOT IN( 'ALL' , 'UNKNOWN')
+GROUP BY 1,2,3,4
+
+UNION ALL
+
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00013' AS METRIC_CD
+   ,'Mobile Subs Share : TMH' AS METRIC_NAME
+   ,CLSTR_NM AS AREA_DESC
+   ,SUM(TRUE_MKS) AS METRIC_VALUE
+FROM  TEMP_DAIL_MKS_RPT_DATA
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND   REGION NOT IN ( 'NATIONWIDE' , 'UNKNOWN')
+AND   CLSTR_NM NOT IN( 'ALL' , 'UNKNOWN')
+GROUP BY 1,2,3,4
+
+UNION ALL
+
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00012' AS METRIC_CD
+   ,'Mobile Subs Share : AIS' AS METRIC_NAME
+   ,CLSTR_NM AS AREA_DESC
+   ,SUM(AIS_MKS) AS METRIC_VALUE
+FROM  TEMP_DAIL_MKS_RPT_DATA
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND   REGION NOT IN ( 'NATIONWIDE' , 'UNKNOWN')
+AND   CLSTR_NM NOT IN( 'ALL' , 'UNKNOWN')
+GROUP BY 1,2,3,4
+
+UNION ALL
+
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00011' AS METRIC_CD
+   ,'Mobile Subs Share : TMH & DTAC' AS METRIC_NAME
+   ,CLSTR_NM AS AREA_DESC
+   ,SUM(DTAC_MKS) + SUM(TRUE_MKS) AS METRIC_VALUE
+FROM  TEMP_DAIL_MKS_RPT_DATA 
+WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+AND   REGION NOT IN ( 'NATIONWIDE' , 'UNKNOWN')
+AND   CLSTR_NM NOT IN( 'ALL' , 'UNKNOWN')
+GROUP BY 1,2,3,4
+) A
+INNER JOIN (
+SELECT T_HOP_CD AS AREA_CD
+      ,CASE WHEN T_HOP_CD is null THEN 'unknown' ELSE t_hop_nm END AS AREA_DESC
+      ,'H' AS AREA_TYPE
+FROM   dtpvto.dim_def_clstr_mast
+WHERE   T_HOP_CD is not null 
+GROUP BY 1,2
+) B
+ON A.AREA_DESC = B.AREA_DESC
+GROUP BY 1,2,3,5,6,7,8,9
+) ORDER BY 1,2,3,9,7 UNSEGMENTED ALL NODES;
+
+
+--SELECT DROP_PARTITIONS('${DB_AGG}.DAIL_OB_CTRN_KPI', DATE '${DATE_DATE}' -9, DATE '${DATE_DATE}', 'true');
+
+
+
+
+----------------------------------------
+-- Prepare data V-insight cluster 112--
+----------------------------------------
+
+
+----------------------
+-- TRU Percent --
+----------------------
+drop table if exists TEMP_T_ACTV_SUBR;
+CREATE LOCAL TEMPORARY TABLE TEMP_T_ACTV_SUBR ON COMMIT PRESERVE ROWS AS (
+SELECT '${DATE_DATE}'::DATE -1 as CALL_ST_TM_KEY_DAY
+      ,LOCATION_CD
+      ,PROVINCE_TH
+      ,DISTRICT_TH
+      ,SUB_DISTRICT_TH
+      ,TOTAL_SUBS
+      ,VD_SUBS
+      ,V_ONLY_SUBS
+      ,D_ONLY_SUBS
+      ,PROD_CTGRY
+      ,TRIM(COALESCE(PROVINCE_TH,''))||'-'||TRIM(COALESCE(DISTRICT_TH,''))||'-'||TRIM(COALESCE(SUB_DISTRICT_TH,'')) AS T_LOCN
+FROM  dtpvto.dwo_tru_agg_cdr_location_day
+WHERE CALL_ST_TM_KEY_DAY = '${DATE_DATE}'::DATE -1
+);
+
+drop table if exists TEMP_MAP_LOCN;
+CREATE LOCAL TEMPORARY TABLE TEMP_MAP_LOCN ON COMMIT PRESERVE ROWS AS (
+SELECT DISTINCT T_KEY_COL
+      ,D_PROVINCE_EN
+      ,D_AMPHUR_EN
+      ,D_TUMBON_EN
+FROM  ${DB_BASE}.DWR_TRU_CCAATT_LOCN_HIST
+WHERE RCRD_END_DT = '9999-12-31 23:59:59'
+)
+UNSEGMENTED ALL NODES;
+
+drop table if exists TEMP_ODS_DEF_CLSTR_MAST;
+CREATE LOCAL TEMPORARY TABLE TEMP_ODS_DEF_CLSTR_MAST ON COMMIT PRESERVE ROWS AS (
+select * from (SELECT PP_ZONE_EN AS ZONE_EN
+      ,T_HOP_NM AS CLSTR_NM
+      ,PROVINCE_CD
+      ,PROVINCE_EN
+      ,AMPHUR_CD
+      ,AMPHUR_EN
+      ,TUMBON_CD
+      ,TUMBON_EN
+FROM  DTPVTT_FIX.clstr_mast_krai_20240322)as a
+) UNSEGMENTED ALL NODES;
+
+drop table if exists TEMP_ALL_ACTV_SUBR_tru;
+CREATE LOCAL TEMPORARY TABLE TEMP_ALL_ACTV_SUBR_tru ON COMMIT PRESERVE ROWS AS (
+SELECT T.CALL_ST_TM_KEY_DAY AS DAY_ID
+      ,CASE WHEN UPPER(COALESCE(CM.PROVINCE_EN,P.PROVINCE_EN)) = 'UNKNOWN' THEN 'UNKNOWN' ELSE COALESCE(CM.ZONE_EN,P.ZONE_EN,'UNKNOWN') END AS REGION
+      ,M.D_PROVINCE_EN AS PROVNC_NM
+      ,M.D_AMPHUR_EN AS AMPHUR_NM
+      ,M.D_TUMBON_EN AS TMBN_NM
+      ,CM.CLSTR_NM AS CLSTR_NM
+      ,0 AS DTAC_TOTAL_NSUBR
+      ,0 AS DTAC_COMBO_NSUBR
+      ,0 AS DTAC_VC_ONLY_NSUBR
+      ,0 AS DTAC_DATA_ONLY_NSUBR
+      ,T.TOTAL_SUBS AS TRUE_TOTAL_NSUBR
+      ,T.VD_SUBS AS TRUE_COMBO_NSUBR
+      ,T.V_ONLY_SUBS AS TRUE_VC_ONLY_NSUBR
+      ,T.D_ONLY_SUBS AS TRUE_DATA_ONLY_NSUBR
+      ,T.PROD_CTGRY
+FROM  TEMP_T_ACTV_SUBR AS T
+LEFT  JOIN TEMP_MAP_LOCN AS M
+ON    T.T_LOCN = M.T_KEY_COL
+LEFT  JOIN TEMP_ODS_DEF_CLSTR_MAST AS CM
+ON    M.D_PROVINCE_EN = CM.PROVINCE_EN
+AND   M.D_AMPHUR_EN = CM.AMPHUR_EN
+AND   M.D_TUMBON_EN = CM.TUMBON_EN
+LEFT  JOIN (SELECT 'UNKNOWN' AS ZONE_EN, PROVINCE_EN FROM TEMP_ODS_DEF_CLSTR_MAST GROUP BY 2) AS P
+ON    M.D_PROVINCE_EN = P.PROVINCE_EN
+);
+
+drop table if exists ${DB_STAGE}.TEMP_PRE_TRU_PERCENT;
+CREATE TABLE ${DB_STAGE}.TEMP_PRE_TRU_PERCENT AS (
+select DAY_ID
+, REGION
+, CLSTR_NM    AS PROVNC_NM
+,CLSTR_NM
+, sum(TRUE_TOTAL_NSUBR) as TRUE_TOTAL_NSUBR
+,PROD_CTGRY 
+,'999999999' as Sum_subr
+from TEMP_ALL_ACTV_SUBR_tru 
+where  PROVNC_NM <> 'BANGKOK' group by 1,2,3,4,6 );
+
+
+insert into ${DB_STAGE}.TEMP_PRE_TRU_PERCENT (
+select DAY_ID
+,REGION
+, PROVNC_NM
+,CLSTR_NM
+, sum(TRUE_TOTAL_NSUBR) as TRUE_TOTAL_NSUBR
+,PROD_CTGRY 
+,'999999999' as Sum_subr
+from TEMP_ALL_ACTV_SUBR_tru
+where  PROVNC_NM = 'BANGKOK'
+group by 1,2,3,4,6);
+
+insert into ${DB_STAGE}.TEMP_PRE_TRU_PERCENT (
+select DAY_ID
+, REGION
+, PROVNC_NM
+,'ALL' CLSTR_NM
+, sum(TRUE_TOTAL_NSUBR) as TRUE_TOTAL_NSUBR
+,PROD_CTGRY 
+,'999999999' as Sum_subr
+from TEMP_ALL_ACTV_SUBR_tru
+where  PROVNC_NM <> 'BANGKOK'
+group by 1,2,3,4,6);
+
+insert into ${DB_STAGE}.TEMP_PRE_TRU_PERCENT (
+select DAY_ID
+,CASE WHEN PROVNC_NM = 'BANGKOK' THEN 'BMA' ELSE REGION END AS REGION
+, PROVNC_NM
+,'ALL' CLSTR_NM
+, sum(TRUE_TOTAL_NSUBR) as TRUE_TOTAL_NSUBR
+,PROD_CTGRY 
+,'999999999' as Sum_subr
+from TEMP_ALL_ACTV_SUBR_tru
+where  PROVNC_NM = 'BANGKOK'
+group by 1,2,3,4,6);
+
+insert into ${DB_STAGE}.TEMP_PRE_TRU_PERCENT (
+    select DAY_ID
+        ,'NATIONWIDE' AS REGION
+      ,'NATIONWIDE'  as PROVNC_NM
+      ,'NATIONWIDE'   as CLSTR_NM
+, sum(TRUE_TOTAL_NSUBR) as TRUE_TOTAL_NSUBR
+,PROD_CTGRY 
+,'999999999' as Sum_subr
+from TEMP_ALL_ACTV_SUBR_tru group by  1,2,3,4,6);
+
+insert into ${DB_STAGE}.TEMP_PRE_TRU_PERCENT (
+    select DAY_ID
+, REGION
+, 'ALL' as PROVNC_NM
+,'ALL'  as CLSTR_NM
+, sum(TRUE_TOTAL_NSUBR) as TRUE_TOTAL_NSUBR
+,PROD_CTGRY 
+,'999999999' as Sum_subr
+from TEMP_ALL_ACTV_SUBR_tru group by  1,2,3,4,6);
+
+
+drop table if exists  ${DB_STAGE}.TEMP_SUM_PRE_TRU_PERCENT;
+CREATE TABLE ${DB_STAGE}.TEMP_SUM_PRE_TRU_PERCENT AS (
+select DAY_ID
+, REGION
+, PROVNC_NM
+,CLSTR_NM
+, sum(TRUE_TOTAL_NSUBR) as TRUE_TOTAL_NSUBR
+from ${DB_STAGE}.TEMP_PRE_TRU_PERCENT group by 1,2,3,4 );
+
+
+drop table if exists ${DB_STAGE}.TEMP_SUM_PRE_TRU_PERCENT_UPD;
+CREATE TABLE ${DB_STAGE}.TEMP_SUM_PRE_TRU_PERCENT_UPD AS (
+select a.DAY_ID
+, a.REGION
+, a.PROVNC_NM
+,a.CLSTR_NM
+,b.TRUE_TOTAL_NSUBR 
+from ${DB_STAGE}.TEMP_PRE_TRU_PERCENT a
+left join ${DB_STAGE}.TEMP_SUM_PRE_TRU_PERCENT b
+on  a.PROVNC_NM = b.PROVNC_NM
+and  a.REGION = b.REGION
+and a.CLSTR_NM = b.CLSTR_NM
+and  a.DAY_ID = b.DAY_ID);
+
+UPDATE   ${DB_STAGE}.TEMP_PRE_TRU_PERCENT a
+SET  SUM_SUBR = b.TRUE_TOTAL_NSUBR 
+from ${DB_STAGE}.TEMP_SUM_PRE_TRU_PERCENT_UPD b
+where  a.PROVNC_NM = b.PROVNC_NM
+and  a.REGION = b.REGION
+and a.CLSTR_NM = b.CLSTR_NM
+and  a.DAY_ID = b.DAY_ID;
+
+drop table if exists ${DB_STAGE}.TEMP_TRU_PERCENT;
+CREATE TABLE ${DB_STAGE}.TEMP_TRU_PERCENT AS (
+SELECT DAY_ID
+, REGION
+, PROVNC_NM
+,CLSTR_NM
+,TRUE_TOTAL_NSUBR
+,(((Sum_subr - (Sum_subr - TRUE_TOTAL_NSUBR)) / Sum_subr) * 100) as Percent
+,case when PROD_CTGRY = 'Prepay' then 'Prepaid'
+    when PROD_CTGRY = 'Postpay' then 'Postpaid'
+    end as SUBR_TYPE
+from  ${DB_STAGE}.TEMP_PRE_TRU_PERCENT  as a order by 3);
+
+
+----------------------
+-- Dtac Percent --
+----------------------
+
+----------------------
+-- dtac Active Subr --
+----------------------
+DROP TABLE IF EXISTS ${DB_STAGE}.TEMP_ACTV_TELENOR_SUBR;
+CREATE TABLE ${DB_STAGE}.TEMP_ACTV_TELENOR_SUBR AS (
+SELECT SUBR_ID
+FROM  ${DB_AGG}.SNP_DAIL_SUBR_PROFL
+WHERE DT = '${DATE_DATE}'::DATE -1
+AND   ACTV_TELENOR_FLG = 'Y'
+)
+SEGMENTED BY HASH(SUBR_ID) ALL NODES KSAFE 1;
+
+DROP TABLE IF EXISTS ${DB_STAGE}.TEMP_OUTG_USG_L30D;
+CREATE TABLE ${DB_STAGE}.TEMP_OUTG_USG_L30D AS (
+SELECT USG.SUBR_ID,
+USG.SUBR_TYPE
+      ,SUM(CASE WHEN DIM.CALL_TYPE_GRP = 'Voice' THEN USG.NO_OF_EVENTS ELSE 0 END) AS VC_DOM_CNT_L30D
+      ,SUM(CASE WHEN DIM.CALL_TYPE_GRP = 'DATA' THEN CAST(USG.SUM_OF_ACTL_VOL/1048576 AS DECIMAL(18,2)) ELSE 0 END) AS DATA_MB_L30D
+      ,SUM(CASE WHEN DIM.CALL_TYPE_GRP = 'DATA' THEN USG.SUM_OF_MOU ELSE 0 END) AS DATA_MOU_L30D
+FROM  ${DB_AGG}.FCT_USG_DAIL AS USG
+INNER JOIN ${DB_AGG}.DIM_CALL_TYPE AS DIM
+ON    USG.USG_SRVC_PROD_ID = DIM.USG_SRVC_PROD_ID
+WHERE USG.DT BETWEEN '${DATE_DATE}'::DATE -29 AND '${DATE_DATE}'::DATE
+AND   UPPER(USG.INCMNG_OUTGNG_IND) = 'OUTGOING'
+AND   DIM.CALL_NATION = 'Domestic'
+AND   DIM.CALL_TYPE_GRP IN ('Voice','DATA')
+GROUP BY 1,2
+)
+SEGMENTED BY HASH(SUBR_ID) ALL NODES KSAFE 1;
+
+DROP TABLE IF EXISTS ${DB_STAGE}.TEMP_OUTG_USG_L30D_LOCN_PRE;
+CREATE TABLE ${DB_STAGE}.TEMP_OUTG_USG_L30D_LOCN_PRE AS (
+SELECT SUBR.SUBR_ID,
+USG.SUBR_TYPE
+      ,USG.VC_DOM_CNT_L30D
+      ,USG.DATA_MB_L30D
+      ,USG.DATA_MOU_L30D
+      ,COALESCE(CASE WHEN CAST(TRIM(LOCN.L4W_PROVNC_CD) AS INT) > 0 THEN LOCN.L4W_PROVNC_CD
+                     WHEN LOCN.SWON_LOCN_PRTNR_ID IS NOT NULL THEN LOCN.SWON_PROVNC_CD
+                     WHEN COALESCE(LOCN.SIM_PROVNC_CD,'-1') <> '-1' THEN LOCN.SIM_PROVNC_CD
+                     ELSE LOCN.L4W_PROVNC_CD END,'-1') AS PROVNC_CD
+      ,COALESCE(CASE WHEN CAST(TRIM(LOCN.L4W_AMPHUR_CD) AS INT) > 0 THEN LOCN.L4W_AMPHUR_CD
+                     WHEN LOCN.SWON_LOCN_PRTNR_ID IS NOT NULL THEN LOCN.SWON_AMPHUR_CD
+                     WHEN COALESCE(LOCN.SIM_AMPHUR_CD,'-1') <> '-1' THEN LOCN.SIM_AMPHUR_CD
+                     ELSE LOCN.L4W_AMPHUR_CD END,'-1') AS AMPHUR_CD
+      ,COALESCE(CASE WHEN CAST(TRIM(LOCN.L4W_TMBN_CD) AS INT) > 0 THEN LOCN.L4W_TMBN_CD
+                     WHEN LOCN.SWON_LOCN_PRTNR_ID IS NOT NULL THEN LOCN.SWON_TMBN_CD
+                     WHEN COALESCE(LOCN.SIM_TMBN_CD,'-1') <> '-1' THEN LOCN.SIM_TMBN_CD
+                     ELSE LOCN.L4W_TMBN_CD END,'-1') AS TMBN_CD
+FROM  ${DB_STAGE}.TEMP_ACTV_TELENOR_SUBR AS SUBR
+INNER JOIN ${DB_STAGE}.TEMP_OUTG_USG_L30D AS USG
+ON    SUBR.SUBR_ID = USG.SUBR_ID
+LEFT  JOIN ${DB_AGG}.SNP_DAIL_SUBR_LOCN AS LOCN
+ON    SUBR.SUBR_ID = LOCN.SUBR_ID
+AND   LOCN.DT = '${DATE_DATE}'::DATE -1
+)
+SEGMENTED BY HASH(SUBR_ID) ALL NODES KSAFE 1;
+
+
+DROP TABLE IF EXISTS TEMP_ODS_DEF_CLSTR_MAST;
+CREATE LOCAL TEMPORARY TABLE TEMP_ODS_DEF_CLSTR_MAST ON COMMIT PRESERVE ROWS AS (
+select * from (SELECT PP_ZONE_EN AS ZONE_EN
+      ,T_HOP_NM AS CLSTR_NM
+      ,PROVINCE_CD
+      ,PROVINCE_EN
+      ,AMPHUR_CD
+      ,AMPHUR_EN
+      ,TUMBON_CD
+      ,TUMBON_EN
+FROM  DTPVTT_FIX.clstr_mast_krai_20240322)as a
+) UNSEGMENTED ALL NODES;
+
+DROP TABLE IF EXISTS ${DB_STAGE}.TEMP_OUTG_USG_L30D_LOCN;
+CREATE TABLE ${DB_STAGE}.TEMP_OUTG_USG_L30D_LOCN AS (
+SELECT USG.SUBR_ID,
+USG.SUBR_TYPE
+      ,VC_DOM_CNT_L30D AS VC_DOM_CNT
+      ,DATA_MB_L30D AS DATA_MB
+      ,DATA_MOU_L30D AS DATA_MOU
+      ,CASE WHEN UPPER(COALESCE(M.PROVINCE_EN,P.PROVINCE_EN)) = 'UNKNOWN' THEN 'UNKNOWN' ELSE COALESCE(M.ZONE_EN,P.ZONE_EN,'UNKNOWN') END AS REGION
+      ,UPPER(COALESCE(M.PROVINCE_EN,P.PROVINCE_EN,'UNKNOWN')) AS PROVNC_NM
+      ,UPPER(COALESCE(M.AMPHUR_EN,'UNKNOWN')) AS AMPHUR_NM
+      ,UPPER(COALESCE(M.TUMBON_EN,'UNKNOWN')) AS TMBN_NM
+      ,COALESCE(M.CLSTR_NM,'UNKNOWN') AS CLSTR_NM
+FROM  ${DB_STAGE}.TEMP_OUTG_USG_L30D_LOCN_PRE AS USG
+LEFT  JOIN TEMP_ODS_DEF_CLSTR_MAST AS M
+ON    USG.PROVNC_CD = M.PROVINCE_CD
+AND   USG.AMPHUR_CD = M.AMPHUR_CD
+AND   USG.TMBN_CD = M.TUMBON_CD
+LEFT  JOIN (SELECT 'UNKNOWN' AS ZONE_EN, PROVINCE_CD, PROVINCE_EN FROM TEMP_ODS_DEF_CLSTR_MAST GROUP BY 2,3) AS P
+ON    USG.PROVNC_CD = P.PROVINCE_CD
+)
+SEGMENTED BY HASH(SUBR_ID) ALL NODES KSAFE 1;
+
+
+
+drop table if exists TEMP_ALL_ACTV_SUBR;
+CREATE LOCAL TEMPORARY TABLE TEMP_ALL_ACTV_SUBR ON COMMIT PRESERVE ROWS AS (
+SELECT '${DATE_DATE}'::DATE -1 AS DAY_ID
+      ,REGION
+      ,PROVNC_NM
+      ,AMPHUR_NM
+      ,TMBN_NM
+      ,CLSTR_NM
+      ,DTAC_COMBO_NSUBR + DTAC_VC_ONLY_NSUBR + DTAC_DATA_ONLY_NSUBR AS DTAC_TOTAL_NSUBR
+      ,DTAC_COMBO_NSUBR
+      ,DTAC_VC_ONLY_NSUBR
+      ,DTAC_DATA_ONLY_NSUBR
+      ,0 AS TRUE_TOTAL_NSUBR
+      ,0 AS TRUE_COMBO_NSUBR
+      ,0 AS TRUE_VC_ONLY_NSUBR
+      ,0 AS TRUE_DATA_ONLY_NSUBR 
+      ,SUBR_TYPE
+FROM  (SELECT REGION
+             ,PROVNC_NM
+             ,AMPHUR_NM
+             ,TMBN_NM
+             ,CLSTR_NM
+             ,SUBR_TYPE
+             ,SUM(CASE WHEN VC_DOM_CNT > 0 AND DATA_MB + DATA_MOU > 0 THEN 1 ELSE 0 END) AS DTAC_COMBO_NSUBR
+             ,SUM(CASE WHEN VC_DOM_CNT > 0 AND DATA_MB + DATA_MOU <= 0 THEN 1 ELSE 0 END) AS DTAC_VC_ONLY_NSUBR
+             ,SUM(CASE WHEN VC_DOM_CNT <= 0 AND DATA_MB + DATA_MOU > 0 THEN 1 ELSE 0 END) AS DTAC_DATA_ONLY_NSUBR
+       FROM  ${DB_STAGE}.TEMP_OUTG_USG_L30D_LOCN
+       GROUP BY 1,2,3,4,5,6
+      ) A
+);
+
+
+drop table if exists ${DB_STAGE}.TEMP_PRE_DTAC_PERCENT;
+CREATE TABLE ${DB_STAGE}.TEMP_PRE_DTAC_PERCENT AS (
+select DAY_ID
+, REGION
+,CLSTR_NM  AS PROVNC_NM
+,CLSTR_NM
+, sum(DTAC_TOTAL_NSUBR) as DTAC_TOTAL_NSUBR
+,SUBR_TYPE 
+,'999999999' as Sum_subr
+from TEMP_ALL_ACTV_SUBR 
+where  PROVNC_NM <> 'BANGKOK'
+group by 1,2,3,4,6);
+
+
+insert into ${DB_STAGE}.TEMP_PRE_DTAC_PERCENT (
+select DAY_ID
+,REGION
+, PROVNC_NM
+,CLSTR_NM
+, sum(DTAC_TOTAL_NSUBR) as DTAC_TOTAL_NSUBR
+,SUBR_TYPE 
+,'999999999' as Sum_subr
+from TEMP_ALL_ACTV_SUBR
+where  PROVNC_NM = 'BANGKOK'
+group by 1,2,3,4,6);
+
+insert into ${DB_STAGE}.TEMP_PRE_DTAC_PERCENT (
+select DAY_ID
+, REGION
+, PROVNC_NM
+,'ALL' CLSTR_NM
+, sum(DTAC_TOTAL_NSUBR) as DTAC_TOTAL_NSUBR
+,SUBR_TYPE 
+,'999999999' as Sum_subr
+from TEMP_ALL_ACTV_SUBR
+where  PROVNC_NM <> 'BANGKOK'
+group by 1,2,3,4,6);
+
+insert into ${DB_STAGE}.TEMP_PRE_DTAC_PERCENT (
+select DAY_ID
+,CASE WHEN PROVNC_NM = 'BANGKOK' THEN 'BMA' ELSE REGION END AS REGION
+, PROVNC_NM
+,'ALL' CLSTR_NM
+, sum(DTAC_TOTAL_NSUBR) as DTAC_TOTAL_NSUBR
+,SUBR_TYPE 
+,'999999999' as Sum_subr
+from TEMP_ALL_ACTV_SUBR
+where  PROVNC_NM = 'BANGKOK'
+group by 1,2,3,4,6);
+
+insert into ${DB_STAGE}.TEMP_PRE_DTAC_PERCENT (
+    select DAY_ID
+        ,'NATIONWIDE' AS REGION
+      ,'NATIONWIDE'  as PROVNC_NM
+       ,'NATIONWIDE'  as CLSTR_NM
+, sum(DTAC_TOTAL_NSUBR) as DTAC_TOTAL_NSUBR
+,SUBR_TYPE 
+,'999999999' as Sum_subr
+from TEMP_ALL_ACTV_SUBR group by 1,2,3,4,6);
+
+insert into ${DB_STAGE}.TEMP_PRE_DTAC_PERCENT (
+    select DAY_ID
+, REGION
+, 'ALL' as PROVNC_NM
+, 'ALL' as CLSTR_NM
+, sum(DTAC_TOTAL_NSUBR) as DTAC_TOTAL_NSUBR
+,SUBR_TYPE 
+,'999999999' as Sum_subr
+from TEMP_ALL_ACTV_SUBR group by 1,2,3,4,6);
+
+drop table if exists  ${DB_STAGE}.TEMP_SUM_PRE_DTAC_PERCENT;
+CREATE TABLE ${DB_STAGE}.TEMP_SUM_PRE_DTAC_PERCENT AS (
+select DAY_ID
+, REGION
+, PROVNC_NM
+,CLSTR_NM
+, sum(DTAC_TOTAL_NSUBR) as DTAC_TOTAL_NSUBR
+from ${DB_STAGE}.TEMP_PRE_DTAC_PERCENT  group by 1,2,3,4 );
+
+
+drop table if exists ${DB_STAGE}.TEMP_SUM_PRE_DTAC_PERCENT_UPD;
+CREATE TABLE ${DB_STAGE}.TEMP_SUM_PRE_DTAC_PERCENT_UPD AS (
+select a.DAY_ID
+, a.REGION
+, a.PROVNC_NM
+,a.CLSTR_NM
+,b.DTAC_TOTAL_NSUBR 
+from ${DB_STAGE}.TEMP_PRE_DTAC_PERCENT a
+left join ${DB_STAGE}.TEMP_SUM_PRE_DTAC_PERCENT b
+on  a.PROVNC_NM = b.PROVNC_NM
+and a.CLSTR_NM = b.CLSTR_NM
+and  a.REGION = b.REGION
+and  a.DAY_ID = b.DAY_ID);
+
+UPDATE   ${DB_STAGE}.TEMP_PRE_DTAC_PERCENT a
+SET  SUM_SUBR = b.DTAC_TOTAL_NSUBR 
+from ${DB_STAGE}.TEMP_SUM_PRE_DTAC_PERCENT_UPD b
+where  a.PROVNC_NM = b.PROVNC_NM
+and a.CLSTR_NM = b.CLSTR_NM
+and  a.REGION = b.REGION
+and  a.DAY_ID = b.DAY_ID;
+
+drop table if exists  ${DB_STAGE}.TEMP_DTAC_PERCENT;
+CREATE TABLE ${DB_STAGE}.TEMP_DTAC_PERCENT AS (
+SELECT DAY_ID
+, REGION
+, PROVNC_NM
+,CLSTR_NM
+,DTAC_TOTAL_NSUBR
+,(((Sum_subr - (Sum_subr - DTAC_TOTAL_NSUBR)) / Sum_subr) * 100) as Percent
+,SUBR_TYPE
+from  ${DB_STAGE}.TEMP_PRE_DTAC_PERCENT  as a order by 3);
+
+
+--select * from ${DB_STAGE}.TEMP_DTAC_PERCENT;
+----------------------
+-- AIS Percent --
+----------------------
+drop table if exists ${DB_STAGE}.TEMP_AIS_PERCENT;
+CREATE TABLE ${DB_STAGE}.TEMP_AIS_PERCENT AS (
+select a.DAY_ID::DATE, a.REGION, a.PROVNC_NM,a.CLSTR_NM,a.SUBR_TYPE
+,((DTAC_TOTAL_NSUBR + TRUE_TOTAL_NSUBR) / SUM_ALL) as Percent
+from ${DB_STAGE}.TEMP_DTAC_PERCENT as a
+left join ${DB_STAGE}.TEMP_TRU_PERCENT as b
+on a.DAY_ID::DATE = b.DAY_ID::DATE
+and  a.REGION = b.REGION
+and  UPPER(a.PROVNC_NM) = UPPER(b.PROVNC_NM)
+and a.CLSTR_NM = b.CLSTR_NM
+and a.SUBR_TYPE = b.SUBR_TYPE
+left join (select a.DAY_ID::DATE, a.REGION, a.PROVNC_NM,a.CLSTR_NM,
+sum(DTAC_TOTAL_NSUBR + TRUE_TOTAL_NSUBR) as SUM_ALL
+from ${DB_STAGE}.TEMP_DTAC_PERCENT a
+left join ${DB_STAGE}.TEMP_TRU_PERCENT b
+on a.DAY_ID::DATE = b.DAY_ID::DATE
+and  a.REGION = b.REGION
+and  UPPER(a.PROVNC_NM) = UPPER(b.PROVNC_NM)
+and a.CLSTR_NM = b.CLSTR_NM
+and a.SUBR_TYPE = b.SUBR_TYPE
+group by 1,2,3,4order by 3) as c
+on a.DAY_ID::DATE = c.DAY_ID::DATE
+and  a.REGION = c.REGION
+and  UPPER(a.PROVNC_NM) = UPPER(c.PROVNC_NM)
+and a.CLSTR_NM = c.CLSTR_NM
+group by 1,2,3,4,5,DTAC_TOTAL_NSUBR , TRUE_TOTAL_NSUBR, SUM_ALL order by 3
+);
+
+
+
+---------------STEP CAL---------------
+drop table if exists  ${DB_STAGE}.Step1_Subs_by_Operator;
+CREATE TABLE ${DB_STAGE}.Step1_Subs_by_Operator as (
+select DAY_ID::DATE, REGION  ,CASE WHEN PROVNC_NM like 'BKK%' THEN 'BANGKOK' ELSE PROVNC_NM END AS PROVNC_NM,CLSTR_NM,AREA_TYPE,
+(MKS_NSUBR * DTAC_MKS) as DTAC_MKS
+,(MKS_NSUBR * TRUE_MKS) as TRUE_MKS
+,(MKS_NSUBR * AIS_MKS) as AIS_MKS 
+from DTPVTA_DASH.DAIL_MKS_RPT where DAY_ID::DATE = '${DATE_DATE}'::DATE -1);
+
+drop table if exists  ${DB_STAGE}.Step2_Calculate_POSTPRE;
+CREATE TABLE ${DB_STAGE}.Step2_Calculate_POSTPRE as (
+select a.DAY_ID::DATE, a.REGION, a.PROVNC_NM,a.CLSTR_NM,a.AREA_TYPE,
+((d.Percent * DTAC_MKS) / 100) as DTAC_MKS
+,((c.Percent * TRUE_MKS) / 100) as TRUE_MKS
+,(b.Percent * AIS_MKS) as AIS_MKS
+,b.SUBR_TYPE
+from ${DB_STAGE}.Step1_Subs_by_Operator as a
+left join ${DB_STAGE}.TEMP_AIS_PERCENT as b
+on a.PROVNC_NM = b.PROVNC_NM
+and  a.REGION = b.REGION
+and  a.CLSTR_NM= b.CLSTR_NM
+and  a.DAY_ID::DATE = b.DAY_ID::DATE
+left join ${DB_STAGE}.TEMP_TRU_PERCENT as c
+on a.PROVNC_NM = c.PROVNC_NM
+and  a.REGION = c.REGION
+and  a.CLSTR_NM = c.CLSTR_NM
+and  a.DAY_ID::DATE = c.DAY_ID::DATE
+left join ${DB_STAGE}.TEMP_DTAC_PERCENT as d
+on a.PROVNC_NM = d.PROVNC_NM
+and  a.REGION = d.REGION
+and  a.CLSTR_NM = d.CLSTR_NM
+and  a.DAY_ID::DATE = d.DAY_ID::DATE
+where b.SUBR_TYPE = 'Prepaid'
+and c.SUBR_TYPE = 'Prepaid'
+and d.SUBR_TYPE = 'Prepaid'
+order by 2,3);
+
+
+insert into  ${DB_STAGE}.Step2_Calculate_POSTPRE  (
+select a.DAY_ID::DATE, a.REGION, a.PROVNC_NM,a.CLSTR_NM,a.AREA_TYPE,
+((d.Percent * DTAC_MKS) / 100) as DTAC_MKS
+,((c.Percent * TRUE_MKS) / 100) as TRUE_MKS
+,(b.Percent * AIS_MKS) as AIS_MKS 
+,b.SUBR_TYPE
+from ${DB_STAGE}.Step1_Subs_by_Operator as a
+left join ${DB_STAGE}.TEMP_AIS_PERCENT as b
+on a.PROVNC_NM = b.PROVNC_NM
+and  a.REGION = b.REGION
+and  a.CLSTR_NM = b.CLSTR_NM
+and  a.DAY_ID::DATE = b.DAY_ID::DATE
+left join ${DB_STAGE}.TEMP_TRU_PERCENT as c
+on a.PROVNC_NM = c.PROVNC_NM
+and  a.REGION = c.REGION
+and  a.CLSTR_NM = c.CLSTR_NM
+and  a.DAY_ID::DATE = c.DAY_ID::DATE
+left join ${DB_STAGE}.TEMP_DTAC_PERCENT as d
+on a.PROVNC_NM = d.PROVNC_NM
+and  a.REGION = d.REGION
+and  a.CLSTR_NM = d.CLSTR_NM
+and  a.DAY_ID::DATE = d.DAY_ID::DATE
+where b.SUBR_TYPE = 'Postpaid'
+and c.SUBR_TYPE = 'Postpaid'
+and d.SUBR_TYPE = 'Postpaid'
+order by 2,3);
+
+
+
+drop table if exists  ${DB_STAGE}.AIS_SUBR_error;
+CREATE TABLE ${DB_STAGE}.AIS_SUBR_error as (
+select a.DAY_ID, a.REGION, a.PROVNC_NM,a.CLSTR_NM,a.AREA_TYPE,(AIS_MKS * (b.Percent / 100) ) as  AIS_err,SUBSCRIBER_TYPE
+from ${DB_STAGE}.Step1_Subs_by_Operator  a
+left join (select DAY_ID, REGION, PROVNC_NM,CLSTR_NM,(b.PERCENTAGE - (a.Percent * 100)) as Percent,SUBSCRIBER_TYPE
+from ${DB_STAGE}.TEMP_AIS_PERCENT a
+left join DTPVTT.Percent_AIS_QUARTER b
+on SUBSTRING(cast(a.day_id as varchar(20)),1,4) = b.YEAR
+and UPPER(a.SUBR_TYPE) = SUBSCRIBER_TYPE
+where PROVNC_NM = 'NATIONWIDE') as b
+on a.DAY_ID = b.DAY_ID
+and  a.REGION = b.REGION
+and  a.PROVNC_NM = b.PROVNC_NM
+where a.PROVNC_NM = 'NATIONWIDE');
+
+
+
+
+drop table if exists  ${DB_STAGE}.AIS_PERCENT_error;
+CREATE TABLE  ${DB_STAGE}.AIS_PERCENT_error as (
+select a.DAY_ID::DATE
+, a.REGION
+, a.PROVNC_NM
+,a.CLSTR_NM
+,(DTAC_TOTAL_NSUBR + TRUE_TOTAL_NSUBR) / NATION_SUBR as Percent_error
+,a.SUBR_TYPE
+from ${DB_STAGE}.TEMP_DTAC_PERCENT a
+left join ${DB_STAGE}.TEMP_TRU_PERCENT b
+on a.DAY_ID::DATE = b.DAY_ID::DATE
+and  a.REGION = b.REGION
+and  UPPER(a.PROVNC_NM) = UPPER(b.PROVNC_NM)
+and a.CLSTR_NM= b.CLSTR_NM
+and a.SUBR_TYPE = b.SUBR_TYPE
+left join (select a.DAY_ID::DATE
+, a.REGION
+, a.PROVNC_NM
+,a.CLSTR_NM
+,(DTAC_TOTAL_NSUBR + TRUE_TOTAL_NSUBR) as NATION_SUBR
+,a.SUBR_TYPE
+from ${DB_STAGE}.TEMP_DTAC_PERCENT a
+left join ${DB_STAGE}.TEMP_TRU_PERCENT b
+on a.DAY_ID::DATE = b.DAY_ID::DATE
+and  a.REGION = b.REGION
+and  UPPER(a.PROVNC_NM) = UPPER(b.PROVNC_NM)
+and a.CLSTR_NM= b.CLSTR_NM
+and a.SUBR_TYPE = b.SUBR_TYPE
+where a.PROVNC_NM = 'NATIONWIDE' ) as c
+on a.DAY_ID::DATE = c.DAY_ID::DATE
+and a.SUBR_TYPE = c.SUBR_TYPE);
+
+drop table if exists  ${DB_STAGE}.AIS_Adj;
+CREATE TABLE ${DB_STAGE}.AIS_Adj as (
+select a.DAY_ID, a.REGION, a.PROVNC_NM,a.CLSTR_NM, (Percent_error * AIS_err) as AIS_Adj, a.SUBR_TYPE
+from ${DB_STAGE}.AIS_PERCENT_error a
+left join  ${DB_STAGE}.AIS_SUBR_error b
+on a.DAY_ID = b.DAY_ID
+and UPPER(a.SUBR_TYPE) = SUBSCRIBER_TYPE
+);
+
+delete from ${DB_STAGE}.Step3_AIS_err_Adjustment where DAY_ID::DATE = '${DATE_DATE}'::DATE -1;
+
+insert into    ${DB_STAGE}.Step3_AIS_err_Adjustment  (
+select a.DAY_ID, a.REGION,a.PROVNC_NM, a.CLSTR_NM,a.AREA_TYPE,DTAC_MKS, TRUE_MKS,(AIS_MKS + AIS_Adj) as AIS_MKS,a.SUBR_TYPE
+from ${DB_STAGE}.Step2_Calculate_POSTPRE a
+left join ${DB_STAGE}.AIS_Adj b
+on a.DAY_ID = b.DAY_ID
+and  a.REGION = b.REGION
+and a.CLSTR_NM= b.CLSTR_NM
+and  b.PROVNC_NM = a.PROVNC_NM
+and a.SUBR_TYPE = b.SUBR_TYPE group by 1,2,3,4,5,6,7,8 ,9 order by  1,3,4,2,9
+);
+
+drop table if exists DTPVTT.Step4_Result_MKS;
+CREATE TABLE DTPVTT.Step4_Result_MKS
+(
+    DAY_ID date,
+    REGION varchar(400),
+    PROVNC_NM varchar(400),
+       CLSTR_NM varchar(400),
+       AREA_TYPE varchar(400),
+    DTAC_MKS numeric(38,10),
+    TRUE_MKS numeric(38,10),
+    AIS_MKS numeric(38,10),
+    SUBR_TYPE varchar(8)
+);
+
+insert into   ${DB_STAGE}.Step4_Result_MKS  (
+select a.DAY_ID, a.REGION, a.PROVNC_NM ,a.CLSTR_NM,a.AREA_TYPE
+,((DTAC_MKS / SUM_ALL) * 100) as DTAC_MKS
+,((TRUE_MKS / SUM_ALL) * 100) as TRUE_MKS
+,((AIS_MKS / SUM_ALL) * 100) as AIS_MKS
+,a.SUBR_TYPE
+from ${DB_STAGE}.Step3_AIS_err_Adjustment a
+inner join (
+select a.DAY_ID, a.REGION, a.PROVNC_NM,a.CLSTR_NM,a.SUBR_TYPE,a.AREA_TYPE,
+(DTAC_MKS + TRUE_MKS + AIS_MKS)as SUM_ALL 
+from ${DB_STAGE}.Step3_AIS_err_Adjustment a group by 1,2,3,4,5,6,7 ) as b
+on a.DAY_ID = b.DAY_ID
+and  a.CLSTR_NM =  b.CLSTR_NM
+and   UPPER(b.PROVNC_NM) = UPPER(a.PROVNC_NM)
+and  a.REGION = b.REGION
+and a.SUBR_TYPE = b.SUBR_TYPE  group by 1,2,3,4,5,6,7,8,9);
+
+/* -------------------------------------------------------------
+ --Insert => KPI Cluster 112
+----------------------------------------------------------------*/
+
+drop table if exists TEMP_DAIL_MKS_RPT_112;
+CREATE LOCAL TEMPORARY TABLE TEMP_DAIL_MKS_RPT_112 ON COMMIT PRESERVE ROWS AS
+(select * from (
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00029' AS METRIC_CD
+   ,'Prepaid Subs Share : TMH & DTAC' AS METRIC_NAME
+   ,(DTAC_MKS + TRUE_MKS) AS METRIC_VALUE
+   ,'ALL' AS COMP_CD
+       ,'A' AS VERSION
+       ,'P' AS AREA_CD
+       ,'Nationwide'  AS AREA_DESC
+       ,'P' AS AREA_TYPE
+   from    ${DB_STAGE}.Step4_Result_MKS 
+  where  PROVNC_NM = 'NATIONWIDE'
+and SUBR_TYPE = 'Prepaid'
+
+Union ALL
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00030' AS METRIC_CD
+   ,'Prepaid Subs Share : AIS' AS METRIC_NAME
+   ,(AIS_MKS) AS METRIC_VALUE
+   ,'ALL' AS COMP_CD
+       ,'A' AS VERSION
+       ,'P' AS AREA_CD
+       ,'Nationwide'  AS AREA_DESC
+       ,'P' AS AREA_TYPE
+   from    ${DB_STAGE}.Step4_Result_MKS 
+  where  PROVNC_NM = 'NATIONWIDE'
+and SUBR_TYPE = 'Prepaid'
+
+Union ALL
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00031' AS METRIC_CD
+   ,'Prepaid Subs Share : TMH' AS METRIC_NAME
+   ,(TRUE_MKS) AS METRIC_VALUE
+   ,'TRUE' AS COMP_CD
+       ,'A' AS VERSION
+       ,'P' AS AREA_CD
+       ,'Nationwide'  AS AREA_DESC
+       ,'P' AS AREA_TYPE
+   from    ${DB_STAGE}.Step4_Result_MKS 
+  where  PROVNC_NM = 'NATIONWIDE'
+and SUBR_TYPE = 'Prepaid'
+
+Union ALL
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00032' AS METRIC_CD
+   ,'Prepaid Subs Share : DTAC' AS METRIC_NAME
+   ,(DTAC_MKS) AS METRIC_VALUE
+   ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,'P' AS AREA_CD
+       ,'Nationwide'  AS AREA_DESC
+       ,'P' AS AREA_TYPE
+   from    ${DB_STAGE}.Step4_Result_MKS 
+  where  PROVNC_NM = 'NATIONWIDE'
+and SUBR_TYPE = 'Prepaid'
+
+
+ Union ALL
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00037' AS METRIC_CD
+   ,'Postpaid Subs Share : TMH & DTAC' AS METRIC_NAME
+   ,(DTAC_MKS + TRUE_MKS) AS METRIC_VALUE
+   ,'ALL' AS COMP_CD
+       ,'A' AS VERSION
+       ,'P' AS AREA_CD
+       ,'Nationwide'  AS AREA_DESC
+       ,'P' AS AREA_TYPE
+   from    ${DB_STAGE}.Step4_Result_MKS 
+  where  PROVNC_NM = 'NATIONWIDE'
+and SUBR_TYPE = 'Postpaid'
+
+Union ALL
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00038' AS METRIC_CD
+   ,'Postpaid Subs Share : AIS' AS METRIC_NAME
+   ,(AIS_MKS) AS METRIC_VALUE
+   ,'ALL' AS COMP_CD
+       ,'A' AS VERSION
+       ,'P' AS AREA_CD
+       ,'Nationwide'  AS AREA_DESC
+       ,'P' AS AREA_TYPE
+   from    ${DB_STAGE}.Step4_Result_MKS 
+  where  PROVNC_NM = 'NATIONWIDE'
+and SUBR_TYPE = 'Postpaid'
+
+Union ALL
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00039' AS METRIC_CD
+   ,'Postpaid Subs Share : TMH' AS METRIC_NAME
+   ,(TRUE_MKS) AS METRIC_VALUE
+   ,'TRUE' AS COMP_CD
+       ,'A' AS VERSION
+       ,'P' AS AREA_CD
+       ,'Nationwide'  AS AREA_DESC
+       ,'P' AS AREA_TYPE
+   from    ${DB_STAGE}.Step4_Result_MKS 
+  where  PROVNC_NM = 'NATIONWIDE'
+and SUBR_TYPE = 'Postpaid'
+
+Union ALL
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00040' AS METRIC_CD
+   ,'Postpaid Subs Share : DTAC' AS METRIC_NAME
+   ,(DTAC_MKS) AS METRIC_VALUE
+   ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,'P' AS AREA_CD
+       ,'Nationwide'  AS AREA_DESC
+       ,'P' AS AREA_TYPE
+   from    ${DB_STAGE}.Step4_Result_MKS 
+  where  PROVNC_NM = 'NATIONWIDE'
+and SUBR_TYPE = 'Postpaid'
+
+
+    Union ALL
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00059' AS METRIC_CD
+   ,'Prepaid Subs Share : TMH & DTAC (Subs)' AS METRIC_NAME
+   ,(DTAC_MKS + TRUE_MKS) AS METRIC_VALUE
+   ,'ALL' AS COMP_CD
+       ,'A' AS VERSION
+       ,'P' AS AREA_CD
+       ,'Nationwide'  AS AREA_DESC
+       ,'P' AS AREA_TYPE
+   from    ${DB_STAGE}.Step3_AIS_err_Adjustment 
+  where  PROVNC_NM = 'NATIONWIDE'
+and SUBR_TYPE = 'Prepaid'
+
+Union ALL
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00060' AS METRIC_CD
+   ,'Prepaid Subs Share : AIS (Subs)' AS METRIC_NAME
+   ,(AIS_MKS) AS METRIC_VALUE
+   ,'ALL' AS COMP_CD
+       ,'A' AS VERSION
+       ,'P' AS AREA_CD
+       ,'Nationwide'  AS AREA_DESC
+       ,'P' AS AREA_TYPE
+   from    ${DB_STAGE}.Step3_AIS_err_Adjustment 
+  where  PROVNC_NM = 'NATIONWIDE'
+and SUBR_TYPE = 'Prepaid'
+
+Union ALL
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00061' AS METRIC_CD
+   ,'Prepaid Subs Share : TMH (Subs)' AS METRIC_NAME
+   ,(TRUE_MKS) AS METRIC_VALUE
+   ,'TRUE' AS COMP_CD
+       ,'A' AS VERSION
+       ,'P' AS AREA_CD
+       ,'Nationwide'  AS AREA_DESC
+       ,'P' AS AREA_TYPE
+   from    ${DB_STAGE}.Step3_AIS_err_Adjustment 
+  where  PROVNC_NM = 'NATIONWIDE'
+and SUBR_TYPE = 'Prepaid'
+
+Union ALL
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00062' AS METRIC_CD
+   ,'Prepaid Subs Share : DTAC (Subs)' AS METRIC_NAME
+   ,(DTAC_MKS) AS METRIC_VALUE
+   ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,'P' AS AREA_CD
+       ,'Nationwide'  AS AREA_DESC
+       ,'P' AS AREA_TYPE
+   from    ${DB_STAGE}.Step3_AIS_err_Adjustment 
+  where  PROVNC_NM = 'NATIONWIDE'
+and SUBR_TYPE = 'Prepaid'
+
+ Union ALL
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00063' AS METRIC_CD
+   ,'Postpaid Subs Share : TMH & DTAC (Subs)' AS METRIC_NAME
+   ,(DTAC_MKS + TRUE_MKS) AS METRIC_VALUE
+   ,'ALL' AS COMP_CD
+       ,'A' AS VERSION
+       ,'P' AS AREA_CD
+       ,'Nationwide'  AS AREA_DESC
+       ,'P' AS AREA_TYPE
+   from    ${DB_STAGE}.Step3_AIS_err_Adjustment 
+  where  PROVNC_NM = 'NATIONWIDE'
+and SUBR_TYPE = 'Postpaid'
+
+
+Union ALL
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00064' AS METRIC_CD
+   ,'Postpaid Subs Share : AIS (Subs)' AS METRIC_NAME
+   ,(AIS_MKS) AS METRIC_VALUE
+   ,'ALL' AS COMP_CD
+       ,'A' AS VERSION
+       ,'P' AS AREA_CD
+       ,'Nationwide'  AS AREA_DESC
+       ,'P' AS AREA_TYPE
+   from    ${DB_STAGE}.Step3_AIS_err_Adjustment 
+  where  PROVNC_NM = 'NATIONWIDE'
+and SUBR_TYPE = 'Postpaid'
+
+Union ALL
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00065' AS METRIC_CD
+   ,'Postpaid Subs Share : TMH (Subs)' AS METRIC_NAME
+   ,(TRUE_MKS) AS METRIC_VALUE
+   ,'TRUE' AS COMP_CD
+       ,'A' AS VERSION
+       ,'P' AS AREA_CD
+       ,'Nationwide'  AS AREA_DESC
+       ,'P' AS AREA_TYPE
+   from    ${DB_STAGE}.Step3_AIS_err_Adjustment 
+  where  PROVNC_NM = 'NATIONWIDE'
+and SUBR_TYPE = 'Postpaid'
+
+Union ALL
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00066' AS METRIC_CD
+   ,'Postpaid Subs Share : DTAC (Subs)' AS METRIC_NAME
+   ,(DTAC_MKS) AS METRIC_VALUE
+   ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,'P' AS AREA_CD
+       ,'Nationwide'  AS AREA_DESC
+       ,'P' AS AREA_TYPE
+   from    ${DB_STAGE}.Step3_AIS_err_Adjustment 
+  where  PROVNC_NM = 'NATIONWIDE'
+and SUBR_TYPE = 'Postpaid'
+
+------------------- Region-----------
+
+Union ALL
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00029' AS METRIC_CD
+   ,'Prepaid Subs Share : TMH & DTAC' AS METRIC_NAME
+   ,(DTAC_MKS + TRUE_MKS) AS METRIC_VALUE
+   ,'ALL' AS COMP_CD
+       ,'A' AS VERSION
+       ,T_ZONE_CD AS AREA_CD
+       ,REGION  AS AREA_DESC
+       ,'G' AS AREA_TYPE 
+   from    ${DB_STAGE}.Step4_Result_MKS 
+  left join  dtpvto.dim_def_clstr_mast 
+   on REGION = PP_ZONE_EN
+  where T_ZONE_CD is not null
+  and T_ZONE_CD <> -1
+and SUBR_TYPE = 'Prepaid'
+and PROVNC_NM = 'ALL'
+group by TM_KEY_DAY, METRIC_CD, METRIC_NAME, METRIC_VALUE, COMP_CD, VERSION, AREA_CD, AREA_DESC, AREA_TYPE,PROVNC_NM
+
+
+Union ALL
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00030' AS METRIC_CD
+   ,'Prepaid Subs Share : AIS' AS METRIC_NAME
+   ,(AIS_MKS) AS METRIC_VALUE
+   ,'ALL' AS COMP_CD
+       ,'A' AS VERSION
+       ,T_ZONE_CD AS AREA_CD
+       ,REGION  AS AREA_DESC
+       ,'G' AS AREA_TYPE 
+   from    ${DB_STAGE}.Step4_Result_MKS 
+  left join  dtpvto.dim_def_clstr_mast 
+   on REGION = PP_ZONE_EN
+  where T_ZONE_CD is not null
+  and T_ZONE_CD <> -1
+and SUBR_TYPE = 'Prepaid'
+and PROVNC_NM = 'ALL'
+group by TM_KEY_DAY, METRIC_CD, METRIC_NAME, METRIC_VALUE, COMP_CD, VERSION, AREA_CD, AREA_DESC, AREA_TYPE,PROVNC_NM
+
+
+Union ALL
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00031' AS METRIC_CD
+   ,'Prepaid Subs Share : TMH' AS METRIC_NAME
+   ,(TRUE_MKS) AS METRIC_VALUE
+   ,'TRUE' AS COMP_CD
+       ,'A' AS VERSION
+       ,T_ZONE_CD AS AREA_CD
+       ,REGION  AS AREA_DESC
+       ,'G' AS AREA_TYPE 
+   from    ${DB_STAGE}.Step4_Result_MKS 
+  left join  dtpvto.dim_def_clstr_mast 
+   on REGION = PP_ZONE_EN
+  where T_ZONE_CD is not null
+  and T_ZONE_CD <> -1
+and SUBR_TYPE = 'Prepaid'
+and PROVNC_NM = 'ALL'
+group by TM_KEY_DAY, METRIC_CD, METRIC_NAME, METRIC_VALUE, COMP_CD, VERSION, AREA_CD, AREA_DESC, AREA_TYPE,PROVNC_NM
+
+
+Union ALL
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00032' AS METRIC_CD
+   ,'Prepaid Subs Share : DTAC' AS METRIC_NAME
+   ,(DTAC_MKS) AS METRIC_VALUE
+   ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,T_ZONE_CD AS AREA_CD
+       ,REGION  AS AREA_DESC
+       ,'G' AS AREA_TYPE 
+   from    ${DB_STAGE}.Step4_Result_MKS 
+  left join  dtpvto.dim_def_clstr_mast 
+   on REGION = PP_ZONE_EN
+  where T_ZONE_CD is not null
+  and T_ZONE_CD <> -1
+and SUBR_TYPE = 'Prepaid'
+and PROVNC_NM = 'ALL'
+group by TM_KEY_DAY, METRIC_CD, METRIC_NAME, METRIC_VALUE, COMP_CD, VERSION, AREA_CD, AREA_DESC, AREA_TYPE,PROVNC_NM
+
+
+
+ Union ALL
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00037' AS METRIC_CD
+   ,'Postpaid Subs Share : TMH & DTAC' AS METRIC_NAME
+   ,(DTAC_MKS + TRUE_MKS) AS METRIC_VALUE
+   ,'ALL' AS COMP_CD
+       ,'A' AS VERSION
+       ,T_ZONE_CD AS AREA_CD
+       ,REGION  AS AREA_DESC
+       ,'G' AS AREA_TYPE 
+   from    ${DB_STAGE}.Step4_Result_MKS 
+  left join  dtpvto.dim_def_clstr_mast 
+   on REGION = PP_ZONE_EN
+  where T_ZONE_CD is not null
+  and T_ZONE_CD <> -1
+and SUBR_TYPE = 'Postpaid'
+and PROVNC_NM = 'ALL'
+group by TM_KEY_DAY, METRIC_CD, METRIC_NAME, METRIC_VALUE, COMP_CD, VERSION, AREA_CD, AREA_DESC, AREA_TYPE,PROVNC_NM
+
+
+Union ALL
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00038' AS METRIC_CD
+   ,'Postpaid Subs Share : AIS' AS METRIC_NAME
+   ,(AIS_MKS) AS METRIC_VALUE
+   ,'ALL' AS COMP_CD
+       ,'A' AS VERSION
+       ,T_ZONE_CD AS AREA_CD
+       ,REGION  AS AREA_DESC
+       ,'G' AS AREA_TYPE 
+   from    ${DB_STAGE}.Step4_Result_MKS 
+  left join  dtpvto.dim_def_clstr_mast 
+   on REGION = PP_ZONE_EN
+  where T_ZONE_CD is not null
+  and T_ZONE_CD <> -1
+and SUBR_TYPE = 'Postpaid'
+and PROVNC_NM = 'ALL'
+group by TM_KEY_DAY, METRIC_CD, METRIC_NAME, METRIC_VALUE, COMP_CD, VERSION, AREA_CD, AREA_DESC, AREA_TYPE,PROVNC_NM
+
+
+Union ALL
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00039' AS METRIC_CD
+   ,'Postpaid Subs Share : TMH' AS METRIC_NAME
+   ,(TRUE_MKS) AS METRIC_VALUE
+   ,'TRUE' AS COMP_CD
+       ,'A' AS VERSION
+       ,T_ZONE_CD AS AREA_CD
+       ,REGION  AS AREA_DESC
+       ,'G' AS AREA_TYPE 
+   from    ${DB_STAGE}.Step4_Result_MKS 
+  left join  dtpvto.dim_def_clstr_mast 
+   on REGION = PP_ZONE_EN
+  where T_ZONE_CD is not null
+  and T_ZONE_CD <> -1
+and SUBR_TYPE = 'Postpaid'
+and PROVNC_NM = 'ALL'
+group by TM_KEY_DAY, METRIC_CD, METRIC_NAME, METRIC_VALUE, COMP_CD, VERSION, AREA_CD, AREA_DESC, AREA_TYPE,PROVNC_NM
+
+
+Union ALL
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00040' AS METRIC_CD
+   ,'Postpaid Subs Share : DTAC' AS METRIC_NAME
+   ,(DTAC_MKS) AS METRIC_VALUE
+   ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,T_ZONE_CD AS AREA_CD
+       ,REGION  AS AREA_DESC
+       ,'G' AS AREA_TYPE 
+   from    ${DB_STAGE}.Step4_Result_MKS 
+  left join  dtpvto.dim_def_clstr_mast 
+   on REGION = PP_ZONE_EN
+  where T_ZONE_CD is not null
+  and T_ZONE_CD <> -1
+and SUBR_TYPE = 'Postpaid'
+and PROVNC_NM = 'ALL'
+group by TM_KEY_DAY, METRIC_CD, METRIC_NAME, METRIC_VALUE, COMP_CD, VERSION, AREA_CD, AREA_DESC, AREA_TYPE,PROVNC_NM
+
+
+
+    Union ALL
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00059' AS METRIC_CD
+   ,'Prepaid Subs Share : TMH & DTAC (Subs)' AS METRIC_NAME
+   ,(DTAC_MKS + TRUE_MKS) AS METRIC_VALUE
+   ,'ALL' AS COMP_CD
+       ,'A' AS VERSION
+       ,T_ZONE_CD AS AREA_CD
+       ,REGION  AS AREA_DESC
+       ,'G' AS AREA_TYPE 
+   from    ${DB_STAGE}.Step3_AIS_err_Adjustment 
+  left join  dtpvto.dim_def_clstr_mast 
+   on REGION = PP_ZONE_EN
+  where T_ZONE_CD is not null
+  and T_ZONE_CD <> -1
+and SUBR_TYPE = 'Prepaid'
+and PROVNC_NM = 'ALL'
+group by TM_KEY_DAY, METRIC_CD, METRIC_NAME, METRIC_VALUE, COMP_CD, VERSION, AREA_CD, AREA_DESC, AREA_TYPE,PROVNC_NM
+
+
+Union ALL
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00060' AS METRIC_CD
+   ,'Prepaid Subs Share : AIS (Subs)' AS METRIC_NAME
+   ,(AIS_MKS) AS METRIC_VALUE
+   ,'ALL' AS COMP_CD
+       ,'A' AS VERSION
+       ,T_ZONE_CD AS AREA_CD
+       ,REGION  AS AREA_DESC
+       ,'G' AS AREA_TYPE 
+   from    ${DB_STAGE}.Step3_AIS_err_Adjustment 
+  left join  dtpvto.dim_def_clstr_mast 
+   on REGION = PP_ZONE_EN
+  where T_ZONE_CD is not null
+  and T_ZONE_CD <> -1
+and SUBR_TYPE = 'Prepaid'
+and PROVNC_NM = 'ALL'
+group by TM_KEY_DAY, METRIC_CD, METRIC_NAME, METRIC_VALUE, COMP_CD, VERSION, AREA_CD, AREA_DESC, AREA_TYPE,PROVNC_NM
+
+
+Union ALL
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00061' AS METRIC_CD
+   ,'Prepaid Subs Share : TMH (Subs)' AS METRIC_NAME
+   ,(TRUE_MKS) AS METRIC_VALUE
+   ,'TRUE' AS COMP_CD
+       ,'A' AS VERSION
+       ,T_ZONE_CD AS AREA_CD
+       ,REGION  AS AREA_DESC
+       ,'G' AS AREA_TYPE 
+   from    ${DB_STAGE}.Step3_AIS_err_Adjustment 
+  left join  dtpvto.dim_def_clstr_mast 
+   on REGION = PP_ZONE_EN
+  where T_ZONE_CD is not null
+  and T_ZONE_CD <> -1
+and SUBR_TYPE = 'Prepaid'
+and PROVNC_NM = 'ALL'
+group by TM_KEY_DAY, METRIC_CD, METRIC_NAME, METRIC_VALUE, COMP_CD, VERSION, AREA_CD, AREA_DESC, AREA_TYPE,PROVNC_NM
+
+
+Union ALL
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00062' AS METRIC_CD
+   ,'Prepaid Subs Share : DTAC (Subs)' AS METRIC_NAME
+   ,(DTAC_MKS) AS METRIC_VALUE
+   ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,T_ZONE_CD AS AREA_CD
+       ,REGION  AS AREA_DESC
+       ,'G' AS AREA_TYPE 
+   from    ${DB_STAGE}.Step3_AIS_err_Adjustment 
+  left join  dtpvto.dim_def_clstr_mast 
+   on REGION = PP_ZONE_EN
+  where T_ZONE_CD is not null
+  and T_ZONE_CD <> -1
+and SUBR_TYPE = 'Prepaid'
+and PROVNC_NM = 'ALL'
+group by TM_KEY_DAY, METRIC_CD, METRIC_NAME, METRIC_VALUE, COMP_CD, VERSION, AREA_CD, AREA_DESC, AREA_TYPE,PROVNC_NM
+
+  
+
+ Union ALL
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00063' AS METRIC_CD
+   ,'Postpaid Subs Share : TMH & DTAC (Subs)' AS METRIC_NAME
+   ,(DTAC_MKS + TRUE_MKS) AS METRIC_VALUE
+   ,'ALL' AS COMP_CD
+       ,'A' AS VERSION
+       ,T_ZONE_CD AS AREA_CD
+       ,REGION  AS AREA_DESC
+       ,'G' AS AREA_TYPE 
+   from    ${DB_STAGE}.Step3_AIS_err_Adjustment 
+  left join  dtpvto.dim_def_clstr_mast 
+   on REGION = PP_ZONE_EN
+  where T_ZONE_CD is not null
+  and T_ZONE_CD <> -1
+and SUBR_TYPE = 'Postpaid'
+and PROVNC_NM = 'ALL'
+group by TM_KEY_DAY, METRIC_CD, METRIC_NAME, METRIC_VALUE, COMP_CD, VERSION, AREA_CD, AREA_DESC, AREA_TYPE,PROVNC_NM
+
+
+
+Union ALL
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00064' AS METRIC_CD
+   ,'Postpaid Subs Share : AIS (Subs)' AS METRIC_NAME
+   ,(AIS_MKS) AS METRIC_VALUE
+   ,'ALL' AS COMP_CD
+       ,'A' AS VERSION
+       ,T_ZONE_CD AS AREA_CD
+       ,REGION  AS AREA_DESC
+       ,'G' AS AREA_TYPE 
+   from    ${DB_STAGE}.Step3_AIS_err_Adjustment 
+  left join  dtpvto.dim_def_clstr_mast 
+   on REGION = PP_ZONE_EN
+  where T_ZONE_CD is not null
+  and T_ZONE_CD <> -1
+and SUBR_TYPE = 'Postpaid'
+and PROVNC_NM = 'ALL'
+group by TM_KEY_DAY, METRIC_CD, METRIC_NAME, METRIC_VALUE, COMP_CD, VERSION, AREA_CD, AREA_DESC, AREA_TYPE,PROVNC_NM
+
+
+Union ALL
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00065' AS METRIC_CD
+   ,'Postpaid Subs Share : TMH (Subs)' AS METRIC_NAME
+   ,(TRUE_MKS) AS METRIC_VALUE
+   ,'TRUE' AS COMP_CD
+       ,'A' AS VERSION
+       ,T_ZONE_CD AS AREA_CD
+       ,REGION  AS AREA_DESC
+       ,'G' AS AREA_TYPE 
+   from    ${DB_STAGE}.Step3_AIS_err_Adjustment 
+  left join  dtpvto.dim_def_clstr_mast 
+   on REGION = PP_ZONE_EN
+  where T_ZONE_CD is not null
+  and T_ZONE_CD <> -1
+and SUBR_TYPE = 'Postpaid'
+and PROVNC_NM = 'ALL'
+group by TM_KEY_DAY, METRIC_CD, METRIC_NAME, METRIC_VALUE, COMP_CD, VERSION, AREA_CD, AREA_DESC, AREA_TYPE,PROVNC_NM
+
+
+Union ALL
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00066' AS METRIC_CD
+   ,'Postpaid Subs Share : DTAC (Subs)' AS METRIC_NAME
+   ,(DTAC_MKS) AS METRIC_VALUE
+   ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,T_ZONE_CD AS AREA_CD
+       ,REGION  AS AREA_DESC
+       ,'G' AS AREA_TYPE 
+   from    ${DB_STAGE}.Step3_AIS_err_Adjustment 
+  left join  dtpvto.dim_def_clstr_mast 
+   on REGION = PP_ZONE_EN
+  where T_ZONE_CD is not null
+  and T_ZONE_CD <> -1
+and SUBR_TYPE = 'Postpaid'
+and PROVNC_NM = 'ALL'
+group by TM_KEY_DAY, METRIC_CD, METRIC_NAME, METRIC_VALUE, COMP_CD, VERSION, AREA_CD, AREA_DESC, AREA_TYPE,PROVNC_NM
+
+
+
+----------------- CLUSTER -------------------------
+
+       Union ALL
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00029' AS METRIC_CD
+   ,'Prepaid Subs Share : TMH & DTAC' AS METRIC_NAME
+   ,(DTAC_MKS + TRUE_MKS) AS METRIC_VALUE
+   ,'ALL' AS COMP_CD
+       ,'A' AS VERSION
+       ,T_HOP_CD AS AREA_CD
+       ,A.CLSTR_NM  AS AREA_DESC
+       ,'H' AS AREA_TYPE 
+   from    ${DB_STAGE}.Step4_Result_MKS AS A
+  left join  dtpvto.dim_def_clstr_mast AS B
+   on A.CLSTR_NM = B.t_hop_nm 
+  where T_HOP_CD is not null
+and SUBR_TYPE = 'Prepaid'
+and AREA_TYPE = 'CLUSTER'
+group by TM_KEY_DAY, METRIC_CD, METRIC_NAME, METRIC_VALUE, COMP_CD, VERSION, AREA_CD, AREA_DESC, AREA_TYPE
+
+
+Union ALL
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00030' AS METRIC_CD
+   ,'Prepaid Subs Share : AIS' AS METRIC_NAME
+   ,(AIS_MKS) AS METRIC_VALUE
+   ,'ALL' AS COMP_CD
+       ,'A' AS VERSION
+       ,T_HOP_CD AS AREA_CD
+       ,A.CLSTR_NM  AS AREA_DESC
+       ,'H' AS AREA_TYPE 
+   from    ${DB_STAGE}.Step4_Result_MKS AS A
+  left join  dtpvto.dim_def_clstr_mast AS B
+   on A.CLSTR_NM = B.t_hop_nm 
+  where T_HOP_CD is not null
+and SUBR_TYPE = 'Prepaid'
+and AREA_TYPE = 'CLUSTER'
+group by TM_KEY_DAY, METRIC_CD, METRIC_NAME, METRIC_VALUE, COMP_CD, VERSION, AREA_CD, AREA_DESC, AREA_TYPE
+
+
+Union ALL
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00031' AS METRIC_CD
+   ,'Prepaid Subs Share : TMH' AS METRIC_NAME
+   ,(TRUE_MKS) AS METRIC_VALUE
+   ,'TRUE' AS COMP_CD
+       ,'A' AS VERSION
+       ,T_HOP_CD AS AREA_CD
+       ,A.CLSTR_NM  AS AREA_DESC
+       ,'H' AS AREA_TYPE 
+   from    ${DB_STAGE}.Step4_Result_MKS AS A
+  left join  dtpvto.dim_def_clstr_mast AS B
+   on A.CLSTR_NM = B.t_hop_nm 
+  where T_HOP_CD is not null
+and SUBR_TYPE = 'Prepaid'
+and AREA_TYPE = 'CLUSTER'
+group by TM_KEY_DAY, METRIC_CD, METRIC_NAME, METRIC_VALUE, COMP_CD, VERSION, AREA_CD, AREA_DESC, AREA_TYPE
+
+
+Union ALL
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00032' AS METRIC_CD
+   ,'Prepaid Subs Share : DTAC' AS METRIC_NAME
+   ,(DTAC_MKS) AS METRIC_VALUE
+   ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,T_HOP_CD AS AREA_CD
+       ,A.CLSTR_NM  AS AREA_DESC
+       ,'H' AS AREA_TYPE 
+   from    ${DB_STAGE}.Step4_Result_MKS AS A
+  left join  dtpvto.dim_def_clstr_mast AS B
+   on A.CLSTR_NM = B.t_hop_nm 
+  where T_HOP_CD is not null
+and SUBR_TYPE = 'Prepaid'
+and AREA_TYPE = 'CLUSTER'
+group by TM_KEY_DAY, METRIC_CD, METRIC_NAME, METRIC_VALUE, COMP_CD, VERSION, AREA_CD, AREA_DESC, AREA_TYPE
+
+
+
+ Union ALL
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00037' AS METRIC_CD
+   ,'Postpaid Subs Share : TMH & DTAC' AS METRIC_NAME
+   ,(DTAC_MKS + TRUE_MKS) AS METRIC_VALUE
+   ,'ALL' AS COMP_CD
+       ,'A' AS VERSION
+       ,T_HOP_CD AS AREA_CD
+       ,A.CLSTR_NM  AS AREA_DESC
+       ,'H' AS AREA_TYPE 
+   from    ${DB_STAGE}.Step4_Result_MKS AS A
+  left join  dtpvto.dim_def_clstr_mast AS B
+   on A.CLSTR_NM = B.t_hop_nm 
+  where T_HOP_CD is not null
+and SUBR_TYPE = 'Postpaid'
+and AREA_TYPE = 'CLUSTER'
+group by TM_KEY_DAY, METRIC_CD, METRIC_NAME, METRIC_VALUE, COMP_CD, VERSION, AREA_CD, AREA_DESC, AREA_TYPE
+
+
+Union ALL
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00038' AS METRIC_CD
+   ,'Postpaid Subs Share : AIS' AS METRIC_NAME
+   ,(AIS_MKS) AS METRIC_VALUE
+   ,'ALL' AS COMP_CD
+       ,'A' AS VERSION
+       ,T_HOP_CD AS AREA_CD
+       ,A.CLSTR_NM  AS AREA_DESC
+       ,'H' AS AREA_TYPE 
+   from    ${DB_STAGE}.Step4_Result_MKS AS A
+  left join  dtpvto.dim_def_clstr_mast AS B
+   on A.CLSTR_NM = B.t_hop_nm 
+  where T_HOP_CD is not null
+and SUBR_TYPE = 'Postpaid'
+and AREA_TYPE = 'CLUSTER'
+group by TM_KEY_DAY, METRIC_CD, METRIC_NAME, METRIC_VALUE, COMP_CD, VERSION, AREA_CD, AREA_DESC, AREA_TYPE
+
+
+Union ALL
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00039' AS METRIC_CD
+   ,'Postpaid Subs Share : TMH' AS METRIC_NAME
+   ,(TRUE_MKS) AS METRIC_VALUE
+   ,'TRUE' AS COMP_CD
+       ,'A' AS VERSION
+       ,T_HOP_CD AS AREA_CD
+       ,A.CLSTR_NM  AS AREA_DESC
+       ,'H' AS AREA_TYPE 
+   from    ${DB_STAGE}.Step4_Result_MKS AS A
+  left join  dtpvto.dim_def_clstr_mast AS B
+   on A.CLSTR_NM = B.t_hop_nm 
+  where T_HOP_CD is not null
+and SUBR_TYPE = 'Postpaid'
+and AREA_TYPE = 'CLUSTER'
+group by TM_KEY_DAY, METRIC_CD, METRIC_NAME, METRIC_VALUE, COMP_CD, VERSION, AREA_CD, AREA_DESC, AREA_TYPE
+
+
+Union ALL
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00040' AS METRIC_CD
+   ,'Postpaid Subs Share : DTAC' AS METRIC_NAME
+   ,(DTAC_MKS) AS METRIC_VALUE
+   ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,T_HOP_CD AS AREA_CD
+       ,A.CLSTR_NM  AS AREA_DESC
+       ,'H' AS AREA_TYPE 
+   from    ${DB_STAGE}.Step4_Result_MKS AS A
+  left join  dtpvto.dim_def_clstr_mast AS B
+   on A.CLSTR_NM = B.t_hop_nm 
+  where T_HOP_CD is not null
+and SUBR_TYPE = 'Postpaid'
+and AREA_TYPE = 'CLUSTER'
+group by TM_KEY_DAY, METRIC_CD, METRIC_NAME, METRIC_VALUE, COMP_CD, VERSION, AREA_CD, AREA_DESC, AREA_TYPE
+
+
+
+    Union ALL
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00059' AS METRIC_CD
+   ,'Prepaid Subs Share : TMH & DTAC (Subs)' AS METRIC_NAME
+   ,(DTAC_MKS + TRUE_MKS) AS METRIC_VALUE
+   ,'ALL' AS COMP_CD
+       ,'A' AS VERSION
+       ,T_HOP_CD AS AREA_CD
+       ,A.CLSTR_NM  AS AREA_DESC
+       ,'H' AS AREA_TYPE
+	FROM ${DB_STAGE}.Step3_AIS_err_Adjustment AS A
+	left join  dtpvto.dim_def_clstr_mast AS B 
+   on A.CLSTR_NM = B.t_hop_nm 
+  where T_HOP_CD is not null
+and SUBR_TYPE = 'Prepaid'
+and AREA_TYPE = 'CLUSTER'
+group by TM_KEY_DAY, METRIC_CD, METRIC_NAME, METRIC_VALUE, COMP_CD, VERSION, AREA_CD, AREA_DESC, AREA_TYPE
+
+
+Union ALL
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00060' AS METRIC_CD
+   ,'Prepaid Subs Share : AIS (Subs)' AS METRIC_NAME
+   ,(AIS_MKS) AS METRIC_VALUE
+   ,'ALL' AS COMP_CD
+       ,'A' AS VERSION
+       ,T_HOP_CD AS AREA_CD
+       ,A.CLSTR_NM  AS AREA_DESC
+       ,'H' AS AREA_TYPE
+	FROM ${DB_STAGE}.Step3_AIS_err_Adjustment AS A
+	left join  dtpvto.dim_def_clstr_mast AS B 
+   on A.CLSTR_NM = B.t_hop_nm 
+  where T_HOP_CD is not null
+and SUBR_TYPE = 'Prepaid'
+and AREA_TYPE = 'CLUSTER'
+group by TM_KEY_DAY, METRIC_CD, METRIC_NAME, METRIC_VALUE, COMP_CD, VERSION, AREA_CD, AREA_DESC, AREA_TYPE
+
+
+Union ALL
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00061' AS METRIC_CD
+   ,'Prepaid Subs Share : TMH (Subs)' AS METRIC_NAME
+   ,(TRUE_MKS) AS METRIC_VALUE
+   ,'TRUE' AS COMP_CD
+       ,'A' AS VERSION
+       ,T_HOP_CD AS AREA_CD
+       ,A.CLSTR_NM  AS AREA_DESC
+       ,'H' AS AREA_TYPE
+	FROM ${DB_STAGE}.Step3_AIS_err_Adjustment AS A
+	left join  dtpvto.dim_def_clstr_mast AS B 
+   on A.CLSTR_NM = B.t_hop_nm 
+  where T_HOP_CD is not null
+and SUBR_TYPE = 'Prepaid'
+and AREA_TYPE = 'CLUSTER'
+group by TM_KEY_DAY, METRIC_CD, METRIC_NAME, METRIC_VALUE, COMP_CD, VERSION, AREA_CD, AREA_DESC, AREA_TYPE
+
+
+Union ALL
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00062' AS METRIC_CD
+   ,'Prepaid Subs Share : DTAC (Subs)' AS METRIC_NAME
+   ,(DTAC_MKS) AS METRIC_VALUE
+   ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,T_HOP_CD AS AREA_CD
+       ,A.CLSTR_NM  AS AREA_DESC
+       ,'H' AS AREA_TYPE
+	FROM ${DB_STAGE}.Step3_AIS_err_Adjustment AS A
+	left join  dtpvto.dim_def_clstr_mast AS B 
+   on A.CLSTR_NM = B.t_hop_nm 
+  where T_HOP_CD is not null
+and SUBR_TYPE = 'Prepaid'
+and AREA_TYPE = 'CLUSTER'
+group by TM_KEY_DAY, METRIC_CD, METRIC_NAME, METRIC_VALUE, COMP_CD, VERSION, AREA_CD, AREA_DESC, AREA_TYPE
+
+  
+
+ Union ALL
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00063' AS METRIC_CD
+   ,'Postpaid Subs Share : TMH & DTAC (Subs)' AS METRIC_NAME
+   ,(DTAC_MKS + TRUE_MKS) AS METRIC_VALUE
+   ,'ALL' AS COMP_CD
+       ,'A' AS VERSION
+       ,T_HOP_CD AS AREA_CD
+       ,A.CLSTR_NM  AS AREA_DESC
+       ,'H' AS AREA_TYPE
+	FROM ${DB_STAGE}.Step3_AIS_err_Adjustment AS A
+	left join  dtpvto.dim_def_clstr_mast AS B 
+   on A.CLSTR_NM = B.t_hop_nm 
+  where T_HOP_CD is not null
+and SUBR_TYPE = 'Postpaid'
+and AREA_TYPE = 'CLUSTER'
+group by TM_KEY_DAY, METRIC_CD, METRIC_NAME, METRIC_VALUE, COMP_CD, VERSION, AREA_CD, AREA_DESC, AREA_TYPE
+
+
+
+Union ALL
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00064' AS METRIC_CD
+   ,'Postpaid Subs Share : AIS (Subs)' AS METRIC_NAME
+   ,(AIS_MKS) AS METRIC_VALUE
+   ,'ALL' AS COMP_CD
+       ,'A' AS VERSION
+       ,T_HOP_CD AS AREA_CD
+       ,A.CLSTR_NM  AS AREA_DESC
+       ,'H' AS AREA_TYPE
+	FROM ${DB_STAGE}.Step3_AIS_err_Adjustment AS A
+	left join  dtpvto.dim_def_clstr_mast AS B 
+   on A.CLSTR_NM = B.t_hop_nm 
+  where T_HOP_CD is not null
+and SUBR_TYPE = 'Postpaid'
+and AREA_TYPE = 'CLUSTER'
+group by TM_KEY_DAY, METRIC_CD, METRIC_NAME, METRIC_VALUE, COMP_CD, VERSION, AREA_CD, AREA_DESC, AREA_TYPE
+
+
+Union ALL
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00065' AS METRIC_CD
+   ,'Postpaid Subs Share : TMH (Subs)' AS METRIC_NAME
+   ,(TRUE_MKS) AS METRIC_VALUE
+   ,'TRUE' AS COMP_CD
+       ,'A' AS VERSION
+       ,T_HOP_CD AS AREA_CD
+       ,A.CLSTR_NM  AS AREA_DESC
+       ,'H' AS AREA_TYPE
+	FROM ${DB_STAGE}.Step3_AIS_err_Adjustment AS A
+	left join  dtpvto.dim_def_clstr_mast AS B 
+   on A.CLSTR_NM = B.t_hop_nm 
+  where T_HOP_CD is not null
+and SUBR_TYPE = 'Postpaid'
+and AREA_TYPE = 'CLUSTER'
+group by TM_KEY_DAY, METRIC_CD, METRIC_NAME, METRIC_VALUE, COMP_CD, VERSION, AREA_CD, AREA_DESC, AREA_TYPE
+
+
+Union ALL
+SELECT
+    DAY_ID AS TM_KEY_DAY
+   ,'VIN00066' AS METRIC_CD
+   ,'Postpaid Subs Share : DTAC (Subs)' AS METRIC_NAME
+   ,(DTAC_MKS) AS METRIC_VALUE
+   ,'DTAC' AS COMP_CD
+       ,'A' AS VERSION
+       ,T_HOP_CD AS AREA_CD
+       ,A.CLSTR_NM  AS AREA_DESC
+       ,'H' AS AREA_TYPE
+	FROM ${DB_STAGE}.Step3_AIS_err_Adjustment AS A
+	left join  dtpvto.dim_def_clstr_mast AS B 
+   on A.CLSTR_NM = B.t_hop_nm 
+  where T_HOP_CD is not null
+and SUBR_TYPE = 'Postpaid'
+and AREA_TYPE = 'CLUSTER'
+group by TM_KEY_DAY, METRIC_CD, METRIC_NAME, METRIC_VALUE, COMP_CD, VERSION, AREA_CD, AREA_DESC, AREA_TYPE
+) as a 
+where tm_key_day BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE )
+;
+
+
+
+
+/* -------------------------------------------------------------
+ --Insert/Update => ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION
+----------------------------------------------------------------*/
+INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}(
+    TM_KEY_DAY
+   ,METRIC_CD
+   ,METRIC_NAME
+   ,METRIC_VALUE
+   ,COMP_CD
+   ,VERSION
+   ,AREA_CD
+   ,AREA_DESC
+   ,AREA_TYPE
+   ,LOAD_DATE
+   ,REMARK
+   ,REC_START_DT
+   ,REC_END_DT
+   ,REC_DELETED_FLAG
+   ,CTL_ID
+   ,INS_PROC_NAME
+   ,INS_TXF_BATCHID
+   ,UPD_PROC_NAME
+   ,UPD_TXF_BATCHID
+   ,BUSINESS_DATE
+
+)
+SELECT
+    TM_KEY_DAY
+   ,METRIC_CD
+   ,METRIC_NAME
+   ,SUM(METRIC_VALUE) AS METRIC_VALUE
+   ,COMP_CD
+   ,VERSION
+   ,AREA_CD
+   ,AREA_DESC
+   ,AREA_TYPE
+   ,'${DATE_DATE}'::TIMESTAMP AS LOAD_DATE
+   ,NULL AS REMARK
+   ,CAST('${DATE_DATE}' || ' 00:00:00' AS TIMESTAMP(6)) AS REC_START_DT
+   ,'9999-12-31 23:59:59'::TIMESTAMP(0) AS REC_END_DT
+   ,'0' AS REC_DELETED_FLAG
+   ,'0' AS CTL_ID
+   ,null AS INS_PROC_NAME
+   ,null AS INS_TXF_BATCHID
+   ,null AS UPD_PROC_NAME
+   ,null AS UPD_TXF_BATCHID
+   ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
+FROM ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION
+GROUP BY 1,2,3,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20
+;
+
+/* -------------------------------------------------------------
+ --Insert/Update => ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE
+----------------------------------------------------------------*/
+INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}(
+    TM_KEY_DAY
+   ,METRIC_CD
+   ,METRIC_NAME
+   ,METRIC_VALUE
+   ,COMP_CD
+   ,VERSION
+   ,AREA_CD
+   ,AREA_DESC
+   ,AREA_TYPE
+   ,LOAD_DATE
+   ,REMARK
+   ,REC_START_DT
+   ,REC_END_DT
+   ,REC_DELETED_FLAG
+   ,CTL_ID
+   ,INS_PROC_NAME
+   ,INS_TXF_BATCHID
+   ,UPD_PROC_NAME
+   ,UPD_TXF_BATCHID
+   ,BUSINESS_DATE
+
+)
+SELECT
+    TM_KEY_DAY
+   ,METRIC_CD
+   ,METRIC_NAME
+   ,SUM(METRIC_VALUE) AS METRIC_VALUE
+   ,COMP_CD
+   ,VERSION
+   ,AREA_CD
+   ,AREA_DESC
+   ,AREA_TYPE
+   ,'${DATE_DATE}'::TIMESTAMP AS LOAD_DATE
+   ,NULL AS REMARK
+   ,CAST('${DATE_DATE}' || ' 00:00:00' AS TIMESTAMP(6)) AS REC_START_DT
+   ,'9999-12-31 23:59:59'::TIMESTAMP(0) AS REC_END_DT
+   ,'0' AS REC_DELETED_FLAG
+   ,'0' AS CTL_ID
+   ,null AS INS_PROC_NAME
+   ,null AS INS_TXF_BATCHID
+   ,null AS UPD_PROC_NAME
+   ,null AS UPD_TXF_BATCHID
+   ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
+
+FROM ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE
+GROUP BY 1,2,3,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20
+;
+
+/* -------------------------------------------------------------
+ --Insert/Update => ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_REGION
+----------------------------------------------------------------*/
+INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}(
+    TM_KEY_DAY
+   ,METRIC_CD
+   ,METRIC_NAME
+   ,METRIC_VALUE
+   ,COMP_CD
+   ,VERSION
+   ,AREA_CD
+   ,AREA_DESC
+   ,AREA_TYPE
+   ,LOAD_DATE
+   ,REMARK
+   ,REC_START_DT
+   ,REC_END_DT
+   ,REC_DELETED_FLAG
+   ,CTL_ID
+   ,INS_PROC_NAME
+   ,INS_TXF_BATCHID
+   ,UPD_PROC_NAME
+   ,UPD_TXF_BATCHID
+   ,BUSINESS_DATE
+
+)
+SELECT
+    TM_KEY_DAY
+   ,METRIC_CD
+   ,METRIC_NAME
+   ,SUM(METRIC_VALUE) AS METRIC_VALUE
+   ,COMP_CD
+   ,VERSION
+   ,AREA_CD
+   ,AREA_DESC
+   ,AREA_TYPE
+   ,'${DATE_DATE}'::TIMESTAMP AS LOAD_DATE
+   ,NULL AS REMARK
+   ,CAST('${DATE_DATE}' || ' 00:00:00' AS TIMESTAMP(6)) AS REC_START_DT
+   ,'9999-12-31 23:59:59'::TIMESTAMP(0) AS REC_END_DT
+   ,'0' AS REC_DELETED_FLAG
+   ,'0' AS CTL_ID
+   ,null AS INS_PROC_NAME
+   ,null AS INS_TXF_BATCHID
+   ,null AS UPD_PROC_NAME
+   ,null AS UPD_TXF_BATCHID
+   ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
+FROM ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_REGION
+GROUP BY 1,2,3,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20
+;
+
+
+/* -------------------------------------------------------------
+ --Insert/Update => ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_AMPHUR
+----------------------------------------------------------------*/
+INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}(
+    TM_KEY_DAY
+   ,METRIC_CD
+   ,METRIC_NAME
+   ,METRIC_VALUE
+   ,COMP_CD
+   ,VERSION
+   ,AREA_CD
+   ,AREA_DESC
+   ,AREA_TYPE
+   ,LOAD_DATE
+   ,REMARK
+   ,REC_START_DT
+   ,REC_END_DT
+   ,REC_DELETED_FLAG
+   ,CTL_ID
+   ,INS_PROC_NAME
+   ,INS_TXF_BATCHID
+   ,UPD_PROC_NAME
+   ,UPD_TXF_BATCHID
+   ,BUSINESS_DATE
+
+)
+SELECT
+    TM_KEY_DAY
+   ,METRIC_CD
+   ,METRIC_NAME
+   ,SUM(METRIC_VALUE) AS METRIC_VALUE
+   ,COMP_CD
+   ,VERSION
+   ,AREA_CD
+   ,AREA_DESC
+   ,AREA_TYPE
+   ,'${DATE_DATE}'::TIMESTAMP AS LOAD_DATE
+   ,NULL AS REMARK
+   ,CAST('${DATE_DATE}' || ' 00:00:00' AS TIMESTAMP(6)) AS REC_START_DT
+   ,'9999-12-31 23:59:59'::TIMESTAMP(0) AS REC_END_DT
+   ,'0' AS REC_DELETED_FLAG
+   ,'0' AS CTL_ID
+   ,null AS INS_PROC_NAME
+   ,null AS INS_TXF_BATCHID
+   ,null AS UPD_PROC_NAME
+   ,null AS UPD_TXF_BATCHID
+   ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
+
+FROM ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_AMPHUR
+GROUP BY 1,2,3,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20
+;
+
+/* -------------------------------------------------------------
+ --Insert/Update => ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_TMBN
+----------------------------------------------------------------*/
+INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}(
+    TM_KEY_DAY
+   ,METRIC_CD
+   ,METRIC_NAME
+   ,METRIC_VALUE
+   ,COMP_CD
+   ,VERSION
+   ,AREA_CD
+   ,AREA_DESC
+   ,AREA_TYPE
+   ,LOAD_DATE
+   ,REMARK
+   ,REC_START_DT
+   ,REC_END_DT
+   ,REC_DELETED_FLAG
+   ,CTL_ID
+   ,INS_PROC_NAME
+   ,INS_TXF_BATCHID
+   ,UPD_PROC_NAME
+   ,UPD_TXF_BATCHID
+   ,BUSINESS_DATE
+
+)
+SELECT
+    TM_KEY_DAY
+   ,METRIC_CD
+   ,METRIC_NAME
+   ,SUM(METRIC_VALUE) AS METRIC_VALUE
+   ,COMP_CD
+   ,VERSION
+   ,AREA_CD
+   ,AREA_DESC
+   ,AREA_TYPE
+   ,'${DATE_DATE}'::TIMESTAMP AS LOAD_DATE
+   ,NULL AS REMARK
+   ,CAST('${DATE_DATE}' || ' 00:00:00' AS TIMESTAMP(6)) AS REC_START_DT
+   ,'9999-12-31 23:59:59'::TIMESTAMP(0) AS REC_END_DT
+   ,'0' AS REC_DELETED_FLAG
+   ,'0' AS CTL_ID
+   ,null AS INS_PROC_NAME
+   ,null AS INS_TXF_BATCHID
+   ,null AS UPD_PROC_NAME
+   ,null AS UPD_TXF_BATCHID
+   ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
+
+FROM ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_TMBN
+GROUP BY 1,2,3,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20
+;
+
+
+
+/* -------------------------------------------------------------
+ --Insert/Update => TEMP_DAIL_MKS_RPT
+----------------------------------------------------------------*/
+
+INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}(
+    TM_KEY_DAY
+   ,METRIC_CD
+   ,METRIC_NAME
+   ,METRIC_VALUE
+   ,COMP_CD
+   ,VERSION
+   ,AREA_CD
+   ,AREA_DESC
+   ,AREA_TYPE
+   ,LOAD_DATE
+   ,REMARK
+   ,REC_START_DT
+   ,REC_END_DT
+   ,REC_DELETED_FLAG
+   ,CTL_ID
+   ,INS_PROC_NAME
+   ,INS_TXF_BATCHID
+   ,UPD_PROC_NAME
+   ,UPD_TXF_BATCHID
+   ,BUSINESS_DATE
+
+)
+SELECT
+    TM_KEY_DAY
+   ,METRIC_CD
+   ,METRIC_NAME
+   ,TRUNC(METRIC_VALUE,4) AS METRIC_VALUE
+   ,CASE METRIC_CD 
+         WHEN 'VIN00011' THEN 'ALL'
+         WHEN 'VIN00012' THEN 'ALL'
+         WHEN 'VIN00013' THEN 'TRUE'
+         WHEN 'VIN00014' THEN 'DTAC'
+    END AS COMP_CD
+   ,VERSION
+   ,AREA_CD
+   ,AREA_DESC
+   ,AREA_TYPE
+   ,'${DATE_DATE}'::TIMESTAMP AS LOAD_DATE
+   ,NULL AS REMARK
+   ,CAST('${DATE_DATE}' || ' 00:00:00' AS TIMESTAMP(6)) AS REC_START_DT
+   ,'9999-12-31 23:59:59'::TIMESTAMP(0) AS REC_END_DT
+   ,'0' AS REC_DELETED_FLAG
+   ,'0' AS CTL_ID
+   ,null AS INS_PROC_NAME
+   ,null AS INS_TXF_BATCHID
+   ,null AS UPD_PROC_NAME
+   ,null AS UPD_TXF_BATCHID
+   ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
+FROM TEMP_DAIL_MKS_RPT;
+
+
+
+INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}(
+    TM_KEY_DAY
+   ,METRIC_CD
+   ,METRIC_NAME
+   ,METRIC_VALUE
+   ,COMP_CD
+   ,VERSION
+   ,AREA_CD
+   ,AREA_DESC
+   ,AREA_TYPE
+   ,LOAD_DATE
+   ,REMARK
+   ,REC_START_DT
+   ,REC_END_DT
+   ,REC_DELETED_FLAG
+   ,CTL_ID
+   ,INS_PROC_NAME
+   ,INS_TXF_BATCHID
+   ,UPD_PROC_NAME
+   ,UPD_TXF_BATCHID
+   ,BUSINESS_DATE
+)
+SELECT
+    TM_KEY_DAY
+   ,METRIC_CD
+   ,METRIC_NAME
+   , METRIC_VALUE
+   ,COMP_CD
+   ,VERSION
+   ,AREA_CD
+   ,AREA_DESC
+   ,AREA_TYPE
+   ,'${DATE_DATE}'::TIMESTAMP AS LOAD_DATE
+   ,NULL AS REMARK
+   ,CAST('${DATE_DATE}' || ' 00:00:00' AS TIMESTAMP(6)) AS REC_START_DT
+   ,'9999-12-31 23:59:59'::TIMESTAMP(0) AS REC_END_DT
+   ,'0' AS REC_DELETED_FLAG
+   ,'0' AS CTL_ID
+   ,null AS INS_PROC_NAME
+   ,null AS INS_TXF_BATCHID
+   ,null AS UPD_PROC_NAME
+   ,null AS UPD_TXF_BATCHID
+   ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
+FROM TEMP_DAIL_MKS_RPT_112
+;
