@@ -22,6 +22,7 @@ export DB_CLT="PDUVRCLT"
 export DB_AGG_MN="DTPVTA_MN"
 export DB_AGG_DASH="DTPVTA_DASH";
 export DB_ADHOC="DTPVTA_ADHOC";
+export DB_STAGE_PO="DTPVTT_PO";
 
 
 #*****************************************************************************************
