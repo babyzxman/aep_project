@@ -23,6 +23,7 @@
 #  Version   Changed By       Date               Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Kosin Y.     	2021-11-16         Initial Version 
+#  2.0       Nattawut K.    2024-10-24         TPM240500005 TMN Proserm Improvement
 #  ---------------------------------------------------------------------
 ######################################################################## */
 
@@ -131,7 +132,7 @@ AND (
         AND REASONCODE IN (8000) 
      ) OR (
         USAGESERVICETYPE IN (3906) 
-        AND REASONCODE IN (7003) AND FEETYPE1 = 1
+        AND REASONCODE IN (7003,4310) AND FEETYPE1 = 1 /* TPM240500005 TMN Proserm Improvement */
     )
 )
 AND to_timestamp(LOAD_DATE_P, 'yyyy-MM-dd') between date_add(to_timestamp('${DATE_DATE}', 'yyyy-MM-dd'),-1) AND to_timestamp('${DATE_DATE}', 'yyyy-MM-dd') 
@@ -164,6 +165,7 @@ SELECT
 	,CAST(CASE
 		WHEN MGR.USAGESERVICETYPE IN (3906) AND MGR.REASONCODE IN (8000) THEN 'Airtime Bulk' 
 		WHEN MGR.USAGESERVICETYPE IN (3906) AND MGR.REASONCODE IN (7003) THEN 'Proserm Happy Online' 
+		WHEN MGR.USAGESERVICETYPE IN (3906) AND MGR.REASONCODE IN (4310) THEN 'Adjust Proserm' /* TPM240500005 TMN Proserm Improvement */
 		ELSE NULL 
      END AS VARCHAR(100)) AS RECHRG_TYPE_DESC  
 	,'N' AS AUTO_BORROW_FLAG

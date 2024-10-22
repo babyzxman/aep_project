@@ -24,6 +24,7 @@
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Apicharn.L            2020-10-05      Initial Version
+#  2.0       Nattawut K.           2024-10-24      TPM240500005 TMN Proserm Improvement
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
@@ -264,7 +265,7 @@ AND (
         AND MGR.REASONCODE IN (8000) 
      ) OR (
         MGR.USAGESERVICETYPE IN (3906) 
-        AND MGR.REASONCODE IN (7003) AND MGR.FEETYPE1 = 1
+        AND MGR.REASONCODE IN (7003,4310) AND MGR.FEETYPE1 = 1	/* TPM240500005 TMN Proserm Improvement */
     )
     OR MGR.USAGESERVICETYPE IN (3940)
 )
@@ -311,7 +312,7 @@ AND (
         AND MGR.REASONCODE IN (8000) 
      ) OR (
         MGR.USAGESERVICETYPE IN (3906) 
-        AND MGR.REASONCODE IN (7003) AND MGR.FEETYPE1 = 1
+        AND MGR.REASONCODE IN (7003,4310) AND MGR.FEETYPE1 = 1	/* TPM240500005 TMN Proserm Improvement */
     )
     OR MGR.USAGESERVICETYPE IN (3940)
 )
@@ -358,7 +359,7 @@ AND (
         AND MGR.REASONCODE IN (8000) 
      ) OR (
         MGR.USAGESERVICETYPE IN (3906) 
-        AND MGR.REASONCODE IN (7003) AND MGR.FEETYPE1 = 1
+        AND MGR.REASONCODE IN (7003,4310) AND MGR.FEETYPE1 = 1	/* TPM240500005 TMN Proserm Improvement */
     )
     OR MGR.USAGESERVICETYPE IN (3940)
 )
@@ -404,7 +405,7 @@ AND (
         AND MGR.REASONCODE IN (8000) 
      ) OR (
         MGR.USAGESERVICETYPE IN (3906) 
-        AND MGR.REASONCODE IN (7003) AND MGR.FEETYPE1 = 1
+        AND MGR.REASONCODE IN (7003,4310) AND MGR.FEETYPE1 = 1	/* TPM240500005 TMN Proserm Improvement */
     )
     OR MGR.USAGESERVICETYPE IN (3940)
 )
@@ -450,7 +451,7 @@ AND (
         AND MGR.REASONCODE IN (8000) 
      ) OR (
         MGR.USAGESERVICETYPE IN (3906) 
-        AND MGR.REASONCODE IN (7003) AND MGR.FEETYPE1 = 1
+        AND MGR.REASONCODE IN (7003,4310) AND MGR.FEETYPE1 = 1	/* TPM240500005 TMN Proserm Improvement */
     )
     OR MGR.USAGESERVICETYPE IN (3940)
 )
@@ -496,7 +497,7 @@ AND (
         AND MGR.REASONCODE IN (8000) 
      ) OR (
         MGR.USAGESERVICETYPE IN (3906) 
-        AND MGR.REASONCODE IN (7003) AND MGR.FEETYPE1 = 1
+        AND MGR.REASONCODE IN (7003,4310) AND MGR.FEETYPE1 = 1	/* TPM240500005 TMN Proserm Improvement */
     )
     OR MGR.USAGESERVICETYPE IN (3940)
 )
@@ -542,7 +543,7 @@ AND (
         AND MGR.REASONCODE IN (8000) 
      ) OR (
         MGR.USAGESERVICETYPE IN (3906) 
-        AND MGR.REASONCODE IN (7003) AND MGR.FEETYPE1 = 1
+        AND MGR.REASONCODE IN (7003,4310) AND MGR.FEETYPE1 = 1	/* TPM240500005 TMN Proserm Improvement */
     )
     OR MGR.USAGESERVICETYPE IN (3940)
 )
@@ -588,7 +589,7 @@ AND (
         AND MGR.REASONCODE IN (8000) 
      ) OR (
         MGR.USAGESERVICETYPE IN (3906) 
-        AND MGR.REASONCODE IN (7003) AND MGR.FEETYPE1 = 1
+        AND MGR.REASONCODE IN (7003,4310) AND MGR.FEETYPE1 = 1	/* TPM240500005 TMN Proserm Improvement */
     )
     OR MGR.USAGESERVICETYPE IN (3940)
 )
@@ -635,7 +636,7 @@ AND (
         AND MGR.REASONCODE IN (8000) 
      ) OR (
         MGR.USAGESERVICETYPE IN (3906) 
-        AND MGR.REASONCODE IN (7003) AND MGR.FEETYPE1 = 1
+        AND MGR.REASONCODE IN (7003,4310) AND MGR.FEETYPE1 = 1	/* TPM240500005 TMN Proserm Improvement */
     )
     OR MGR.USAGESERVICETYPE IN (3940)
 )
@@ -682,7 +683,7 @@ AND (
         AND MGR.REASONCODE IN (8000) 
      ) OR (
         MGR.USAGESERVICETYPE IN (3906) 
-        AND MGR.REASONCODE IN (7003) AND MGR.FEETYPE1 = 1
+        AND MGR.REASONCODE IN (7003,4310) AND MGR.FEETYPE1 = 1	/* TPM240500005 TMN Proserm Improvement */
     )
     OR MGR.USAGESERVICETYPE IN (3940)
 )

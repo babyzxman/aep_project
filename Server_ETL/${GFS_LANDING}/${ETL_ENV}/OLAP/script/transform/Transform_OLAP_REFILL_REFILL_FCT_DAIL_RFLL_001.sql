@@ -22,6 +22,7 @@
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Apicharn.L            2020-10-08      Initial Version
+#  2.0       Nattawut K.           2024-10-24      TPM240500005 TMN Proserm Improvement
 #  ---------------------------------------------------------------------
 ########################################################################*/ 
 
@@ -79,6 +80,7 @@ SELECT
                 WHEN RARD.USG_SRVC_TYPE IN ('1707', '3906') AND RARD.RECHRG_TYPE_CD IN ('7', '11') AND  CHNL.PMT_ID NOT IN ('0011', '0020', '0021', '9998', '9999') THEN '5' /*Refill via Bank*/
                 WHEN RARD.USG_SRVC_TYPE IN ('1707', '3906') AND RARD.RECHRG_TYPE_CD IN ('7', '11') AND  CHNL.PMT_ID IN ('9998', '9999') THEN '6' /*Refill via Credit Card*/
 	        WHEN RARD.USG_SRVC_TYPE IN ('1704', '3906') AND RARD.RECHRG_TYPE_CD IN ('2', '12') THEN '3' /*Happy Online*/  
+			WHEN RARD.USG_SRVC_TYPE IN ('1707', '3906') AND RARD.RECHRG_TYPE_CD = '14' THEN '15' /*15 : Adjust Proserm*/ /* TPM240500005 TMN Proserm Improvement */
                 ELSE -1
             END
             )AS INT ) AS RFLL_TYPE_CD 
@@ -151,7 +153,7 @@ FROM ${DB_COMMON}.FINANCE_A_ADJUSTMENT_DAILY FAAD
     ON CO_TYPE.CO_TYPE_SRC_CD = FAAD.COMP_CD
 	LEFT JOIN ${DB_AGG}.SBSCRPN_LOGIC SL 
     ON FAAD.SBSCRPN_ID = SL.CURR_SBSCRPN_ID
-     WHERE  ((USG_SRVC_TYPE_CD  = '3906' AND ADJ_TYPE_DESC <> 'Proserm Happy Online')  OR USG_SRVC_TYPE_CD = '3919')
+     WHERE  ((USG_SRVC_TYPE_CD  = '3906' AND (ADJ_TYPE_DESC <> 'Proserm Happy Online' OR ADJ_RSN_CD <> 4310) )  OR USG_SRVC_TYPE_CD = '3919') /* TPM240500005 TMN Proserm Improvement */
     AND SUBR_TYPE = 'Prepaid'
     AND FAAD.ADJ_TMSTMP::DATE BETWEEN  '${DATE_DATE}'::DATE -2 AND '${DATE_DATE}'::DATE   
  GROUP BY 1,2,3,4,5,6,7,8,9,10,11,13,14

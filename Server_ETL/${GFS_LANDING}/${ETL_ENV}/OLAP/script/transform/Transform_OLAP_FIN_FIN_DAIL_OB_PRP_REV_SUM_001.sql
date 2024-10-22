@@ -29,6 +29,7 @@
 #  1.2       Kosin Y.           2022-12-15          Separate Revenue from Content Debt Charged 
 #														- Revenue from DOB Debt Charged
 #														- Revenue from CPA Debt Charged
+#  2.0       Nattawut K.        2024-10-24          TPM240500005 TMN Proserm Improvement
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
@@ -438,15 +439,18 @@ SELECT
 	SRC_SUM.DAY_ID
 	,'Other' AS CATE_GRP
 	,CASE 	WHEN SRC_SUM.USG_SRVC_PROD_SRC_CD = '3906' AND SRC_SUM.RFLL_TYPE = 'Happy Online' THEN 'Proserm' 
+			WHEN SRC_SUM.USG_SRVC_PROD_SRC_CD = '3906' AND SRC_SUM.RFLL_TYPE = 'Adjust Proserm' THEN 'Proserm'	/* TPM240500005 TMN Proserm Improvement */
 			ELSE 'Refill' 
 			END AS CATE_TYPE
 	,CASE	WHEN SRC_SUM.SRC_TYPE = 'VOU' THEN SEVE_TYPE.PROD_NM	
 			WHEN SRC_SUM.USG_SRVC_PROD_SRC_CD = '3906' AND SRC_SUM.RFLL_TYPE = 'Happy Online' THEN 'MGR STV SELL'
+			WHEN SRC_SUM.USG_SRVC_PROD_SRC_CD = '3906' AND SRC_SUM.RFLL_TYPE = 'Adjust Proserm' THEN 'Adjust Proserm'	/* TPM240500005 TMN Proserm Improvement */
 			END AS SUB_CATE_TYPE
 	,SRC_SUM.SRC_TYPE AS CDR_TYPE
 	,SRC_SUM.USG_SRVC_PROD_SRC_CD AS USG_SRVC_CD
 	,TRIM(CASE	WHEN SRC_SUM.USG_SRVC_PROD_SRC_CD = '3906' AND SRC_SUM.RFLL_TYPE = 'Happy Online' THEN '7003'
 				WHEN SRC_SUM.USG_SRVC_PROD_SRC_CD = '3906' AND SRC_SUM.RFLL_TYPE = 'AIRTIME-BULK' THEN '8000'
+				WHEN SRC_SUM.USG_SRVC_PROD_SRC_CD = '3906' AND SRC_SUM.RFLL_TYPE = 'Adjust Proserm' THEN '4310'	/* TPM240500005 TMN Proserm Improvement */
 				ELSE '0' END)::INTEGER AS REASON_CD
 	,SUM(SRC_SUM.NTRAN) AS NTRAN
 	,SUM(SRC_SUM.RFLL_MAIN) *100 /107 AS EXCLD_VAT_AMNT
@@ -598,6 +602,7 @@ WHERE (CASE
 			WHEN REVN_FLAG = 'Y' AND PROB_ADJ_TYPE = 'NEGATIVE' AND A.REASON_CD::VARCHAR LIKE '4%' THEN 'Negative Problem (Free Airtime) 4xxx'
 			WHEN REVN_FLAG = 'N' AND PROB_ADJ_TYPE = 'NEGATIVE' AND A.REASON_CD::VARCHAR LIKE '7%' THEN 'Negative Problem (Free Airtime) 7xxx'
 			END) IS NOT NULL
+AND A.REASON_CD <> 4310 /* Not Problem Adjustment Revenue */ /* TPM240500005 TMN Proserm Improvement */
 GROUP BY 1,2,3,4,5,6,7 ;
 
 
@@ -655,9 +660,3 @@ ON A.USG_SRVC_CD = B.PROD_SRC_CD
 
 DELETE FROM ${DB_AGG}.DAIL_OB_PRP_REV_SUM
 WHERE DAY_ID = DATE'${DATE_DATE}';
-
-
-
-
-
-

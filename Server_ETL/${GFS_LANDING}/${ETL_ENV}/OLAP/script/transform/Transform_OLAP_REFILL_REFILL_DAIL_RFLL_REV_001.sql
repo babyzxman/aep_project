@@ -22,6 +22,7 @@
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Apicharn.L            2020-10-08      Initial Version
+#  2.0       Nattawut K.           2024-10-24      TPM240500005 TMN Proserm Improvement
 #  ---------------------------------------------------------------------
 ########################################################################*/ 
 
@@ -350,14 +351,14 @@ SELECT  CAST(CRTD_DT AS DATE) AS PRP_RFLL_DT
       
     ,SUM(CASE WHEN ((DRTA.RFLL_CHNL_ID IN ('0024') AND DRTA.USG_SRVC_PROD_ID = '1707') /*E-Channel*/
                        --OR DRTA.USG_SRVC_PROD_ID = '3906') /*Adjustment - Normal*/
-                       OR (DRTA.USG_SRVC_PROD_ID = '3906' AND DRTA.RECHRG_TYPE_CD = '11' /*AirtimeBulk*/)) /*Adjustment - Normal*/ -- Modify condition by STV
+                       OR (DRTA.USG_SRVC_PROD_ID = '3906' AND DRTA.RECHRG_TYPE_CD IN ('11','14') /*11: AirtimeBulk , 14: ADjust Proserm*/)) /*Adjustment - Normal*/ -- Modify condition by STV /* TPM240500005 TMN Proserm Improvement */
                  THEN ZEROIFNULL(DRTA.TTL_PRICE_SELL)
                  ELSE 0.0000
             END) * 100.00 / 107.00 AS OTHR_CHNL_SALE
         --,0.0000 AS OTHR_CHNL_EXTRA /*Implement in D3*/
     ,SUM(CASE WHEN ((DRTA.RFLL_CHNL_ID IN ('0024') AND DRTA.USG_SRVC_PROD_ID = '1707') /*E-Channel*/
                        --OR DRTA.USG_SRVC_PROD_ID = '3906') /*Adjustment - Normal*/
-                       OR (DRTA.USG_SRVC_PROD_ID = '3906' AND DRTA.RECHRG_TYPE_CD = '11' /*AirtimeBulk*/)) /*Adjustment - Normal*/ -- Modify condition by STV
+                       OR (DRTA.USG_SRVC_PROD_ID = '3906' AND DRTA.RECHRG_TYPE_CD IN ('11','14') /*11: AirtimeBulk , 14: ADjust Proserm*/)) /*Adjustment - Normal*/ -- Modify condition by STV /* TPM240500005 TMN Proserm Improvement */
                  THEN ZEROIFNULL(DRTA.TTL_PRICE_LOAD)
                  ELSE 0.0000
             END) * 100.00 / 107.00 AS OTHR_CHNL_EXTRA
@@ -735,7 +736,7 @@ AS
   ,      COALESCE(ADJ.EXPRE_MAIN_MIGT, 0)                AS EXPRE_MAIN_MIGT
   ,      COALESCE(ADJ.EXPRE_BONUS_MIGT, 0)               AS EXPRE_BONUS_MIGT
   ,      COALESCE(IROBOT.EXC_VAT_CARR_BILLG, 0)               AS EXC_VAT_CARR_BILLG
-
+  
   FROM   
   (SELECT CAST('${DATE_DATE}' AS DATE) AS PRP_RFLL_DT
          ,CO_TYPE_CD

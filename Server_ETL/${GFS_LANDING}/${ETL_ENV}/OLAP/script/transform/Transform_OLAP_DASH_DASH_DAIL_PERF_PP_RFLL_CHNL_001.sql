@@ -26,6 +26,7 @@
 #  Krailas S.      2023-03-14          Initial Version
 #  Watcharin KO.   2023-12-25          Change source CVM_PP_RFLL_DAIL to CLSTR_DAIL_PP_HOL,CLSTR_DAIL_PP_CSHCARD,CLSTR_DAIL_PP_OTH
 #                                      Add column RFLL_TYPE,SUB_CHANNEL,AMPHUR_EN,TUMBON_EN
+#  Nattawut K.     2024-10-24          TPM240500005 TMN Proserm Improvement
 #  ----------------------------------------------------------------------
 ########################################################################*/
 
@@ -224,16 +225,17 @@ SELECT
          WHEN PP_OTH.RFLL_PROD_ID = '1706'  THEN 'E-Cash Card'
          WHEN PP_OTH.RFLL_PROD_ID = '1707'  THEN 'E-Channel'
          WHEN PP_OTH.RFLL_PROD_ID = '3940'  THEN 'Postpaid top up to prepaid'
+		 WHEN PP_OTH.RFLL_PROD_ID = '3906'  THEN 'Adjust Proserm' /* TPM240500005 TMN Proserm Improvement */
          ELSE  'Other'
      END AS RFLL_TYPE
    ,PP_OTH.PROVNC_CD
    ,PP_OTH.AMPHUR_CD
    ,PP_OTH.TMBN_CD
    ,CASE 
-      WHEN PP_OTH.DTR_CHNL = 'dtac Center'  AND PP_OTH.RFLL_PROD_ID = '1707' THEN 'Branded'
-      WHEN PP_OTH.DTR_CHNL = 'Modern Trade' AND PP_OTH.RFLL_PROD_ID = '1707' THEN 'Modern Trade'
+      WHEN PP_OTH.DTR_CHNL = 'dtac Center'  AND PP_OTH.RFLL_PROD_ID IN ('1707','3906') THEN 'Branded' /* TPM240500005 TMN Proserm Improvement */
+      WHEN PP_OTH.DTR_CHNL = 'Modern Trade' AND PP_OTH.RFLL_PROD_ID IN ('1707','3906') THEN 'Modern Trade' /* TPM240500005 TMN Proserm Improvement */
       WHEN PP_OTH.DTR_CHNL = 'Whole Sales'  AND PP_OTH.RFLL_PROD_ID = '1706' THEN 'Whole Sales'
-      WHEN PP_OTH.DTR_CHNL = 'Other'        AND PP_OTH.RFLL_PROD_ID = '1707' THEN 'Financial Service'
+      WHEN PP_OTH.DTR_CHNL = 'Other'        AND PP_OTH.RFLL_PROD_ID IN ('1707','3906') THEN 'Financial Service' /* TPM240500005 TMN Proserm Improvement */
       ELSE 'Other'
     END AS CHANNEL
    ,CASE WHEN PP_OTH.GW_PRTN_NM = '7-11' THEN '7-11'
