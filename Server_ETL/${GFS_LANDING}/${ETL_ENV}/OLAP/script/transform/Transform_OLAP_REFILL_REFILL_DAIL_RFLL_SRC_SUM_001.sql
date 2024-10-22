@@ -22,6 +22,7 @@
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Apicharn.L            2020-10-08      Initial Version
+#  2.0       Nattawut K.           2024-10-24      TPM240500005 TMN Proserm Improvement
 #  ---------------------------------------------------------------------
 ########################################################################*/ 
 
@@ -121,6 +122,7 @@ SELECT DAY_ID
       ,SUBSTR(PROCESS_NAME,8,3) AS SRC_TYPE
       ,CASE WHEN USG_SRVC_TYPE  = 1706 THEN RECHRG_VCHR_TYPE_DESC  
 	        WHEN USG_SRVC_TYPE  = 3940 THEN 'POST2PRE'
+			WHEN RECHRG_TYPE_CD  = '14' THEN 'Adjust Proserm'	/* TPM240500005 TMN Proserm Improvement */
 		  ELSE TRADE_TYPE_DESC END  AS RFLL_TYPE
       ,TRADE_TYPE_CD AS TRADE_TYPE_CD
       ,TRADE_CHNL_ID AS TRADE_CHNL_CD
@@ -145,6 +147,7 @@ GROUP BY DAY_ID
       ,SUBSTR(PROCESS_NAME,8,3) 
       ,CASE WHEN USG_SRVC_TYPE  = 1706 THEN RECHRG_VCHR_TYPE_DESC  
 	        WHEN USG_SRVC_TYPE  = 3940 THEN 'POST2PRE'
+			WHEN RECHRG_TYPE_CD  = '14' THEN 'Adjust Proserm'	/* TPM240500005 TMN Proserm Improvement */
 		  ELSE TRADE_TYPE_DESC END
       ,TRADE_TYPE_CD 
       ,TRADE_CHNL_ID 

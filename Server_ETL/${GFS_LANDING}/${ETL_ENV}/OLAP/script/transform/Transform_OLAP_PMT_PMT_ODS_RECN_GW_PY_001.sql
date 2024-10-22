@@ -23,6 +23,7 @@
 #  Version   Changed By       Date               Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Puvade I.       2021-02-10         Initial Version
+#  2.0       Nattawut K.     2024-10-24         TPM240500005 TMN Proserm Improvement
 #  ---------------------------------------------------------------------
 ######################################################################## */ 
 
@@ -55,7 +56,8 @@ ON RRC.PRTNR_ID = BPD.PRTN_ID
 AND BPD.FILE_DATE = DATE '${DATE_DATE}'
 WHERE 1=1
 AND RRD.BUSINESS_DATE = DATE '${DATE_DATE}'
-AND RRD.USG_SRVC_TYPE = 1707
+AND ( RRD.USG_SRVC_TYPE = 1707
+      OR (RRD.USG_SRVC_TYPE = 3906 AND RECHRG_TYPE_CD = '14') ) /* TPM240500005 TMN Proserm Improvement */
 AND RRC.TRADE_CHNL_ID IS NOT NULL
 )
 SEGMENTED BY hash(REFN_NUMB) ALL NODES;
@@ -118,8 +120,3 @@ SELECT
     ,NULL AS REMK1
     ,DATE '${DATE_DATE}' BUSINESS_DATE
 FROM TMP_PY_ORGP;
-
-
-
-
-

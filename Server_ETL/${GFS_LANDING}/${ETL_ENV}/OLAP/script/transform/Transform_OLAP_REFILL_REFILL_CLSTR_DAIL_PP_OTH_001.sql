@@ -23,7 +23,8 @@
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Apicharn.L            2020-10-08      Initial Version
-#  2.0		 Chantanat.M 		   2023-05-17	   Change RECHRG_IN_MAIN_AMT to RECHRG_PRICE_SELL
+#  2.0	 Chantanat.M 	     2023-05-17	   Change RECHRG_IN_MAIN_AMT to RECHRG_PRICE_SELL
+#  3.0       Nattawut K.           2024-10-24      TPM240500005 TMN Proserm Improvement
 #  ---------------------------------------------------------------------
 ########################################################################*/ 
 
@@ -106,11 +107,11 @@ SELECT RARD.RECHRG_DT AS RFLL_DT
             ELSE LOCN.L1W_TMBN_CD END AS TMBN_CD
       ,CASE WHEN RARD.USG_SRVC_TYPE = 1706 AND RVT.RECHRG_VCHR_TYPE_NM = 'e-Cash Card' 
                  THEN 'Whole Sales'
-            WHEN RARD.USG_SRVC_TYPE = 1707 AND C.PMT_NM = 'PRC' AND C.PRTNR_NM IN ('Dummy','DTAC') 
+            WHEN RARD.USG_SRVC_TYPE IN (1707,3906) AND C.PMT_NM = 'PRC' AND C.PRTNR_NM IN ('Dummy','DTAC') /* TPM240500005 TMN Proserm Improvement */
                  THEN 'dtac Center'
-            WHEN RARD.USG_SRVC_TYPE = 1707 AND ((C.PMT_NM = 'PRC' 
+            WHEN RARD.USG_SRVC_TYPE IN (1707,3906) AND ((C.PMT_NM = 'PRC' /* TPM240500005 TMN Proserm Improvement */
             AND  (C.PRTNR_NM = 'Tesco' OR C.PRTNR_NM = 'BIGC' OR C.PRTNR_NM IS NULL)) 
-            OR   (C.PRTNR_NM = 'Central Retail')) 
+            OR   (C.PRTNR_NM IN ('Central Retail','TMN')))
                  THEN 'Modern Trade'
             WHEN RARD.USG_SRVC_TYPE = 1701 AND C.PRTNR_NM = 'PEV' 
                  THEN 'Whole Sales'
@@ -157,8 +158,8 @@ ON LOCN.SWTCH_ON_RSN_CD::VARCHAR(10) = STAT_RSN.SBSCRPN_STAT_RSN_CD::VARCHAR(10)
 LEFT JOIN ${DB_BASE}.DWR_VMS_SM_SUPL AS DVSS
 ON RARD.SUPL_ID = DVSS.SUPL_ID
 
-WHERE RARD.USG_SRVC_TYPE IN (1702, 1799, 1707, 1705, 1706, 1708) 
- AND   ( RARD.RECHRG_TYPE_CD IN ('5','6', '7')  -- 5: Post Refill to Pre, 6: Corporate Cafe, 7: E-Channel, 4: Voucher, Cash Card/E-Cash Card
+WHERE RARD.USG_SRVC_TYPE IN (1702, 1799, 1707, 1705, 1706, 1708, 3906) /* TPM240500005 TMN Proserm Improvement */
+ AND   ( RARD.RECHRG_TYPE_CD IN ('5','6', '7','14')  -- 5: Post Refill to Pre, 6: Corporate Cafe, 7: E-Channel, 4: Voucher, Cash Card/E-Cash Card, 14:Adjust Proserm /* TPM240500005 TMN Proserm Improvement */
         OR (RARD.RECHRG_TYPE_CD = '4' AND  RVT.RECHRG_VCHR_TYPE_CD = '12')
     )
 AND   RARD.SBSCRPN_TYPE = 'Prepaid'

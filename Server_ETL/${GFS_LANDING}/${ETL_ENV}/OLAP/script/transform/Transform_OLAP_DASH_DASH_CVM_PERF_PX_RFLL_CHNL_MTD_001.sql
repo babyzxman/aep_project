@@ -24,6 +24,7 @@
 #  Version   Changed By       Date               Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Krailas S.          2021-08-27         Initial Version
+#  2.0       Nattawut K.         2024-10-24          TPM240500005 TMN Proserm Improvement ::add condition colunm CHANNEL
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
@@ -431,10 +432,10 @@ INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
   , COALESCE(AAA.SIM_TYPE ,'Mass SIM') AS SIM_TYPE
   , COALESCE(PP_ZONE_EN  ,'unknown') AS REGION_EN	  
   , CASE 
-      WHEN COALESCE(( A.DTR_CHNL ),'#') = 'dtac Center' AND PROD.PROD_SRC_CD = '1707' THEN 'Branded'
-      WHEN COALESCE(( A.DTR_CHNL ),'#') = 'Modern Trade' AND PROD.PROD_SRC_CD = '1707' THEN 'Modern Trade'
+      WHEN COALESCE(( A.DTR_CHNL ),'#') = 'dtac Center' AND PROD.PROD_SRC_CD IN ('1707','3906') THEN 'Branded' /* TPM240500005 TMN Proserm Improvement */
+      WHEN COALESCE(( A.DTR_CHNL ),'#') = 'Modern Trade' AND PROD.PROD_SRC_CD IN ('1707','3906') THEN 'Modern Trade' /* TPM240500005 TMN Proserm Improvement */
       WHEN COALESCE(( A.DTR_CHNL ),'#') = 'Whole Sales' AND PROD.PROD_SRC_CD = '1706' THEN 'Whole Sales'
-      WHEN COALESCE(( A.DTR_CHNL ),'#') = 'Other' AND PROD.PROD_SRC_CD = '1707' THEN 'Financial Service'
+      WHEN COALESCE(( A.DTR_CHNL ),'#') = 'Other' AND PROD.PROD_SRC_CD IN ('1707','3906') THEN 'Financial Service' /* TPM240500005 TMN Proserm Improvement */
       ELSE 'Other' 
     END AS CHANNEL  
   , 'E-Channel & Other' AS SRC    

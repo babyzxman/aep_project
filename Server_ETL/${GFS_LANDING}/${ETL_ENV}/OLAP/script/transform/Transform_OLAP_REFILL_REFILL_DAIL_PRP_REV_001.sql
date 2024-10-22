@@ -23,6 +23,7 @@
 #  ---------------------------------------------------------------------
 #  1.0       Apicharn.L            2020-10-08      Initial Version
 #  2.0  	 Kosin Y.			   2022-11-15	   Add Data of Content-Partial Charge
+#  3.0       Nattawut K.           2024-10-24      TPM240500005 TMN Proserm Improvement
 #  ---------------------------------------------------------------------
 ########################################################################*/ 
 
@@ -667,6 +668,29 @@ WHERE A.DAY_ID = DATE '${DATE_DATE}'
 AND A.RETURN_TYPE_DESC = 'Content'
 AND B.TARIFF_CODE_FOR_TRX_USAGE_FEE IS NULL 
 GROUP BY 1,2,3,4,5,6,7,8
+);
+
+---------------------------------------------------------------------------------------------------------------
+-- Adjust Proserm /* TPM240500005 TMN Proserm Improvement */
+---------------------------------------------------------------------------------------------------------------
+INSERT INTO T_DAIL_PRP_REV
+(
+SELECT CAST(TO_CHAR( DATE  '${DATE_DATE}', 'YYYYMM') AS INTEGER)           AS MNTH_ID
+,      CAST( '${DATE_DATE}' AS DATE)                                 AS PRP_REV_DT
+,      COALESCE(DRTA.SBSCRPN_CLASS_CD, 'N')                          AS SBSCRPN_CLASS_CD
+,      DRTA.CO_TYPE_CD                                               AS CO_TYPE_CD
+,	   DRTA.DEFND_VAL_ID	AS DEFND_VAL_ID
+,      DRTA.RSRC_CD                                                  AS RSRC_CD
+,      'Proserm'                                                        AS CAT_GRP
+,      'Adjust Proserm'                                AS CAT_TYPE
+,      ZEROIFNULL(SUM(DRTA.NO_OF_TRANS))                             AS NO_TXN
+,      CAST( SUM( ZEROIFNULL(DRTA.TTL_PRICE_LOAD)) * 100.00 / 107.00  AS DECIMAL(18,4))  AS AMT_EXCL_VAT
+,      CAST( SUM( ZEROIFNULL(DRTA.TTL_PRICE_LOAD))  AS DECIMAL(18,4))  AS AMT_INCL_VAT
+
+FROM   ${DB_AGG}.DAIL_RFLL_TRAN_AMNT DRTA
+WHERE  DRTA.RECHRG_VCHR_TYPE_CD = 18
+AND    DRTA.CRTD_DT = CAST('${DATE_DATE}' AS DATE)
+GROUP BY 1,2,3,4,5,6,7,8 
 );
 
 -- DELETE DATA BEFORE INSERT --

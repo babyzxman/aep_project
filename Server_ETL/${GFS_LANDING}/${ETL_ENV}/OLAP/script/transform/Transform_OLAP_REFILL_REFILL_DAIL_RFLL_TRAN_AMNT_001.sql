@@ -23,6 +23,7 @@
 #  ---------------------------------------------------------------------
 #  1.0       Apicharn.L            2020-10-08      Initial Version
 #  1.1		 Kosin Y.			   2021-10-08	   Fix Issue from Extra from Recharge
+#  2.0       Nattawut K.           2024-10-24      TPM240500005 TMN Proserm Improvement
 #  ---------------------------------------------------------------------
 ########################################################################*/ 
 
@@ -613,7 +614,7 @@ GROUP BY 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23
 ) A 
 );
 
-/*  *E-REFILL(HAPPY ONLINE), E-Channel ,Airtime Bulk, Proserm Happy Online */
+/*  *E-REFILL(HAPPY ONLINE), E-Channel ,Airtime Bulk, Proserm Happy Online, Adjust Proserm */	/* TPM240500005 TMN Proserm Improvement */
 INSERT INTO T_DAIL_RFLL_TRAN_AMNT 
 (
 SELECT
@@ -754,7 +755,7 @@ ON
     AND DCAT.FILE_DATE = '${DATE_DATE}'
 	
 WHERE ATT.USG_SRVC_TYPE IN ('1704','1707','3906')  /* Happy Online (E-Refill) , 1707: E-Channel , 3906: Adjustment - Normal*/
-AND ATT.RECHRG_TYPE_CD IN ('2', '7', '11', '12')   /* Happy Online , 7: E-Channel , 11: AirtimeBulk, 12: Proserm Happy Online */ -- Add Proserm Happy Online by STV
+AND ATT.RECHRG_TYPE_CD IN ('2', '7', '11', '12', '14')   /* Happy Online , 7: E-Channel , 11: AirtimeBulk, 12: Proserm Happy Online, 14: Adjust Proserm */ -- Add Proserm Happy Online by STV /* TPM240500005 TMN Proserm Improvement */
 AND ATT.SBSCRPN_TYPE = 'Prepaid'
 AND	ATT.DAY_ID = '${DATE_DATE}'
 AND DCAT.MEASUREID = '101' 

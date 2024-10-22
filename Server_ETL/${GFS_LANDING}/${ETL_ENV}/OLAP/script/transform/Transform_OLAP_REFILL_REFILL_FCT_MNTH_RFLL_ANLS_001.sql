@@ -22,6 +22,7 @@
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Apicharn.L            2020-10-08      Initial Version
+#  2.0       Nattawut K.           2024-10-24      TPM240500005 TMN Proserm Improvement
 #  ---------------------------------------------------------------------
 ########################################################################*/ 
 
@@ -193,7 +194,7 @@ SELECT
 , A.SUBR_ID
 , CASE WHEN A.RFLL_PROD_ID = '1708'  THEN  'Corporate Refill to Prepaid'
             WHEN A.RFLL_PROD_ID = '1706'  THEN 'E-Cash Card'
-            WHEN A.RFLL_PROD_ID = '1707'  THEN 'E-Channel'
+            WHEN A.RFLL_PROD_ID IN ('1707','3906')  THEN 'E-Channel'
             WHEN A.RFLL_PROD_ID = '3940'  THEN 'Postpaid top up to prepaid'
             ELSE  'Other'
    END AS RFLL_TYPE
@@ -201,10 +202,10 @@ SELECT
     WHEN GW_PRTN_NM = '7-11' THEN '7-11'
     WHEN GW_PRTN_NM = 'Central Retail' THEN 'FamilyMart'
     WHEN GW_PRTN_NM IN ('BAAC' , 'BAY' , 'BBL' , 'BT' , 'Citibank' , 'GSB' , 'KBANK', 'KTB' , 'SCB' , 'TBANK' , 'TMB' , 'UOBT') THEN 'Bank'
-    WHEN A.DTR_CHNL = 'dtac Center' 	AND A.RFLL_PROD_ID = '1707' THEN 'Branded'
-    WHEN A.DTR_CHNL = 'Modern Trade' 	AND A.RFLL_PROD_ID = '1707' THEN 'Modern Trade'
+    WHEN A.DTR_CHNL = 'dtac Center' 	AND A.RFLL_PROD_ID IN ('1707','3906') THEN 'Branded' /* TPM240500005 TMN Proserm Improvement */
+    WHEN A.DTR_CHNL = 'Modern Trade' 	AND A.RFLL_PROD_ID IN ('1707','3906') THEN 'Modern Trade' /* TPM240500005 TMN Proserm Improvement */
     WHEN A.DTR_CHNL = 'Whole Sales' 	AND A.RFLL_PROD_ID = '1706' THEN 'Whole Sales'
-    WHEN A.DTR_CHNL = 'Other' 			AND A.RFLL_PROD_ID = '1707' THEN 'Financial Service'
+    WHEN A.DTR_CHNL = 'Other' 			AND A.RFLL_PROD_ID IN ('1707','3906') THEN 'Financial Service' /* TPM240500005 TMN Proserm Improvement */
     ELSE 'Other' 
   END AS CHANNEL
 , A.PRICE_SELL
