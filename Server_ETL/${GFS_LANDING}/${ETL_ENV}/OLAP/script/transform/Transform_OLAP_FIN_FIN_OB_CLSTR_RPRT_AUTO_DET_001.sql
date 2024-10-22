@@ -25,6 +25,7 @@
 #  ---------------------------------------------------------------------
 #  1.0       Puvade I.        2020-10-15         Initial Version
 #  1.1       Kanokwan R.      2021-11-04         Modify condition of postpaid van [Move Postpaid VAN to Direct Sale] - column CHNL
+#  2.0       Nattawut K.      2024-10-24         TPM240500005 TMN Proserm Improvement
 #  ---------------------------------------------------------------------
 ######################################################################## */ 
 
@@ -1022,10 +1023,10 @@ CREATE LOCAL TEMPORARY TABLE VOL_RFLL_CUR ON COMMIT PRESERVE ROWS AS
 		,CAST('E-Channel / Other' AS VARCHAR(50)) AS CHNL
 		,CAST(
 			CASE 
-				WHEN IFNULL(( OTH.DTR_CHNL ),'#') = 'dtac Center' AND OTH.RFLL_PROD_ID = '1707' THEN 'c) Branded'
-				WHEN IFNULL(( OTH.DTR_CHNL ),'#') = 'Modern Trade' AND OTH.RFLL_PROD_ID = '1707' THEN 'e) Modern Trade'
+				WHEN IFNULL(( OTH.DTR_CHNL ),'#') = 'dtac Center' AND OTH.RFLL_PROD_ID IN ('1707','3906') THEN 'c) Branded' /* TPM240500005 TMN Proserm Improvement */
+				WHEN IFNULL(( OTH.DTR_CHNL ),'#') = 'Modern Trade' AND OTH.RFLL_PROD_ID IN ('1707','3906') THEN 'e) Modern Trade' /* TPM240500005 TMN Proserm Improvement */
 				WHEN IFNULL(( OTH.DTR_CHNL ),'#') = 'Whole Sales' AND OTH.RFLL_PROD_ID = '1706' THEN 'd) Whole Sales'
-				WHEN IFNULL(( OTH.DTR_CHNL ),'#') = 'Other' AND OTH.RFLL_PROD_ID = '1707' THEN 'g) Financial Service'
+				WHEN IFNULL(( OTH.DTR_CHNL ),'#') = 'Other' AND OTH.RFLL_PROD_ID IN ('1707','3906') THEN 'g) Financial Service' /* TPM240500005 TMN Proserm Improvement */
 				ELSE 'h) Others' 
 			END AS VARCHAR(50)
 		) AS SUB_CHNL
@@ -1093,10 +1094,10 @@ CREATE LOCAL TEMPORARY TABLE VOL_RFLL_PREV ON COMMIT PRESERVE ROWS AS
 		,CAST('E-Channel / Other' AS VARCHAR(50)) AS CHNL
 		,CAST(
 			CASE 
-				WHEN IFNULL(( OTH.DTR_CHNL ),'#') = 'dtac Center' AND OTH.RFLL_PROD_ID = '1707' THEN 'c) Branded'
-				WHEN IFNULL(( OTH.DTR_CHNL ),'#') = 'Modern Trade' AND OTH.RFLL_PROD_ID = '1707' THEN 'e) Modern Trade'
+				WHEN IFNULL(( OTH.DTR_CHNL ),'#') = 'dtac Center' AND OTH.RFLL_PROD_ID IN ('1707','3906') THEN 'c) Branded' /* TPM240500005 TMN Proserm Improvement */
+				WHEN IFNULL(( OTH.DTR_CHNL ),'#') = 'Modern Trade' AND OTH.RFLL_PROD_ID IN ('1707','3906') THEN 'e) Modern Trade' /* TPM240500005 TMN Proserm Improvement */
 				WHEN IFNULL(( OTH.DTR_CHNL ),'#') = 'Whole Sales' AND OTH.RFLL_PROD_ID = '1706' THEN 'd) Whole Sales'
-				WHEN IFNULL(( OTH.DTR_CHNL ),'#') = 'Other' AND OTH.RFLL_PROD_ID = '1707' THEN 'g) Financial Service'
+				WHEN IFNULL(( OTH.DTR_CHNL ),'#') = 'Other' AND OTH.RFLL_PROD_ID IN ('1707','3906') THEN 'g) Financial Service' /* TPM240500005 TMN Proserm Improvement */
 				ELSE 'h) Others' 
 			END AS VARCHAR(50)
 		) AS SUB_CHNL
@@ -1164,10 +1165,10 @@ CREATE LOCAL TEMPORARY TABLE VOL_RFLL_PREV2 ON COMMIT PRESERVE ROWS AS
 		,CAST('E-Channel / Other' AS VARCHAR(50)) AS CHNL
 		,CAST(
 			CASE 
-				WHEN IFNULL(( OTH.DTR_CHNL ),'#') = 'dtac Center' AND OTH.RFLL_PROD_ID = '1707' THEN 'c) Branded'
-				WHEN IFNULL(( OTH.DTR_CHNL ),'#') = 'Modern Trade' AND OTH.RFLL_PROD_ID = '1707' THEN 'e) Modern Trade'
+				WHEN IFNULL(( OTH.DTR_CHNL ),'#') = 'dtac Center' AND OTH.RFLL_PROD_ID IN ('1707','3906') THEN 'c) Branded' /* TPM240500005 TMN Proserm Improvement */
+				WHEN IFNULL(( OTH.DTR_CHNL ),'#') = 'Modern Trade' AND OTH.RFLL_PROD_ID IN ('1707','3906') THEN 'e) Modern Trade' /* TPM240500005 TMN Proserm Improvement */
 				WHEN IFNULL(( OTH.DTR_CHNL ),'#') = 'Whole Sales' AND OTH.RFLL_PROD_ID = '1706' THEN 'd) Whole Sales'
-				WHEN IFNULL(( OTH.DTR_CHNL ),'#') = 'Other' AND OTH.RFLL_PROD_ID = '1707' THEN 'g) Financial Service'
+				WHEN IFNULL(( OTH.DTR_CHNL ),'#') = 'Other' AND OTH.RFLL_PROD_ID IN ('1707','3906') THEN 'g) Financial Service' /* TPM240500005 TMN Proserm Improvement */
 				ELSE 'h) Others' 
 			END AS VARCHAR(50)
 		) AS SUB_CHNL

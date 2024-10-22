@@ -22,6 +22,7 @@
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Apicharn.L            2020-10-08      Initial Version
+#  2.0       Nattawut K.           2024-10-24      TPM240500005 TMN Proserm Improvement
 #  ---------------------------------------------------------------------
 ########################################################################*/   
 
@@ -145,7 +146,7 @@ SELECT RECHRG_DT AS PRP_RFLL_DT
                 WHEN    CNT.CNT_ITEM=21 THEN 'BANK_CHNL_NONE_PROD_PKTY'
         END                              AS FLAG
 ,CAST(RC.COMP_CD AS INTEGER) AS CO_TYPE_CD
-,CAST(CASE WHEN COALESCE(RECHRG_TYPE_CD,'-1') IN ('-1','2','5','7','11','12')  THEN 
+,CAST(CASE WHEN COALESCE(RECHRG_TYPE_CD,'-1') IN ('-1','2','5','7','11','12','14')  THEN /* TPM240500005 TMN Proserm Improvement */
        CASE WHEN CNT.CNT_ITEM IN (1,2,3,4,5,6,7,12,13,14,15,16,17,18,19,20,21) THEN USG_SRVC_TYPE
             ELSE NULL
         END 
@@ -228,7 +229,7 @@ UNION ALL
 SELECT 21 AS CNT_ITEM
 ) CNT
 WHERE
-(USG_SRVC_TYPE IN ('1702','1704','1707','3906','3940') AND COALESCE(RECHRG_TYPE_CD,'-1') IN ('-1','2','5','7','11','12') 
+(USG_SRVC_TYPE IN ('1702','1704','1707','3906','3940') AND COALESCE(RECHRG_TYPE_CD,'-1') IN ('-1','2','5','7','11','12','14') /* TPM240500005 TMN Proserm Improvement */
   OR 
  (USG_SRVC_TYPE IN ('1705','1706') AND RVT.RECHRG_VCHR_TYPE_CD IN ('1','7','12'))
  )
@@ -273,7 +274,7 @@ RECHRG_DT
                 WHEN    CNT.CNT_ITEM=21 THEN 'BANK_CHNL_NONE_PROD_PKTY'
         END                            
 ,CAST(RC.COMP_CD AS INTEGER)
-,CAST(CASE WHEN COALESCE(RECHRG_TYPE_CD,'-1') IN ('-1','2','5','7','11','12')  THEN 
+,CAST(CASE WHEN COALESCE(RECHRG_TYPE_CD,'-1') IN ('-1','2','5','7','11','12','14')  THEN /* TPM240500005 TMN Proserm Improvement */
        CASE WHEN CNT.CNT_ITEM IN (1,2,3,4,5,6,7,12,13,14,15,16,17,18,19,20,21) THEN USG_SRVC_TYPE
             ELSE NULL
         END 

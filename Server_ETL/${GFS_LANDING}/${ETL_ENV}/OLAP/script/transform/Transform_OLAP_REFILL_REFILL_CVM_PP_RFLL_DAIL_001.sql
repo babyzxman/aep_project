@@ -22,6 +22,7 @@
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Apicharn.L            2020-10-08      Initial Version
+#  2.0       Nattawut K.           2024-10-24      TPM240500005 TMN Proserm Improvement
 #  ---------------------------------------------------------------------
 ########################################################################*/ 
 
@@ -222,10 +223,10 @@ SELECT /*+label(SUB_CVM_PP_ALL_DAIL_RFLL_OTH)*/
 , PP_OTH.AOU_SEG
 , CASE WHEN SIM.SIM_TYPE_NM IN ('Myanmar', 'Lao', 'Cambodia', 'Tourist') THEN SIM.SIM_TYPE_NM ELSE 'Mass' END AS SIM_TYPE
 , CASE 
-    WHEN COALESCE(( PP_OTH.DTR_CHNL ),'#') = 'dtac Center' AND RFLL_PROD_ID = '1707' THEN 'Branded'
-    WHEN COALESCE(( PP_OTH.DTR_CHNL ),'#') = 'Modern Trade' AND RFLL_PROD_ID = '1707' THEN 'Modern Trade'
+    WHEN COALESCE(( PP_OTH.DTR_CHNL ),'#') = 'dtac Center' AND RFLL_PROD_ID IN ('1707','3906') THEN 'Branded' /* TPM240500005 TMN Proserm Improvement */
+    WHEN COALESCE(( PP_OTH.DTR_CHNL ),'#') = 'Modern Trade' AND RFLL_PROD_ID IN ('1707','3906') THEN 'Modern Trade' /* TPM240500005 TMN Proserm Improvement */
     WHEN COALESCE(( PP_OTH.DTR_CHNL ),'#') = 'Whole Sales' AND RFLL_PROD_ID = '1706' THEN 'Whole Sales'
-    WHEN COALESCE(( PP_OTH.DTR_CHNL ),'#') = 'Other' AND RFLL_PROD_ID = '1707' THEN 'Financial Service'
+    WHEN COALESCE(( PP_OTH.DTR_CHNL ),'#') = 'Other' AND RFLL_PROD_ID IN ('1707','3906') THEN 'Financial Service' /* TPM240500005 TMN Proserm Improvement */
     ELSE 'Other' 
   END AS CHANNEL
 , COALESCE(CLS.ZONE_EN,'unknown') AS REGION

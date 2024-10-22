@@ -26,6 +26,7 @@
 #  1.0       Puvade I.        2020-05-19         Initial Version
 #  2.0       Watcharin KO,    2021-12-07         Refac : Modify find sim special type
 #  3.0       Kanokwan R.      2022-07-08         Modify process to get data from CLSTR_DAIL_SUBR_PP_REVN to CLSTR_DAIL_SUBR_PP_REVN_TTL
+#  4.0       Nattawut K.      2024-10-24         TPM240500005 TMN Proserm Improvement
 #  ---------------------------------------------------------------------
 ######################################################################## */ 
 
@@ -382,17 +383,17 @@ SELECT
 	CAST(A.RFLL_DT AS DATE) RFLL_DT,
 	'E-Channel/Other' REFILL_TYPE,
 	CAST(CASE 
-            WHEN COALESCE(( A.DTR_CHNL ),'#') = 'dtac Center' AND B.PROD_SRC_CD = '15385' THEN 'Branded'
-            WHEN COALESCE(( A.DTR_CHNL ),'#') = 'Modern Trade' AND B.PROD_SRC_CD = '15385' THEN 'Modern Trade'
-            WHEN COALESCE(( A.DTR_CHNL ),'#') = 'Other' AND B.PROD_SRC_CD = '15385' THEN 'Financial Service'
-            WHEN COALESCE(( A.DTR_CHNL ),'#') = 'Whole Sales' AND B.PROD_SRC_CD = '15384' THEN 'Whole Sales'
+            WHEN COALESCE(( A.DTR_CHNL ),'#') = 'dtac Center' AND A.RFLL_PROD_ID IN ('1707','3906') THEN 'Branded' /* TPM240500005 TMN Proserm Improvement */
+            WHEN COALESCE(( A.DTR_CHNL ),'#') = 'Modern Trade' AND A.RFLL_PROD_ID IN ('1707','3906') THEN 'Modern Trade' /* TPM240500005 TMN Proserm Improvement */
+            WHEN COALESCE(( A.DTR_CHNL ),'#') = 'Other' AND A.RFLL_PROD_ID IN ('1707','3906') THEN 'Financial Service' /* TPM240500005 TMN Proserm Improvement */
+            WHEN COALESCE(( A.DTR_CHNL ),'#') = 'Whole Sales' AND A.RFLL_PROD_ID = '1706' THEN 'Whole Sales' /* TPM240500005 TMN Proserm Improvement */
             ELSE 'Other' END AS VARCHAR(30)) AS CHANNEL,
 	SUM(A.RFLL_OTH_SALE_AMT) AS RFLL_AMT,
 	SUM(A.RFLL_OTH_SALE_UNT) AS RFLL_UNT,
 	COUNT(DISTINCT SUBR_ID) NSUBR
 FROM  ${DB_AGG}.CLSTR_DAIL_PP_OTH AS A
-LEFT JOIN ${DB_AGG}.PROD AS B
- ON A.RFLL_PROD_ID=B.PROD_ID
+-- LEFT JOIN ${DB_AGG}.PROD AS B /* TPM240500005 TMN Proserm Improvement */
+-- ON A.RFLL_PROD_ID=B.PROD_ID /* TPM240500005 TMN Proserm Improvement */
 LEFT JOIN ${DB_AGG}.CHNL AS E
  ON A.TRADE_CHNL_ID=E.CHNL_ID	
 WHERE A.RFLL_DT BETWEEN (select MIN_INSERT_DATE from T_GAP_RFLL_DATA_INSERT_DATE) and (select MAX_INSERT_DATE from T_GAP_RFLL_DATA_INSERT_DATE) --'${DATE_DATE}'::DATE  - 2 AND '${DATE_DATE}'::DATE

@@ -26,6 +26,7 @@
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Watcharin KO          2023-02-16      Initial Version
+#  2.0       Nattawut K.           2024-10-24      TPM240500005 TMN Proserm Improvement:: Add condition column RFLL_CHNL
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
@@ -133,10 +134,10 @@ INSERT INTO TEMP_CLSTR_DAIL_PP_REFILL
        ,A.TMBN_CD
        ,A.AOU_SEG 
        ,CASE 
-           WHEN COALESCE(( A.DTR_CHNL ),'#') = 'dtac Center'  AND A.RFLL_PROD_ID = '1707' THEN 'PROD_OTH_CHNL_BRANDED'
-           WHEN COALESCE(( A.DTR_CHNL ),'#') = 'Modern Trade' AND A.RFLL_PROD_ID = '1707' THEN 'PROD_OTH_CHNL_MT'
+           WHEN COALESCE(( A.DTR_CHNL ),'#') = 'dtac Center'  AND A.RFLL_PROD_ID IN ('1707','3906') THEN 'PROD_OTH_CHNL_BRANDED' /* TPM240500005 TMN Proserm Improvement */
+           WHEN COALESCE(( A.DTR_CHNL ),'#') = 'Modern Trade' AND A.RFLL_PROD_ID IN ('1707','3906') THEN 'PROD_OTH_CHNL_MT' /* TPM240500005 TMN Proserm Improvement */
            WHEN COALESCE(( A.DTR_CHNL ),'#') = 'Whole Sales'  AND A.RFLL_PROD_ID = '1706' THEN 'PROD_OTH_CHNL_WS'
-           WHEN COALESCE(( A.DTR_CHNL ),'#') = 'Other'        AND A.RFLL_PROD_ID = '1707' THEN 'PROD_OTH_CHNL_FS'
+           WHEN COALESCE(( A.DTR_CHNL ),'#') = 'Other'        AND A.RFLL_PROD_ID IN ('1707','3906') THEN 'PROD_OTH_CHNL_FS' /* TPM240500005 TMN Proserm Improvement */
            ELSE 'PROD_OTH_CHNL_OTHR'
         END AS RFLL_CHNL
        ,SUM(ZEROIFNULL(A.RFLL_OTH_SALE_UNT)) AS RFLL_TXN

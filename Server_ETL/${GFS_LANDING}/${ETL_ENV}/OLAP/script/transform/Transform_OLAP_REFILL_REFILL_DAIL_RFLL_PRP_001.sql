@@ -22,6 +22,7 @@
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Apicharn.L            2020-10-08      Initial Version
+#  2.0       Nattawut K.           2024-10-24      TPM240500005 TMN Proserm Improvement:: Add column 4 column
 #  ---------------------------------------------------------------------
 ########################################################################*/ 
 
@@ -87,6 +88,10 @@ CREATE TABLE IF NOT EXISTS ${DB_AGG}.DAIL_RFLL_PRP
     PRSRM_ERFLL_AMT numeric(18,4),
     PRSRM_ERFLL_AMT_IN_MAIN numeric(18,4),
     PRSRM_ERFLL_AMT_IN_BONS numeric(18,4),
+	ADJ_PRSRM_CNT numeric(18,4),
+	ADJ_PRSRM_AMT numeric(18,4),
+	ADJ_PRSRM_AMT_IN_MAIN numeric(18,4),
+	ADJ_PRSRM_AMT_IN_BONS numeric(18,4),
     EDW_ACCS_METH_ID INTEGER,
     REC_START_DT timestamp(6),
     REC_END_DT timestamp(6),
@@ -164,10 +169,14 @@ PRP_RFLL_DT,
  DTAC_ONLINE_AMT,
  DTAC_ONLINE_AMT_IN_MAIN,
  DTAC_ONLINE_AMT_IN_BONS,
- PRSRM_ERFLL_CNT,
- PRSRM_ERFLL_AMT,
- PRSRM_ERFLL_AMT_IN_MAIN,
- PRSRM_ERFLL_AMT_IN_BONS,
+ PRSRM_ERFLL_CNT, /* TPM240500005 TMN Proserm Improvement */
+ PRSRM_ERFLL_AMT, /* TPM240500005 TMN Proserm Improvement */
+ PRSRM_ERFLL_AMT_IN_MAIN, /* TPM240500005 TMN Proserm Improvement */
+ PRSRM_ERFLL_AMT_IN_BONS, /* TPM240500005 TMN Proserm Improvement */
+ ADJ_PRSRM_CNT,/*ADD Newcolumn TPM240500005 TMN Proserm Improvement */
+ ADJ_PRSRM_AMT,/*ADD Newcolumn TPM240500005 TMN Proserm Improvement */
+ ADJ_PRSRM_AMT_IN_MAIN,/*ADD Newcolumn TPM240500005 TMN Proserm Improvement */
+ ADJ_PRSRM_AMT_IN_BONS,/*ADD Newcolumn TPM240500005 TMN Proserm Improvement */
  EDW_ACCS_METH_ID,
  BUSINESS_DATE,
  REC_START_DT,
@@ -454,6 +463,32 @@ SELECT
              THEN RARD.RECHRG_IN_BONUS_AMT + RARD.BONUS_IN_BONUS_AMT  -- Bonus account
         ELSE 0
    END ) PRSRM_ERFLL_AMT_IN_BONS 
+   -- Adjust Proserm 
+   /* TPM240500005 TMN Proserm Improvement*/
+  ,SUM(
+     CASE WHEN RARD.USG_SRVC_TYPE = '3906'         --  3906 : Adjustment 
+            AND RARD.RECHRG_TYPE_CD = '14'     -- 14 : Adjust Proserm
+    THEN NO_OF_TXN
+  ELSE 0
+  END ) AS ADJ_PRSRM_CNT
+  ,SUM(
+        CASE WHEN RARD.USG_SRVC_TYPE = '3906'         --  3906 : Adjustment 
+            AND RARD.RECHRG_TYPE_CD = '14'     -- 14 : Adjust Proserm
+    THEN RARD.RECHRG_IN_MAIN_AMT
+  ELSE 0
+  END ) AS ADJ_PRSRM_AMT
+  ,SUM(
+     CASE WHEN RARD.USG_SRVC_TYPE = '3906'     --  3906 : Adjustment 
+            AND RARD.RECHRG_TYPE_CD = '14' -- 14 : Adjust Proserm
+             THEN RARD.RECHRG_IN_MAIN_AMT + RARD.BONUS_IN_MAIN_AMT  -- Main account
+        ELSE 0
+   END ) AS ADJ_PRSRM_AMT_IN_MAIN
+  ,SUM(
+        CASE WHEN RARD.USG_SRVC_TYPE = '3906'     --  3906 : Adjustment 
+            AND RARD.RECHRG_TYPE_CD = '14' -- 14 : Adjust Proserm
+             THEN RARD.RECHRG_IN_BONUS_AMT + RARD.BONUS_IN_BONUS_AMT  -- Bonus account
+        ELSE 0
+   END ) ADJ_PRSRM_AMT_IN_BONS 
    , NULL AS EDW_ACCS_METH_ID
    ,'${DATE_DATE}' :: DATE AS BUSINESS_DATE
       ,CAST('${DATE_DATE}' || ' 00:00:00' AS TIMESTAMP(6)) AS REC_START_DT   
@@ -470,8 +505,8 @@ ON RARD.RECHRG_VCHR_TYPE_DESC  = RVT.RECHRG_VCHR_TYPE_DESC
 LEFT JOIN ${DB_AGG}.dim_co_type CO_TYPE
 ON CO_TYPE.CO_TYPE_SRC_CD  = RARD.COMP_CD 
 WHERE RARD.USG_SRVC_TYPE  IN ('1702','1704','1705','1706', '1708','1707','3906','3940')
- AND (COALESCE(RARD.RECHRG_TYPE_CD,'-1') IN ('-1','2','5','6','7','11','12')
+ AND (COALESCE(RARD.RECHRG_TYPE_CD,'-1') IN ('-1','2','5','6','7','11','12','14') /* TPM240500005 TMN Proserm Improvement */
 	OR (RARD.RECHRG_TYPE_CD IN ('3','4') AND COALESCE(RVT.RECHRG_VCHR_TYPE_CD,'-1') IN ('1','5','7','10','12','15') )
 			      )
 AND RARD.RECHRG_DT = '${DATE_DATE}'::DATE 
-GROUP BY 1,2,3,4,5,6,7,8,9,10,11,60,61
+GROUP BY 1,2,3,4,5,6,7,8,9,10,11,64,65

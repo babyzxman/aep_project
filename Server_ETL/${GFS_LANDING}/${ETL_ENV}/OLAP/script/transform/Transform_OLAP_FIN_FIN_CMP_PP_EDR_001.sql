@@ -23,6 +23,7 @@
 #  Version   Changed By       Date               Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Puvade I.        2020-12-11         Initial Version
+#  2.0       Nattawut K.      2024-10-24         TPM240500005 TMN Proserm Improvement::Add edit condition
 #  ---------------------------------------------------------------------
 ######################################################################## */ 
 
@@ -67,7 +68,7 @@ AND R.BUSINESS_DATE = DATE '${DATE_DATE}'
 AND R.SBSCRPN_TYPE = 'Prepaid'
 AND (
 	R.USG_SRVC_TYPE IN (1704, 3940, 1708, 1707)
-	OR ( R.USG_SRVC_TYPE IN (1706,1707)
+	OR ( R.USG_SRVC_TYPE IN (1706,1707,3906)  /* TPM240500005 TMN Proserm Improvement */
      AND R.RECHRG_VCHR_TYPE_DESC IN (
             'Other Voucher Card'
             ,'Cash Card'
@@ -75,6 +76,7 @@ AND (
             ,'Voucher Card Refill'
             ,'e-Cash Card'
             ,'Other CashCard'
+            ,'Adjust Proserm' /* TPM240500005 TMN Proserm Improvement */
             ) 
         )
 );
