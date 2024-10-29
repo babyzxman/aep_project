@@ -1,0 +1,49 @@
+from pyspark import SparkContext, SparkConf
+from pyspark.sql import *
+import sys
+import os
+
+sys.path.append('/gfs_landing1/dtac/OLAP/spark_engine/utils')
+import connectionS3
+
+spark=SparkSession.builder \
+    .appName("ORACLE2S3") \
+    .config("spark.hadoop.fs.s3a.impl", "org.apache.hadoop.fs.s3a.S3AFileSystem") \
+    .config("spark.hadoop.fs.s3a.path.style.access","true") \
+    .config("spark.hadoop.fs.s3a.access.key",os.environ.get("ACCESS_KEY")) \
+    .config("spark.hadoop.fs.s3a.secret.key",os.environ.get("SECRET_KEY")) \
+    .config("spark.hadoop.fs.s3a.endpoint", "https://dataagora.dtacnetwork.co.th:9000") \
+    .config("spark.hadoop.fs.s3a.buffer.dir", "/spark5/tmp/hadoop-aepuser/s3a/") \
+    .getOrCreate()
+
+from connection import prduser,prdpass,prdurl
+###################################
+
+
+query = """
+        (
+        select subs.*  
+        from (SELECT /*+ parallel(4) */ MOD(COALESCE(PROD_KEY,0),9)  AS PARTITION_COL, t1.* from TEDWACSAPPO.SNAP_DIM_PREP_RMV_MIG t1
+        WHERE SNAP_TM_KEY_DAY  = TO_NUMBER(TO_CHAR(CURRENT_DATE -1, 'YYYYMMDD'))) subs
+        ) oracle_table
+"""
+
+df_fct = spark.read.format('jdbc') \
+    .option('driver', 'oracle.jdbc.OracleDriver') \
+    .option('url',prdurl) \
+    .option('dbtable',query) \
+    .option('user',prduser) \
+    .option('password',prdpass) \
+    .option("partitionColumn", "PARTITION_COL") \
+    .option("lowerBound", "0") \
+    .option("upperBound", "9") \
+    .option("numPartitions", "10") \
+    .option("fetchsize", 100000) \
+    .load()
+
+
+df_fct.repartition(100) \
+        .write.mode("overwrite") \
+        .option("compression", "snappy") \
+        .parquet("s3a://datamart-landing1/SRC_DB/TDWPRD/TEDWACSAPPO/TRU_SNAP_DIM_PREP_RMV_MIG")
+
