@@ -1,0 +1,122 @@
+/*#######################################################################
+#  Script          :  Transform_OLAP_VCDM_VCDM_AGG_PREP_CHURN_DAILY.sql 
+#  Project         :  DTAC - AEP
+#  Process name    :  VCDM_AGG_PREP_CHURN_DAILY
+#  Developer       :  Thanatcha P.
+#  --------------------------------------------------------------------
+#  Purpose         :  SQL Script to load T3
+#  Target Table    :  EDWRPT.AGG_PREP_CHURN_DAILY
+#  ---------------------------------------------------------------------
+#  DATABASE VARIABLES AND SUBSTITUTE VALUES 
+#      ${DB_TRG}      =  EDWRPT
+#      ${DB_COMMON}   =  EDWACS
+#  ---------------------------------------------------------------------
+#  Change History:
+#  Version   Changed By            Date            Descriptions
+#  ---------------------------------------------------------------------
+#  1.0       Thanatcha P.          2024-10-07      Initial Version
+#  ---------------------------------------------------------------------
+########################################################################*/   
+
+ --STEP 1 DELETE BEFORE INSERT DATA TO TABLE--
+SELECT DROP_PARTITIONS('EDWRPT.AGG_PREP_CHURN_DAILY', '${DATA_DATE}'::DATE - INTERVAL '1 DAY', '${DATA_DATE}'::DATE + INTERVAL '1 DAY'); --DELETE D-2 ONWARDS (COVER CURRENT DATE BECAUSE TRUE SUBS CAN BE TERMINATED IN ADVANCE)
+
+
+--STEP 2 INSERT DATA TO TABLE--
+INSERT INTO EDWRPT.AGG_PREP_CHURN_DAILY 
+WITH DTN_CHURN AS (
+    SELECT 
+        DAY_ID,
+        SUBR_ID,
+        SBSCRPN_ID,
+        PROVNC_CD,
+        MAX(CLSE_CHURN) CLSE_CHURN,
+        MAX(PORT_OUT) PORT_OUT,
+        MAX(PP2PO) PP2PO,
+        MAX(INACT_SUB_PRE) INACT_SUB_PRE,
+        MAX(INACT_OUT_PRE) INACT_OUT_PRE,
+        MAX(REACT_PRE) REACT_PRE
+    FROM EDWOACS.DTN_CLSTR_DAIL_NET_ADD
+    WHERE VC_PAR_KEY >= '${DATA_DATE}'::DATE - INTERVAL '1 DAY'
+        AND ACCT_TYPE_CD = 0 
+        AND ( CLSE_CHURN > 0 OR PP2PO > 0 OR PORT_OUT > 0 OR INACT_SUB_PRE > 0 OR INACT_OUT_PRE > 0 OR REACT_PRE > 0 )
+        --        AND SBSCRPN_ID IN (624273577222550745) --1329469876078059073, 1329476654536993007
+    GROUP BY 1,2,3,4
+),
+SUB_PROFILE AS (
+    SELECT *, ROW_NUMBER() OVER (PARTITION BY PROD_KEY ORDER BY DATA_DT DESC) RN 
+    FROM (
+    SELECT 
+        PROD_KEY,
+        DATE(ACTVTN_DT) FIRST_SWTCH_ON_DT,
+        DATE(SWITCH_OFF_DT) SWTCH_OFF_DT,
+        CUR_SIM_SEGMENT,
+        COALESCE(CUR_SIM_SUB_SEGMENT,
+        CASE WHEN UPPER(SPECIAL_TYPE_NM) LIKE '%TOUR%' 
+               OR UPPER(SPECIAL_TYPE_NM) LIKE '%FOREIGN%' 
+               OR UPPER(SPECIAL_TYPE_NM) LIKE '%HOLIDAY%' 
+               OR UPPER(SPECIAL_TYPE_NM) LIKE '%TOURGUIDE%'  
+               OR UPPER(SPECIAL_TYPE_NM) LIKE '%MARINE%'
+               OR UPPER(SPECIAL_TYPE_NM) LIKE '%ECOTRA%'
+             THEN 'Tourist'
+             WHEN SPECIAL_TYPE_NM LIKE '%MM_%' 
+               OR UPPER(SPECIAL_TYPE_NM) LIKE '%MYANMAR%'  
+               OR UPPER(SPECIAL_TYPE_NM) LIKE '%BURMESE%' 
+               OR SPECIAL_TYPE_CD IN ('D21', 'D22', 'D23') 
+             THEN 'Migrant - Myanmar'
+             WHEN UPPER(SPECIAL_TYPE_NM) LIKE '%_LAO_%' THEN 'Migrant - Lao'
+             WHEN SPECIAL_TYPE_NM LIKE '%CM_%' 
+               OR UPPER(SPECIAL_TYPE_NM) LIKE '%CAMBODIA%' 
+               OR UPPER(SPECIAL_TYPE_NM) LIKE '%KHMER%' 
+             THEN  'Migrant - Cambodia'
+             ELSE 'Mass' END) CUR_SIM_SUB_SEGMENT,
+        CUST_KEY,
+        SPECIAL_TYPE_CD,
+        SPECIAL_TYPE_NM,
+        SOURCE,
+        MIN(DATA_DT) DATA_DT
+    FROM EDWACS.DIM_PROFILE_PROD_MOL_SNAP_D pms
+    WHERE EXISTS (SELECT 1 FROM DTN_CHURN WHERE PROD_KEY = SBSCRPN_ID)
+    GROUP BY 1,2,3,4,5,6,7,8,9
+    ) t1
+)
+SELECT 
+  a.DAY_ID DT,
+  'DTAC' COMPANY,
+  c.CUST_CTGRY,
+  NULLIF(b.SWTCH_OFF_DT, DATE'9999-12-31') SWTCH_OFF_DT,
+  CASE
+    WHEN DATEDIFF(month, b.FIRST_SWTCH_ON_DT, a.DAY_ID) = 0 THEN '01) M1' 
+    WHEN DATEDIFF(month, b.FIRST_SWTCH_ON_DT, a.DAY_ID) = 1 THEN '02) M2' 
+    WHEN DATEDIFF(month, b.FIRST_SWTCH_ON_DT, a.DAY_ID) = 2 THEN '03) M3' 
+    WHEN DATEDIFF(month, b.FIRST_SWTCH_ON_DT, a.DAY_ID) = 3 THEN '04) M4' 
+    WHEN DATEDIFF(month, b.FIRST_SWTCH_ON_DT, a.DAY_ID) = 4 THEN '05) M5' 
+    WHEN DATEDIFF(month, b.FIRST_SWTCH_ON_DT, a.DAY_ID) <= 11 THEN '06) M6-M12' 
+    WHEN DATEDIFF(month, b.FIRST_SWTCH_ON_DT, a.DAY_ID) <= 35 THEN '07) >Y1-Y3' 
+    ELSE '08) >Y3' 
+  END AOU,
+d.PP_ZONE_EN ZONE
+,
+  d.PROVINCE_EN PROVINCE,
+  b.CUR_SIM_SEGMENT SIM_SEGMENT,
+  b.CUR_SIM_SUB_SEGMENT SIM_SEGMENT_SUB,
+  b.SPECIAL_TYPE_CD SIM_SPCL_TYPE_CD,
+  b.SPECIAL_TYPE_NM SIM_SPCL_TYPE_NM,
+  COUNT(DISTINCT CASE WHEN a.CLSE_CHURN > 0 THEN a.SUBR_ID END) CLSE_CHRN_SUBS,
+  COUNT(DISTINCT CASE WHEN a.PORT_OUT > 0 THEN a.SUBR_ID END) PORT_OUT_SUBS,
+  COUNT(DISTINCT CASE WHEN a.PP2PO > 0 THEN a.SUBR_ID END) PP2PO_SUBS,
+  COUNT(DISTINCT CASE WHEN a.INACT_SUB_PRE > 0 THEN a.SUBR_ID END) INACTV_SUBS, 
+  COUNT(DISTINCT CASE WHEN a.INACT_OUT_PRE > 0 THEN a.SUBR_ID END) INACTV_OUT_SUBS, 
+  COUNT(DISTINCT CASE WHEN a.REACT_PRE > 0 THEN a.SUBR_ID END) REACT_SUBS,
+  a.DAY_ID DATA_DT,
+  CURRENT_TIMESTAMP SNAP_DT
+FROM DTN_CHURN a
+LEFT JOIN SUB_PROFILE b 
+ON  a.SBSCRPN_ID = b.PROD_KEY
+LEFT JOIN EDWACS.DIM_PROFILE_CUST c
+ON  b.CUST_KEY = c.CUST_KEY
+AND b.SOURCE = c.SOURCE
+LEFT JOIN EDWOACS.DTN_CLSTR_MAST d
+ON  a.PROVNC_CD = d.PROVINCE_CD
+WHERE RN = 1
+GROUP BY 1,2,3,4,5,6,7,8,9,10,11
