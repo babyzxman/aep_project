@@ -1,6 +1,6 @@
 ##!/bin/bash
 ###########################################################################################
-## Script Name    : HDP2VCDM_TRU_VALIDATE.sh
+## Script Name    : HDP2VCDM_TRU_FCT_POST_SUBS_CHURN_MTD_SILENT_VALIDATE.sh
 ## Parameter      : 1.PRCS_NM
 ##                  2.DATA_DATE
 ##                  3.FLAG_FORCE_RUN
