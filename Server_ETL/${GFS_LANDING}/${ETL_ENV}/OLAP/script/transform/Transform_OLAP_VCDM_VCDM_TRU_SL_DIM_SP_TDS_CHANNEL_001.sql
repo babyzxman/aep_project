@@ -5,7 +5,7 @@
 #  Developer       :  Nathawut K.
 #  --------------------------------------------------------------------
 #  Purpose         :  SQL Script to load T3
-#  Target Table    : EDWACS.TRU_DIM_SP_TDS_CHANNEL
+#  Target Table    : EDWACS.TRU_SL_DIM_SP_TDS_CHANNEL
 #  ---------------------------------------------------------------------
 #  DATABASE VARIABLES AND SUBSTITUTE VALUES
 #      ${DB_TRG}      =  EDWACS
@@ -19,10 +19,10 @@
 ########################################################################*/   
 
  --STEP 1 DELETE BEFORE INSERT DATA TO TABLE--
-TRUNCATE TABLE EDWACS.TRU_DIM_SP_TDS_CHANNEL;
+TRUNCATE TABLE EDWACS.TRU_SL_DIM_SP_TDS_CHANNEL;
 
  --STEP 2 INSERT DATA TO TABLE--
-INSERT INTO EDWACS.TRU_DIM_SP_TDS_CHANNEL(
+INSERT INTO EDWACS.TRU_SL_DIM_SP_TDS_CHANNEL(
 TDS_SP_CHANNEL_CODE
 ,PARTNER_TYPE
 ,TDS_SUB_CHANNEL_CODE
