@@ -4,7 +4,7 @@
 # DESCRIPTION		: Export_D_LEAD_TELE.sh
 # AUTHOR	        : Nattawut K.
 # CREATED DATE		: 2022-12-20
-# FILE_NAME		    : D_LEAD_TELE_<YYYYMMDD>_<HHMMSS>.txt.gpg
+# FILE_NAME		: D_LEAD_TELE_<YYYYMMDD>_<HHMMSS>.txt.gpg
 #-------------------------------------------------------------------------------------------------
 ##################################################################################################
 
@@ -58,9 +58,9 @@ rm -f ${LogTemp} ${FileTempA}
 
 
 
-BD_MNTH=`echo ${BUSINESS_DATE} | cut -c6-7`
-BD_YEAR=`echo ${BUSINESS_DATE} | cut -c1-4`
-BD_DAY=`echo ${BUSINESS_DATE} | cut -c9-10`
+BD_MNTH=`date '+%Y%m%d' | cut -c5-6`
+BD_YEAR=`date '+%Y%m%d' | cut -c1-4`
+BD_DAY=`date '+%Y%m%d' | cut -c7-8`
 YYYYMMDD=`echo ${BD_YEAR}${BD_MNTH}${BD_DAY}`
 HH=`date "+%T"| cut -c1-2`
 MM=`date "+%T"| cut -c4-5`
@@ -72,7 +72,7 @@ DATE_DATE=`echo ${BUSINESSDATE}`
 
 
 #### EXPORT file register_mmyyyy.txt #### 
-FileName="D_LEAD_TELE_${YYYYMMDD}_${HHMMSS}.txt"
+FileName="D_LEAD_TELE_${YYYYMMDD}_${HHMMSS}.csv"
 #FullFileName="${Output_path}/${FileName}"
 FullFileName=`echo "${Output_path}/${FileName}"`
 OutLogPath="${Output_path}/LOG/"
@@ -89,13 +89,20 @@ mkdir ${OutLogPath}
 
 fi
 
-SCRIPT=$(echo "UPDATE DTPVTA.MNTH_FMC_TARGET A
- 	SET HAS_TRUE_PRODUCT = B.CHECK_RESULT
- 	FROM DTPVTO.D_LEAD_IDCARD_RESULT B
+SCRIPT=$(echo "
+	UPDATE DTPVTA.MNTH_FMC_TARGET A
+ 	SET TRUE_PRODUCT_FLG = B.CHECK_RESULT
+            ,SEND_PROFILE_DATE = (CASE WHEN B.CHECK_RESULT ='N' THEN current_date::date 
+					WHEN B.CHECK_RESULT ='Y' THEN NULL::DATE END)
+ 	FROM DTPVTO.DWO_LEAD_IDCARD_RESULT B
  	WHERE A.ID_NUMB =B.ID_NUMBER
- 	AND A.SEND_FLAG = 'Y';
+ 	AND A.SEND_ID_CARD_FLG = 'Y'
+	AND TO_CHAR(B.FILE_DATE,'YYYYMM') = TO_CHAR(DATE'${DATE_DATE}','YYYYMM') 
+	--AND B.FILE_DATE = '2024-03-29'::DATE
+	AND A.BUSINESS_DATE = DATE'${DATE_DATE}';
 COMMIT;
 ");
+
 
 #. ${MasterBteq} -db "${DB}" -md "command" -cm "${SCRIPT}" -ef "${LOG_FILE_EXPORT}" -lf "${LOG_FILE_EXPORT}"
 
@@ -111,28 +118,31 @@ fi
 
 ExpQry=`echo "
 
-select 'DREF_ID'
-,'DREF_CAMPAIGN_NAME'
-,'LEAD_CREATE_DATE'
-,'TITLE'
-,'NAME'
-,'SURNAME'
-,'CONTACT_NO1'
-,'CONTACT_NO2'
-,'BILL_SUB_DISTRICT'
-,'BILL_DISTRICT'
-,'BILL_PROVINCE'
-,'CUST_GRADE'
-,'PROPENSITY_BUY'
-,'LEAD_CONSENT_STATUS';
-
+select 'DREF_ID,DREF_CAMPAIGN_NAME,LEAD_CREATE_DATE,TITLE,FIRSTNAME,LASTNAME,CONTACT_NO1,CONTACT_NO2,BILL_SUB_DISTRICT,BILL_DISTRICT,BILL_PROVINCE,CUST_GRADE,PROPENSITY_BUY,LEAD_CONSENT_STATUS,THAIID';
+		
 --Data
+SELECT	'\"'||COALESCE(CAST(A.DREF_ID AS VARCHAR (255)),'')||'\"'|| ',' ||
+		'\"'||COALESCE(CAST(A.DREF_CAMPAIGN_NAME  AS VARCHAR (255)), '')||'\"'|| ',' ||
+		'\"'||COALESCE(CAST(A.LEAD_CREATE_DATE AS VARCHAR (255)), '')||'\"'|| ',' ||
+		'\"'||COALESCE(CAST(A.TITLE AS VARCHAR (255)), '')||'\"' || ',' ||
+		'\"'||COALESCE(CAST(TRIM(A.FIRSTNAME) AS VARCHAR (255)), '')||'\"'|| ',' ||
+		'\"'||COALESCE(CAST(TRIM(A.LASTNAME) AS VARCHAR (255)), '')||'\"' || ',' ||
+		'\"'||COALESCE(CAST(A.CONTACT_NO1 AS VARCHAR (255)), '')||'\"'|| ',' ||
+		'\"'||COALESCE(CAST(A.CONTACT_NO2 AS VARCHAR (255)), '')||'\"'|| ',' ||
+		'\"'||COALESCE(CAST(A.BILL_SUB_DISTRICT AS VARCHAR (255)), '')||'\"'|| ',' ||
+		'\"'||COALESCE(CAST(A.BILL_DISTRICT AS VARCHAR (255)), '')||'\"'|| ',' ||
+		'\"'||COALESCE(CAST(A.BILL_PROVINCE AS VARCHAR (255)), '')||'\"'|| ',' ||
+		'\"'||COALESCE(CAST(A.CUST_GRADE AS VARCHAR (255)), '')||'\"'|| ',' ||
+		'\"'||COALESCE(CAST(A.PROPENSITY_BUY AS VARCHAR (255)), '')||'\"'|| ',' ||
+		'\"'||COALESCE(CAST(A.LEAD_CONSENT_STATUS AS VARCHAR (255)), '')||'\"'|| ',' ||
+		'\"'||COALESCE(CAST(A.ID_NUMB AS VARCHAR (255)), '')||'\"' AS TXT
+FROM (
 SELECT A.DREF_ID
 ,A.DREF_CAMPAIGN_NAME 
 ,A.LEAD_CREATE_DATE
 ,A.TITLE
-,PUBLIC.VoltageSecureAccess(A.NAME USING PARAMETERS config_dfs_path='/voltagesecure/conf',format='PREDEFINED::UNICODE_BASE32K') NAME
-,PUBLIC.VoltageSecureAccess(A.SURNAME USING PARAMETERS config_dfs_path='/voltagesecure/conf',format='PREDEFINED::UNICODE_BASE32K') SURNAME
+,CONCAT(PUBLIC.VoltageSecureAccess(A.NAME USING PARAMETERS config_dfs_path='/voltagesecure/conf',format='PREDEFINED::UNICODE_BASE32K'),concat(' ',PUBLIC.VoltageSecureAccess(A.SURNAME USING PARAMETERS config_dfs_path='/voltagesecure/conf',format='PREDEFINED::UNICODE_BASE32K'))) FIRSTNAME
+,null as LASTNAME
 ,CONCAT('0',SUBSTRB(VoltageSecureAccess(A.CONTACT_NO1 USING PARAMETERS format='AlphaNumeric', config_dfs_path='/voltagesecure/conf' ),3))  as CONTACT_NO1
 ,CASE WHEN SUBSTR(VoltageSecureAccess(A.CONTACT_NO2 USING PARAMETERS format='AlphaNumeric', config_dfs_path='/voltagesecure/conf' ),1,2) ='66' THEN CONCAT('0',SUBSTRB(VoltageSecureAccess(A.CONTACT_NO2 USING PARAMETERS format='AlphaNumeric', config_dfs_path='/voltagesecure/conf' ),3))
 	ELSE VoltageSecureAccess(A.CONTACT_NO2 USING PARAMETERS format='AlphaNumeric', config_dfs_path='/voltagesecure/conf' ) END  AS CONTACT_NO2
@@ -141,14 +151,12 @@ SELECT A.DREF_ID
 ,A.BILL_PROVINCE
 ,A.CUST_GRADE
 ,A.PROPENSITY_BUY
-,'CONSENTED' as LEAD_CONSENT_STATUS
+,A.CONSENT_STATUS as LEAD_CONSENT_STATUS
+,VoltageSecureAccess(A.ID_NUMB USING PARAMETERS format='AlphaNumeric', config_dfs_path='/voltagesecure/conf' ) as ID_NUMB
 FROM DTPVTA.MNTH_FMC_TARGET A
-INNER JOIN DTPVTO.D_LEAD_IDCARD_RESULT B
-ON A.ID_NUMB =B.ID_NUMBER
-AND B.CHECK_RESULT = 'N'
-WHERE A.SEND_FLAG = 'Y'
-AND LEAD_CREATE_DATE = DATE'${DATE_DATE}';
-"`
+WHERE A.BUSINESS_DATE = DATE'${DATE_DATE}'
+and A.TRUE_PRODUCT_FLG = 'N'
+and A.SEND_ID_CARD_FLG = 'Y'  )A;"`
 
 rm -f ${FullFileName}
 
@@ -179,7 +187,7 @@ mv ${new_file} ${FullFileName}
     #===========================================================#
     # CP_PATH_NAME=${TDENV}/EDW/OUTPUT/test
      CP_PATH_NAME=${PathName}
-     CP_FILE_NAME=D_LEAD_TELE_${YYYYMMDD}_${HHMMSS}.txt
+     CP_FILE_NAME=D_LEAD_TELE_${YYYYMMDD}_${HHMMSS}.csv
      #cp  ${FullFileName}.tmp ${CP_PATH_NAME}${CP_FILE_NAME}
      #rm -f ${FullFileName}*.tmp
 	 EN_FILE_NAME=${FullFileName}.gpg
@@ -205,16 +213,17 @@ mv ${new_file} ${FullFileName}
     #   Export Path Name:          #
     #===========================================================#
      CP_LOG_PATH=${PathName}
-     CP_LOG_NAME=${FullFileName%.txt}.crtl
+     CP_LOG_NAME=${EN_FILE_NAME}.ctrl
 
 
-     #echo "$(date +'%Y%m%d%H%M%S') ${PROCESS_NAME} ==> ${FILE_SIZE:-0} bytes Unloaded ${ACTIVITY_COUNT:-0} Records" > ${CP_LOG_NAME}
+  #echo "$(date +'%Y%m%d%H%M%S') ${PROCESS_NAME} ==> ${FILE_SIZE:-0} bytes Unloaded ${ACTIVITY_COUNT:-0} Records" > ${CP_LOG_NAME}
 	 #echo "${CP_FILE_NAME}|${ACTIVITY_COUNT:-0} " > ${CP_LOG_NAME}
 	 #echo file_name|row|sha256sum 
 	sha256sum ${EN_FILE_NAME} | head -c 64 > ${CP_LOG_NAME}
 	 SHASUM=`cat ${CP_LOG_NAME} | awk '{print $1}'|sort -u`
 	Row_rec=$(echo "${ACTIVITY_COUNT}-1"|bc)
-	echo "${CP_FILE_NAME}|${Row_rec}|${SHASUM}" > ${CP_LOG_NAME}
+	#echo "" > ${CP_LOG_NAME}
+	echo "${Row_rec}" > ${CP_LOG_NAME}
 	 
 	
 
