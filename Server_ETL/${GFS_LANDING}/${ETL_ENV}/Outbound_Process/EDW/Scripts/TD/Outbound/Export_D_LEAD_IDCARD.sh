@@ -58,16 +58,16 @@ rm -f ${LogTemp} ${FileTempA}
 
 
 
-BD_MNTH=`echo ${BUSINESS_DATE} | cut -c6-7`
-BD_YEAR=`echo ${BUSINESS_DATE} | cut -c1-4`
-BD_DAY=`echo ${BUSINESS_DATE} | cut -c9-10`
+BD_MNTH=`date '+%Y%m%d' | cut -c5-6`
+BD_YEAR=`date '+%Y%m%d' | cut -c1-4`
+BD_DAY=`date '+%Y%m%d' | cut -c7-8`
 YYYYMMDD=`echo ${BD_YEAR}${BD_MNTH}${BD_DAY}`
 HH=`date "+%T"| cut -c1-2`
 MM=`date "+%T"| cut -c4-5`
 SS=`date "+%T"| cut -c7-8`
 HHMMSS=`echo ${HH}${MM}${SS}`
 DATE_DATE=`echo ${BUSINESSDATE}`
-
+echo ${DATE_DATE}
 
 #### EXPORT file register_mmyyyy.txt #### 
 FileName="D_LEAD_IDCARD_${YYYYMMDD}_${HHMMSS}.txt"
@@ -89,8 +89,8 @@ fi
 
 SCRIPT=$(echo "
 UPDATE DTPVTA.MNTH_FMC_TARGET r
-   SET SEND_FLAG = 'N'
-  WHERE r.BD = DATE'${DATE_DATE}';
+   SET SEND_ID_CARD_FLG = 'N'
+  WHERE r.BUSINESS_DATE = DATE'${DATE_DATE}';
 COMMIT;
 ");
 
@@ -103,10 +103,12 @@ DROP TABLE IF EXISTS DTPVTT.MNTH_FMC_TARGET_T1 ;
 CREATE TABLE DTPVTT.MNTH_FMC_TARGET_T1 AS 
 SELECT DREF_ID
 ,ID_NUMB 
-,'Y' as SEND_FLAG
+,'Y' as SEND_ID_CARD_FLG
 FROM DTPVTA.MNTH_FMC_TARGET
-WHERE BD = DATE'${DATE_DATE}'
-LIMIT 1 OVER(PARTITION BY ID_NUMB ORDER BY CUST_GRADE);
+WHERE BUSINESS_DATE = DATE'${DATE_DATE}'
+AND NAME IS NOT NULL
+--AND BILL_SUB_DISTRICT IS NOT NULL
+LIMIT 1 OVER(PARTITION BY ID_NUMB ORDER BY ACCT_TYPE DESC,CUST_GRADE asc,CONSENT_STATUS DESC);
 COMMIT;
 ");
 
@@ -117,10 +119,10 @@ vsql -qtc "${SCRIPT_2}" >>  ${LOG_FILE_EXPORT}  2>&1
 
 SCRIPT_3=$(echo "
 UPDATE DTPVTA.MNTH_FMC_TARGET r
-   SET SEND_FLAG = 'Y'
+   SET SEND_ID_CARD_FLG = 'Y'
    FROM DTPVTT.MNTH_FMC_TARGET_T1 n
    WHERE r.DREF_ID = n.DREF_ID
-  AND r.BD = DATE'${DATE_DATE}';
+  AND r.BUSINESS_DATE = DATE'${DATE_DATE}';
 COMMIT;
 ");
 
@@ -140,7 +142,7 @@ fi
 
 ExpQry=`echo "
 
-select 'ID_CARD';
+select 'ThaiID';
 
 --Data
 SELECT VoltageSecureAccess(ID_NUMB USING PARAMETERS format='AlphaNumeric', config_dfs_path='/voltagesecure/conf' )  
@@ -201,7 +203,7 @@ mv ${new_file} ${FullFileName}
     #   Export Path Name:          #
     #===========================================================#
      CP_LOG_PATH=${PathName}
-     CP_LOG_NAME=${FullFileName%.txt}.crtl
+     CP_LOG_NAME=${EN_FILE_NAME}.ctrl
 
 
      #echo "$(date +'%Y%m%d%H%M%S') ${PROCESS_NAME} ==> ${FILE_SIZE:-0} bytes Unloaded ${ACTIVITY_COUNT:-0} Records" > ${CP_LOG_NAME}
@@ -210,8 +212,8 @@ mv ${new_file} ${FullFileName}
 	sha256sum ${EN_FILE_NAME} | head -c 64 > ${CP_LOG_NAME}
 	 SHASUM=`cat ${CP_LOG_NAME} | awk '{print $1}'|sort -u`
 	Row_rec=$(echo "${ACTIVITY_COUNT}-1"|bc)
-	echo "" > ${CP_LOG_NAME}
-	#echo "${CP_FILE_NAME}|${Row_rec}|${SHASUM}" > ${CP_LOG_NAME}
+	#echo "" > ${CP_LOG_NAME}
+	echo "${Row_rec}" > ${CP_LOG_NAME}
 	 
 	
 
