@@ -22,7 +22,6 @@
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Apicharn.L            2020-10-08      Initial Version
-#  2.0       Nattawut K.           2024-10-24      TPM240500005 TMN Proserm Improvement
 #  ---------------------------------------------------------------------
 ########################################################################*/ 
 
@@ -153,8 +152,8 @@ FROM ${DB_COMMON}.FINANCE_A_ADJUSTMENT_DAILY FAAD
     ON CO_TYPE.CO_TYPE_SRC_CD = FAAD.COMP_CD
 	LEFT JOIN ${DB_AGG}.SBSCRPN_LOGIC SL 
     ON FAAD.SBSCRPN_ID = SL.CURR_SBSCRPN_ID
-     WHERE  ((USG_SRVC_TYPE_CD  = '3906' AND ADJ_TYPE_DESC NOT IN ('Proserm Happy Online','Adjust Proserm'))  OR USG_SRVC_TYPE_CD = '3919') /* TPM240500005 TMN Proserm Improvement */
-    AND SUBR_TYPE = 'Prepaid'
+     WHERE  ((USG_SRVC_TYPE_CD  = '3906' AND ADJ_RSN_CD not in (1,4310))  OR USG_SRVC_TYPE_CD = '3919') /* TPM240500005 TMN Proserm Improvement 1-Proserm Happy Online, 4310-Adjust main Balance for Proserm */
+     AND SUBR_TYPE = 'Prepaid'
     AND FAAD.ADJ_TMSTMP::DATE BETWEEN  '${DATE_DATE}'::DATE -2 AND '${DATE_DATE}'::DATE   
  GROUP BY 1,2,3,4,5,6,7,8,9,10,11,13,14
 )  SEGMENTED BY hash(RFLL_DT,SUBR_ID) ALL NODES;
@@ -244,4 +243,3 @@ SELECT
 FROM T_SUM_RFLL A
 LEFT JOIN T_SUM_MNTH_RFLL_RGVL B
 ON A.SUBR_ID = B.SUBR_ID
-
