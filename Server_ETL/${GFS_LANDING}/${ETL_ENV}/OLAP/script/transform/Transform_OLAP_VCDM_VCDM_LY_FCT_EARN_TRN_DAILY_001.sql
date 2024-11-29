@@ -5,11 +5,11 @@
 #  Developer       :  Win W.
 #  --------------------------------------------------------------------
 #  Purpose         : SQL Script to load T3
-#  Target Table    : EDWACS.LY_FCT_EARN_TRN
+#  Target Table    : EDMACS.LY_FCT_EARN_TRN
 #  ---------------------------------------------------------------------
 #  DATABASE VARIABLES AND SUBSTITUTE VALUES
-#      ${DB_TRG}      =  EDWACS
-#      ${DB_COMMON}   =  EDWACS
+#      ${DB_TRG}      =  EDMACS
+#      ${DB_COMMON}   =  EDMACS
 #  ---------------------------------------------------------------------
 #  Change History:
 #  Version   Changed By            Date            Descriptions
@@ -20,44 +20,46 @@
 ########################################################################*/   
 
  --STEP 1 DELETE PARTITION BEFORE INSERT DATA TO TABLE--
- SELECT DROP_PARTITIONS ('EDWACS.LY_FCT_EARN_TRN','${DATE_DATE}'::DATE,'${DATE_DATE}'::DATE);
+ SELECT DROP_PARTITIONS ('EDMACS.LY_FCT_EARN_TRN','${DATE_DATE}'::DATE,'${DATE_DATE}'::DATE);
 
 
  --STEP 2 INSERT DATA TO TABLE--
-INSERT INTO EDWACS.LY_FCT_EARN_TRN
+INSERT INTO EDMACS.LY_FCT_EARN_TRN
 (
-    TRN_DT ,
-    IDNT_NBR ,
-    REWARD_SEGMENT ,
-    ACTIVITY_CD ,
-    ACTIVITY_DESC ,
-    POINT_TYPE_GRP ,
-    TOT_POINT ,
-    PRE_IND ,
-    POST_IND ,
-    TMH_IND ,
-    TOL_IND ,
-    TVS_IND ,
-    HD_LOADDATE ,
-    SOURCE ,
-    PAR_KEY ,
-    VC_PAR_KEY ,
-    VC_SYN_DATE 
+ TRN_DT,
+ IDNT_NBR,
+ REWARD_SEGMENT,
+ ACTIVITY_CD,
+ ACTIVITY_DESC,
+ POINT_TYPE_GRP,
+ EARN_TRN,
+ TOT_POINT,
+ PRE_IND,
+ POST_IND,
+ TMH_IND,
+ TOL_IND,
+ TVS_IND,
+ HD_LOADDATE,
+ SOURCE,
+ PAR_KEY,
+ VC_PAR_KEY,
+ VC_SYN_DATE
 )
 SELECT    
-    TRN_DT ,
-    IDNT_NBR ,
-    REWARD_SEGMENT ,
-    ACTIVITY_CD ,
-    ACTIVITY_DESC ,
-    POINT_TYPE_GRP ,
-    TOT_POINT ,
-    PRE_IND ,
-    POST_IND ,
-    TMH_IND ,
-    TOL_IND ,
-    TVS_IND ,
-    HD_LOADDATE ,
+ TRN_DT,
+ IDNT_NBR,
+ REWARD_SEGMENT,
+ ACTIVITY_CD,
+ ACTIVITY_DESC,
+ POINT_TYPE_GRP,
+ EARN_TRN,
+ TOT_POINT,
+ PRE_IND,
+ POST_IND,
+ TMH_IND,
+ TOL_IND,
+ TVS_IND,
+ HD_LOADDATE,
     'TRUE' AS SOURCE ,
     PAR_KEY ,
     '${DATE_DATE}'::DATE AS VC_PAR_KEY ,

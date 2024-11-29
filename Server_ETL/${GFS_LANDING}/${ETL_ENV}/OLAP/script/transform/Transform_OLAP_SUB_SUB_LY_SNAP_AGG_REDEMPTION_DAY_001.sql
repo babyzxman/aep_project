@@ -270,12 +270,12 @@ cur.REDEMP_DT
          ELSE '0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0'
          END
       ELSE CASE WHEN CUR.SUM_OF_REDEMP_TIMES >= 1 THEN
-                   CASE WHEN CAST(CONCAT(SUBSTR(TO_CHAR('${DATE_DATE}'::DATE, 'YYYYMMDD'), 1, 4), '0101') AS INT) = CAST(TO_CHAR('${DATE_DATE}'::DATE, 'YYYYMMDD') AS INT) THEN
+                   CASE WHEN CAST(CONCAT(SUBSTR(TO_CHAR('${DATE_DATE}'::DATE, 'YYYYMMDD'), 1, 6), '01') AS INT) = CAST(TO_CHAR('${DATE_DATE}'::DATE, 'YYYYMMDD') AS INT) THEN
                               '0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|1'
                         ELSE SUBSTR(prev.REDEEM_MTD,3)||'|1'
                    END
                 ELSE
-                   CASE WHEN CAST(CONCAT(SUBSTR(TO_CHAR('${DATE_DATE}'::DATE, 'YYYYMMDD'), 1, 4), '0101') AS INT) = CAST(TO_CHAR('${DATE_DATE}'::DATE, 'YYYYMMDD') AS INT) THEN
+                   CASE WHEN CAST(CONCAT(SUBSTR(TO_CHAR('${DATE_DATE}'::DATE, 'YYYYMMDD'), 1, 6), '01') AS INT) = CAST(TO_CHAR('${DATE_DATE}'::DATE, 'YYYYMMDD') AS INT) THEN
                               '0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0|0'
                         ELSE SUBSTR(prev.REDEEM_MTD,3)||'|0'
                    END
