@@ -1,6 +1,6 @@
 -- ======================================================================================================================
 -- Script Name    : Transform_OLAP_REVN_REVN_DAIL_PERF_PO_REVN_CCAATT_001.sql
--- Project        :
+-- Project        :	DTAC - AEP
 -- Area           : Dashboard
 -- Source table   : 
 -- Target table   : DTPVTA.DAIL_PERF_PO_REVN_CCAATT
@@ -14,11 +14,12 @@
 -- VARIABLE {DB_BASE}      -> DTPVTB
 -- VARIABLE {DB_AGG_DASH}  -> DTPVTA_DASH
 --
--- Author         : Phornlaphatsiri V.
+-- Author         : Ratthanan B.
 -- Change History :
 -- Change Date  Changed By             Change Description
 -- -----------  ---------------------  ---------------------------------------------------------------------------------
 -- 19-06-2024   Phornlaphatsiri V.      Create Version 1.0
+-- 27-11-2024	Ratthanan B.			Create Version 2.0
 -- ======================================================================================================================
 
 --Master Region
@@ -40,19 +41,8 @@ CREATE LOCAL TEMP TABLE TEMP_CLSTR_MAST  ON COMMIT PRESERVE ROWS AS
        ,CM.AMPHUR_EN
        ,CM.TUMBON_CD
        ,CM.TUMBON_EN
-       ,COALESCE(MAP_LOCN.CCAATT_CD,'100000') AS CCAATT
 FROM ${DB_AGG}.CLSTR_MAST AS CM
-LEFT JOIN ${DB_BASE}.DWR_TRU_CCAATT_LOCN_HIST AS MAP_LOCN
-ON    UPPER(CM.PROVINCE_EN) <=> MAP_LOCN.D_PROVINCE_EN
-AND   UPPER(CM.AMPHUR_EN)   <=> MAP_LOCN.D_AMPHUR_EN
-AND   UPPER(CM.AMPHUR_EN)   <=> MAP_LOCN.D_TUMBON_EN
-AND   UPPER(CASE WHEN UPPER(CM.PROVINCE_EN) = 'BUENG KAN' 
-                  AND UPPER(CM.AMPHUR_EN)   = 'MUEANG BUENG KAN' 
-                  AND UPPER(CM.TUMBON_EN)   = 'NONG KHENG' 
-                 THEN 'NON SAWANG' 
-                 ELSE CM.TUMBON_EN END) <=> UPPER(MAP_LOCN.D_TUMBON_EN)
-AND   MAP_LOCN.RCRD_END_DT = '9999-12-31 23:59:59'
-GROUP BY 1,2,3,4,5,6,7,8,9,10,11,12
+GROUP BY 1,2,3,4,5,6,7,8,9,10,11
 ) ORDER BY PROVINCE_CD ,AMPHUR_CD ,TUMBON_CD
 SEGMENTED BY HASH(PROVINCE_CD ,AMPHUR_CD ,TUMBON_CD) ALL NODES;
 
@@ -87,7 +77,6 @@ SELECT PO_REVN.DAY_ID
       ,COALESCE(C.PROVINCE_EN, 'unknown') AS PROVINCE_EN
       ,COALESCE(C.AMPHUR_EN, 'unknown') AS AMPHUR_EN
       ,COALESCE(C.TUMBON_EN, 'unknown') AS TUMBON_EN
-	  ,C.CCAATT
   -- AFTER SHARING
       ,SUM( REVN_AF_SHAR_AMNT ) AS REVN 
   -- FEE REVENUE ## recheck value PO_REVN.CANCEL_FEE_AMNT and view(OTHER_USG_AMNT)
@@ -125,7 +114,7 @@ ON  PO_REVN.PROVNC_CD  = C.PROVINCE_CD
 AND PO_REVN.AMPHUR_CD  = C.AMPHUR_CD
 AND PO_REVN.TMBN_CD    = C.TUMBON_CD
 WHERE PO_REVN.DAY_ID  = DATE'${DATE_DATE}'
-GROUP BY 1, 2, 3, 4, 5, 6, 7, 8, 9);
+GROUP BY 1, 2, 3, 4, 5, 6, 7, 8);
 
 ------------------------------------------------------------------------------------------
 --##  Topping
@@ -149,7 +138,7 @@ GROUP BY 1, 2, 3, 4, 5, 6, 7, 8);
 ------------------------------------------------------------------------------------------
 -- REVENUE
 ------------------------------------------------------------------------------------------
---SELECT DROP_PARTITIONS('${DB_AGG_DASH}.DAIL_PERF_PO_REVN', DATE '${DATE_DATE}',DATE '${DATE_DATE}', 'true');
+--SELECT DROP_PARTITIONS('${DB_AGG}.DAIL_PERF_PO_REVN_CCAATT', DATE '${DATE_DATE}',DATE '${DATE_DATE}', 'true');
 
 TRUNCATE TABLE ${DB_STAGE}.${RTG_TABLE_NAME};
 INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
@@ -180,7 +169,7 @@ SELECT
     ,A.ACCT_CLASS_NM
     ,A.M2M_FLAG
     ,A.DVC_BUNDLE_FLAG
-	,A.CCAATT
+	,COALESCE(MAP_LOCN.CCAATT_CD,'100000') AS CCAATT
     ,SUM(A.REVN)                                             AS TOTL_REVN_AMNT
     ,SUM(A.FEE_REVN - ZEROIFNULL(B.REVN_AMNT_AFTER_SHARING)) AS MAIN_FEE_REVN_AMNT
     ,SUM(B.REVN_AMNT_AFTER_SHARING)                          AS TOPPING_FEE_REVN_AMNT
@@ -208,5 +197,14 @@ AND A.ZONE_EN         = B.ZONE_EN
 AND A.PROVINCE_EN     = B.PROVINCE_EN
 AND A.AMPHUR_EN       = B.AMPHUR_EN
 AND A.TUMBON_EN       = B.TUMBON_EN
+LEFT JOIN ${DB_BASE}.DWR_TRU_CCAATT_LOCN_HIST AS MAP_LOCN
+	ON UPPER(A.PROVINCE_EN) <=> UPPER(MAP_LOCN.D_PROVINCE_EN)
+	AND UPPER(A.AMPHUR_EN)   <=> UPPER(MAP_LOCN.D_AMPHUR_EN)
+	--AND UPPER(A.TUMBON_EN)   <=> MAP_LOCN.D_TUMBON_EN
+	AND UPPER(CASE WHEN UPPER(A.PROVINCE_EN) = 'BUENG KAN' 
+					AND UPPER(A.AMPHUR_EN)   = 'MUEANG BUENG KAN' 
+					AND UPPER(A.TUMBON_EN)   = 'NONG KHENG' 
+					THEN 'NON SAWANG' ELSE UPPER(A.TUMBON_EN) END) <=> UPPER(MAP_LOCN.D_TUMBON_EN)
+	AND   MAP_LOCN.RCRD_END_DT = '9999-12-31 23:59:59'
 GROUP BY 1, 2, 3, 4, 5, 6;
 

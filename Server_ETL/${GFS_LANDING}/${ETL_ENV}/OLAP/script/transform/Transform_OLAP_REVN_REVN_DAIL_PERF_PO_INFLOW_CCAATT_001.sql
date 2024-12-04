@@ -5,11 +5,11 @@
 --# Process name  : REVN_DAIL_PERF_PO_INFLOW_CCAATT
 --# Team          : BI
 --# SA            :
---# Developer     : Phornlaphatsiri V.
+--# Developer     : Ratthanan B..
 --# Description   : Postpaid Gross Add Transaction CCAATT
 --# ---------------------------------------------------------------------- 
 --# Purpose       : SQL Script to load T3
---# Target table  : ${DB_AGG_DASH}.DAIL_PERF_PO_INFLOW_CCAATT
+--# Target table  : ${DB_AGG} .DAIL_PERF_PO_INFLOW_CCAATT
 --# ---------------------------------------------------------------------- 
 --# DATABASE VARIABLES AND SUBSTITUTE VALUES
 --#     ${DATE_DATE}   = Businessdate
@@ -26,6 +26,7 @@
 --# Changed Date      Changed By             Descriptions
 --# ---------------------------------------------------------------------- 
 -- 02-07-2024   Phornlaphatsiri V.      Create Version 1.0
+-- 27-11-2024   Ratthanan B.      Create Version 2.0
 -- ======================================================================================================================
 --#########################################################################
 
@@ -360,7 +361,7 @@ INSERT INTO TEMP_MAST_PACK_FEE_BAND VALUES( '09) 1001 - 1949 B' );
 INSERT INTO TEMP_MAST_PACK_FEE_BAND VALUES( '10) > 1949 B' );
 INSERT INTO TEMP_MAST_PACK_FEE_BAND VALUES( 'N/A' );
 
-SELECT DROP_PARTITIONS('${DB_AGG_DASH}.DAIL_PERF_PO_INFLOW_CCAATT', CAST(DATE_TRUNC('MONTH',DATE'${DATE_DATE}') AS DATE) , LAST_DAY(DATE'${DATE_DATE}') , 'true');
+SELECT DROP_PARTITIONS('${DB_AGG}.DAIL_PERF_PO_INFLOW_CCAATT', CAST(DATE_TRUNC('MONTH',DATE'${DATE_DATE}') AS DATE) , LAST_DAY(DATE'${DATE_DATE}') , 'true');
 
 
 TRUNCATE TABLE ${DB_STAGE}.${RTG_TABLE_NAME};
@@ -474,14 +475,14 @@ AND COALESCE(AA.SUM_OF_PACK_FEE_BAND_ANLS,'N/A') = COALESCE(C.SUM_OF_PACK_FEE_BA
 AND COALESCE(DD.SUM_OF_PACK_FEE_BAND     ,'N/A') = COALESCE(C.SUM_OF_PACK_FEE_BAND,'N/A')
 
 LEFT JOIN ${DB_BASE}.DWR_TRU_CCAATT_LOCN_HIST AS MAP_LOCN
-ON    UPPER(AA.PROVINCE_EN) <=> MAP_LOCN.D_PROVINCE_EN
-AND   UPPER(AA.AMPHUR_EN)   <=> MAP_LOCN.D_AMPHUR_EN
-AND   UPPER(AA.AMPHUR_EN)   <=> MAP_LOCN.D_TUMBON_EN
+ON    UPPER(AA.PROVINCE_EN) <=> UPPER(MAP_LOCN.D_PROVINCE_EN)
+AND   UPPER(AA.AMPHUR_EN)   <=> UPPER(MAP_LOCN.D_AMPHUR_EN)
+--AND   UPPER(AA.TUMBON_EN)   <=> MAP_LOCN.D_TUMBON_EN
 AND   UPPER(CASE WHEN UPPER(AA.PROVINCE_EN) = 'BUENG KAN' 
                   AND UPPER(AA.AMPHUR_EN)   = 'MUEANG BUENG KAN' 
                   AND UPPER(AA.TUMBON_EN)   = 'NONG KHENG' 
                  THEN 'NON SAWANG' 
-                 ELSE AA.TUMBON_EN END) <=> UPPER(MAP_LOCN.D_TUMBON_EN)
+                 ELSE UPPER(AA.TUMBON_EN) END) <=> UPPER(MAP_LOCN.D_TUMBON_EN)
 AND   MAP_LOCN.RCRD_END_DT = '9999-12-31 23:59:59'
 WHERE NVL(GROSSADD,0)+NVL(GROSSADD_ACTV_SUBR,0)+NVL(MTD_GROSSADD_ACTV_SUBR,0)+NVL(SUM_OF_PACK_FEE_AMNT,0)+NVL(MTD_SUM_OF_PACK_FEE_AMNT,0)+NVL(SUM_OF_PACK_FEE_AMNT_ANLS,0)+NVL(MTD_SUM_OF_PACK_FEE_AMNT_ANLS,0) > 0
 GROUP BY 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19
