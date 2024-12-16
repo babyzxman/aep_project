@@ -5,11 +5,11 @@
 #  Developer       :  Nathawut K.
 #  --------------------------------------------------------------------
 #  Purpose         :  SQL Script to load T3
-#  Target Table    : EDWACS.FN_FCT_POST_SUBS_CHURN_MTD
+#  Target Table    : EDMACS.FN_FCT_POST_SUBS_CHURN_MTD
 #  ---------------------------------------------------------------------
 #  DATABASE VARIABLES AND SUBSTITUTE VALUES
-#      ${DB_TRG}      =  EDWACS
-#      ${DB_COMMON}   =  EDWACS
+#      ${DB_TRG}      =  EDMACS
+#      ${DB_COMMON}   =  EDMACS
 #  ---------------------------------------------------------------------
 #  Change History:
 #  Version   Changed By            Date            Descriptions
@@ -19,10 +19,10 @@
 ########################################################################*/   
 
  --STEP 1 DELETE BEFORE INSERT DATA TO TABLE--
-SELECT DROP_PARTITIONS ('EDWACS.FN_FCT_POST_SUBS_CHURN_MTD', hash('${PROCESS_NAME}','${DATE_DATE}'::DATE),hash('${PROCESS_NAME}','${DATE_DATE}'::DATE));
+SELECT DROP_PARTITIONS ('EDMACS.FN_FCT_POST_SUBS_CHURN_MTD', hash('TRU_FCT_POST_SUBS_CHURN_MTD','${DATE_DATE}'::DATE),hash('TRU_FCT_POST_SUBS_CHURN_MTD','${DATE_DATE}'::DATE));
 
  --STEP 2 INSERT DATA TO TABLE--
-INSERT INTO EDWACS.FN_FCT_POST_SUBS_CHURN_MTD(
+INSERT INTO EDMACS.FN_FCT_POST_SUBS_CHURN_MTD(
 SNAP_TM_KEY_DAY
 ,CHURN_TM_KEY_DAY
 ,RE_ACTVTN_TM_KEY_DAY
