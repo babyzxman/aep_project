@@ -120,3 +120,4 @@ sale_order_bnpl_remark|sale_order_bnpl_remark*|.csv||/gfs/landing/USER_DATA/BNPL
 dna_du1|sdr_du1_nhour_1day_<YYYYMMDD>|.csv|.chk|/gfs_landing1/user/dnasftp/inbound|/gfs_landing1/user/dnasftp/inbound|/gfs_landing1/user/dnasftp/inbound/<YYYYMMDD>|/gfs_landing1/user/dnasftp/inbound/<YYYYMMDD>|NOT_SET|MOVE
 DEVICE_PROFILE|<YYYYMMDD>_DEVICE_PROFILE|.DAT||/gfs_landing1/user/dnasftp/inbound/device_profile||/gfs_landing1/SRC_DATA/DNA/<YYYYMMDD>||NOT_SET|MOVE
 MASTER_CAUSE_OF_CHURN|*MASTER_CAUSE_OF_CHURN-TD*|.csv||/gfs_landing1/USER_DATA/CHURN/||/gfs_landing1/USER_DATA/CHURN/<YYYYMMDD>||NOT_SET|COPY
+mast_target_data|*TARGET_VINSIGHT_DTAC*|.csv||/gfs_landing1/USER_DATA/MAST_TARGET_VINSIGHT||/gfs_landing1/USER_DATA/MAST_TARGET_VINSIGHT/<YYYYMMDD>||NOT_SET|COPY
