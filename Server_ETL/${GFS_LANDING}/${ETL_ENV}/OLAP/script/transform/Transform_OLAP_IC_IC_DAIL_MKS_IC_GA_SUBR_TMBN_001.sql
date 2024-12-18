@@ -23,6 +23,30 @@
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
+------------------------------------
+-- Validate data for DAIL_MKS_IC_LATEST_CALL
+------------------------------------
+SELECT CASE WHEN CNT = 0 THEN 
+THROW_ERROR('Failure 9999 : ${DB_AGG}.DAIL_MKS_IC_LATEST_CALL NOT READY, REQUIRE: ${DATE_DATE} BUSINESS_DATE.') END
+FROM 
+(
+SELECT COUNT(*) CNT
+FROM  ${DB_AGG}.DAIL_MKS_IC_LATEST_CALL
+WHERE BUSINESS_DATE = '${DATE_DATE}'::DATE
+) VLD;
+
+------------------------------------
+-- Validate data for DAIL_MKS_IC_GA_SUBR_TMBN
+------------------------------------
+SELECT CASE WHEN CNT = 0 THEN 
+THROW_ERROR('Failure 9999 : ${DB_AGG}.DAIL_MKS_IC_GA_SUBR_TMBN NOT READY, REQUIRE: (${DATE_DATE} -1) BUSINESS_DATE, This T3 need execute in sequencial business date only, Cannot jump') END
+FROM 
+(
+SELECT COUNT(*) CNT
+from ${DB_AGG}.DAIL_MKS_IC_GA_SUBR_TMBN
+where day_id = '${DATE_DATE}'::DATE -1
+) VLD;
+
 CREATE LOCAL TEMPORARY TABLE TEMP_IC_GA_CLSTR_MAST ON COMMIT PRESERVE ROWS AS (
 select * from (SELECT PP_ZONE_EN AS ZONE_EN
       ,T_HOP_NM AS CLSTR_NM
@@ -448,22 +472,48 @@ FROM  ${DB_STAGE}.TEMP_ALL_IC_MKS_AIS_SUBR
 )
 SEGMENTED BY HASH(MSISDN, OPTR_NM) ALL NODES KSAFE 1;
 
+DROP TABLE IF EXISTS ${DB_STAGE}.TEMP_PREV_IC_GA_MKS_SUBR;
+CREATE TABLE ${DB_STAGE}.TEMP_PREV_IC_GA_MKS_SUBR AS (
+select distinct 
+       MSISDN
+      ,OPTR_NM
+from ${DB_AGG}.DAIL_MKS_IC_GA_SUBR_TMBN
+where day_id between ('${DATE_DATE}'::DATE -1) - interval '1' year AND ('${DATE_DATE}'::DATE -1)
+and GA_FLG <> 'N'
+);
+
 /* Flag GA */
 DROP TABLE IF EXISTS ${DB_STAGE}.TEMP_ALL_IC_GA_MKS_SUBR;
 CREATE TABLE ${DB_STAGE}.TEMP_ALL_IC_GA_MKS_SUBR AS (
 SELECT IC.*
       ,LC.FIRST_ACTIVE_DT
       ,LC.LAST_ACTIVE_DT
-      ,CASE WHEN LC.MSISDN IS NULL OR ('${DATE_DATE}'::DATE - LC.FIRST_ACTIVE_DT) <= 30  THEN 'Y'    -- New
+   /*   ,CASE WHEN LC.MSISDN IS NULL OR ('${DATE_DATE}'::DATE - LC.FIRST_ACTIVE_DT) <= 30  THEN 'Y'    -- New
             WHEN '${DATE_DATE}'::DATE - LC.LAST_ACTIVE_DT >= 365 THEN 'R'    -- Rejoin
-            ELSE 'N' END AS GA_FLG
+            ELSE 'N' END AS GA_FLG */
+      ,CASE WHEN PGA.MSISDN IS NULL THEN
+          CASE WHEN (LC.MSISDN IS NULL OR ('${DATE_DATE}'::DATE - LC.FIRST_ACTIVE_DT) <= 30) THEN 'Y'    -- New
+            WHEN '${DATE_DATE}'::DATE - LC.LAST_ACTIVE_DT >= 365 THEN 'R'    -- Rejoin
+            ELSE 'N' END
+       ELSE 'N' END AS GA_FLG
 FROM  ${DB_STAGE}.TEMP_ALL_IC_MKS_SUBR AS IC
 LEFT  JOIN ${DB_AGG}.DAIL_MKS_IC_LATEST_CALL AS LC
 ON    IC.MSISDN = LC.MSISDN
 AND   IC.OPTR_NM = LC.OPTR_NM
 AND   LC.BUSINESS_DATE = '${DATE_DATE}'::DATE
+LEFT  JOIN ${DB_STAGE}.TEMP_PREV_IC_GA_MKS_SUBR AS PGA
+ON    IC.MSISDN = PGA.MSISDN
+AND   IC.OPTR_NM = PGA.OPTR_NM
 )
 SEGMENTED BY HASH(MSISDN, OPTR_NM) ALL NODES KSAFE 1;
+
+---------------------------------------------------------
+-- Clear data in backward business date rerun case
+-- because it's use its own previous data to make GA flag value
+---------------------------------------------------------
+DELETE FROM ${DB_AGG}.DAIL_MKS_IC_GA_SUBR_TMBN
+WHERE DAY_ID > '${DATE_DATE}'::DATE;
+---------------------------------------------------------
 
 ---------------------------------
 -- INSERT INTO READY TO TARGET --

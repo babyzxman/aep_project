@@ -21,7 +21,10 @@
 #  1.0       Kanokwan R.           2023-05-22         Initial Version
 #  2.0       Naruebej H.           2024-05-15         dash_fb_mktshare_locn Project
 #  3.0       Naruebej H.           2024-05-15         fix ratio issue
+<<<<<<< HEAD
 #  4.0       Krailas S.            2024-10-15         ADD AREA HH,CCAA
+=======
+>>>>>>> feature/CR2407001
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
