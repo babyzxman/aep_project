@@ -1510,14 +1510,14 @@ Func_SQL_Handler()
      echo '\timing'                            >> ${v_temp_script}
      cat  ${v_script_name} | 
      sed 's/^\( *\-\- *\t*\)\(select\|insert\|update\|delete\|create\)/\1/gI' | 
-     sed -z "s/\([ \n\t\r\n]\)\(create[ \n\t\r\n][ \n\t\r\n]*table[ \n\t\r\n][ \n\t\r\n]*[a-zA-Z_0-9\$\{\}][a-zA-Z_0-9\$\{\}]*\.[a-zA-Z_0-9\$\{\}][a-zA-Z_0-9\$\{\}]*[ \n\t\r\n][ \n\t\r\n]*as\)/\1\2 \/\*\+ LABEL\(${SUMMARY_NAME}\) \*\/ /gI" |
-    sed -z "s/\([ \n\t\r\n]\)\(create[ \n\t\r\n][ \n\t\r\n]*local[ \n\t\r\n][ \n\t\r\n]*temp\)\(orary\)*\([ \n\t\r\n][ \n\t\r\n]*table[ \n\t\r\n][ \n\t\r\n]*if[ \n\t\r\n][ \n\t\r\n]*not[ \n\t\r\n][ \n\t\r\n]*exists[ \n\t\r\n][ \n\t\r\n]*[a-zA-Z_0-9\$\{\}][a-zA-Z_0-9\$\{\}]*[ \n\t\r\n][ \n\t\r\n]*on[ \n\t\r\n][ \n\t\r\n]*commit[ \n\t\r\n][ \n\t\r\n]*preserve[ \n\t\r\n][ \n\t\r\n]*rows[ \n\t\r\n][ \n\t\r\n]*as\)/\0 \/\*\+ LABEL\(${SUMMARY_NAME}\) \*\/ /gI" |
-    sed -z "s/\([ \n\t\r\n]\)\(create[ \n\t\r\n][ \n\t\r\n]*local[ \n\t\r\n][ \n\t\r\n]*temp\)\(orary\)*\([ \n\t\r\n][ \n\t\r\n]*table[ \n\t\r\n][ \n\t\r\n]*[a-zA-Z_0-9\$\{\}][a-zA-Z_0-9\$\{\}]*[ \n\t\r\n][ \n\t\r\n]*on[ \n\t\r\n][ \n\t\r\n]*commit[ \n\t\r\n][ \n\t\r\n]*preserve[ \n\t\r\n][ \n\t\r\n]*rows[ \n\t\r\n][ \n\t\r\n]*as\)/\0 \/\*\+ LABEL\(${SUMMARY_NAME}\) \*\/ /gI" |
-    sed -z "s/\([ \n\t\r\n\(]\)\(insert\|update\|delete\|merge\)\([ \n\t\r\n][ \n\t\r\n]*\)\(\/\*+ *\)\([a-zA-Z,][a-zA-Z,]*\)\( *\*\/\)/\1\2\3 \/\*+ LABEL\(${SUMMARY_NAME}\), \5  \*\/ /gI" | 
-    sed -z "s/\([ \n\t\r\n\(]\)\(insert\|merge\)\([ \n\t\r\n][ \n\t\r\n]*\)\(into\)/\1\2\3 \/\*+ LABEL\(${SUMMARY_NAME}\) \*\/ \4/gI" |
-    sed -z "s/\([ \n\t\r\n\(]\)\(delete\)\([ \n\t\r\n][ \n\t\r\n]*\)\(from\)/\1\2\3 \/\*+ LABEL\(${SUMMARY_NAME}\) \*\/ \4/gI" |
+     sed -z "s/\([ \n\t\r\n]\)\(create[ \n\t\r\n][ \n\t\r\n]*table[ \n\t\r\n][ \n\t\r\n]*[a-zA-Z_0-9\$\{\}][a-zA-Z_0-9\$\{\}]*\.[a-zA-Z_0-9\$\{\}][a-zA-Z_0-9\$\{\}]*[ \n\t\r\n][ \n\t\r\n]*\(auto\|direct\|trickle\)*\([ \n\t\r\n][ \n\t\r\n]*\)*as\)/\1\2 \/\*\+ LABEL\(${SUMMARY_NAME}\) \*\/ /gI" |
+     sed -z "s/\([ \n\t\r\n]\)\(create[ \n\t\r\n][ \n\t\r\n]*local[ \n\t\r\n][ \n\t\r\n]*temp\)\(orary\)*\([ \n\t\r\n][ \n\t\r\n]*table[ \n\t\r\n][ \n\t\r\n]*\(if[ \n\t\r\n][ \n\t\r\n]*not[ \n\t\r\n][ \n\t\r\n]*exists[ \n\t\r\n][ \n\t\r\n]*\)*[a-zA-Z_0-9\$\{\}][a-zA-Z_0-9\$\{\}]*[ \n\t\r\n][ \n\t\r\n]*on[ \n\t\r\n][ \n\t\r\n]*commit[ \n\t\r\n][ \n\t\r\n]*preserve[ \n\t\r\n][ \n\t\r\n]*rows[ \n\t\r\n][ \n\t\r\n]*\(auto\|direct\|trickle\)*\([ \n\t\r\n][ \n\t\r\n]*\)*as\)/\0 \/\*\+ LABEL\(${SUMMARY_NAME}\) \*\/ /gI" |
+#    sed -z "s/\([ \n\t\r\n]\)\(create[ \n\t\r\n][ \n\t\r\n]*local[ \n\t\r\n][ \n\t\r\n]*temp\)\(orary\)*\([ \n\t\r\n][ \n\t\r\n]*table[ \n\t\r\n][ \n\t\r\n]*[a-zA-Z_0-9\$\{\}][a-zA-Z_0-9\$\{\}]*[ \n\t\r\n][ \n\t\r\n]*on[ \n\t\r\n][ \n\t\r\n]*commit[ \n\t\r\n][ \n\t\r\n]*preserve[ \n\t\r\n][ \n\t\r\n]*rows[ \n\t\r\n][ \n\t\r\n]*as\)/\0 \/\*\+ LABEL\(${SUMMARY_NAME}\) \*\/ /gI" |
+     sed -z "s/\([ \n\t\r\n\(]\)\(insert\|update\|delete\|merge\)\([ \n\t\r\n][ \n\t\r\n]*\)\(\/\*+ *\)\([a-zA-Z,][a-zA-Z,]*\)\( *\*\/\)/\1\2\3 \/\*+ LABEL\(${SUMMARY_NAME}\), \5  \*\/ /gI" | 
+     sed -z "s/\([ \n\t\r\n\(]\)\(insert\|merge\)\([ \n\t\r\n][ \n\t\r\n]*\)\(into\)/\1\2\3 \/\*+ LABEL\(${SUMMARY_NAME}\) \*\/ \4/gI" |
+     sed -z "s/\([ \n\t\r\n\(]\)\(delete\)\([ \n\t\r\n][ \n\t\r\n]*\)\(from\)/\1\2\3 \/\*+ LABEL\(${SUMMARY_NAME}\) \*\/ \4/gI" |
 #    sed -z "s/\([ \n\t\r\n\(]\)\(select\)\([ \n\t\r\n][ \n\t\r\n]*\)\([a-zA-Z0-9'\*]\)/\1\2\3 \/\*+ LABEL\(${SUMMARY_NAME}\) \*\/ \4/gI" |
-    sed -z "s/\([ \n\t\r\n\(]\)\(update\)\([ \n\t\r\n][ \n\t\r\n]*\)\([a-zA-Z0-9_\$\{\}][a-zA-Z0-9_\$\{\}]*\)/\1\2\3 \/\*+ LABEL\(${SUMMARY_NAME}\) \*\/ \4/gI" >> ${v_temp_script}
+     sed -z "s/\([ \n\t\r\n\(]\)\(update\)\([ \n\t\r\n][ \n\t\r\n]*\)\([a-zA-Z0-9_\$\{\}][a-zA-Z0-9_\$\{\}]*\)/\1\2\3 \/\*+ LABEL\(${SUMMARY_NAME}\) \*\/ \4/gI" >> ${v_temp_script}
 
      echo ''                                    >> ${v_temp_script}
      echo '!EOF'                                >> ${v_temp_script}
@@ -2168,3 +2168,242 @@ Func_Control_Businessdate_Cycle()
 
   echo "${BUSINESS_DATE}|${cycle_no}"
 }
+
+
+##########################Vertica DataMart#########################################
+
+# #********************************************************************************
+# Function Name : Func_Is_Table_Exist_Datamart
+# Description   : Check is the table exist.
+# Parameter     : 1. <DATABASE_SCHEMA>.<TABLE_NAME>
+#********************************************************************************
+ Func_Is_Table_Exist_VCDM()
+ {
+     v_object_table=`echo "${1}" | tr '[a-z]' '[A-Z]'`
+     v_schema_name=`echo "${v_object_table}" | cut -f1 -d'.' | tr '[:lower:]' '[:upper:]' `
+     v_table_name=`echo  "${v_object_table}" | cut -f2 -d'.' | tr '[:lower:]' '[:upper:]' `
+     v_error_message=''
+     v_return_code=0
+     v_total_found=0
+ 
+     Func_Write_Log_Header "Check if table ${v_schema_name}.${v_table_name} exist."
+ 
+     v_total_found=`vsql -tc "\dt ${v_schema_name}.${v_table_name}" --host="${VCDMSQL_HOST}" --port="${VCDMSQL_PORT}" --username="${VCDMSQL_USER}" --dbname="${VCDMSQL_DATABASE}" -w "${VCDMSQL_PASSWORD}"|grep "${v_table_name}" | wc -l`
+     
+	 #echo "vsql -tc "\dt ${v_schema_name}.${v_table_name}" --host="${VCDMSQL_HOST}" --port="${VCDMSQL_PORT}" --username="${VCDMSQL_USER}" --dbname="${VCDMSQL_DATABASE}" -w "${VCDMSQL_PASSWORD}"|grep "${v_table_name}" | wc -l"
+     
+ 
+     if [[ ${v_return_code} -eq 0 ]]
+     then
+         if [[ ${v_total_found} -gt 0 ]]
+         then
+             Func_Write_Log_Message "Table ${v_schema_name}.${v_table_name} is exist."
+         else
+             Func_Write_Log_Message "Table ${v_schema_name}.${v_table_name} does not exist."
+         fi
+     else
+         Func_Write_Log_Message "${v_error_message}"
+     fi
+ 
+     RESULT_VALUE="${v_total_found}"
+     ERROR_MESSAGE="${v_error_message}"
+     RETURN_CODE="${v_return_code}"
+     return ${v_return_code}
+ }
+
+ #*********************************************************************************
+ # Function Name : Func_SQL_Handler_With_Label_VCDM
+ # Description   : Execute SQL script
+ # Parameter     : 1. SQL script name
+ # Date     	 : 10-07-2024
+ #*********************************************************************************
+ Func_SQL_Handler_With_Label_VCDM()
+ {
+     v_script_name="${1}"
+
+     Func_Write_Log_Header "Execute script: ${v_script_name}"
+
+     v_temp_script=`echo "${v_script_name}" | awk -F\/ '{print $NF}'`
+     v_temp_script="${PATH_TEMP_DIR}/$$_${v_temp_script}"
+     > ${v_temp_script}
+
+     echo 'vsql --host="${VCDMSQL_HOST}" --port="${VCDMSQL_PORT}" --username="${VCDMSQL_USER}" --dbname="${VCDMSQL_DATABASE}" -w "${VCDMSQL_PASSWORD}" -a <<!EOF >> ${LOG_FILE} 2>&1'  >> ${v_temp_script}
+     echo '\set ON_ERROR_STOP ON;'             >> ${v_temp_script}
+     echo '\set AUTOCOMMIT ON;'                >> ${v_temp_script}
+     echo '\timing'                            >> ${v_temp_script}
+     cat  ${v_script_name} | 
+     sed 's/^\( *\-\- *\t*\)\(select\|insert\|update\|delete\|create\)/\1/gI' | 
+     sed -z "s/\([ \n\t\r\n]\)\(create[ \n\t\r\n][ \n\t\r\n]*table[ \n\t\r\n][ \n\t\r\n]*[a-zA-Z_0-9\$\{\}][a-zA-Z_0-9\$\{\}]*\.[a-zA-Z_0-9\$\{\}][a-zA-Z_0-9\$\{\}]*[ \n\t\r\n][ \n\t\r\n]*\(auto\|direct\|trickle\)*\([ \n\t\r\n][ \n\t\r\n]*\)*as\)/\1\2 \/\*\+ LABEL\(${SUMMARY_NAME}\) \*\/ /gI" |
+     sed -z "s/\([ \n\t\r\n]\)\(create[ \n\t\r\n][ \n\t\r\n]*local[ \n\t\r\n][ \n\t\r\n]*temp\)\(orary\)*\([ \n\t\r\n][ \n\t\r\n]*table[ \n\t\r\n][ \n\t\r\n]*\(if[ \n\t\r\n][ \n\t\r\n]*not[ \n\t\r\n][ \n\t\r\n]*exists[ \n\t\r\n][ \n\t\r\n]*\)*[a-zA-Z_0-9\$\{\}][a-zA-Z_0-9\$\{\}]*[ \n\t\r\n][ \n\t\r\n]*on[ \n\t\r\n][ \n\t\r\n]*commit[ \n\t\r\n][ \n\t\r\n]*preserve[ \n\t\r\n][ \n\t\r\n]*rows[ \n\t\r\n][ \n\t\r\n]*\(auto\|direct\|trickle\)*\([ \n\t\r\n][ \n\t\r\n]*\)*as\)/\0 \/\*\+ LABEL\(${SUMMARY_NAME}\) \*\/ /gI" |
+#    sed -z "s/\([ \n\t\r\n]\)\(create[ \n\t\r\n][ \n\t\r\n]*local[ \n\t\r\n][ \n\t\r\n]*temp\)\(orary\)*\([ \n\t\r\n][ \n\t\r\n]*table[ \n\t\r\n][ \n\t\r\n]*[a-zA-Z_0-9\$\{\}][a-zA-Z_0-9\$\{\}]*[ \n\t\r\n][ \n\t\r\n]*on[ \n\t\r\n][ \n\t\r\n]*commit[ \n\t\r\n][ \n\t\r\n]*preserve[ \n\t\r\n][ \n\t\r\n]*rows[ \n\t\r\n][ \n\t\r\n]*as\)/\0 \/\*\+ LABEL\(${SUMMARY_NAME}\) \*\/ /gI" |
+     sed -z "s/\([ \n\t\r\n\(]\)\(insert\|update\|delete\|merge\)\([ \n\t\r\n][ \n\t\r\n]*\)\(\/\*+ *\)\([a-zA-Z,][a-zA-Z,]*\)\( *\*\/\)/\1\2\3 \/\*+ LABEL\(${SUMMARY_NAME}\), \5  \*\/ /gI" | 
+     sed -z "s/\([ \n\t\r\n\(]\)\(insert\|merge\)\([ \n\t\r\n][ \n\t\r\n]*\)\(into\)/\1\2\3 \/\*+ LABEL\(${SUMMARY_NAME}\) \*\/ \4/gI" |
+     sed -z "s/\([ \n\t\r\n\(]\)\(delete\)\([ \n\t\r\n][ \n\t\r\n]*\)\(from\)/\1\2\3 \/\*+ LABEL\(${SUMMARY_NAME}\) \*\/ \4/gI" |
+#    sed -z "s/\([ \n\t\r\n\(]\)\(select\)\([ \n\t\r\n][ \n\t\r\n]*\)\([a-zA-Z0-9'\*]\)/\1\2\3 \/\*+ LABEL\(${SUMMARY_NAME}\) \*\/ \4/gI" |
+     sed -z "s/\([ \n\t\r\n\(]\)\(update\)\([ \n\t\r\n][ \n\t\r\n]*\)\([a-zA-Z0-9_\$\{\}][a-zA-Z0-9_\$\{\}]*\)/\1\2\3 \/\*+ LABEL\(${SUMMARY_NAME}\) \*\/ \4/gI" >> ${v_temp_script}
+
+     echo ''                                    >> ${v_temp_script}
+     echo '!EOF'                                >> ${v_temp_script}
+     echo ''                                    >> ${v_temp_script}
+
+     . ${v_temp_script}
+     Func_Grep_Error_Log ${LOG_FILE}
+     v_error_message="${ERROR_MESSAGE}"
+     v_return_code="${RETURN_CODE}"
+
+     #Func_Delete_File ${v_temp_script}
+
+     ERROR_MESSAGE="${v_error_message}"
+     RETURN_CODE="${v_return_code}"
+     return ${v_return_code}
+ }
+
+#********************************************************************************
+# Function Name        : Func_Get_DML_Record_VCDM
+# Function Description : get number from DML statement
+# Parameter            : 1. <TABLE_SCHEMA>.<TABLE_NAME>
+# Date                 : 27-11-2024
+# Note                 : require log after DML statement before append next step
+#********************************************************************************
+Func_Get_DML_Record_VCDM()
+{
+    v_schema_name=`echo "${1}" | cut -f1 -d'.'`
+    v_table_name=`echo "${1}" | cut -f2 -d'.'`
+
+    #v_total_record=$(tail -8 ${LOG_FILE} | grep -Poz '(?s)OUTPUT.+?\n(?=\n)' | head -3 | grep -Po '[0-9][0-9]*')
+    #v_total_record=$(cat ${LOG_FILE} | grep -Poz '(?s)OUTPUT.+?\n(?=\n)'| tail -5 |head -3  | grep -Po '[0-9][0-9]*')
+
+    v_total_record=$(cat ${LOG_FILE} | grep -Poz '(?s)(#FINAL_DML.+?)OUTPUT.+?\n(?=\n)' | grep -Poz '(?s)OUTPUT.+?\n(?=\n)' | grep -Po ' ([0-9][0-9]*)' | awk '{sum+=$0;}END{print sum;}')
+    if [[ ${v_total_record} -eq 0 ]]
+    then
+        v_total_record=$(cat ${LOG_FILE} | grep -Poz '(?s)OUTPUT.+?\n(?=\n)' | grep -Poz '(?s)OUTPUT.+?\n(?=\n)' | grep -Po ' ([0-9][0-9]*)' | awk '{sum+=$0;}END{print sum;}')
+    fi
+
+    v_return_code=$?
+	
+    Func_Write_Log_Header "get record from DML statement of ${v_schema_name}.${v_table_name}"
+	
+	if [[ ${v_return_code} -eq 0 ]]
+    then
+        Func_Write_Log_Message "Total record found: ${v_total_record}"
+    fi
+
+    RESULT_VALUE="${v_total_record}"
+    ERROR_MESSAGE=""
+    RETURN_CODE=""
+    return ${v_return_code}
+}
+
+
+#********************************************************************************
+# Function Name        : Func_Get_Table_Record
+# Function Description : Count record from the table
+# Parameter            : 1. <TABLE_SCHEMA>.<TABLE_NAME>
+#                        2. <FILTER_CONDITION> [optional parameter]
+ # Date     	 	   : 10-07-2024
+#********************************************************************************
+Func_Get_Table_Record_VCDM()
+{
+    v_schema_name=`echo "${1}" | cut -f1 -d'.'`
+    v_table_name=`echo "${1}" | cut -f2 -d'.'`
+    v_filter_condition="${2}"
+    v_error_message=''
+    v_return_code=0
+    v_total_record=0
+
+    if [[ "${v_filter_condition}" != "" ]]
+    then
+        v_filter_condition="WHERE ${v_filter_condition}"
+    fi
+
+    Func_Write_Log_Header "Count record from table ${v_schema_name}.${v_table_name} ${v_filter_condition}"
+	
+    v_total_record=`vsql --host="${VCDMSQL_HOST}" --port="${VCDMSQL_PORT}" --username="${VCDMSQL_USER}" --dbname="${VCDMSQL_DATABASE}" -w "${VCDMSQL_PASSWORD}" -qtc "select count(1) from ${v_schema_name}.${v_table_name} ${v_filter_condition};" 2>> ${LOG_FILE} | head -1 | awk -F' ' '{print $NF}'`
+    Func_Grep_Error_Log ${LOG_FILE}
+    v_error_message="${ERROR_MESSAGE}"
+    v_return_code="${RETURN_CODE}"
+
+    if [[ ${v_return_code} -eq 0 ]]
+    then
+        Func_Write_Log_Message "Total record found: ${v_total_record}"
+    fi
+
+    RESULT_VALUE="${v_total_record}"
+    ERROR_MESSAGE="${v_error_message}"
+    RETURN_CODE="${v_return_code}"
+    return ${v_return_code}
+}
+
+#*********************************************************************************
+# Function Name : Func_SQL_Handler
+# Description   : Execute SQL script
+# Parameter     : 1. SQL script name
+#*********************************************************************************
+Func_SQL_Handler_VCDM()
+{
+    v_script_name=`echo "${1}"`
+	v_env=`echo "${2}"`
+	
+    echo "v_script_name=${v_script_name}"
+    Func_Write_Log_Header "Execute script: ${v_script_name}"
+
+    v_temp_script=`echo "${v_script_name}" | awk -F\/ '{print $NF}'`
+    v_temp_script="${PATH_TEMP_DIR}/$$_${v_temp_script}"
+    #> ${v_temp_script}
+
+    
+
+    if [[ "${v_env}" == 'AEP' ]]
+    then		
+     echo 'vsql -f ${v_script_name}' >> ${v_temp_script}
+	else 
+	 echo 'vsql --host="${VCDMSQL_HOST}" --port="${VCDMSQL_PORT}" --username="${VCDMSQL_USER}" --dbname="${VCDMSQL_DATABASE}" -w "${VCDMSQL_PASSWORD}" -f ${v_script_name}'  >> ${v_temp_script} 
+	fi
+
+    . ${v_temp_script}
+    Func_Grep_Error_Log ${LOG_FILE}
+    v_error_message="${ERROR_MESSAGE}"
+    v_return_code="${RETURN_CODE}"
+
+    Func_Delete_File ${v_temp_script}
+
+    ERROR_MESSAGE="${v_error_message}"
+    RETURN_CODE="${v_return_code}"
+    return ${v_return_code}
+}
+
+#*********************************************************************************
+# Function Name : Func_Describe_TableDatamart
+# Description   : Describe table
+# Parameter     : 1. <DATABASE_SCHEMA>.<TABLE_NAME>
+#*********************************************************************************
+Func_Describe_TableVCDM()
+{
+    v_schema_name=`echo "${1}" | cut -f1 -d'.'`
+    v_table_name=`echo "${1}" | cut -f2 -d'.'`
+    v_table_desc=''
+    v_error_message=''
+    v_return_code=0
+
+    v_table_desc=`vsql --host="${VCDMSQL_HOST}" --port="${VCDMSQL_PORT}" --username="${VCDMSQL_USER}" --dbname="${VCDMSQL_DATABASE}" -w "${VCDMSQL_PASSWORD}" -c "\d+ ${v_schema_name}.${v_table_name}" 2>> ${LOG_FILE} |tr '[A-Z]' '[a-z]'`
+    
+	#echo "vsql --host="${VCDMSQL_HOST}" --port="${VCDMSQL_PORT}" --username="${VCDMSQL_USER}" --dbname="${VCDMSQL_DATABASE}" -w "${VCDMSQL_PASSWORD}" -c "\d+ ${v_schema_name}.${v_table_name}""
+     
+
+	v_last_return=$?
+	
+    Func_Grep_Error_Log ${LOG_FILE}
+    v_error_message="${ERROR_MESSAGE}"
+    v_return_code="${RETURN_CODE}"
+	
+    if [[ ( ${v_last_return} -ne 0 ) && ( ${v_return_code} -eq 0 ) ]]
+    then
+        v_error_message=`tail -1 ${LOG_FILE}`
+        v_return_code=9
+    fi
+
+    RESULT_VALUE="${v_table_desc}"
+    ERROR_MESSAGE="${v_error_message}"
+    RETURN_CODE="${v_return_code}"
+    return ${v_return_code}
+}																				   

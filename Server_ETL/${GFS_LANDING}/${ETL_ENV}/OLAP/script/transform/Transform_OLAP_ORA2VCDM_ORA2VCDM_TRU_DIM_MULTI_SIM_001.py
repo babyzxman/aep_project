@@ -6,6 +6,20 @@ import os
 sys.path.append('/gfs_landing1/dtac/OLAP/spark_engine/utils')
 import connectionS3
 
+# spark=SparkSession.builder \
+#     .appName("ORACLE2S3") \
+#     .config("spark.hadoop.fs.s3a.impl", "org.apache.hadoop.fs.s3a.S3AFileSystem") \
+#     .config("spark.hadoop.fs.s3a.path.style.access","true") \
+#     .config("spark.hadoop.fs.s3a.access.key",os.environ.get("ACCESS_KEY")) \
+#     .config("spark.hadoop.fs.s3a.secret.key",os.environ.get("SECRET_KEY")) \
+#     .config("spark.hadoop.fs.s3a.endpoint", "https://dataagora.dtacnetwork.co.th:9000") \
+#     .config("spark.hadoop.fs.s3a.buffer.dir", "/spark5/tmp/hadoop-aepuser/s3a/") \
+#     .config("spark.hadoop.fs.s3a.connection.establish.timeout","30") \
+#     .config("spark.hadoop.fs.s3a.connection.request.timeout","60") \
+#     .config("spark.hadoop.fs.s3a.connection.timeout","300") \
+#     .config("spark.hadoop.fs.s3a.fast.upload", "true") \
+#     .getOrCreate()
+
 spark=SparkSession.builder \
     .appName("ORACLE2S3") \
     .config("spark.hadoop.fs.s3a.impl", "org.apache.hadoop.fs.s3a.S3AFileSystem") \
