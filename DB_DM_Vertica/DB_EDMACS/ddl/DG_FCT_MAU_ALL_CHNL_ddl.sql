@@ -1,0 +1,58 @@
+CREATE TABLE EDMACS.DG_FCT_MAU_ALL_CHNL
+(
+    DT date NOT NULL,
+    ID varchar(200),
+    IDNT varchar(30) NOT NULL,
+    PROD_KEY int,
+    REF_RESRE_NBR varchar(100) NOT NULL,
+    PROD_TYP_NM varchar(50) NOT NULL,
+    PROD_CTGRY varchar(50) NOT NULL,
+    SRC varchar(50) NOT NULL,
+    SUB_CHNL varchar(50) NOT NULL,
+    CHNL_NM varchar(255) NOT NULL,
+    SRVC varchar(255) NOT NULL,
+    CNT_DAU int NOT NULL DEFAULT 0,
+    CNT_MAU int NOT NULL DEFAULT 0,
+    DATA_DT date NOT NULL,
+    VC_SYN_DATE timestamp NOT NULL
+)
+PARTITION BY (DT);
+
+
+CREATE PROJECTION EDMACS.DG_FCT_MAU_ALL_CHNL_super /*+basename(DG_FCT_MAU_ALL_CHNL),createtype(L)*/
+(
+ DT,
+ ID,
+ IDNT,
+ PROD_KEY,
+ REF_RESRE_NBR,
+ PROD_TYP_NM,
+ PROD_CTGRY,
+ SRC,
+ SUB_CHNL,
+ CHNL_NM,
+ SRVC,
+ CNT_DAU,
+ CNT_MAU,
+ DATA_DT,
+ VC_SYN_DATE
+)
+AS
+ SELECT DT,
+        ID,
+        IDNT,
+        PROD_KEY,
+        REF_RESRE_NBR,
+        PROD_TYP_NM,
+        PROD_CTGRY,
+        SRC,
+        SUB_CHNL,
+        CHNL_NM,
+        SRVC,
+        CNT_DAU,
+        CNT_MAU,
+	    DATA_DT,
+		VC_SYN_DATE
+ FROM EDMACS.DG_FCT_MAU_ALL_CHNL
+ ORDER BY DT
+SEGMENTED BY hash(DT, REF_RESRE_NBR, SRC) ALL NODES OFFSET 0;

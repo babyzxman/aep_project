@@ -1,0 +1,17 @@
+CREATE TABLE EDMRPT.DG_AGG_MAU_D
+(
+    DT date NOT NULL,
+    START_DT date NOT NULL,
+    END_DT date NOT NULL,
+    PROD_TYP_NM varchar(50) NOT NULL,
+    PROD_CTGRY varchar(50) NOT NULL,
+    SRC        varchar(50) NOT NULL,
+    CHNL_NM    varchar(50) NOT NULL,
+    CNT_DAU_ALL     int NOT NULL DEFAULT 0,
+    CNT_DAU         int NOT NULL DEFAULT 0,
+    CNT_MAU_MTH     int NOT NULL DEFAULT 0,
+    CNT_MAU_30D_ALL int NOT NULL DEFAULT 0,
+    CNT_MAU_30D     int NOT NULL DEFAULT 0,
+    SNAP_DT timestamp NOT NULL
+)
+PARTITION BY (DT);
