@@ -51,7 +51,7 @@ spark.setConf('spark.sql.debug.maxToStringFields',200)
 
 raw_schema='analytics'
 raw_schema_new='dtphta'
-raw_schema_mst='adhoc'
+raw_schema_mst='dtphto'
 write_schema_temp='dtphtt' #adhoc
 write_schema_target='analytics'
 
@@ -60,11 +60,11 @@ tb_app='{}.dtn_dna_cdr_hr'.format(raw_schema)
 tb_profile='{}.snp_mnth_subr_profl'.format(raw_schema_new) #revise from vertica
 
 #master (manual files)
-tb_mst_app='{}.ing_lstyle_mast_app'.format(raw_schema_mst) #master_app
-tb_mst_subcate='{}.ing_lstyle_mast_subcate'.format(raw_schema_mst) #master_subcate
-tb_mst_cate='{}.ing_lstyle_mast_cate'.format(raw_schema_mst) #master_cate
-tb_select_app='{}.ing_lstyle_selected_app'.format(raw_schema_mst) #app_selected
-tb_col_name='{}.ing_lstyle_idx_columns'.format(raw_schema_mst) #lstyle_column
+tb_mst_app='{}.dim_lifestyle_app'.format(raw_schema_mst) #master_app
+tb_mst_subcate='{}.dim_lifestyle_sub_ctgry'.format(raw_schema_mst) #master_subcate
+tb_mst_cate='{}.dim_lifestyle_ctgry'.format(raw_schema_mst) #master_cate
+tb_select_app='{}.dim_lifestyle_focus_app'.format(raw_schema_mst) #app_selected
+tb_col_name='{}.dim_lifestyle_grp'.format(raw_schema_mst) #lstyle_column
 
 #data_aggregation (Tier1)
 tb_lstyle_dim_subr_profile='{}.lstyle_dim_subr_profile'.format(write_schema_temp)
@@ -75,15 +75,15 @@ tb_lstyle_daily='{}.lstyle_daily'.format(write_schema_temp)
 tb_lstyle_daily_z_score='{}.lstyle_daily_z_score'.format(write_schema_temp)
 
 #index (Tier3)
-tb_all_app_idx_lifestyle='{}.all_app_idx_lifestyle'.format(write_schema_target)
+tb_dim_root_lifestyle='{}.dim_root_lifestyle'.format(write_schema_target)
 tb_lstyle_idx_app_selected='{}.lstyle_idx_app_selected'.format(write_schema_temp)
 tb_lstyle_idx_cate='{}.lstyle_idx_cate'.format(write_schema_temp)
 tb_lstyle_idx_subcate='{}.lstyle_idx_subcate'.format(write_schema_temp)
 
 #target (Tier4)
-tb_app_idx_lifestyle='{}.app_idx_lifestyle'.format(write_schema_target)
-tb_idx_table_lifestyle='{}.idx_table_lifestyle'.format(write_schema_target) #LSTYLE_IDX_MNTH
-tb_interest_lifestyle='{}.interest_lifestyle'.format(write_schema_target) #LSTYLE_FNL_LSTYLE
+tb_dim_root_lifestyle_app='{}.dim_root_lifestyle_app'.format(write_schema_target)
+tb_dim_root_lifestyle_ctgry='{}.dim_root_lifestyle_ctgry'.format(write_schema_target) #LSTYLE_IDX_MNTH
+tb_dim_root_lifestyle_ctgry_interest='{}.dim_root_lifestyle_ctgry_interest'.format(write_schema_target) #LSTYLE_FNL_LSTYLE
 
 
 #LSTYLE_DIM_SUBR_PROFILE
@@ -92,7 +92,8 @@ spark.sql('''
 create table {tb_lstyle_dim_subr_profile} stored as parquet as
 select
         mnth_id,
-        subr_id, 
+        subr_id,
+        curr_sbscrpn_id,
         msisdn resource_nbr,
         acct_type_cd
 from  {tb_profile}
