@@ -15,6 +15,7 @@
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Nathawut K.           2024-11-01      Initial Version
+#  2.0       Nathawut K.           2025-01-20      Add column USG_MTH,AVG_VOICE_OUT_DUR_MINS_3M,AVG_DATA_VOL_MB_3M
 #  ---------------------------------------------------------------------
 ########################################################################*/   
 
@@ -114,6 +115,10 @@ SNAP_TM_KEY_DAY
 ,ORIG_PPS_NM
 ,PREV_PPS_KEY
 ,PREV_PPS_NM
+,USG_MTH
+,AVG_VOICE_OUT_DUR_MINS_3M	
+,AVG_DATA_VOL_MB_3M
+
 )
 SELECT SNAP_TM_KEY_DAY
 ,CHURN_TM_KEY_DAY
@@ -206,5 +211,8 @@ SELECT SNAP_TM_KEY_DAY
 ,ORIG_PPS_NM
 ,PREV_PPS_KEY
 ,PREV_PPS_NM
+,USG_MTH
+,AVG_VOICE_OUT_DUR_MINS_3M	
+,AVG_DATA_VOL_MB_3M
 FROM EDWOACS.TRU_FCT_POST_SUBS_CHURN_MTD	
 WHERE VC_PAR_KEY = '${DATE_DATE}'::DATE;
