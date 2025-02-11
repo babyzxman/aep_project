@@ -23,8 +23,8 @@
 -- Change History :
 -- Change Date  Changed By             Change Description
 -- -----------  ---------------------  ---------------------------------------------------------------------------------
--- 25-10-2021	Maytavee J.            Change source to Pelatro	
--- 04-04-2034   Naruebej H.            Modify MN_MODEL_PP2PO_RPA condition, Add AND DATE_DATE BETWEEN RPT.EFFECTIVE_DT AND RPT.EXPIRED_DT
+-- 28-11-2024	Nathwoot K.            Change source to Pelatro-true	
+-- 07-02-2025   Naruebej H.            Fix Diff Response between Campaign Response Table and Tableau incident
 -- =====================================================================================================================
 
 
@@ -335,6 +335,7 @@ AND   RESP.FLOW_ID = TRIM(CONT.CAMPAIGN_ID::VARCHAR(100))||TRIM(CONT.OFFER_ID::V
 AND CONT.ACTION_TYPE IN ('VIEW','REQUEST','OUTBOUND_NOTIFICATION' )
 AND RESP.CREATED_TIME >= CONT.CREATED_TIME::TIMESTAMP(0)
 AND CONT.CREATED_TIME::DATE  BETWEEN '${DATE_DATE}'::DATE -7 AND '${DATE_DATE}'::DATE
+AND TRIM(UPPER(CONT.STATUS)) = 'SUCCESS'
 LEFT JOIN TMP_INTERIM_ACCT_TYPE INTER
 ON    CONT.TRANSACTION_ID = INTER.TRANSACTION_ID
 AND   CONT.CUSTOMER_IDENTIFIER = INTER.CUSTOMER_IDENTIFIER
@@ -449,6 +450,7 @@ AND CONT.ACTION_TYPE IN ('VIEW','REQUEST','OUTBOUND_NOTIFICATION' )
 AND RESP.CREATED_TIME >= CONT.CREATED_TIME::TIMESTAMP(0)
 AND CONT.CREATED_TIME::DATE  BETWEEN '${DATE_DATE}'::DATE -7 AND '${DATE_DATE}'::DATE
 AND CONT.REQUESTER_APPLICATION = 'OUTBOUND'
+AND TRIM(UPPER(CONT.STATUS)) = 'SUCCESS'
 LEFT JOIN TMP_INTERIM_ACCT_TYPE INTER
 ON    CONT.TRANSACTION_ID = INTER.TRANSACTION_ID
 AND   CONT.CUSTOMER_IDENTIFIER = INTER.CUSTOMER_IDENTIFIER
