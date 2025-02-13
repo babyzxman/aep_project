@@ -1,24 +1,26 @@
 #!/bin/bash
 ##########################################################################################
-# Script Name    : Ebiz_OLAP_VCDMxx_Configuration.ksh
+# Script Name    : Ebiz_OLAP_VCDMRV_Configuration.ksh
 # Description    : Loading configuration.
 # Version        : Version 1.0
-# Create Date    : 17-09-2020
-# Author         : ApipaK.
+# Create Date    : 11-02-2025
+# Author         : Voraruethai C.
 ##########################################################################################
 
 #*****************************************************************************************
 #  Database configuration
 #*****************************************************************************************
 export DB_RUNNING="VERTICA";
-export DB_STAGE="EDWAOCS";
-export DB_ODS="DTPVTO";
-export DB_AGG="DTPVTA";
-export DB_TRG="EDWACS";
-export DB_COMMON="EDWACS";
-export DB_BASE="DTPVTB";
-export DB_AGG_MN="DTPVTA_MN";
-export DB_STAGETMP="EDWTMP";
+export DB_STAGE="";
+export DB_ODS="EDWOACS";
+export DB_AGG="";
+export DB_SRC="EDWAOCS";
+export DB_TRG="EDMACS";
+export DB_EDW="EDWAOCS";
+export DB_COMMON="";
+export DB_BASE="";
+export DB_STAGETMP="EDMTMP";
+#export DB_STAGETMP="EDWTMP";
 
 #*****************************************************************************************
 #  E-mail report configuration
