@@ -33,6 +33,9 @@ INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME} /* DTPVTT.FCT_MAU_DTAC_CHNL */
 	,ID
 	,IDNT
 	,PROD_KEY
+	,CUST_KEY
+	,CUST_BAGG_KEY
+	,CUST_ACCNT_KEY
 	,REF_RESRE_NBR
 	,PROD_TYP_NM
 	,PROD_CTGRY
@@ -52,6 +55,9 @@ SELECT
 	,SUBR_NUMB                  AS ID
 	,'N/A'                      AS IDNT
 	,CURR_SBSCRPN_ID            AS PROD_KEY
+	,CUST_NUMB                  AS CUST_KEY
+	,'N/A'                      AS CUST_BAGG_KEY
+	,'N/A'                      AS CUST_ACCNT_KEY
 	,NVL(SUBR_NUMB,'N/A')       AS REF_RESRE_NBR
 	,CASE
         WHEN ACCT_TYPE_CD = 0 THEN 'Prepaid'
@@ -77,6 +83,7 @@ FROM (
 		SELECT
 			 DAY_ID
 			,CURR_SBSCRPN_ID
+			,CUST_NUMB
 			,SUBR_NUMB
 			,ACCT_TYPE_CD
 			,MAX(APP_ID) AS MAX_APP_ID
@@ -86,6 +93,7 @@ FROM (
 		GROUP BY
 			 DAY_ID
 			,CURR_SBSCRPN_ID
+			,CUST_NUMB
 			,SUBR_NUMB
 			,ACCT_TYPE_CD
 		) agg
@@ -96,6 +104,7 @@ SELECT
 	,SUBR_NUMB                   AS ID
 	,'N/A'                       AS IDNT
 	,CURR_SBSCRPN_ID             AS PROD_KEY
+	,CUST_NUMB                   AS CUST_KEY
 	,NVL(SUBR_NUMB,'N/A')        AS REF_RESRE_NBR
 	,CASE
         WHEN ACCT_TYPE_CD = 0 THEN 'Prepaid'
