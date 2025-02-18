@@ -68,16 +68,18 @@
 # 2017-10-02 : Watcharin Ko. - Add date, time and random number into temporary file name
 # 2018-08-29 : Naruebej H.   - Add OPSVRDB variable.
 # 2019-11-18 : Maytavee J.   - Add Transform_Type = 16 Export File gzip
-#                            - Add Transform_Type = 17 Export File Split File and gzip 
-# 2020-06-24 : Watcharin Ko. - Add CMPVRDB variable 
+#                            - Add Transform_Type = 17 Export File Split File and gzip
+# 2020-06-24 : Watcharin Ko. - Add CMPVRDB variable
 #                            - Add Functions Func_Split_WishHeader support Export outbound wish header all file
 #                            - Add Transform_Type = 18 Export File Split File Wish Header All
 # 2020-08-31 : Suebsakul A.  - Migration Script to new Big Data Plateform
 #                            - Add step for debug script flow
-# 2021-04-18 : Watcharin Ko. - Modify Function Get_Requir_Data 
+# 2021-04-18 : Watcharin Ko. - Modify Function Get_Requir_Data
 # 2021-10-13 : Watcharin Ko. - Add export VSQL_USER=${LOGNAME}
 # 2022-01-05 : Watcharin Ko. - Modify Function get BUSINESS_DATE_W1 and BUSINESS_DATE_W2
 # 2022-03-20 : Suebsakul Amp - Modify Change control tabel from Vertica to MySQL
+# 2025-02-10 : Suebsakul Amp - Add new Function Func_Split_ByColumns for feature split data on columns
+#                            - Add transform type's 20 fo type support split file outbound by columns
 ##################################################################################################
 
 ############ Get Varible Parameter ##########
@@ -128,7 +130,7 @@ Usage()
   echo "   -ur : Database User name (Optional)"
   echo "   -pw : Database Password  (Optional)"
   echo "   -bp : Bypass Validate Process (Y/N) (Optional)"
-  echo "   -debug : Debug all step"  
+  echo "   -debug : Debug all step"
   echo "   -debug_t2 : Debug only step t2 verify query"
 }
 
@@ -255,7 +257,7 @@ Func_Check_Outbound()
 {
     NoLoad=0
     FileTempA="${OutboundLogPath}/Outbound_Check_${TABLE_NAME}_`date +%Y%m%d%H%M%S`.$$.$RANDOM.tmp"
-    
+
     cat ${ConfigPath}/Semantic_Configuration.cfg | grep "${TABLE_NAME}" |
     while read var1
     do
@@ -323,19 +325,19 @@ Func_ExportOutbound_Complete()
     # SQLcmd=${SQL_EXEC_CTLFW_Transform_Complete}
 
     # Debug by G-Able
-    Func_Debug_Step "SQLcmd" "${SQLcmd}"    
-    Func_Debug_Step "TOTAL_ROWS_INPUT" "${TOTAL_ROWS_INPUT}"    
-    Func_Debug_Step "TOTAL_ROWS_INSERT" "${TOTAL_ROWS_INSERT}"    
-    Func_Debug_Step "TOTAL_ROWS_UPDATE" "${TOTAL_ROWS_UPDATE}"    
-    Func_Debug_Step "TOTAL_ROWS_DELETE" "${TOTAL_ROWS_DELETE}"    
-    Func_Debug_Step "TOTAL_ROWS_MERGE" "${TOTAL_ROWS_DELETE}"    
+    Func_Debug_Step "SQLcmd" "${SQLcmd}"
+    Func_Debug_Step "TOTAL_ROWS_INPUT" "${TOTAL_ROWS_INPUT}"
+    Func_Debug_Step "TOTAL_ROWS_INSERT" "${TOTAL_ROWS_INSERT}"
+    Func_Debug_Step "TOTAL_ROWS_UPDATE" "${TOTAL_ROWS_UPDATE}"
+    Func_Debug_Step "TOTAL_ROWS_DELETE" "${TOTAL_ROWS_DELETE}"
+    Func_Debug_Step "TOTAL_ROWS_MERGE" "${TOTAL_ROWS_DELETE}"
     # End
 
     # . ${MasterBteq} -md command -cm "${SQLcmd}" -lf "${LogTemp}"
-    
+
     RETURN_CODE=$?
 
-    Func_Debug_Step "RETURN_CODE" "${RETURN_CODE}"    
+    Func_Debug_Step "RETURN_CODE" "${RETURN_CODE}"
 
     if [ ${RETURN_CODE} -ne 0 ]; then
       iecho "INF: Update process status done fail." | tee -a ${LOGFILE}
@@ -632,7 +634,7 @@ Get_Requir_Data()
     Files_ID=`awk -F',' '{print $2}' ${FileTempA}`
     #if ctl_id = 200 export to Pathname or ctl_id <> 200 export to Pathname & Queuename
     if [ ${ConTrols_ID} -eq 200 ]
-    then 
+    then
     OutFilePath=`awk -F',' '{print $10}' ${FileTempA}`
     else
     OutFilePath=`awk -F',' '{print $3}' ${FileTempA}`
@@ -643,6 +645,9 @@ Get_Requir_Data()
     TrgtPath=`awk -F',' '{print $7}' ${FileTempA}`
     HEADER_FLAG=`awk -F',' '{print $8}' ${FileTempA}`
     BUSINESSDATE=`awk -F',' '{print $9}' ${FileTempA}`
+
+    ArraySplitByColumns=`awk -F',' '{print $11}' ${FileTempA}`
+
     BUSINESSDATE=${BUSINESS_DATE:-${BUSINESSDATE}}
 
     if [ ! ${ConTrols_ID} ] || [ ! ${Files_ID} ]
@@ -683,7 +688,7 @@ Func_Set_BusinessDate_Month()
     PREV_G_MNTH=`cat ${FileTempA} | awk '{print $3}'`
     prev_mnth=`cat ${FileTempA} | awk '{print $4}'`
     rm -f ${FileTempA}
-	
+
     if [ ${mnth} -eq 0 ]
     then
         G_MNTH=`expr ${G_MNTH} - 88`
@@ -693,7 +698,7 @@ Func_Set_BusinessDate_Month()
     if [ ${prev_mnth} -eq 0 ]
     then
         PREV_G_MNTH=`expr ${PREV_G_MNTH} - 88`
-    fi    
+    fi
     #  . ${ConfigPathVC}/VC_DB_CONFIG.conf
 
     ##### Get Configuration for MySQL
@@ -707,7 +712,7 @@ Func_Set_BusinessDate_Month()
     # . ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "SELECT MAX(GREG_DT_DT)(FORMAT 'YYYY-MM-DD')(TITLE '') FROM ${TGTVWDB}.GEOG_CLDR WHERE GREG_MTH_ID = ${G_MNTH};" -ef "${FileTempA}" -lf "${LogTemp}"
     BUSINESS_DATE=`cat ${FileTempA} | awk '{print $1}'`
     rm -f ${FileTempA}
-    
+
     #  . ${ConfigPathVC}/VC_DB_CONFIG.conf
 
     ##### Get Configuration for MySQL
@@ -835,21 +840,21 @@ Func_Load_Outbound()
 {
     iecho "INF: Start Loading Outbound (${TABLE_NAME})." | tee -a ${LOGFILE}
     iecho "INF: See Log File (${OutboundLogPath}/Export_${TABLE_NAME}.log)" | tee -a ${LOGFILE}
-	
+
 
     FileTemp=${TempPath}/OutboundFilename.`date +%Y%m%d%H%M%S`.$$.$RANDOM
 
     # . ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "SELECT FILE_ID AS '',BUSINESSDATEKEY AS '' FROM ${CTLVWDB}.CTLFW_FILE_PROCESS WHERE PROCESS_NAME ='${PROCESS_NAME}';"  -ef "${FileTemp}" -lf "${OutboundLogPath}/Export_${TABLE_NAME}.log"
 
-    # G-Able by Suebsakul.A 2020-08-30 
-    # Load variable for dynamic sql    
+    # G-Able by Suebsakul.A 2020-08-30
+    # Load variable for dynamic sql
     #  . ${ConfigPathVC}/VC_DB_CONFIG.conf
 
     ##### Get Configuration for MySQL
     . ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
 
 
-    SQLcmd=${SQL_Get_FILE_ID_and_BUSINESSDATEKEY}    
+    SQLcmd=${SQL_Get_FILE_ID_and_BUSINESSDATEKEY}
 
     . ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "${SQLcmd}"  -ef "${FileTemp}" -lf "${OutboundLogPath}/Export_${TABLE_NAME}.log"
 
@@ -895,7 +900,7 @@ Func_Load_Outbound()
                     chk_bracket_operator=`echo ${chk_bracket} | sed 's/+//g'`
                     OUTBOUND_DATE=`Func_ShiftDate ${BUSINESS_DATE} "${chk_bracket_operator}"`
                 fi
-            
+
         elif [ `echo "${out_file_bracket}" | nawk '{print substr($0,0,1)}'` == "m" ]
         then
             chk_bracket=`echo ${out_file_bracket} | cut -d"m" -f2`
@@ -950,7 +955,7 @@ Func_Load_Outbound()
    fi
 
 
-    TMPOutboundFuncSplit=${TempPath}/TMPOutboundFuncSplit.`date +%Y%m%d%H%M%S`.$$.$RANDOM	
+    TMPOutboundFuncSplit=${TempPath}/TMPOutboundFuncSplit.`date +%Y%m%d%H%M%S`.$$.$RANDOM
     if [ $(countSpecifyChar "${FileName}" "[") -gt 0 ]
     then
         func_ListNameByRegEx "${FileName}" "${TMPOutboundFuncSplit}"
@@ -980,20 +985,20 @@ Func_Load_Outbound()
     RETURN_CODE=$?
 
     #G-Able Debug
-    Func_Debug_Step "RETURN_CODE" "${RETURN_CODE}"    
-    Func_Debug_Step "FullFileName" "${FullFileName}"    
+    Func_Debug_Step "RETURN_CODE" "${RETURN_CODE}"
+    Func_Debug_Step "FullFileName" "${FullFileName}"
 
     # Use only forok on Development
     # By G-Able
     if [ -z "${FullFileName}" ];
     then
         FullFileName=${TMPOutboundFuncSplit}
-        
+
         # delte file in case file have size more than 0 byte
         if [ -f "${FullFileName}" ];
         then
             rm -rf ${FullFileName}
-        fi        
+        fi
         touch ${FullFileName}
     fi
     #End G-Able Debug
@@ -1004,7 +1009,7 @@ Func_Load_Outbound()
     ACTIVITY_COUNT=`wc -l ${FullFileName} | tail -1 | awk '{print$1}'`
 
     if [ ${HEADER_FLAG} = 'Y' ]
-    then	
+    then
         # G-Able comment move to previous
         # ACTIVITY_COUNT=`wc -l ${FullFileName} |awk '{print$1}'`
 
@@ -1014,16 +1019,16 @@ Func_Load_Outbound()
 	    then
 	        RECORD_COUNT=0
 	    fi
-        
+
         TOTAL_ROWS_INSERT=${RECORD_COUNT}
     else
         TOTAL_ROWS_INSERT=${ACTIVITY_COUNT}
     fi
 
     #G-Able Debug
-    Func_Debug_Step "TOTAL_ROWS_INSERT" "${TOTAL_ROWS_INSERT}"    
-    Func_Debug_Step "RECORD_COUNT" "${RECORD_COUNT}"    
-    #End G-Able Debug    
+    Func_Debug_Step "TOTAL_ROWS_INSERT" "${TOTAL_ROWS_INSERT}"
+    Func_Debug_Step "RECORD_COUNT" "${RECORD_COUNT}"
+    #End G-Able Debug
 
     if [ ${RETURN_CODE} -eq 0 ]
     then
@@ -1034,20 +1039,20 @@ Func_Load_Outbound()
 #      CMD="EXEC ${CTLMCDB}.CTLFW_REGISTER_EXTRACT('${CTL_ID}',${FILE_ID},'${FileName}','',DATE'${BUSINESS_DATE}',DATE'$(date +%Y-%m-%d)',$(date +%M%H%S),$(date +%H%M%S),${TOTAL_ROWS_INSERT},${EXPORT_FILE_COUNT});"
 #       . ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "${CMD}"  -ef "${FileTemp}" -lf "${OutboundLogPath}/Export_${TABLE_NAME}.log"
 
-    # DELETE CTLFW_SYSTEM_FILE_EXTRACT 
+    # DELETE CTLFW_SYSTEM_FILE_EXTRACT
     # Add new log fiel to Table
     #  . ${ConfigPathVC}/VC_DB_CONFIG.conf
 
     ##### Get Configuration for MySQL
     . ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
 
-  . ${MasterBteq} -md "mysql_command" -cm "${SQL_DELETE_CTLFW_SYSTEM_FILE_EXTRACT}" -lf "${OutboundLogPath}/Export_${TABLE_NAME}.log"  
+  . ${MasterBteq} -md "mysql_command" -cm "${SQL_DELETE_CTLFW_SYSTEM_FILE_EXTRACT}" -lf "${OutboundLogPath}/Export_${TABLE_NAME}.log"
 
        CMDFILE="${OutboundLogPath}/${PROCESS_NAME}_Register_Export_File.temp"
 
     #G-Able Debug
     Func_Debug_Step "CMDFILE" "${CMDFILE}"
-    #End G-Able Debug       
+    #End G-Able Debug
 
        rm -f ${CMDFILE}
        fileseq=1
@@ -1060,10 +1065,10 @@ Func_Load_Outbound()
 	       FileName=${FName}
 #echo ${FileName}
            EXPORT_FILE_COUNT=$(wc -l ${FName} | nawk '{print $1}')
-           
+
            #comment by G-Able 2020-12-07
            #echo "EXEC ${CTLMCDB}.CTLFW_REGISTER_EXTRACT('${CTL_ID}',${FILE_ID},'${FileName}','',DATE'${BUSINESS_DATE}',DATE'$(date +%Y-%m-%d)',$(date +%M%H%S),$(date +%H%M%S),${TOTAL_ROWS_INSERT},${EXPORT_FILE_COUNT});" >> ${CMDFILE}
-                   
+
            #  . ${ConfigPathVC}/VC_DB_CONFIG.conf
 
            ##### Get Configuration for MySQL
@@ -1130,20 +1135,20 @@ Func_Load_Outbound()
 Func_Compress_File() {
 iecho ${SPLIT_FILENAMELIST}
 if [ -f ${SPLIT_FILENAMELIST} ]
-then 
+then
     FileSeq="*"
     FullFileName=$(echo ${FullFileName} | sed s/_[xX][xX]*_/_${FileSeq}_/g | sed s/_[xX][xX]*/_${FileSeq}/g | sed s/[xX][xX]*_/${FileSeq}_/g)
     rm -f ${FullFileName}*.gz
     #iecho ${FullFileName}
     gzip ${FullFileName}
-else 
+else
     rm -f ${FullFileName}*.gz
     gzip ${FullFileName}
 fi
     iecho "+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++" | tee -a ${LOGFILE}
     iecho "INF: gzip File ${FullFileName} "                                             | tee -a ${LOGFILE}
     iecho "+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++" | tee -a ${LOGFILE}
-   
+
    FullFileName=${FullFileName}.gz
    rm -r ${iLogPathName}
 
@@ -1153,7 +1158,7 @@ fi
   . ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
 
 
-  . ${MasterBteq} -md "mysql_command" -cm "${SQL_DELETE_CTLFW_SYSTEM_FILE_EXTRACT}" -lf "${OutboundLogPath}/Export_${TABLE_NAME}.log"  
+  . ${MasterBteq} -md "mysql_command" -cm "${SQL_DELETE_CTLFW_SYSTEM_FILE_EXTRACT}" -lf "${OutboundLogPath}/Export_${TABLE_NAME}.log"
 
   CMDFILE="${OutboundLogPath}/${PROCESS_NAME}_Register_Export_File_gz.temp"
   rm -f ${CMDFILE}
@@ -1300,10 +1305,10 @@ Func_Split_WishHeader()
     # This variable set from function Get_Requir_Data
     #    ConTrols_ID, Files_ID, OutFilePath, OutFileName, SPLITROWS, HostName, TrgtPath
 
-    # EXPORT_FILE_COUNT = 1 Header File 
+    # EXPORT_FILE_COUNT = 1 Header File
     #iecho ${EXPORT_FILE_COUNT}
     if [ ${EXPORT_FILE_COUNT} != 1 ]
-    then 
+    then
     SPLIT_FILENAMELIST=''
     iecho "INF: Starting Split File Process." | tee -a ${LOGFILE}
     iecho "INF: Splitting A File  : ${OutFileName}" | tee -a ${LOGFILE}
@@ -1330,7 +1335,7 @@ Func_Split_WishHeader()
             HEADER=$(echo $(head -1 ${FullFileName}))
             sed '1d' ${FullFileName} > ${TMPFILE}
 
-           
+
             rm -f ${FullFileName}
             mv ${TMPFILE} ${FullFileName}
             fi
@@ -1341,16 +1346,16 @@ Func_Split_WishHeader()
             OV_limit=$(expr ${OV_limit} / ${SPLITROW} + 1)
             iecho "Estimated Output File : ${OV_limit} Files" | tee -a ${LOGFILE}
             if [ ${OV_limit} -gt 676 ]
-            then 
+            then
             	iecho "Start : Ovier limit split"
             	OV_limit=$(expr ${SPLITROW} \* 675)
             	iecho "Estimated Records Split : ${OV_limit} Files" | tee -a ${LOGFILE}
-            	
+
             	split -l ${OV_limit} ${FullFileName} ${TMEPSPLTFILE}
 
             	iecho "End : Ovier limit Split success."
-            	
-            	
+
+
             	OV_limit_Seq=1
             	ls -1 ${TMEPSPLTFILE}* |
             	while read line1
@@ -1369,7 +1374,7 @@ Func_Split_WishHeader()
             	if [ -f ${FullFileName} ]
             	then
             	split -l ${SPLITROW} ${FullFileName} ${TMEPSPLTFILE}
-            	
+
             	else
             	echo "No such file or directory: ${FullFileName}" | tee -a ${LOGFILE}
             	exit 1
@@ -1437,7 +1442,7 @@ Func_Split_WishHeader()
     iecho "+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++" | tee -a ${LOGFILE}
     rm -f ${TMPOutboundFuncSplit}
 
-    else  
+    else
     FullFileNameNew=$(echo "${FullFileName}" | sed s/_[xX][xX]\./_1./g)
     mv ${FullFileName} "${FullFileNameNew}"
     rm -f ${FullFileName}
@@ -1546,9 +1551,9 @@ Func_wLogExport_Outbound()
        #iFullLogName=$(echo "${iFullLogName}" |sed -e 's/mm/'${sed_mnth}'/g' -e 's/MM/'${sed_mnth}'/g')
        #iFullLogName=$(echo "${iFullLogName}" |sed -e 's/dd/'${sed_day}'/g' -e 's/DD/'${sed_day}'/g')
        iFullLogName=$(echo "${iFullLogName}" |sed -e 's/_[Xx][Xx]\./'.'/g')
-   
+
        iLogPathName=$(dirname "${iFullLogName}" )"/"
-    
+
        ###### Check Path Already Exists #######  -- add for fix bug 20101221
        if ! test -d ${iLogPathName} ; then
          iecho "INF: Making directory: ${iLogPathName}"   | tee -a ${LOGFILE}
@@ -1569,14 +1574,14 @@ Func_wLogExport_Outbound()
       echo "${CURRDTTM} ${PROCESS_NAME} ==> ${iBYTE} bytes Unloaded ${iROW} Records" > ${iFullLogName}
 
       # Add new log fiel to Table
-      #. ${ConfigPathVC}/VC_DB_CONFIG.conf 
+      #. ${ConfigPathVC}/VC_DB_CONFIG.conf
 
       ##### Get Configuration for MySQL
       . ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
 
       #echo ${SQL_EXEC_CTLFW_LOG_REGISTER_EXTRACT}
-      . ${MasterBteq} -md "mysql_command" -cm "${SQL_EXEC_CTLFW_LOG_REGISTER_EXTRACT}" -lf "${OutboundLogPath}/Export_${TABLE_NAME}.log"  
- 
+      . ${MasterBteq} -md "mysql_command" -cm "${SQL_EXEC_CTLFW_LOG_REGISTER_EXTRACT}" -lf "${OutboundLogPath}/Export_${TABLE_NAME}.log"
+
       iecho "+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++" | tee -a ${LOGFILE}
       iecho "INF: See Export Log File (${iFullLogName})" | tee -a ${LOGFILE}
    fi
@@ -1596,7 +1601,7 @@ Func_Check_Outbound_Expire()
     #                                                                  FROM ${CTLVRDB}.CTLFW_SYSTEM_FILE_OWNER
     #                                                                  WHERE PROCESS_NAME='${PROCESS_NAME}';" -ef "${FileTemp}" -lf "${TempDBLog}"
 
-    # G-Able by Suebsakul.A 2020-08-30 
+    # G-Able by Suebsakul.A 2020-08-30
     # Load variable for dynamic sql
     #. ${ConfigPathVC}/VC_DB_CONFIG.conf
 
@@ -1616,7 +1621,7 @@ Func_Check_Outbound_Expire()
       exit 1
     fi
 
-    # G-Able by Suebsakul.A 2020-08-30 
+    # G-Able by Suebsakul.A 2020-08-30
     # Func_Debug_Step "1" "${1}"
     # Func_Debug_Step "FileTemp" "${FileTemp}"
     # cat ${FileTemp}
@@ -1680,7 +1685,7 @@ FullFileName="${GPG_FILE_NAME} ${CTRL_FILE_NAME}"
   ##### Get Configuration for MySQL
   . ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
 # delete file original in system file extract
-  . ${MasterBteq} -md "mysql_command" -cm "${SQL_DELETE_CTLFW_SYSTEM_FILE_EXTRACT}" -lf "${OutboundLogPath}/Export_${TABLE_NAME}.log"  
+  . ${MasterBteq} -md "mysql_command" -cm "${SQL_DELETE_CTLFW_SYSTEM_FILE_EXTRACT}" -lf "${OutboundLogPath}/Export_${TABLE_NAME}.log"
 
 # insert file gpg to ctlfw system file extract
   CMDFILE="${OutboundLogPath}/${PROCESS_NAME}_Register_Export_File_gpg.temp"
@@ -1711,25 +1716,156 @@ FullFileName="${GPG_FILE_NAME} ${CTRL_FILE_NAME}"
        iLogName=$(echo "$(basename ${LogName%.*})")
        iFullLogName=${LogName}
        iecho "       ${fileseq}. ${LogName}" | tee -a ${LOGFILE}
-   
+
        ##### Get Configuration for MySQL
        . ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
-   
+
        echo ${SQL_EXEC_UPD_LOG_CTLFW_REGISTER_EXTRACT} >>  ${CMDFILE}
-   
+
        let fileseq=${fileseq}+1
    done
 
    . ${MasterBteq} -db "${DB}" -md "runfile" -rf "${CMDFILE}" -lf "${OutboundLogPath}/Export_${TABLE_NAME}.log"
-   
+
    RETURN_CODE=$?
-   
+
    if [ ${RETURN_CODE} -eq 0 ]
    then
         iecho "INF: Register Extract File (${TABLE_NAME}) Successful.                            " | tee -a ${LOGFILE}
         rm -f ${FileTemp}
    else
         iecho "ERR: Register Extract File (${TABLE_NAME}) Failed.                                " | tee -a ${LOGFILE}
+        iecho "INF: See Log File (${OutboundLogPath}/Export_${TABLE_NAME}.log)" | tee -a ${LOGFILE}
+        iecho "+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++\n" | tee -a ${LOGFILE}
+        Func_ErrorExit 3007
+   fi
+}
+
+#********************************************************************************
+# Function Name        : Func_Split_ByColumns
+# Function Description : Split File Ountbound.
+# Parameter            : No
+#********************************************************************************
+Func_Split_ByColumns()
+{
+    #define delimeter
+    DELIMETER="\|"
+
+    #Check File: ${FullFileName}
+    if ! [ -f ${FullFileName} ]
+    then
+        iecho "ERR: Not found Export file (${FullFileName}) !!" | tee -a ${LOGFILE}
+        exit 1
+    fi
+
+    FullName=$(basename -- "$FullFileName")
+    Extension="${FullName##*.}"
+    FName="${FullName%%.*}"
+    PathName="${FullFileName%/*}"
+    FILE_PREFIX="${PathName}/${FName}_split_"
+    FILE_SUFFIX=".split"
+    FullOriginalFileName=$FullFileName
+
+    #Check File: ${ArraySplitByColumns}
+    if [ -z "${ArraySplitByColumns}" ]
+    then
+        iecho "ERR: Not found Variable Split by Columns (${ArraySplitByColumns}) on table: CTLFW_SYSTEM_FILE->ARR_SPI_BY_COLS :  !!" | tee -a ${LOGFILE}
+        exit 1
+    else
+        SPLIT_VALUE=${ArraySplitByColumns}
+    fi
+
+    if [ -z "${FILE_PREFIX}" ]
+    then
+        iecho "ERR: Not found Variable prefix file (${FILE_PREFIX}) !!" | tee -a ${LOGFILE}
+        exit 1
+    fi
+
+    if [ -z "${FILE_SUFFIX}" ]
+    then
+        iecho "ERR: Not found Variable suffix file (${FILE_SUFFIX}) !!" | tee -a ${LOGFILE}
+        exit 1
+    fi
+
+    #delete file prefix's split
+    iecho "INF: Delete temp Split File (${FILE_PREFIX}*.split)                                         " | tee -a ${LOGFILE}
+    rm -f "${FILE_PREFIX}*.split"
+
+    HEADER_VALUE=`head -1 ${FullFileName}`
+
+    iecho "INF: File Data Header: ${HEADER_VALUE})                                                 " | tee -a ${LOGFILE}
+    iecho "INF: Split File by Columns : ${SPLIT_VALUE})                                            " | tee -a ${LOGFILE}
+
+    awk_conf=""
+    for isplit_col in ${SPLIT_VALUE//${DELIMETER}/ }
+    do
+        position=1
+
+        for list_header in ${HEADER_VALUE//${DELIMETER}/ }
+        do
+            # compare columns and get position of columns
+            flag=0
+            if [ "${isplit_col}" == "${list_header}" ]; then
+                # echo "[$position] $list_header"
+                awk_conf="${awk_conf},$position"
+                flag=1
+                break
+            fi
+            ((position=position+1))
+        done
+
+        if [ $flag -eq 0 ]; then
+            iecho "ERR: Not found columns: ${isplit_col} for split on Output files !!" | tee -a ${LOGFILE}
+            exit 1
+        fi
+
+    done
+
+    # replace option awk command
+    awk_conf=$(echo "\$${awk_conf:1}" | sed "s/,/ \"_\" \$/g")
+
+    # echo "awk_conf : $awk_conf"
+
+    # awk -F'|' 'NR>1 {print > ("split_" $4 "_" $5 "_" $6 "_after.txt")}' ${FullFileName}
+    aws_str=$(echo "awk -F'|' 'NR>1 {print > (\"${FILE_PREFIX}\" ${awk_conf} \"${FILE_SUFFIX}\")}' ${FullFileName}")
+
+    # execute command
+    # echo "Command execute: ${aws_str}"
+    iecho "INF: Command split execute: ${aws_str}                                              " | tee -a ${LOGFILE}
+    eval ${aws_str}
+
+    RETURN_CODE=$?
+
+    # Add header to split file
+    # list_files="${FILE_PREFIX}*${FILE_SUFFIX}"
+    icount=1
+    total_data=0
+    for file in ${FILE_PREFIX}*${FILE_SUFFIX}
+    do
+        sed -i "1s/^/${HEADER_VALUE}\n/" $file
+
+        #rename external .split to actual
+        newfilename=$(echo $file | sed -e "s/.split$/.${Extension}/g" -e 's/\_split\_/_/g')
+        mv $file $newfilename
+
+        iecho "INF: Add Header to Split File ${icount}. ${newfilename}                                " | tee -a ${LOGFILE}
+
+        line_no=$(wc -l $newfilename | nawk '{print $1}')
+        ((total_data=total_data+line_no))
+        ((icount=icount+1))
+    done
+
+    iecho "+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++" | tee -a ${LOGFILE}
+    iecho "SUMMARY    "                                                                 | tee -a ${LOGFILE}
+    iecho "Total Rows After Split OutBound     : ${total_data}"                         | tee -a ${LOGFILE}
+    iecho "+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++" | tee -a ${LOGFILE}
+
+   if [ ${RETURN_CODE} -eq 0 ]
+   then
+        iecho "INF: Register Split File (${TABLE_NAME}) Successful.                            " | tee -a ${LOGFILE}
+        rm -f ${FullOriginalFileName}
+   else
+        iecho "ERR: Register Split File (${TABLE_NAME}) Failed.                                " | tee -a ${LOGFILE}
         iecho "INF: See Log File (${OutboundLogPath}/Export_${TABLE_NAME}.log)" | tee -a ${LOGFILE}
         iecho "+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++\n" | tee -a ${LOGFILE}
         Func_ErrorExit 3007
@@ -1798,10 +1934,10 @@ CMPVRDB=`Func_Get_Database_Name "cmpse" "VIEWDB"`  #View Read Campaign.
 # G-Able Debug
 # Start
 
-if [ ! $DEBUG_STEP ] || [ $DEBUG_STEP -eq 2 ]; then    
+if [ ! $DEBUG_STEP ] || [ $DEBUG_STEP -eq 2 ]; then
     OLPDB="DTDVTA_A_PDUVROLP_A"
     IMGVRDB="DTDVTA_A_PDIVREDW_A"
-    MN_TGTVDB="DTDVTA_A_PDUVRMN_A"  
+    MN_TGTVDB="DTDVTA_A_PDUVRMN_A"
     OPSVRDB="DTDVTA_MN_A_PDUVROPS_A"
     ODSVRDB="DTDVTB_A_PDOVREDW_A"
     CMPVRDB="DTDVTA_A_PDUVRCMP_A"
@@ -1826,7 +1962,7 @@ Prcss_Type=`echo ${PROCESS_NAME} | awk '{print substr($0,length($0),1)}' | tr '[
 if [ "${Prcss_Type}" == "M" ]
 then
     Func_Set_BusinessDate_Month
-    
+
     # Return START_OF_MONTH END_OF_MONTH
 fi
 
@@ -1890,7 +2026,7 @@ echo ${MasterBteq}
 
 # . ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "SELECT TRANSFORM_TYPE AS '' FROM ${CTLVWDB}.CTLFW_PROCESS WHERE PROCESS_NAME ='${PROCESS_NAME}';"  -ef "${FileTemp}" -lf "${OutboundLogPath}/Export_${TABLE_NAME}.log"
 
-# G-Able by Suebsakul.A 2020-08-30 
+# G-Able by Suebsakul.A 2020-08-30
 # Load variable for dynamic sql
 #. ${ConfigPathVC}/VC_DB_CONFIG.conf
 
@@ -1934,9 +2070,9 @@ then
     Func_Loading_Display_Summary
   #:- Call Write Log Export File -:#
     Func_wLogExport_Outbound
-  # Call Function Split File 
+  # Call Function Split File
     Func_SplitOutbound
-  # Call Function Replicate Export File to other Path 
+  # Call Function Replicate Export File to other Path
   #G-ABLE TEAM COMMEND NOT CP FILE TO PATH EXPORT
     # Func_Replicate_Exp_File
 # If transform type equal 15 is Export then send SMS (only DTAC user)
@@ -1946,7 +2082,7 @@ then
     Func_Load_Outbound
     Func_Loading_Display_Summary
     Func_wLogExport_Outbound
-    # Sending SMS 
+    # Sending SMS
     ksh ${ScriptPath}/Master_Send_SMS.sh "${FullFileName}" "${LOGFILE}"
     if [ $? -ne 0 ]
     then
@@ -1993,6 +2129,15 @@ then
     Func_wLogExport_Outbound
     # Call Function gpg File #
     Func_gpg_File
+
+elif [ ${TRF_TYPE} -eq 20 ]
+then
+    # Call Function Export File #
+    Func_Load_Outbound
+    Func_Loading_Display_Summary
+
+    # Call Write Log Export File #
+    Func_wLogExport_Outbound
 
 else
 ### Else Only Export File ###
