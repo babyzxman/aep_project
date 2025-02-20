@@ -2139,6 +2139,9 @@ then
     # Call Write Log Export File #
     Func_wLogExport_Outbound
 
+    # Call Function Split File by Columns#
+    Func_Split_ByColumns
+
 else
 ### Else Only Export File ###
  #:- Call Function Export File -:#
