@@ -3,6 +3,7 @@ CREATE TABLE EDMRPT.DG_AGG_MAU_D
     DT date NOT NULL,
     START_DT date NOT NULL,
     END_DT date NOT NULL,
+    TDS_SPECIAL_CHANNEL varchar(50) NOT NULL,
     PROD_TYP_NM varchar(50) NOT NULL,
     PROD_CTGRY varchar(50) NOT NULL,
     SRC        varchar(50) NOT NULL,

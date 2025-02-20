@@ -36,6 +36,7 @@ INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
     DT,
     START_DT,
     END_DT,
+	TDS_SPECIAL_CHANNEL,
     CHNL_NM,
     PROD_CTGRY,
     PROD_TYP_NM,
@@ -69,6 +70,7 @@ SELECT
 	 DT
 	,START_DT
 	,END_DT
+	,'Digital' as TDS_SPECIAL_CHANNEL
 	,CHNL_NM
 	,CASE
 		when PROD_TYP_NM = 'True Online'  then PROD_TYP_NM
@@ -358,4 +360,4 @@ GROUP BY
 	,SRC
 ) dash
 GROUP BY
-	 1,2,3,4,5,6,7;
+	 1,2,3,5,6,7,8;
