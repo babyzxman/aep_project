@@ -26,16 +26,11 @@
 ##### Get Configuration file #####
 . ${TDENV}/EDW/CONF/TD/Global_Configuration.inc
 
-
-
 # Support connect vertica mutiple end-point
 # VSQL_PATH="vsql"
-VSQL_PATH="N/A"
+#VSQL_PATH="N/A"
 #VSQL_PATH_AEP="vsql -h rs-aep-edw-201"
 #VSQL_PATH_VC="vsql -h rs-aep-edw-202"
-VSQL_PATH_AEP="/opt/vertica/bin/vsql -U aepuser -k vertica -K rs-aep-edw-201 -h rs-aep-edw-201"
-VSQL_PATH_VC="/opt/vertica/bin/vsql -U aepuser -k vertica -K rs-aep-edw-201 -h rs-aep-edw-202"
-
 
 ExecMode=""
 Cmdline=""
@@ -379,7 +374,7 @@ fi
 # Mutiple connect VC
 # Seubsakul.a
 if [ -z "${VSQL_PATH_AEP}" ]; then
-  echo "ERR: Not found parameter connect vertica aep."
+  echo "ERR: Not found parameter VSQL_PATH_AEP connect vertica aep."
   return 9
 fi
 
@@ -387,7 +382,7 @@ fi
 # Mutiple connect VC
 # Seubsakul.a
 if [ -z "${VSQL_PATH_VC}" ]; then
-  echo "ERR: Not found parameter connect vertica vc."
+  echo "ERR: Not found parameter VSQL_PATH_VC connect vertica vc."
   return 9
 fi
 
