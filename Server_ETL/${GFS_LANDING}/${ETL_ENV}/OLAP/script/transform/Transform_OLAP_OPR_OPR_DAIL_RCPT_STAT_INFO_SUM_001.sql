@@ -24,6 +24,7 @@
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Ploykwan.N          03-11-2020      Initial Version
+#
 ########################################################################
 ***********************************************************************/
 
@@ -32,6 +33,8 @@
   REPORT SUMMARY
 --------------------------------------------
 */
+--TRUNCATE TABLE READY TO TARGET
+TRUNCATE TABLE ${DB_STAGE}.${RTG_TABLE_NAME};
 
 INSERT INTO  ${DB_STAGE}.${RTG_TABLE_NAME}  -- ${TGTVWDB}.DAIL_RCPT_STAT_INFO_SUM
 (
