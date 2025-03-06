@@ -152,7 +152,7 @@ and   adt.execution_id = logt.execution_id
 and   adt.merge_file = logt.filename
 and   logt.job_status = 'Success'
 and   logt.jobname in ('VERTICA_MOVEMENT')
-where adt.data_type = 'dms_sim_inventory'
+where adt.data_type in ('dms_sim_inventory','ptro_contact_trans_log','ptro_response_trans_log')
 and adt.job_status = 'Success'
 and adt.data_date = DATE'${DATE_DATE}'
 and time(adt.process_end_date) BETWEEN time('00:00:00')+ INTERVAL HOUR(timestamp(current_timestamp) - INTERVAL 1 hour) hour
@@ -260,7 +260,7 @@ echo ${htmlfile}
 
 #mutt -e "my_hdr Content-Type: text/html" -s "${mailsubj}" BIOperationSupportTeam@dtac.co.th TechMDTACAEP@TechMahindra.com dtn.aep@g-able.com -c AphichartP@dtac.co.th bussakorn.wanthatham@dtac.co.th wittaya.settawat@dtac.co.th BIDevelopmentUnit@dtac.co.th BISolution&ServiceUnit@dtac.co.th -b nathawoot.k@ppbk-it.com < ${htmlfile} #
 
-mutt -e "my_hdr Content-Type: text/html" -s "${mailsubj}" "TechMDTACAEP@TechMahindra.com; BIOperationSupportTeam@dtac.co.th" -c "nathawoot.k@ppbk-it.com" < ${htmlfile}
+mutt -e "my_hdr Content-Type: text/html" -s "${mailsubj}" "TrueAM.AEPL2@TCS.com; Mercury.AMDataplatform@TCS.com; BIOperationSupportTeam@dtac.co.th" -c "nathawoot.k@ppbk-it.com" < ${htmlfile}
 
 
 #mutt -e "my_hdr Content-Type: text/html" -s "${mailsubj}" "nathawoot.k@ppbk-it.com" -c "" -b "nathawoot.k@ppbk-it.com" < ${htmlfile}
