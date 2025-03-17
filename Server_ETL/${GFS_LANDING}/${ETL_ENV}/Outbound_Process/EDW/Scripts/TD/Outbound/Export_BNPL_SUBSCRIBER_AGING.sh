@@ -150,9 +150,9 @@ fi
 # ======================================================== #
 # Send mail                                                #
 # ======================================================== #
-mail_to="wiruhn.kupruchiwong@dtac.co.th; nittcha@dtac.co.th; worachatr.Chavalitporn@dtac.co.th; phuttact@dtac.co.th"
-mail_subj="UOB – Subscriber Aging Report as of ${BUSINESSDATE}"
-mutt -s "${mail_subj}" "${mail_to}" -a ${Output_file} -b "wison.thongmun@dtac.co.th; vdsunisa@dtac.co.th" <  /dev/null
+mail_to="Naruemoa@truecorp.co.th; nittcha@dtac.co.th; phuttact@dtac.co.th"
+mail_subj="UOB - Subscriber Aging Report as of ${BUSINESSDATE}"
+mutt -s "${mail_subj}" "${mail_to}" -a ${Output_file}  <  /dev/null
 
 RETURN_CODE=$?
 iecho  "+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++" | tee -a ${LOGFILE}
