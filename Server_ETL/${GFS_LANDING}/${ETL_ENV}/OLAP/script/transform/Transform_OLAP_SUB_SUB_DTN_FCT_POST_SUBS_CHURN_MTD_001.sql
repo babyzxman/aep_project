@@ -426,8 +426,8 @@ SELECT TO_CHAR(NOW(),'YYYYMMDD')::INTEGER AS SNAP_TM_KEY_DAY
          END )
   ELSE ( CASE
            WHEN TRIM(SSP.SWON_ANLS_GRP_NM) = 'SALE' THEN 'Normal'
-           WHEN TRIM(SSP.SWON_ANLS_GRP_NM) = 'Port in switch on' THEN 'Port-in'
-           WHEN TRIM(SSP.SWON_ANLS_GRP_NM) = 'Prepaid to Postpaid' THEN 'PP2PO'
+           WHEN TRIM(SSP.SWON_ANLS_NM) = 'Port in switch on' THEN 'Port-in'
+           WHEN TRIM(SSP.SWON_RSN_TYPE_NM) = 'Prepaid to Postpaid' THEN 'PP2PO'
            ELSE 'Existing'
          END )
   END AS ACTVN_TYP
