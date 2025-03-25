@@ -265,6 +265,7 @@ SELECT
     ,process_name
     ,dw_last_update_time
     ,day_id
+    ,affiliate_flag
 FROM DTPVTC.SUB_D_PROFILE_SUBSCRIPTION_DAILY
 WHERE DAY_ID = '${DATE_DATE}'
 );
