@@ -647,6 +647,8 @@ Get_Requir_Data()
     BUSINESSDATE=`awk -F',' '{print $9}' ${FileTempA}`
 
     ArraySplitByColumns=`awk -F',' '{print $11}' ${FileTempA}`
+    CTLFileName=`awk -F',' '{print $12}' ${FileTempA}`
+
 
     BUSINESSDATE=${BUSINESS_DATE:-${BUSINESSDATE}}
 
@@ -1851,6 +1853,18 @@ Func_Split_ByColumns()
         iecho "INF: Add Header to Split File ${icount}. ${newfilename}                                " | tee -a ${LOGFILE}
 
         line_no=$(wc -l $newfilename | nawk '{print $1}')
+
+        #generate ctl file if columns CTLFILESUFFIX not blank or NULL
+        if [ ! -z "${CTLFileName}" ]
+        then
+
+            FullName=$(basename -- "$newfilename")
+
+            newfilename_ctl=$(echo ${newfilename}${CTLFileName})
+            echo "${FullName}|${line_no}" > $newfilename_ctl
+            iecho "INF: Write CTL File ${newfilename_ctl}                                " | tee -a ${LOGFILE}
+        fi
+
         ((total_data=total_data+line_no))
         ((icount=icount+1))
     done
