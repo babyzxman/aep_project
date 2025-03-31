@@ -1,0 +1,171 @@
+/*#######################################################################
+#  Script          :  Transform_OLAP_VCDMSL_SL_DIM_SCAB_DAILY_001.sql
+#  Project         :  DTAC - VCDM
+#  Process name    :  VCDMSL_SL_DIM_SCAB_DAILY
+#  Developer       :  Pavich S.
+#  --------------------------------------------------------------------
+#  Purpose         :  SQL Script to load T3
+#  Target Table    :  SL_DIM_SCAB
+#  ---------------------------------------------------------------------
+#  Change History:
+#  Changed By       Date               Descriptions
+#  ---------------------------------------------------------------------
+#  Pavich S.    2025-03-19         Create Version 1.0
+#  ---------------------------------------------------------------------
+########################################################################*/
+
+--1.DROP TABLE IF EXISTS EDMTMP.SL_DIM_SCAB
+DROP TABLE IF EXISTS EDMTMP.SL_DIM_SCAB;
+
+--2.CREATE TABLE EDMTMP.SL_DIM_SCAB
+CREATE TABLE EDMTMP.SL_DIM_SCAB (
+    SCAB_AREA VARCHAR(100)
+    ,TEAM_CODE VARCHAR(100)
+    ,SCAB_CODE NUMERIC(38,0)
+    ,SCAB_AREANAME VARCHAR(150)
+    ,SCAB_NAME VARCHAR(100)
+    ,SUB_SCAB_NAME VARCHAR(150)
+    ,SCAB_KEY VARCHAR(150)
+    ,SCAB_CCAATT NUMERIC(38,0)
+    ,PROVINCE VARCHAR(100)
+    ,DISTRICT_NAME VARCHAR(100)
+    ,SUBDISTRICT_NAME VARCHAR(100)
+    ,TACODE VARCHAR(100)
+    ,OM_REGION_NEW VARCHAR(100)
+    ,OM_ZONE_NEW VARCHAR(100)
+    ,OM_AREA_NEW VARCHAR(100)
+    ,AGN VARCHAR(100)
+    ,AGN_NAMING VARCHAR(100)
+    ,AN VARCHAR(100)
+    ,AN_NAMING VARCHAR(100)
+    ,POPULATION NUMERIC(38,0)
+    ,HOUSEHOLD NUMERIC(38,0)
+    ,HOUSE_BLOCK NUMERIC(38,0)
+    ,GRADE VARCHAR(30)
+    ,GRADE_COMBINE VARCHAR(30)
+    ,GRADE_TYPE VARCHAR(30)
+    ,TDS_REGION VARCHAR(50)
+    ,TDS_PROVINCE VARCHAR(150)
+    ,TDS_GMD VARCHAR(50)
+    ,TOTAL_PORT NUMERIC(38,0)
+    ,TOTAL_USE NUMERIC(38,0)
+    ,TOTAL_AVAILABLE NUMERIC(38,0)
+    ,NEW_TEAM VARCHAR(50)
+    ,CENTROID_LATITUDE NUMERIC(10,6)
+    ,CENTROID_LONGITUDE NUMERIC(10,6)
+    ,TDS_SGMD VARCHAR(150)
+    ,TDS_RGM_CODE VARCHAR(50)
+    ,PPN_TM TIMESTAMP
+    ,UPD_TM TIMESTAMP
+    ,VC_LOAD_DT TIMESTAMP
+    ,VC_DATA_DT INT
+    ,SOURCE VARCHAR(10)
+)  PARTITION BY (SL_DIM_SCAB.VC_DATA_DT);
+
+--3.insert TABLE EDMTMP.SL_DIM_SCAB as select from EDWOACS.TRU_DIM_SCAB
+INSERT INTO EDMTMP.SL_DIM_SCAB (
+    SCAB_AREA
+    ,TEAM_CODE
+    ,SCAB_CODE
+    ,SCAB_AREANAME
+    ,SCAB_NAME
+    ,SUB_SCAB_NAME
+    ,SCAB_KEY
+    ,SCAB_CCAATT
+    ,PROVINCE
+    ,DISTRICT_NAME
+    ,SUBDISTRICT_NAME
+    ,TACODE
+    ,OM_REGION_NEW
+    ,OM_ZONE_NEW
+    ,OM_AREA_NEW
+    ,AGN
+    ,AGN_NAMING
+    ,AN
+    ,AN_NAMING
+    ,POPULATION
+    ,HOUSEHOLD
+    ,HOUSE_BLOCK
+    ,GRADE
+    ,GRADE_COMBINE
+    ,GRADE_TYPE
+    ,TDS_REGION
+    ,TDS_PROVINCE
+    ,TDS_GMD
+    ,TOTAL_PORT
+    ,TOTAL_USE
+    ,TOTAL_AVAILABLE
+    ,NEW_TEAM
+    ,CENTROID_LATITUDE
+    ,CENTROID_LONGITUDE
+    ,TDS_SGMD
+    ,TDS_RGM_CODE
+    ,PPN_TM
+    ,UPD_TM
+    ,VC_LOAD_DT
+    ,VC_DATA_DT
+    ,SOURCE
+)
+SELECT
+    SCAB_AREA
+    ,TEAM_CODE
+    ,SCAB_CODE
+    ,SCAB_AREANAME
+    ,SCAB_NAME
+    ,SUB_SCAB_NAME
+    ,SCAB_KEY
+    ,SCAB_CCAATT
+    ,PROVINCE
+    ,DISTRICT_NAME
+    ,SUBDISTRICT_NAME
+    ,TACODE
+    ,OM_REGION_NEW
+    ,OM_ZONE_NEW
+    ,OM_AREA_NEW
+    ,AGN
+    ,AGN_NAMING
+    ,AN
+    ,AN_NAMING
+    ,POPULATION
+    ,HOUSEHOLD
+    ,HOUSE_BLOCK
+    ,GRADE
+    ,GRADE_COMBINE
+    ,GRADE_TYPE
+    ,TDS_REGION
+    ,TDS_PROVINCE
+    ,TDS_GMD
+    ,TOTAL_PORT
+    ,TOTAL_USE
+    ,TOTAL_AVAILABLE
+    ,NEW_TEAM
+    ,CENTROID_LATITUDE
+    ,CENTROID_LONGITUDE
+    ,TDS_SGMD
+    ,TDS_RGM_CODE
+    ,PPN_TM
+    ,UPD_TM
+    ,CURRENT_TIMESTAMP AS VC_LOAD_DT
+    ,CAST(TO_CHAR(VC_PAR_KEY, 'YYYYMMDD') AS INT) AS VC_DATA_DT
+    ,'TRUE' AS SOURCE
+FROM EDWOACS.TRU_DIM_SCAB
+
+BEGIN;
+
+TRUNCATE TABLE EDMACS.SL_DIM_SCAB;
+
+--4.swap partitions (EDMTMP.table_name , min-range-partitions, max-range-partitions, EDMACS.table_name)
+SELECT SWAP_PARTITIONS_BETWEEN_TABLES(
+'EDMTMP.SL_DIM_SCAB'
+,CAST(TO_CHAR(TO_DATE('${DATE_DATE}', 'YYYY-MM-DD'), 'YYYYMMDD') AS INT)
+,CAST(TO_CHAR(TO_DATE('${DATE_DATE}', 'YYYY-MM-DD'), 'YYYYMMDD') AS INT)
+,'EDMACS.SL_DIM_SCAB'
+);
+
+COMMIT;
+
+--5.DROP TABLE IF EXISTS EDMTMP.SL_DIM_SCAB
+DROP TABLE IF EXISTS EDMTMP.SL_DIM_SCAB;
+
+--6.truncate EDWOACS.TRU_DIM_SCAB
+--TRUNCATE TABLE EDWOACS.TRU_DIM_SCAB;

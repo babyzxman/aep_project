@@ -1,0 +1,96 @@
+/*#######################################################################
+#  Script          :  Transform_OLAP_VCDMSL_SL_DIM_TDS_CHANNEL_DAILY_001.sql
+#  Project         :  DTAC - VCDM
+#  Process name    :  VCDMSL_SL_DIM_TDS_CHANNEL_DAILY
+#  Developer       :  Pavich S.
+#  --------------------------------------------------------------------
+#  Purpose         :  SQL Script to load T3
+#  Target Table    :  SL_DIM_TDS_CHANNEL
+#  ---------------------------------------------------------------------
+#  Change History:
+#  Changed By       Date               Descriptions
+#  ---------------------------------------------------------------------
+#  Pavich S.    2025-03-19         Create Version 1.0
+#  ---------------------------------------------------------------------
+########################################################################*/
+
+--1.DROP TABLE IF EXISTS EDMTMP.SL_DIM_TDS_CHANNEL
+DROP TABLE IF EXISTS EDMTMP.SL_DIM_TDS_CHANNEL;
+
+--2.CREATE TABLE EDMTMP.SL_DIM_TDS_CHANNEL
+CREATE TABLE EDMTMP.SL_DIM_TDS_CHANNEL (
+    TDS_SUB_CHANNEL_CODE VARCHAR(20)
+    ,TDS_SUB_CHANNEL VARCHAR(100)
+    ,TDS_SUB_CHANNEL_SEQ NUMERIC(38,0)
+    ,TDS_CHANNEL_CODE VARCHAR(20)
+    ,TDS_CHANNEL VARCHAR(100)
+    ,TDS_CHANNEL_SEQ NUMERIC(38,0)
+    ,CHANNEL_CODE VARCHAR(20)
+    ,CHANNEL VARCHAR(100)
+    ,CHANNEL_GROUP_CODE VARCHAR(20)
+    ,CHANNEL_GROUP VARCHAR(100)
+    ,CHANNEL_SEQ NUMERIC(38,0)
+    ,CHANNEL_GROUP_SEQ NUMERIC(38,0)
+    ,BASENAME VARCHAR(256)
+    ,VC_LOAD_DT TIMESTAMP
+    ,VC_DATA_DT INT
+    ,SOURCE VARCHAR(10)
+)  PARTITION BY (SL_DIM_TDS_CHANNEL.VC_DATA_DT);
+
+--3.insert TABLE EDMTMP.SL_DIM_TDS_CHANNEL as select from EDWOACS.TRU_DIM_TDS_CHANNEL
+INSERT INTO EDMTMP.SL_DIM_TDS_CHANNEL (
+    TDS_SUB_CHANNEL_CODE
+    ,TDS_SUB_CHANNEL
+    ,TDS_SUB_CHANNEL_SEQ
+    ,TDS_CHANNEL_CODE
+    ,TDS_CHANNEL
+    ,TDS_CHANNEL_SEQ
+    ,CHANNEL_CODE
+    ,CHANNEL
+    ,CHANNEL_GROUP_CODE
+    ,CHANNEL_GROUP
+    ,CHANNEL_SEQ
+    ,CHANNEL_GROUP_SEQ
+    ,BASENAME
+    ,VC_LOAD_DT
+    ,VC_DATA_DT
+    ,SOURCE
+)
+SELECT
+    TDS_SUB_CHANNEL_CODE
+    ,TDS_SUB_CHANNEL
+    ,TDS_SUB_CHANNEL_SEQ
+    ,TDS_CHANNEL_CODE
+    ,TDS_CHANNEL
+    ,TDS_CHANNEL_SEQ
+    ,CHANNEL_CODE
+    ,CHANNEL
+    ,CHANNEL_GROUP_CODE
+    ,CHANNEL_GROUP
+    ,CHANNEL_SEQ
+    ,CHANNEL_GROUP_SEQ
+    ,BASENAME
+    ,CURRENT_TIMESTAMP AS VC_LOAD_DT
+    ,CAST(TO_CHAR(VC_PAR_KEY, 'YYYYMMDD') AS INT) AS VC_DATA_DT
+    ,'TRUE' AS SOURCE
+FROM EDWOACS.TRU_DIM_TDS_CHANNEL
+
+BEGIN;
+
+TRUNCATE TABLE EDMACS.SL_DIM_TDS_CHANNEL;
+
+--4.swap partitions (EDMTMP.table_name , min-range-partitions, max-range-partitions, EDMACS.table_name)
+SELECT SWAP_PARTITIONS_BETWEEN_TABLES(
+'EDMTMP.SL_DIM_TDS_CHANNEL'
+,CAST(TO_CHAR(TO_DATE('${DATE_DATE}', 'YYYY-MM-DD'), 'YYYYMMDD') AS INT)
+,CAST(TO_CHAR(TO_DATE('${DATE_DATE}', 'YYYY-MM-DD'), 'YYYYMMDD') AS INT)
+,'EDMACS.SL_DIM_TDS_CHANNEL'
+);
+
+COMMIT;
+
+--5.DROP TABLE IF EXISTS EDMTMP.SL_DIM_TDS_CHANNEL
+DROP TABLE IF EXISTS EDMTMP.SL_DIM_TDS_CHANNEL;
+
+--6.truncate EDWOACS.TRU_DIM_TDS_CHANNEL
+--TRUNCATE TABLE EDWOACS.TRU_DIM_TDS_CHANNEL;
