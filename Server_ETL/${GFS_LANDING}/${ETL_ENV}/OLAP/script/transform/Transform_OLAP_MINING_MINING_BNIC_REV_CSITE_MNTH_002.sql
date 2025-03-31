@@ -19,6 +19,7 @@
 #  Version   Changed By              Date                    Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Naruebej H.           2024-07-16        Initial Version
+#  2.0       Naruebej H.           2025-02-16        Add SUBR_LEVEL,MULTI_SUBR_FLG columnfor support single grid
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
@@ -174,7 +175,8 @@ LEFT JOIN ${DB_AGG}.DIM_SWTCH_ON_RSN AS MSSR
   ON SUB_D.SWTCH_ON_RSN_CD = MSSR.SWTCH_ON_RSN_CD
 WHERE 1=1
 AND  SUB_D.SBSCRPN_STAT_CD IN ('A' , 'S')  
-and Day_id = '${DATE_DATE}'::DATE
+--and Day_id = '${DATE_DATE}'::DATE
+and Day_id = '2025-02-01'::date
 ;
 
 --**************************************************************************************--
@@ -440,4 +442,5 @@ select current_timestamp(0);
 
 DROP TABLE IF EXISTS ${DB_STAGE}.MINING_BNIC_USG_MNTH_PRFL_INFO;
 --DROP TABLE IF EXISTS ${DB_STAGE}.MINING_BNIC_MNTH_PP_SUBR_REVN;
+
 

@@ -19,6 +19,7 @@
 #  Version   Changed By              Date                    Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Naruebej H.           2024-07-16        Initial Version
+#  2.0       Naruebej H.           2025-02-16        Add SBSCRPN_ID,ROOT_IND,SUBS_IND columnfor support single grid
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
@@ -142,4 +143,3 @@ where 1=1;
 select current_timestamp(0);
 
 DROP TABLE IF EXISTS ${DB_STAGE}.MINING_BNIC_REV_CSITE_MNTH;
-

@@ -19,6 +19,7 @@
 #  Version   Changed By              Date              Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Naruebej H.            2024-10-10         Initial Version
+#  2.0       Naruebej H.            2025-03-01         Add 3 column: ROOT_PROD_KEY, ROOT_IND and SUBS_IND
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
@@ -47,6 +48,8 @@ INSERT INTO ${DB_STAGE}.TMP_TRU_AGG_REV_SUBS_CELLSITE_MTH_0
  CUSTOMER_OWNER
 ,KEY_MTH
 ,PROD_KEY
+,ROOT_IND
+,SUBS_IND
 ,IMSI
 ,CELL_ID
 ,CELL_NM
@@ -80,6 +83,8 @@ SELECT
  'T' AS CUSTOMER_OWNER
 ,CDR.CALL_ST_TM_KEY_MTH AS KEY_MTH
 ,CDR.PROD_KEY
+,1
+,1
 ,CDR.IMSI
 ,CDR.FIRSTCGI AS CELL_ID
 ,CDR.CELL_NM
@@ -136,4 +141,3 @@ SELECT copy_table(
 );
 
 DROP TABLE IF EXISTS ${DB_STAGE}.TMP_TRU_AGG_REV_SUBS_CELLSITE_MTH_0;
-

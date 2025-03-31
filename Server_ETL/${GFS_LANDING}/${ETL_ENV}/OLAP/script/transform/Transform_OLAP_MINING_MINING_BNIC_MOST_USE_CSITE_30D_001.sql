@@ -19,7 +19,7 @@
 #  Version   Changed By              Date                    Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Naruebej H.           2024-07-16        Initial Version
-#  2.0       Naruebej H.           2025-02-16        Add SUBR_LEVEL,MULTI_SUBR_FLG column
+#  2.0       Naruebej H.           2025-02-16        Add SUBR_LEVEL,MULTI_SUBR_FLG column for support single grid
 #  ---------------------------------------------------------------------
 ########################################################################*/
 

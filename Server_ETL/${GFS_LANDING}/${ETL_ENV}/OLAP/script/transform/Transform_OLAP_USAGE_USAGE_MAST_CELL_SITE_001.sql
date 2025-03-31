@@ -18,6 +18,7 @@
 -- Change Date  Changed By             Change Description
 -- -----------  ---------------------  ---------------------------------------------------------------------------------
 -- 14-10-2022   Naruebej                Create Version 1.0
+-- 31/3/2025    Naruebej                Fix MAST_CELL_SITE64K issue
 --======================================================================================================================
 
 CREATE LOCAL TEMP TABLE TMP_MAST_CELL_SITE
@@ -65,17 +66,18 @@ ON COMMIT PRESERVE ROWS AS
 
 DROP TABLE IF EXISTS MAST_CELL_SITE_64K_TEMP;
 CREATE LOCAL TEMP TABLE MAST_CELL_SITE_64K_TEMP  ON COMMIT PRESERVE ROWS AS  
-select OPCO_LOCATION,
+select distinct OPCO_LOCATION,
 LOCATION_ID ,
 REFERENCE_CODE, 
 reference_code_site_old,
 RETAIN_DECOM,
 PAIR_ID ,
 CCAATT ,
-MAX(Export_date::DATE) AS Export_date
+(Export_date::DATE) AS Export_date
 from {DB_ODS}.MAST_CELL_SITE64K
-group by 1,2,3,4,5,6,7;
-
+where file_date = (select max(file_date) from {DB_ODS}.MAST_CELL_SITE64K)
+--group by 1,2,3,4,5,6,7
+;
 
 DROP TABLE IF EXISTS {DB_STAGE}.MAST_CELL_SITE_INTI;
 CREATE TABLE  {DB_STAGE}.MAST_CELL_SITE_INTI AS(
