@@ -19,6 +19,7 @@
 #  Version   Changed By              Date                    Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Naruebej H.           2024-12-09        Initial Version
+#  2.0       Naruebej H.            2025-03-01         Add 3 column: ROOT_SBSCRPN_ID, ROOT_IND and SUBS_IND
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
@@ -29,6 +30,9 @@ CREATE TABLE ${DB_STAGE}.VC2VCDM_DTN_BNIC_REV_CSITE_MNTH LIKE ${DB_AGG}_MN.BNIC_
 INSERT INTO ${DB_STAGE}.VC2VCDM_DTN_BNIC_REV_CSITE_MNTH
 (
  ROOT_SBSCRPN_ID,
+ SBSCRPN_ID,
+ ROOT_IND,
+ SUBS_IND,
  IMSI_NUM,
  ACCOUNT_TYPE,
  ACCT_CLASS_CD,
@@ -36,7 +40,7 @@ INSERT INTO ${DB_STAGE}.VC2VCDM_DTN_BNIC_REV_CSITE_MNTH
  SIM_SEGMENT_NM,
  CUSTOMER_GRP_NM,
  KEY_MNTH,
- FULL_MNTH_FLG,
+ --FULL_MNTH_FLG,
  CELL_SITE_ID,
  NTWK_SITE_ID,
  CELL_SITE_DESC,
@@ -82,6 +86,9 @@ INSERT INTO ${DB_STAGE}.VC2VCDM_DTN_BNIC_REV_CSITE_MNTH
  DW_LAST_UPDATE_TIME
 )
  SELECT BNIC_REV_CSITE_MNTH.ROOT_SBSCRPN_ID,
+        BNIC_REV_CSITE_MNTH.SBSCRPN_ID,
+        BNIC_REV_CSITE_MNTH.ROOT_IND,
+        BNIC_REV_CSITE_MNTH.SUBS_IND,
         BNIC_REV_CSITE_MNTH.IMSI_NUM,
         BNIC_REV_CSITE_MNTH.ACCOUNT_TYPE,
         BNIC_REV_CSITE_MNTH.ACCT_CLASS_CD,
@@ -89,7 +96,7 @@ INSERT INTO ${DB_STAGE}.VC2VCDM_DTN_BNIC_REV_CSITE_MNTH
         BNIC_REV_CSITE_MNTH.SIM_SEGMENT_NM,
         BNIC_REV_CSITE_MNTH.CUSTOMER_GRP_NM,
         BNIC_REV_CSITE_MNTH.KEY_MNTH,
-        BNIC_REV_CSITE_MNTH.FULL_MNTH_FLG,
+      --BNIC_REV_CSITE_MNTH.FULL_MNTH_FLG,
         BNIC_REV_CSITE_MNTH.CELL_SITE_ID,
         BNIC_REV_CSITE_MNTH.NTWK_SITE_ID,
         BNIC_REV_CSITE_MNTH.CELL_SITE_DESC,

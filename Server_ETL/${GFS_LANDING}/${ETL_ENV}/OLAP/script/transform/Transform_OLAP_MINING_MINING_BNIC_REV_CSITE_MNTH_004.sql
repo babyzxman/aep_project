@@ -19,6 +19,7 @@
 #  Version   Changed By              Date                    Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Naruebej H.           2024-07-16        Initial Version
+#  2.0       Naruebej H.           2025-02-16        Add SBSCRPN_ID,ROOT_IND,SUBS_IND columnfor support single grid
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
@@ -28,7 +29,9 @@ select current_timestamp(0);
 INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
 (
  ROOT_SBSCRPN_ID
---,CURR_SBSCRPN_ID 
+,SBSCRPN_ID 
+,ROOT_IND
+,SUBS_IND
 ,IMSI_NUM
 ,ACCOUNT_TYPE
 ,ACCT_CLASS_CD
@@ -36,7 +39,7 @@ INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
 ,SIM_SEGMENT_NM
 ,CUSTOMER_GRP_NM
 ,KEY_MNTH
-,FULL_MNTH_FLG
+--,FULL_MNTH_FLG
 ,CELL_SITE_ID
 ,NTWK_SITE_ID
 ,CELL_SITE_DESC
@@ -81,7 +84,9 @@ INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
 ,BUSINESS_DATE
 )
 SELECT ROOT_SBSCRPN_ID
-  --,CURR_SBSCRPN_ID 
+    ,SBSCRPN_ID 
+    ,ROOT_IND
+    ,SUBS_IND
     ,IMSI_NUM
     ,ACCOUNT_TYPE
     ,ACCT_CLASS_CD
@@ -89,7 +94,7 @@ SELECT ROOT_SBSCRPN_ID
     ,SIM_SEGMENT_NM
     ,CUSTOMER_GRP_NM
     ,KEY_MNTH
-    ,FULL_MNTH_FLG
+   -- ,FULL_MNTH_FLG
     ,CELL_SITE_ID
     ,NTWK_SITE_ID
     ,CELL_SITE_DESC
@@ -138,4 +143,3 @@ where 1=1;
 select current_timestamp(0);
 
 DROP TABLE IF EXISTS ${DB_STAGE}.MINING_BNIC_REV_CSITE_MNTH;
-
