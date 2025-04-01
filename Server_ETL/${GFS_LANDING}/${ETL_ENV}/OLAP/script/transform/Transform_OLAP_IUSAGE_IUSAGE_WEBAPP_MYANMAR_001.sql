@@ -40,36 +40,37 @@ usage_duration,
 mnth_id
 )
 SELECT  b.subr_id
-	   , COUNT(DISTINCT website) AS cnt_web
-       , SUM(total_usage_duration) AS usage_duration
+	   , COUNT(DISTINCT app_nm) AS cnt_web
+       , SUM(tot_usg_dur) AS usage_duration
 	   ,cast('${MONTH_ID}' as int) AS mnth_id
-FROM analytics.dna_web a
-INNER JOIN analytics.eom_subr_profile b ON a.msisdn = b.msisdn
+FROM analytics.dtn_dna_cdr_hr a
+INNER JOIN analytics.eom_subr_profile b ON a.resource_nbr = b.msisdn
     AND b.acct_type_cd = 0
-    AND a.total_usage_duration > 0.1
-    AND a.total_data_volume > 0.1
-    AND (date_id BETWEEN FROM_TIMESTAMP('${MONTH_FDATE}','yyyyMMdd')/*frist of month*/ AND FROM_TIMESTAMP('${MONTH_LDATE}','yyyyMMdd')/*end of month*/)
+    AND a.tot_usg_dur > 0.1
+    -- AND a.total_data_volume > 0.1
+    AND a.upld_vol + a.dnld_vol > 0.1
+    AND (par_key BETWEEN cast(FROM_TIMESTAMP('${MONTH_FDATE}','yyyyMMdd') as int)/*frist of month*/ AND cast(FROM_TIMESTAMP('${MONTH_LDATE}','yyyyMMdd') as int)/*end of month*/)
     AND b.mnth_id = cast('${MONTH_ID}' as int)
-    AND (LOWER(website) LIKE '%.mm'
-        OR LOWER(website) LIKE '%thithtoolwin.com'
-        OR LOWER(website) LIKE '%7daydaily.com'
-        OR LOWER(website) LIKE '%imyanmarhouse.com'
-        OR LOWER(website) LIKE '%myanmarmobileapp.com'
-        OR LOWER(website) LIKE '%phothutaw.com'
-        OR LOWER(website) LIKE '%burmeseclassic.com'
-        OR LOWER(website) LIKE '%burmeseclassic.tv'
-        OR LOWER(website) LIKE '%burmesevideos.com'
-        OR LOWER(website) LIKE '%irrawaddy.com'
-        OR LOWER(website) LIKE '%mizzimaburmese.com'
-        OR LOWER(website) LIKE '%mmtimes.com'
-        OR LOWER(website) LIKE '%myanmarload.com'
-        OR LOWER(website) LIKE '%thadinatin.com'
-        OR LOWER(website) LIKE '%channelmyanmar.org'
-        OR LOWER(website) LIKE '%goldchannelmovies.org'
-        OR LOWER(website) LIKE '%7daydaily.com'
-        OR LOWER(website) LIKE '%myanmar%'
-        OR LOWER(website) LIKE '%burmar%'
-        OR LOWER(website) LIKE '%burmese%')
+    AND (LOWER(app_nm) LIKE '%.mm'
+        OR LOWER(app_nm) LIKE '%thithtoolwin.com'
+        OR LOWER(app_nm) LIKE '%7daydaily.com'
+        OR LOWER(app_nm) LIKE '%imyanmarhouse.com'
+        OR LOWER(app_nm) LIKE '%myanmarmobileapp.com'
+        OR LOWER(app_nm) LIKE '%phothutaw.com'
+        OR LOWER(app_nm) LIKE '%burmeseclassic.com'
+        OR LOWER(app_nm) LIKE '%burmeseclassic.tv'
+        OR LOWER(app_nm) LIKE '%burmesevideos.com'
+        OR LOWER(app_nm) LIKE '%irrawaddy.com'
+        OR LOWER(app_nm) LIKE '%mizzimaburmese.com'
+        OR LOWER(app_nm) LIKE '%mmtimes.com'
+        OR LOWER(app_nm) LIKE '%myanmarload.com'
+        OR LOWER(app_nm) LIKE '%thadinatin.com'
+        OR LOWER(app_nm) LIKE '%channelmyanmar.org'
+        OR LOWER(app_nm) LIKE '%goldchannelmovies.org'
+        OR LOWER(app_nm) LIKE '%7daydaily.com'
+        OR LOWER(app_nm) LIKE '%myanmar%'
+        OR LOWER(app_nm) LIKE '%burmar%'
+        OR LOWER(app_nm) LIKE '%burmese%')
 GROUP BY b.mnth_id
 		 , b.subr_id;
 		 
@@ -83,18 +84,19 @@ usage_duration,
 mnth_id
 )
 SELECT  b.subr_id
-	   , COUNT(DISTINCT application_name) AS cnt_app
-       , SUM(total_usage_duration) AS usage_duration
+	   , COUNT(DISTINCT app_nm) AS cnt_app
+       , SUM(tot_usg_dur) AS usage_duration
 	   , cast('${MONTH_ID}' as int) AS mnth_id
-FROM analytics.dna_app a
-INNER JOIN analytics.eom_subr_profile b ON a.msisdn = b.msisdn
+FROM analytics.dtn_dna_cdr_hr a
+INNER JOIN analytics.eom_subr_profile b ON a.resource_nbr = b.msisdn
     AND b.acct_type_cd = 0
-    AND a.total_usage_duration > 0.1
-    AND a.total_data_volume > 0.1
-    AND (date_id BETWEEN FROM_TIMESTAMP('${MONTH_FDATE}','yyyyMMdd')/*frist of month*/ AND FROM_TIMESTAMP('${MONTH_LDATE}','yyyyMMdd')/*end of month*/)
+    AND a.tot_usg_dur > 0.1
+    -- AND a.total_data_volume > 0.1
+    AND a.upld_vol + a.dnld_vol > 0.1
+    AND (par_key BETWEEN cast(FROM_TIMESTAMP('${MONTH_FDATE}','yyyyMMdd') as int)/*frist of month*/ AND cast(FROM_TIMESTAMP('${MONTH_LDATE}','yyyyMMdd') as int)/*end of month*/)
     AND b.mnth_id = cast('${MONTH_ID}' as int)
-    AND (LOWER(application_name) LIKE '%myanmar%'
-    	OR LOWER(application_name) IN ('zapya','tubemate','zawgyi one flipfont'))
+    AND (LOWER(app_nm) LIKE '%myanmar%'
+    	OR LOWER(app_nm) IN ('zapya','tubemate','zawgyi one flipfont'))
 GROUP BY 1,4;
 
 --adhoc.webnapp_mm
