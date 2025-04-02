@@ -16,14 +16,14 @@
 #  ---------------------------------------------------------------------
 #  1.0       KasemV          2025-03-18      Initial Version
 #  ---------------------------------------------------------------------
-########################################################################*/   
+########################################################################*/
  --STEP 1 DELETE BEFORE INSERT DATA TO TABLE--
 SELECT DROP_PARTITIONS ('${DB_TRG}.SL_FCT_DVC_SELLOUT','${DATE_DATE}'::DATE,'${DATE_DATE}'::DATE);
 
  --STEP 2 DELETE BEFORE INSERT DATA TO TABLE--
-INSERT INTO EDWACSDEV.SL_FCT_DVC_SELLOUT 
-SELECT  
-   MTH_ID,
+INSERT INTO ${DB_COMMON}.SL_FCT_DVC_SELLOUT
+SELECT
+    MTH_ID,
     DOCUMENT_DT,
     TRN_TYPE,
     CHNL_SUB_TYPE_DESC,
@@ -90,8 +90,7 @@ SELECT
     SRC,
     BUSINESS_DATE,
     PROCESS_NAME,
-    DW_LAST_UPDATE_TIME 
+    DW_LAST_UPDATE_TIME
 FROM
-        EDWOACSDEV.DTN_SL_FCT_DVC_SELLOUT
+        EDWOACS.DTN_SL_FCT_DVC_SELLOUT
 WHERE BUSINESS_DATE = '${DATE_DATE}'::date;
-;
