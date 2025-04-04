@@ -58,10 +58,8 @@ SELECT
     execution_id,
     load_date,
     load_user,
-    process_name,    
-    'TRUE' AS SOURCE,
-    COALESCE(stg_dtn_dwo_ccb_cs_csad.VC_PAR_KEY,AFTER_SHARE.VC_PAR_KEY) AS DATA_DT,
-    CURRENT_TIMESTAMP AS VC_SYN_DT
+    process_name
 FROM 
-    dtpvto.dwo_ccb_cs_csad;
+    dtpvto.dwo_ccb_cs_csad
+where file_date = '${DATE_DATE}';
 

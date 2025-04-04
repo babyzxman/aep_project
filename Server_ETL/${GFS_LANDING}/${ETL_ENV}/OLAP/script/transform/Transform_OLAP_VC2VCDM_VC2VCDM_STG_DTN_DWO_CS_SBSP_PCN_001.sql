@@ -47,15 +47,13 @@ file_date,
 execution_id, 
 load_date, 
 load_user, 
-process_name,
-SOURCE,
-DATA_DT,
-VC_SYN_DT)
+process_name
+)
 SELECT file_id, 
 file_name, 
 seqn, 
 cust_numb, 
-VoltageSecureAccess(subr_numb USING PARAMETERS format='Numeric', config_dfs_path='/voltagesecure/conf') as subr_numb, 
+VoltageSecureAccess(subr_numb USING PARAMETERS format='AlphaNumeric', config_dfs_path='/voltagesecure/conf')  as  subr_numb,
 pkgp_code, 
 pack_code, 
 pack_type, 
@@ -75,8 +73,6 @@ file_date,
 execution_id, 
 load_date, 
 load_user, 
-process_name,
-'DTAC' AS SOURCE,
-COALESCE(stg_dtn_dwo_ccb_cs_csad.VC_PAR_KEY,AFTER_SHARE.VC_PAR_KEY) AS DATA_DT,
-CURRENT_TIMESTAMP AS VC_SYN_DT
-FROM dtpvto.dwo_ccb_cs_spkd_pcn;
+process_name
+FROM dtpvto.dwo_ccb_cs_spkd_pcn
+where file_date = '${DATE_DATE}';

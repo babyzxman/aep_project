@@ -93,17 +93,14 @@ file_date,
 execution_id, 
 load_date, 
 load_user, 
-process_name,
-SOURCE,
-DATA_DT,
-VC_SYN_DT
+process_name
 )
 
 SELECT 
     file_id,
     file_name,
     cust_numb,
-    VoltageSecureAccess(subr_numb USING PARAMETERS format='Numeric', config_dfs_path='/voltagesecure/conf') as subr_numb, 
+    VoltageSecureAccess(subr_numb USING PARAMETERS format='AlphaNumeric', config_dfs_path='/voltagesecure/conf')  as  subr_numb, 
     blpd_code,
     subr_type,
     telp_type,
@@ -144,9 +141,9 @@ SELECT
     stop_bill_flag,
     rfnd_dttm,
     old_cust_numb,
-    VoltageSecureAccess(old_subr_numb USING PARAMETERS format='Numeric', config_dfs_path='/voltagesecure/conf') as old_subr_numb, 
+    VoltageSecureAccess(old_subr_numb USING PARAMETERS format='AlphaNumeric', config_dfs_path='/voltagesecure/conf')  as  old_subr_numb, 
     new_cust_numb,
-    VoltageSecureAccess(new_subr_numb USING PARAMETERS format='Numeric', config_dfs_path='/voltagesecure/conf') as new_subr_numb,
+    VoltageSecureAccess(new_subr_numb USING PARAMETERS format='AlphaNumeric', config_dfs_path='/voltagesecure/conf')  as  new_subr_numb,
     last_chng_dttm,
     last_chng_by,
     id_type,
@@ -169,9 +166,7 @@ SELECT
     execution_id,
     load_date,
     load_user,
-    process_name,
-    'DTAC' AS SOURCE,
-    COALESCE(stg_dtn_dwo_ccb_cs_csad.VC_PAR_KEY,AFTER_SHARE.VC_PAR_KEY) AS DATA_DT,
-    CURRENT_TIMESTAMP AS VC_SYN_DT
+    process_name
 FROM 
-    dtpvto.dwo_ccb_cs_subr_pcn;
+    dtpvto.dwo_ccb_cs_subr_pcn
+        where file_date = '${DATE_DATE}';
