@@ -4,8 +4,8 @@
 # Parameter      : DateID
 # Project        : Ebiz/OLAP
 # Area           : VCDMSL
-# Summary period : Daily
-# Author         : Apipa
+# Summary period : DAILY
+# Author         : Pavich S.
 # Date Created   : 2025-01-23
 ##########################################################################################
 . ${HOME}/setpath.sh
