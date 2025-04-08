@@ -1,68 +1,71 @@
--- ======================================================================================================================
--- Script Name    : Transform_OLAP_USAGE_USAGE_SL_FCT_DVC_SELLOUT_001.sql (Product revenue)
--- Project        :
--- Area           : Usage
--- Source table   :
---
--- Target table   : ${DB_AGG}.SL_FCT_DVC_SELLOUT
---
--- VARIABLE {DB_RUNNING} -> VERTICA
--- VARIABLE {DB_ODS}     -> DTPVTO
--- VARIABLE {DB_STAGE}   -> DTPVTT
--- VARIABLE {DB_ODS}     -> DTPVTO
--- VARIABLE {DB_AGG}     -> DTPVTA
--- VARIABLE {DB_TRG}     -> DTPVTC
--- VARIABLE {DB_COMMON}  -> DTPVTC
--- VARIABLE {DB_BASE}    -> DTPVTB
---
--- Author         : Suebsakul A.
--- Change History :
--- Change Date  Changed By             Change Description
--- -----------  ---------------------  ---------------------------------------------------------------------------------
--- 11/03/2025 : Create Version 1.0
---
---======================================================================================================================
-
+/*#######################################################################
+#  Script               :  Transform_OLAP_USAGE_USAGE_SL_FCT_DVC_SELLOUT_001.sql
+#  Project              :  DTAC - AEP
+#  Process name         :  USAGE_SL_FCT_DVC_SELLOUT
+#  Team                 :  BI
+#  Developer            :  Suebsakul.A
+#  SA                   :  Suebsakul.A
+#  Description          :  USAGE DAILY
+#  --------------------------------------------------------------------
+#  Purpose              :  SQL Script to load T3 - summary semantic FACT SELL OUT
+#                          SELL OUT OF DEVICE 
+#  Target Table         :  DTPVTA.SL_FCT_DVC_SELLOUT
+#  ---------------------------------------------------------------------
+#  DATABASE VARIABLES AND SUBSTITUTE VALUES
+#      ${DB_RUNNING}  =  VERTICA
+#      ${DB_STAGE}    =  DTPVTT
+#      ${DB_ODS}      =  DTPVTO
+#      ${DB_AGG}      =  DTPVTA
+#      ${DB_TRG}      =  DTPVTC
+#      ${DB_COMMON}   =  DTPVTC
+#      ${DB_BASE}     =  DTPVTB
+#  ---------------------------------------------------------------------
+#  Change History:
+#  Version   Changed By              Date                    Descriptions
+#  ---------------------------------------------------------------------
+#  1.0     Suebsakul A.              2025-04-08              Initial Version
+#  ---------------------------------------------------------------------
+########################################################################*/
 
 DROP TABLE IF EXISTS ${DB_STAGE}.TEMP_DVC_SELLOUT;
 
-CREATE TABLE ${DB_STAGE}.TEMP_DVC_SELLOUT AS
+CREATE TABLE ${DB_STAGE}.TEMP_DVC_SELLOUT AS  
 (
-SELECT
-TO_CHAR(A.DOCUMENT_DATE,'YYYYMM') AS MTH_ID
+SELECT      
+TO_CHAR(A.DOCUMENT_DATE,'YYYYMM') AS MTH_ID  
 ,A.DOCUMENT_DATE AS DOCUMENT_DT
-,CASE
-WHEN A.TRAN_TYPE = 'SL' THEN 'Sale' WHEN A.TRAN_TYPE = 'SR' then 'Sale Return'
-ELSE 'Other' END AS TRN_TYPE
+,CASE 
+WHEN A.TRAN_TYPE = 'SL' THEN 'Sale' WHEN A.TRAN_TYPE = 'SR' then 'Sale Return'       
+ELSE 'Other' END AS TRN_TYPE       
 ,A.CHNL_SUB_TYPE_DESC AS CHNL_SUB_TYPE_DESC
-/*,CASE
-WHEN A.CHNL_SUB_TYPE_DESC IN ('Device Master Dealer','dtac Center') THEN 'FOFO'
+/*,CASE 
+WHEN A.CHNL_SUB_TYPE_DESC IN ('Device Master Dealer','dtac Center') THEN 'FOFO'     
 ELSE NULL END AS FRANCHISE_SHOP_FLAG   */
-,CASE
+,CASE 
 WHEN A.CHNL_SUB_TYPE_DESC = 'Service Hall' AND (A.WH_NAME LIKE '%dtac center (COCO)%') THEN 'dtac center (COCO)'
 WHEN A.CHNL_SUB_TYPE_DESC = 'dtac Center' THEN 'dtac center (FOFO)'
 ELSE A.CHNL_SUB_TYPE_DESC END AS CHNL_GRP
 ,A.CAMPAIGN_NAME  AS CMPGN_NM
-,A.WH_NAME AS STORE_NM
-,A.BRAND
-,A.MODEL AS MODEL_DESC
+,A.WH_NAME AS STORE_NM     
+,A.BRAND     
+,A.MODEL AS MODEL_DESC   
 ,A.PRODUCT_CODE AS PROD_CD
 ,A.PRODUCT_NAME AS PROD_NM
-,A.CUSTOMER_NUMBER AS ACCT_ID
-,C.ACCT_CLASS_NM
-,C.ACCT_CLASS_CD
-,A.MSISDN
-,A.IMEI_NUMBER  AS IMEI_NBR
+,A.CUSTOMER_NUMBER AS ACCT_ID  
+,C.ACCT_CLASS_NM  
+,C.ACCT_CLASS_CD  
+,A.MSISDN 
+,A.IMEI_NUMBER  AS IMEI_NBR   
 ,A.SWTCH_ON_DT AS SWON_DT
 ,D.SWTCH_ON_RSN_CD AS SWON_RSN_CD
 ,D.SWTCH_ON_RSN_GRP AS SWON_RSN_GRP
 ,D.SWTCH_ON_RSN_TYPE AS SWON_RSN_TYPE
-,CASE
-WHEN D.SWTCH_ON_RSN_GRP = 'Normal Switch on' THEN 'Normal'
-WHEN D.SWTCH_ON_RSN_TYPE = 'Prepaid to Postpaid' THEN 'PP2PO'
-WHEN D.SWTCH_ON_RSN_GRP = 'Port in switch on' THEN 'Port In'
-ELSE 'Others' END AS SWON_RSN_ANALYSIS
-,CASE
+,CASE 
+WHEN D.SWTCH_ON_RSN_GRP = 'Normal Switch on' THEN 'Normal'        
+WHEN D.SWTCH_ON_RSN_TYPE = 'Prepaid to Postpaid' THEN 'PP2PO'      
+WHEN D.SWTCH_ON_RSN_GRP = 'Port in switch on' THEN 'Port In'       
+ELSE 'Others' END AS SWON_RSN_ANALYSIS     
+,CASE 
 WHEN A.TRAN_TYPE = 'SR' THEN 'New'
 WHEN A.SWTCH_ON_DT IS NULL THEN 'New'
 WHEN (D.SWTCH_ON_RSN_TYPE = 'Prepaid to Postpaid' OR D.SWTCH_ON_RSN_GRP = 'Port in switch on')
@@ -76,22 +79,22 @@ WHEN (D.SWTCH_ON_RSN_TYPE = 'Prepaid to Postpaid' OR D.SWTCH_ON_RSN_GRP = 'Port 
 WHEN DATEDIFF(DAY,DATE(A.SWTCH_ON_DT),A.DOCUMENT_DATE) = 0 THEN 'New'
 ELSE 'Existing' END AS CUST_TYPE
 ,B1.PACK_TYPE_NM AS PREV_PKG_TYPE_NM
-,B1.PACK_NM AS PREV_MAIN_PKG_NM
-,B1.FEE_RATE AS PREV_MAIN_PKG_FEE
-,IFNULL(B2.PACK_TYPE_NM,B1.PACK_TYPE_NM) AS CUR_PKG_TYPE_NM
+,B1.PACK_NM AS PREV_MAIN_PKG_NM   
+,B1.FEE_RATE AS PREV_MAIN_PKG_FEE  
+,IFNULL(B2.PACK_TYPE_NM,B1.PACK_TYPE_NM) AS CUR_PKG_TYPE_NM 
 ,CASE WHEN B2.PACK_NM = '' OR B2.PACK_NM IS NULL THEN B1.PACK_NM ELSE B2.PACK_NM END AS CUR_MAIN_PKG_NM
-,CASE WHEN B2.FEE_RATE = 0 OR B2.FEE_RATE IS NULL THEN B1.FEE_RATE ELSE B2.FEE_RATE END AS CUR_MAIN_PKG_FEE
+,CASE WHEN B2.FEE_RATE = 0 OR B2.FEE_RATE IS NULL THEN B1.FEE_RATE ELSE B2.FEE_RATE END AS CUR_MAIN_PKG_FEE      
 ,CASE WHEN A.TRAN_TYPE = 'SR' THEN -1 WHEN A.TRAN_TYPE = 'SL' THEN 1 ELSE 0 END AS NO_OF_DVC
 ,ZeroIfNull(A.UNIT_SELLING_PRICE)* CASE WHEN A.TRAN_TYPE = 'SR' THEN -1 WHEN A.TRAN_TYPE = 'SL' THEN 1 END AS RRP_PRICE_INCL_VAT
 ,ZeroIfNull(A.DISCOUNT_AMOUNT)* CASE WHEN A.TRAN_TYPE = 'SR' THEN -1 WHEN A.TRAN_TYPE = 'SL' THEN 1 END AS DISC_AMT_INCL_VAT
 ,ZeroIfNull(A.SALE_AMOUNT) AS CUST_PRICE_INCL_VAT
-,ZeroIfNull(A.SELL_IN_PRICE_FOFO)* CASE WHEN A.TRAN_TYPE = 'SR' THEN -1 ELSE 1 END AS DLR_PRICE_INCL_VAT
-,CASE
+,ZeroIfNull(A.SELL_IN_PRICE_FOFO)* CASE WHEN A.TRAN_TYPE = 'SR' THEN -1 ELSE 1 END AS DLR_PRICE_INCL_VAT 
+,CASE 
 WHEN A.BRAND IN ('XIAOMI','OPPO','VIVO','Realme') THEN 1-0.15
 WHEN A.BRAND IN ('SAMSUNG') THEN 1-0.13
 WHEN A.BRAND IN ('APPLE','IPHONE') THEN 1-0.09
-ELSE 1-0.15 END*ZeroIfNull(A.UNIT_SELLING_PRICE)*(CASE WHEN A.TRAN_TYPE = 'SR' THEN -1 WHEN A.TRAN_TYPE = 'SL' THEN 1 END) AS COST_INCL_VAT
-,A.DOCUMENT_NUMBER AS INV_NO
+ELSE 1-0.15 END*ZeroIfNull(A.UNIT_SELLING_PRICE)*(CASE WHEN A.TRAN_TYPE = 'SR' THEN -1 WHEN A.TRAN_TYPE = 'SL' THEN 1 END) AS COST_INCL_VAT 
+,A.DOCUMENT_NUMBER AS INV_NO 
 ,0 AS SUBSCRIPTION_ID
 ,0 AS SUBS_ID
 ,A.IMEI_RNG AS IMEI_RNG
@@ -99,16 +102,16 @@ ELSE 1-0.15 END*ZeroIfNull(A.UNIT_SELLING_PRICE)*(CASE WHEN A.TRAN_TYPE = 'SR' T
 WHEN A.MODEL LIKE '%5G%' THEN 'Y'
 ELSE 'N' END AS DVC_5G_FLAG
 ,F.DVC_GRP
---,'' AS RETURN_INV_NO
-FROM ${DB_STAGE}.TD_DAIL_SELL_OUT_IMEI AS A
-LEFT JOIN ${DB_AGG}.MAPP_PACK AS B1 ON A.CURR_OFFER_ID=B1.OFFER_ID
-LEFT JOIN ${DB_AGG}.MAPP_PACK AS B2 ON A.NEXT_OFFER_ID=B2.OFFER_ID
-LEFT JOIN ${DB_AGG}.ACCT_CLASS AS C ON A.ACCT_CLASS_CD=C.ACCT_CLASS_CD
-LEFT JOIN ${DB_STAGE}.TD_DIM_SWTCH_ON_RSN AS D ON A.SWTCH_ON_RSN_CD=D.SWTCH_ON_RSN_CD
-LEFT JOIN ${DB_STAGE}.TD_DIM_DVC AS F ON A.IMEI_RNG = F.IMEI_RNG
-WHERE
-  A.DOCUMENT_DATE = '${DATE_DATE}'::DATE
-  AND A.BRAND IS NOT NULL
+--,'' AS RETURN_INV_NO 
+FROM ${DB_AGG}.DAIL_SELL_OUT_IMEI AS A      
+LEFT JOIN ${DB_AGG}.MAPP_PACK AS B1 ON A.CURR_OFFER_ID=B1.OFFER_ID         
+LEFT JOIN ${DB_AGG}.MAPP_PACK AS B2 ON A.NEXT_OFFER_ID=B2.OFFER_ID       
+LEFT JOIN ${DB_AGG}.ACCT_CLASS AS C ON A.ACCT_CLASS_CD=C.ACCT_CLASS_CD        
+LEFT JOIN ${DB_AGG}.DIM_SWTCH_ON_RSN AS D ON A.SWTCH_ON_RSN_CD=D.SWTCH_ON_RSN_CD 
+LEFT JOIN ${DB_AGG}.DIM_DVC AS F ON A.IMEI_RNG = F.IMEI_RNG 
+WHERE          
+  A.DOCUMENT_DATE = '${DATE_DATE}'::DATE     
+  AND A.BRAND IS NOT NULL 
 LIMIT 1 OVER (PARTITION BY A.IMEI_NUMBER,A.DOCUMENT_NUMBER ORDER BY A.DOCUMENT_DATE DESC)
 )
 ;
@@ -331,9 +334,9 @@ END AS DVC_PRICE_INCL_VAT
 ,CASE
     WHEN UPPER(A.CMPGN_NM) LIKE '%INST%'
          OR POSITION('INST' IN UPPER(A.CMPGN_NM)) >= 1
-    THEN ((A.CUST_PRICE_INCL_VAT * 100 / 107) - A.ADV_PKG_FEE)
-    ELSE (A.CUST_PRICE_INCL_VAT * 100 / 107)
-END AS DVC_PRICE_EXCL_VAT
+    THEN ((A.CUST_PRICE_INCL_VAT * 100 / 107) - A.ADV_PKG_FEE) 
+    ELSE (A.CUST_PRICE_INCL_VAT * 100 / 107) 
+END AS DVC_PRICE_EXCL_VAT 
     ,'DTN' AS SRC
     ,'${DATE_DATE}'::DATE                       AS BUSINESS_DATE
     ,${EXECUTION_ID}                            AS EXECUTION_ID
@@ -341,3 +344,4 @@ END AS DVC_PRICE_EXCL_VAT
     ,CURRENT_TIMESTAMP              AS DW_LAST_UPDATE_TIME
 
 FROM TEMP_DVC_SELLOUT_MERGE AS A
+;
