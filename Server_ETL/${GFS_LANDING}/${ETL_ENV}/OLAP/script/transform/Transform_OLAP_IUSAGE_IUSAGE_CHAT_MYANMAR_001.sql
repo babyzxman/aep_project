@@ -64,9 +64,9 @@ create table ${DB_STAGE}.chat_myanmar stored AS parquet AS
 SELECT  mnth_id
 ,subr_id
 ,cast( application_name as varchar(500)) as application_name
-,usg_durn_chat
-,durn_imvoip
-,durn_voip
+,cast(usg_durn_chat as decimal(38,3)) as usg_durn_chat
+,cast(durn_imvoip as decimal(38,3)) as durn_imvoip
+,cast(durn_voip as decimal(38,3)) as durn_voip
 FROM
 (
 SELECT mnth_id

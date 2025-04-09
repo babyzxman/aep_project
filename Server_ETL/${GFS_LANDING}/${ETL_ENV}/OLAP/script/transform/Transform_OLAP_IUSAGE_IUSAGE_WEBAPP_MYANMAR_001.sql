@@ -41,7 +41,7 @@ mnth_id
 )
 SELECT  b.subr_id
 	   , COUNT(DISTINCT app_nm) AS cnt_web
-       , SUM(tot_usg_dur) AS usage_duration
+       , SUM(cast(tot_usg_dur as DECIMAL(38,3))) AS usage_duration
 	   ,cast('${MONTH_ID}' as int) AS mnth_id
 FROM analytics.dtn_dna_cdr_hr a
 INNER JOIN analytics.eom_subr_profile b ON a.resource_nbr = b.msisdn
@@ -85,7 +85,7 @@ mnth_id
 )
 SELECT  b.subr_id
 	   , COUNT(DISTINCT app_nm) AS cnt_app
-       , SUM(tot_usg_dur) AS usage_duration
+       , SUM(cast(tot_usg_dur as DECIMAL(38,3))) AS usage_duration
 	   , cast('${MONTH_ID}' as int) AS mnth_id
 FROM analytics.dtn_dna_cdr_hr a
 INNER JOIN analytics.eom_subr_profile b ON a.resource_nbr = b.msisdn
@@ -117,6 +117,6 @@ GROUP BY 1,2
 )
 SELECT subr_id
 	   , MAX(CASE WHEN country = 'myanmar' THEN mnth ELSE 0 END) AS mnth_used 
-	   , MAX(CASE WHEN country = 'myanmar' THEN usage_duration ELSE 0 END) AS usg_durn_webapp 
+	   , MAX(CASE WHEN country = 'myanmar' THEN cast(usage_duration as DECIMAL(38,3)) ELSE 0 END) AS usg_durn_webapp 
 FROM temp_mm
 GROUP BY 1;
