@@ -93,7 +93,16 @@ file_date,
 execution_id, 
 load_date, 
 load_user, 
-process_name
+process_name,
+ca_row_id,
+neo_subr_type,
+agmt_chck_by,
+frst_swon_dttm,
+brth_swon_dttm,
+vrfy_emal_dttm,
+wait_emal_addr,
+wait_emal_dttm,
+go_inter_flag
 )
 
 SELECT 
@@ -166,7 +175,16 @@ SELECT
     execution_id,
     load_date,
     load_user,
-    process_name
+    process_name,
+	ca_row_id,
+	neo_subr_type,
+	agmt_chck_by,
+	frst_swon_dttm,
+	brth_swon_dttm,
+	vrfy_emal_dttm,
+	wait_emal_addr,
+	wait_emal_dttm,
+	go_inter_flag
 FROM 
     dtpvto.dwo_ccb_cs_subr_pcn
         where file_date = '${DATE_DATE}';

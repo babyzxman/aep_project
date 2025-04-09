@@ -102,6 +102,5 @@ SELECT
   invoice_type,
   ext_property,
   whtinvoiceflag
-FROM dtpvto.dwo_cbs_ar_invoice;
-
-    where file_date = '${DATE_DATE}';
+FROM dtpvto.dwo_cbs_ar_invoice
+where file_date = '${DATE_DATE}';
