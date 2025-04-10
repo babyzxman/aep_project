@@ -1,5 +1,5 @@
 -- ======================================================================================================================
--- Script Name    : Transform_OLAP_FIN_FIN_DAIL_OB_CTRN_KPI_004.sql
+-- Script Name    : Transform_OLAP_FIN_FIN_DAIL_OB_CTRN_KPI_007.sql
 -- Project        :
 -- Area           : Campaign
 -- Source table   : ${DB_AGG}.DAIL_MKS_RPT
@@ -23,31 +23,41 @@
 -- 26-09-2023   Kosin Y.                    - Add Step from Project v-insigth LOT#1
 -- =====================================================================================================================
 
+
+-----------STEP4TOTABLE---------
+
+DROP TABLE IF EXISTS ${DB_STAGE}.CLSTR_MAP_TEMP;
+create table ${DB_STAGE}.CLSTR_MAP_TEMP as (SELECT T_HOP_CD,
+      case when T_HOP_NM = 'PTT : Mueang Pathum Thani, Lat Lum Kaeo, Sam Khok,Khlong Luang' 
+then  'PTT : Mueang Pathum Thani, Lat Lum Kaeo, Sam Khok, Khlong Luang' else T_HOP_NM END AS t_hop_nm
+FROM  ${DB_ODS}.dim_def_clstr_mast
+where PROVINCE_EN is not null and T_HOP_NM  is not null);
+
 DROP TABLE IF EXISTS TEMP_DAIL_MKS_RPT_DATA;
 CREATE LOCAL TEMP TABLE TEMP_DAIL_MKS_RPT_DATA ON COMMIT PRESERVE ROWS AS
 (
 SELECT * 
-FROM ${DB_AGG_DASH}.DAIL_MKS_RPT
+FROM ${DB_AGG}_DASH.DAIL_MKS_RPT
 WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
 );
 
 
-DROP TABLE IF EXISTS TEMP_DAIL_MKS_RPT;
-CREATE LOCAL TEMP TABLE TEMP_DAIL_MKS_RPT ON COMMIT PRESERVE ROWS AS
+DROP TABLE IF EXISTS ${DB_STAGE}.TEMP_CCAA_DAIL_MKS_RPT_3;
+CREATE table ${DB_STAGE}.TEMP_CCAA_DAIL_MKS_RPT_3 AS
 (
 ---------------- Nationwide ---------------------
 SELECT
      DAY_ID AS TM_KEY_DAY
    ,'VIN00014' AS METRIC_CD
    ,'Mobile Subs Share : DTAC' AS METRIC_NAME
-   ,SUM(DTAC_MKS) AS  METRIC_VALUE
+   ,SUM(DTAC_MKS)*100 AS  METRIC_VALUE
    ,'DTAC' AS COMP_CD
    ,'A' AS VERSION
    ,'P' AS AREA_CD
    ,'Nationwide' AS AREA_DESC
    ,'P' AS AREA_TYPE
 FROM  TEMP_DAIL_MKS_RPT_DATA
-WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+WHERE DAY_ID  BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
 AND   REGION = 'NATIONWIDE'
 AND   PROVNC_NM = 'NATIONWIDE'
 GROUP BY 1,2,3,5,6,7,8,9
@@ -58,14 +68,14 @@ SELECT
     DAY_ID AS TM_KEY_DAY
    ,'VIN00013' AS METRIC_CD
    ,'Mobile Subs Share : TMH' AS METRIC_NAME
-   ,SUM(TRUE_MKS) AS METRIC_VALUE
+   ,SUM(TRUE_MKS)*100 AS METRIC_VALUE
    ,'DTAC' AS COMP_CD
    ,'A' AS VERSION
    ,'P' AS AREA_CD
    ,'Nationwide' AS AREA_DESC
    ,'P' AS AREA_TYPE
 FROM  TEMP_DAIL_MKS_RPT_DATA
-WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+WHERE DAY_ID  BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
 AND   REGION = 'NATIONWIDE'
 AND   PROVNC_NM = 'NATIONWIDE'
 GROUP BY 1,2,3,5,6,7,8,9
@@ -76,14 +86,14 @@ SELECT
     DAY_ID AS TM_KEY_DAY
    ,'VIN00012' AS METRIC_CD
    ,'Mobile Subs Share : AIS' AS METRIC_NAME
-   ,SUM(AIS_MKS) AS METRIC_VALUE
+   ,SUM(AIS_MKS)*100 AS METRIC_VALUE
    ,'DTAC' AS COMP_CD
    ,'A' AS VERSION
    ,'P' AS AREA_CD
    ,'Nationwide' AS AREA_DESC
    ,'P' AS AREA_TYPE
 FROM  TEMP_DAIL_MKS_RPT_DATA
-WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+WHERE DAY_ID  BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
 AND   REGION = 'NATIONWIDE'
 AND   PROVNC_NM = 'NATIONWIDE'
 GROUP BY 1,2,3,5,6,7,8,9
@@ -94,14 +104,14 @@ SELECT
     DAY_ID AS TM_KEY_DAY
    ,'VIN00011' AS METRIC_CD
    ,'Mobile Subs Share : TMH & DTAC' AS METRIC_NAME
-   ,SUM(DTAC_MKS) + SUM(TRUE_MKS)  AS METRIC_VALUE
+   ,(SUM(DTAC_MKS) + SUM(TRUE_MKS))*100  AS METRIC_VALUE
    ,'DTAC' AS COMP_CD
    ,'A' AS VERSION
    ,'P' AS AREA_CD
    ,'Nationwide' AS AREA_DESC
    ,'P' AS AREA_TYPE
 FROM  TEMP_DAIL_MKS_RPT_DATA
-WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+WHERE DAY_ID  BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
 AND   REGION = 'NATIONWIDE'
 AND   PROVNC_NM = 'NATIONWIDE'
 GROUP BY 1,2,3,5,6,7,8,9
@@ -113,7 +123,7 @@ SELECT
     A.TM_KEY_DAY
    ,A.METRIC_CD
    ,A.METRIC_NAME
-   ,SUM(A.METRIC_VALUE) AS METRIC_VALUE
+   ,SUM(A.METRIC_VALUE)*100 AS METRIC_VALUE
    ,'DTAC' AS COMP_CD
    ,'A' AS VERSION
    ,B.AREA_CD
@@ -127,7 +137,7 @@ SELECT
    ,REGION AS AREA_DESC
    ,SUM(DTAC_MKS) AS  METRIC_VALUE
 FROM  TEMP_DAIL_MKS_RPT_DATA
-WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+WHERE DAY_ID  BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
 AND   PROVNC_NM = 'ALL'
 GROUP BY 1,2,3,4
 
@@ -140,7 +150,7 @@ SELECT
    ,REGION AS AREA_DESC
    ,SUM(TRUE_MKS) AS  METRIC_VALUE
 FROM  TEMP_DAIL_MKS_RPT_DATA
-WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+WHERE DAY_ID  BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
 AND   PROVNC_NM = 'ALL'
 AND   REGION <> 'UNKNOWN'
 GROUP BY 1,2,3,4
@@ -154,7 +164,7 @@ SELECT
    ,REGION AS AREA_DESC
    ,SUM(AIS_MKS) AS METRIC_VALUE
 FROM  TEMP_DAIL_MKS_RPT_DATA
-WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+WHERE DAY_ID  BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
 AND   PROVNC_NM = 'ALL'
 AND   REGION <> 'UNKNOWN'
 GROUP BY 1,2,3,4
@@ -168,7 +178,7 @@ SELECT
    ,REGION AS AREA_DESC
    ,SUM(DTAC_MKS) + SUM(TRUE_MKS)  AS METRIC_VALUE
 FROM  TEMP_DAIL_MKS_RPT_DATA
-WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+WHERE DAY_ID  BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
 AND   PROVNC_NM = 'ALL'
 AND   REGION <> 'UNKNOWN'
 GROUP BY 1,2,3,4
@@ -202,7 +212,7 @@ SELECT
     A.TM_KEY_DAY
    ,A.METRIC_CD
    ,A.METRIC_NAME
-   ,SUM(A.METRIC_VALUE) AS METRIC_VALUE
+   ,SUM(A.METRIC_VALUE)*100 AS METRIC_VALUE
    ,'DTAC' AS COMP_CD
    ,'A' AS VERSION
    ,B.AREA_CD
@@ -216,9 +226,10 @@ SELECT
    ,CLSTR_NM AS AREA_DESC
    ,SUM(DTAC_MKS) AS  METRIC_VALUE
 FROM  TEMP_DAIL_MKS_RPT_DATA
-WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+WHERE DAY_ID  BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
 AND   REGION NOT IN ( 'NATIONWIDE' , 'UNKNOWN')
 AND   CLSTR_NM NOT IN( 'ALL' , 'UNKNOWN')
+AND AREA_TYPE = 'CLUSTER'
 GROUP BY 1,2,3,4
 
 UNION ALL
@@ -230,9 +241,10 @@ SELECT
    ,CLSTR_NM AS AREA_DESC
    ,SUM(TRUE_MKS) AS METRIC_VALUE
 FROM  TEMP_DAIL_MKS_RPT_DATA
-WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+WHERE DAY_ID  BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
 AND   REGION NOT IN ( 'NATIONWIDE' , 'UNKNOWN')
 AND   CLSTR_NM NOT IN( 'ALL' , 'UNKNOWN')
+AND AREA_TYPE = 'CLUSTER'
 GROUP BY 1,2,3,4
 
 UNION ALL
@@ -244,9 +256,10 @@ SELECT
    ,CLSTR_NM AS AREA_DESC
    ,SUM(AIS_MKS) AS METRIC_VALUE
 FROM  TEMP_DAIL_MKS_RPT_DATA
-WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+WHERE DAY_ID  BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
 AND   REGION NOT IN ( 'NATIONWIDE' , 'UNKNOWN')
 AND   CLSTR_NM NOT IN( 'ALL' , 'UNKNOWN')
+AND AREA_TYPE = 'CLUSTER'
 GROUP BY 1,2,3,4
 
 UNION ALL
@@ -258,20 +271,21 @@ SELECT
    ,CLSTR_NM AS AREA_DESC
    ,SUM(DTAC_MKS) + SUM(TRUE_MKS) AS METRIC_VALUE
 FROM  TEMP_DAIL_MKS_RPT_DATA 
-WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+WHERE DAY_ID  BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
 AND   REGION NOT IN ( 'NATIONWIDE' , 'UNKNOWN')
 AND   CLSTR_NM NOT IN( 'ALL' , 'UNKNOWN')
+AND AREA_TYPE = 'CLUSTER'
 GROUP BY 1,2,3,4
 ) A
 INNER JOIN (
 SELECT T_HOP_CD AS AREA_CD
       ,CASE WHEN T_HOP_CD is null THEN 'unknown' ELSE t_hop_nm END AS AREA_DESC
       ,'H' AS AREA_TYPE
-FROM   dtpvto.dim_def_clstr_mast
+FROM   ${DB_STAGE}.CLSTR_MAP_TEMP 
 WHERE   T_HOP_CD is not null 
 GROUP BY 1,2
 ) B
-ON A.AREA_DESC = B.AREA_DESC
+ON UPPER(A.AREA_DESC) = UPPER(B.AREA_DESC)
 GROUP BY 1,2,3,5,6,7,8,9
 
 
@@ -282,7 +296,7 @@ SELECT
     A.TM_KEY_DAY
    ,A.METRIC_CD
    ,A.METRIC_NAME
-   ,SUM(A.METRIC_VALUE) AS METRIC_VALUE
+   ,SUM(A.METRIC_VALUE)*100 AS METRIC_VALUE
    ,'DTAC' AS COMP_CD
    ,'A' AS VERSION
    ,B.AREA_CD
@@ -296,9 +310,10 @@ SELECT
    ,CLSTR_NM AS AREA_DESC
    ,SUM(DTAC_MKS) AS  METRIC_VALUE
 FROM  TEMP_DAIL_MKS_RPT_DATA
-WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+WHERE DAY_ID  BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
 AND   REGION NOT IN ( 'NATIONWIDE' , 'UNKNOWN')
 AND   CLSTR_NM NOT IN( 'ALL' , 'UNKNOWN')
+AND AREA_TYPE = 'CLUSTER_HH'
 GROUP BY 1,2,3,4
 
 UNION ALL
@@ -310,9 +325,10 @@ SELECT
    ,CLSTR_NM AS AREA_DESC
    ,SUM(TRUE_MKS) AS METRIC_VALUE
 FROM  TEMP_DAIL_MKS_RPT_DATA
-WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+WHERE DAY_ID  BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
 AND   REGION NOT IN ( 'NATIONWIDE' , 'UNKNOWN')
 AND   CLSTR_NM NOT IN( 'ALL' , 'UNKNOWN')
+AND AREA_TYPE = 'CLUSTER_HH'
 GROUP BY 1,2,3,4
 
 UNION ALL
@@ -324,9 +340,10 @@ SELECT
    ,CLSTR_NM AS AREA_DESC
    ,SUM(AIS_MKS) AS METRIC_VALUE
 FROM  TEMP_DAIL_MKS_RPT_DATA
-WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+WHERE DAY_ID  BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
 AND   REGION NOT IN ( 'NATIONWIDE' , 'UNKNOWN')
 AND   CLSTR_NM NOT IN( 'ALL' , 'UNKNOWN')
+AND AREA_TYPE = 'CLUSTER_HH'
 GROUP BY 1,2,3,4
 
 UNION ALL
@@ -338,20 +355,21 @@ SELECT
    ,CLSTR_NM AS AREA_DESC
    ,SUM(DTAC_MKS) + SUM(TRUE_MKS) AS METRIC_VALUE
 FROM  TEMP_DAIL_MKS_RPT_DATA 
-WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+WHERE DAY_ID  BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
 AND   REGION NOT IN ( 'NATIONWIDE' , 'UNKNOWN')
 AND   CLSTR_NM NOT IN( 'ALL' , 'UNKNOWN')
+AND AREA_TYPE = 'CLUSTER_HH'
 GROUP BY 1,2,3,4
 ) A
 INNER JOIN (
 SELECT t_clstr_cd AS AREA_CD
       ,CASE WHEN t_clstr_cd is null THEN 'unknown' ELSE pp_clstr_nm END AS AREA_DESC
       ,'HH' AS AREA_TYPE
-FROM   dtpvto.dim_def_clstr_mast
+FROM   ${DB_ODS}.dim_def_clstr_mast
 WHERE   t_clstr_cd is not null 
 GROUP BY 1,2
 ) B
-ON A.AREA_DESC = B.AREA_DESC
+ON  UPPER(A.AREA_DESC) = UPPER(B.AREA_DESC)
 GROUP BY 1,2,3,5,6,7,8,9
 
 
@@ -363,7 +381,7 @@ SELECT
     A.TM_KEY_DAY
    ,A.METRIC_CD
    ,A.METRIC_NAME
-   ,SUM(A.METRIC_VALUE) AS METRIC_VALUE
+   ,SUM(A.METRIC_VALUE)*100 AS METRIC_VALUE
    ,'DTAC' AS COMP_CD
    ,'A' AS VERSION
    ,B.AREA_CD
@@ -377,7 +395,7 @@ SELECT
    ,CLSTR_NM AS AREA_DESC
    ,SUM(DTAC_MKS) AS  METRIC_VALUE
 FROM  TEMP_DAIL_MKS_RPT_DATA
-WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+WHERE DAY_ID  BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
 AND   REGION NOT IN ( 'NATIONWIDE' , 'UNKNOWN')
 AND   CLSTR_NM NOT IN( 'ALL' , 'UNKNOWN')
 AND AREA_TYPE = 'CCAA'
@@ -392,7 +410,7 @@ SELECT
    ,CLSTR_NM AS AREA_DESC
    ,SUM(TRUE_MKS) AS METRIC_VALUE
 FROM  TEMP_DAIL_MKS_RPT_DATA
-WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+WHERE DAY_ID  BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
 AND   REGION NOT IN ( 'NATIONWIDE' , 'UNKNOWN')
 AND   CLSTR_NM NOT IN( 'ALL' , 'UNKNOWN')
 AND AREA_TYPE = 'CCAA'
@@ -407,7 +425,7 @@ SELECT
    ,CLSTR_NM AS AREA_DESC
    ,SUM(AIS_MKS) AS METRIC_VALUE
 FROM  TEMP_DAIL_MKS_RPT_DATA
-WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+WHERE DAY_ID  BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
 AND   REGION NOT IN ( 'NATIONWIDE' , 'UNKNOWN')
 AND   CLSTR_NM NOT IN( 'ALL' , 'UNKNOWN')
 AND AREA_TYPE = 'CCAA'
@@ -422,14 +440,14 @@ SELECT
    ,CLSTR_NM AS AREA_DESC
    ,SUM(DTAC_MKS) + SUM(TRUE_MKS) AS METRIC_VALUE
 FROM  TEMP_DAIL_MKS_RPT_DATA 
-WHERE DAY_ID BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
+WHERE DAY_ID  BETWEEN '${DATE_DATE}'::DATE -9 AND '${DATE_DATE}'::DATE
 AND   REGION NOT IN ( 'NATIONWIDE' , 'UNKNOWN')
 AND   CLSTR_NM NOT IN( 'ALL' , 'UNKNOWN')
 AND AREA_TYPE = 'CCAA'
 GROUP BY 1,2,3,4
 ) A
 INNER JOIN (
-SELECT AMPHUR_CD||PROVINCE_CD AS AREA_CD
+SELECT PROVINCE_CD||AMPHUR_CD AS AREA_CD
       ,CASE WHEN PROVINCE_EN = 'PHRA NAKHON SI AYUTTHAYA' and AMPHUR_EN = 'BANG SAAI' then 'Bang Zai, Phra Nakhon Si Ayutthaya'
 WHEN PROVINCE_EN = 'CHIANG MAI' and AMPHUR_EN = 'GALYANI VADHANA' then 'Kanlayaniwatthana, Chiang Mai'
 WHEN PROVINCE_EN = 'PHANGNGA' and AMPHUR_EN = 'KAPONG' then 'Kapong, Phang-nga'
@@ -451,13 +469,12 @@ WHEN PROVINCE_EN = 'PHANGNGA' and AMPHUR_EN = 'THAI MUEANG' then 'Thai Mueang, P
 WHEN PROVINCE_EN = 'UDON THANI' and AMPHUR_EN = 'PRACHAKSINLAPAKHOM' then 'Prachak Sinlapakhom, Udon Thani'
 WHEN PROVINCE_CD is null THEN 'unknown' ELSE AMPHUR_EN||', '||PROVINCE_EN  END AS AREA_DESC
       ,'CCAA' AS AREA_TYPE
-FROM   dtpvto.dim_def_clstr_mast
+FROM   ${DB_ODS}.dim_def_clstr_mast
 WHERE   T_HOP_NM is not null 
 GROUP BY 1,2) B
 ON UPPER(A.AREA_DESC) = UPPER(B.AREA_DESC)
 GROUP BY 1,2,3,5,6,7,8,9
 ) ORDER BY 1,2,3,9,7 UNSEGMENTED ALL NODES;
-
 
 --SELECT DROP_PARTITIONS('${DB_AGG}.DAIL_OB_CTRN_KPI', DATE '${DATE_DATE}' -9, DATE '${DATE_DATE}', 'true');
 
@@ -468,13 +485,12 @@ GROUP BY 1,2,3,5,6,7,8,9
 -- Prepare data V-insight cluster 112--
 ----------------------------------------
 
-
 ----------------------
 -- TRU Percent --
 ----------------------
 drop table if exists TEMP_T_ACTV_SUBR;
 CREATE LOCAL TEMPORARY TABLE TEMP_T_ACTV_SUBR ON COMMIT PRESERVE ROWS AS (
-SELECT '${DATE_DATE}'::DATE -1 as CALL_ST_TM_KEY_DAY
+SELECT '${DATE_DATE}'::DATE -1  as CALL_ST_TM_KEY_DAY
       ,LOCATION_CD
       ,PROVINCE_TH
       ,DISTRICT_TH
@@ -485,7 +501,7 @@ SELECT '${DATE_DATE}'::DATE -1 as CALL_ST_TM_KEY_DAY
       ,D_ONLY_SUBS
       ,PROD_CTGRY
       ,TRIM(COALESCE(PROVINCE_TH,''))||'-'||TRIM(COALESCE(DISTRICT_TH,''))||'-'||TRIM(COALESCE(SUB_DISTRICT_TH,'')) AS T_LOCN
-FROM  dtpvto.dwo_tru_agg_cdr_location_day
+FROM  ${DB_ODS}.dwo_tru_agg_cdr_location_day
 WHERE CALL_ST_TM_KEY_DAY = '${DATE_DATE}'::DATE -1
 );
 
@@ -503,16 +519,18 @@ UNSEGMENTED ALL NODES;
 drop table if exists TEMP_ODS_DEF_CLSTR_MAST;
 CREATE LOCAL TEMPORARY TABLE TEMP_ODS_DEF_CLSTR_MAST ON COMMIT PRESERVE ROWS AS (
 select * from (SELECT PP_ZONE_EN AS ZONE_EN
-      ,T_HOP_NM AS CLSTR_NM
+      ,case when T_HOP_NM = 'PTT : Mueang Pathum Thani, Lat Lum Kaeo, Sam Khok,Khlong Luang' 
+then  'PTT : Mueang Pathum Thani, Lat Lum Kaeo, Sam Khok, Khlong Luang' else T_HOP_NM END AS CLSTR_NM
       ,PROVINCE_CD
       ,PROVINCE_EN
       ,AMPHUR_CD
       ,AMPHUR_EN
       ,TUMBON_CD
       ,TUMBON_EN
-FROM  DTPVTT_FIX.clstr_mast_krai_20240322)as a
+FROM  ${DB_ODS}.DIM_DEF_CLSTR_MAST
+WHERE T_HOP_NM IS NOT NULL
+group by 1,2,3,4,5,6,7,8)as a
 ) UNSEGMENTED ALL NODES;
-
 
 drop table if exists TEMP_ODS_DEF_CLSTR_MAST_HH;
 CREATE LOCAL TEMPORARY TABLE TEMP_ODS_DEF_CLSTR_MAST_HH ON COMMIT PRESERVE ROWS AS (
@@ -524,7 +542,7 @@ select * from (SELECT PP_ZONE_EN AS ZONE_EN
       ,AMPHUR_EN
       ,TUMBON_CD
       ,TUMBON_EN
-FROM  DTPVTO.DIM_DEF_CLSTR_MAST
+FROM  ${DB_ODS}.DIM_DEF_CLSTR_MAST
 WHERE t_clstr_cd IS NOT NULL
 group by 1,2,3,4,5,6,7,8
 )as a) UNSEGMENTED ALL NODES;
@@ -611,30 +629,28 @@ where  PROVNC_NM = 'BANGKOK'
 group by 1,2,3,4,6);
 
 
-insert into ${DB_STAGE}.TEMP_PRE_TRU_PERCENT (
-select DAY_ID
-,REGION
-, PROVNC_NM
-,CLSTR_NM
-, sum(TRUE_TOTAL_NSUBR) as TRUE_TOTAL_NSUBR
-,PROD_CTGRY 
-,'999999999' as Sum_subr
-from TEMP_ALL_ACTV_SUBR_tru_HH
-where  PROVNC_NM = 'BANGKOK'
-group by 1,2,3,4,6);
 
 
 insert into ${DB_STAGE}.TEMP_PRE_TRU_PERCENT (
-select DAY_ID
+select * from (select DAY_ID
 ,REGION
-,CLSTR_NM AS PROVNC_NM
+,  CLSTR_NM    AS PROVNC_NM
 ,CLSTR_NM
 , sum(TRUE_TOTAL_NSUBR) as TRUE_TOTAL_NSUBR
 ,PROD_CTGRY 
 ,'999999999' as Sum_subr
 from TEMP_ALL_ACTV_SUBR_tru_HH
 where  PROVNC_NM <> 'BANGKOK'
-group by 1,2,3,4,6);
+group by 1,2,3,4,6) as a where CLSTR_NM not in (select CLSTR_NM from (select DAY_ID
+,REGION
+,  CLSTR_NM    AS PROVNC_NM
+,CLSTR_NM
+, sum(TRUE_TOTAL_NSUBR) as TRUE_TOTAL_NSUBR
+,PROD_CTGRY 
+,'999999999' as Sum_subr
+from TEMP_ALL_ACTV_SUBR_tru
+where  PROVNC_NM <> 'BANGKOK'
+group by 1,2,3,4,6)as a ));
 
 insert into ${DB_STAGE}.TEMP_PRE_TRU_PERCENT (
 select DAY_ID
@@ -763,7 +779,7 @@ and  a.DAY_ID = b.DAY_ID;
 
 drop table if exists ${DB_STAGE}.TEMP_TRU_PERCENT;
 CREATE TABLE ${DB_STAGE}.TEMP_TRU_PERCENT AS (
-SELECT DAY_ID
+select * from (SELECT DAY_ID
 , REGION
 , PROVNC_NM
 ,CLSTR_NM
@@ -772,9 +788,9 @@ SELECT DAY_ID
 ,case when PROD_CTGRY = 'Prepay' then 'Prepaid'
     when PROD_CTGRY = 'Postpay' then 'Postpaid'
     end as SUBR_TYPE
-from  ${DB_STAGE}.TEMP_PRE_TRU_PERCENT  as a order by 3);
+from  ${DB_STAGE}.TEMP_PRE_TRU_PERCENT  as a order by 3) as a group by 1,2,3,4,5,6,7);
 
-
+select * from ${DB_STAGE}.TEMP_TRU_PERCENT;
 ----------------------
 -- Dtac Percent --
 ----------------------
@@ -801,7 +817,7 @@ USG.SUBR_TYPE
 FROM  ${DB_AGG}.FCT_USG_DAIL AS USG
 INNER JOIN ${DB_AGG}.DIM_CALL_TYPE AS DIM
 ON    USG.USG_SRVC_PROD_ID = DIM.USG_SRVC_PROD_ID
-WHERE USG.DT BETWEEN '${DATE_DATE}'::DATE -29 AND '${DATE_DATE}'::DATE
+WHERE USG.DT BETWEEN '${DATE_DATE}'::DATE -29 AND '${DATE_DATE}'::DATE 
 AND   UPPER(USG.INCMNG_OUTGNG_IND) = 'OUTGOING'
 AND   DIM.CALL_NATION = 'Domestic'
 AND   DIM.CALL_TYPE_GRP IN ('Voice','DATA')
@@ -841,14 +857,17 @@ SEGMENTED BY HASH(SUBR_ID) ALL NODES KSAFE 1;
 DROP TABLE IF EXISTS TEMP_ODS_DEF_CLSTR_MAST;
 CREATE LOCAL TEMPORARY TABLE TEMP_ODS_DEF_CLSTR_MAST ON COMMIT PRESERVE ROWS AS (
 select * from (SELECT PP_ZONE_EN AS ZONE_EN
-      ,T_HOP_NM AS CLSTR_NM
+      ,case when T_HOP_NM = 'PTT : Mueang Pathum Thani, Lat Lum Kaeo, Sam Khok,Khlong Luang' 
+then  'PTT : Mueang Pathum Thani, Lat Lum Kaeo, Sam Khok, Khlong Luang' else T_HOP_NM END AS CLSTR_NM
       ,PROVINCE_CD
       ,PROVINCE_EN
       ,AMPHUR_CD
       ,AMPHUR_EN
       ,TUMBON_CD
       ,TUMBON_EN
-FROM  DTPVTT_FIX.clstr_mast_krai_20240322)as a
+FROM  ${DB_ODS}.DIM_DEF_CLSTR_MAST
+WHERE T_HOP_NM IS NOT NULL
+group by 1,2,3,4,5,6,7,8)as a
 ) UNSEGMENTED ALL NODES;
 
 
@@ -863,7 +882,7 @@ select * from (SELECT PP_ZONE_EN AS ZONE_EN
       ,AMPHUR_EN
       ,TUMBON_CD
       ,TUMBON_EN
-FROM  DTPVTO.DIM_DEF_CLSTR_MAST
+FROM  ${DB_ODS}.DIM_DEF_CLSTR_MAST
 WHERE t_clstr_cd IS NOT NULL
 group by 1,2,3,4,5,6,7,8
 )as a) UNSEGMENTED ALL NODES;
@@ -888,12 +907,7 @@ AND   USG.AMPHUR_CD = M.AMPHUR_CD
 AND   USG.TMBN_CD = M.TUMBON_CD
 LEFT  JOIN (SELECT 'UNKNOWN' AS ZONE_EN, PROVINCE_CD, PROVINCE_EN FROM TEMP_ODS_DEF_CLSTR_MAST GROUP BY 2,3) AS P
 ON    USG.PROVNC_CD = P.PROVINCE_CD
-)
-SEGMENTED BY HASH(SUBR_ID) ALL NODES KSAFE 1;
-
-
-
-INSERT INTO  ${DB_STAGE}.TEMP_OUTG_USG_L30D_LOCN  (
+UNION
 SELECT USG.SUBR_ID,
 USG.SUBR_TYPE
       ,VC_DOM_CNT_L30D AS VC_DOM_CNT
@@ -911,7 +925,9 @@ AND   USG.AMPHUR_CD = M.AMPHUR_CD
 AND   USG.TMBN_CD = M.TUMBON_CD
 LEFT  JOIN (SELECT 'UNKNOWN' AS ZONE_EN, PROVINCE_CD, PROVINCE_EN FROM TEMP_ODS_DEF_CLSTR_MAST GROUP BY 2,3) AS P
 ON    USG.PROVNC_CD = P.PROVINCE_CD
-);
+)
+SEGMENTED BY HASH(SUBR_ID) ALL NODES KSAFE 1;
+
 
 
 drop table if exists TEMP_ALL_ACTV_SUBR;
@@ -1133,13 +1149,29 @@ and  a.REGION = b.REGION
 and  UPPER(a.PROVNC_NM) = UPPER(b.PROVNC_NM)
 and a.CLSTR_NM = b.CLSTR_NM
 and a.SUBR_TYPE = b.SUBR_TYPE
-group by 1,2,3,4order by 3) as c
+group by 1,2,3,4 order by 3) as c
 on a.DAY_ID::DATE = c.DAY_ID::DATE
 and  a.REGION = c.REGION
 and  UPPER(a.PROVNC_NM) = UPPER(c.PROVNC_NM)
 and a.CLSTR_NM = c.CLSTR_NM
 group by 1,2,3,4,5,DTAC_TOTAL_NSUBR , TRUE_TOTAL_NSUBR, SUM_ALL order by 3
 );
+
+
+drop table if exists TEMP_ODS_DEF_CLSTR_MAST_HH;
+CREATE LOCAL TEMPORARY TABLE TEMP_ODS_DEF_CLSTR_MAST_HH ON COMMIT PRESERVE ROWS AS (
+select * from (SELECT PP_ZONE_EN AS ZONE_EN
+      ,pp_clstr_nm AS CLSTR_NM
+      ,PROVINCE_CD
+      ,PROVINCE_EN
+      ,AMPHUR_CD
+      ,AMPHUR_EN
+      ,TUMBON_CD
+      ,TUMBON_EN
+FROM  ${DB_ODS}.DIM_DEF_CLSTR_MAST
+WHERE t_clstr_cd IS NOT NULL
+group by 1,2,3,4,5,6,7,8
+)as a) UNSEGMENTED ALL NODES;
 
 
 ---------------STEP CAL---------------
@@ -1149,36 +1181,37 @@ select DAY_ID::DATE, REGION  ,CASE WHEN PROVNC_NM like 'BKK%' THEN 'BANGKOK' ELS
 (MKS_NSUBR * DTAC_MKS) as DTAC_MKS
 ,(MKS_NSUBR * TRUE_MKS) as TRUE_MKS
 ,(MKS_NSUBR * AIS_MKS) as AIS_MKS 
-from DTPVTA_DASH.DAIL_MKS_RPT where DAY_ID::DATE = '${DATE_DATE}'::DATE -1);
+from ${DB_AGG}_DASH.DAIL_MKS_RPT  where DAY_ID::DATE = '${DATE_DATE}'::DATE -1 );
 
+--select DISTINCT clstr_nm  from ${DB_STAGE}.Step2_Calculate_POSTPRE  where area_type ='CLUSTER_HH' and day_id = '2024-11-01'
 drop table if exists  ${DB_STAGE}.Step2_Calculate_POSTPRE;
 CREATE TABLE ${DB_STAGE}.Step2_Calculate_POSTPRE as (
-select a.DAY_ID::DATE, a.REGION, a.PROVNC_NM,a.CLSTR_NM,a.AREA_TYPE,
-((d.Percent * DTAC_MKS) / 100) as DTAC_MKS
+select a.DAY_ID::DATE, a.REGION, a.PROVNC_NM,a.CLSTR_NM,a.AREA_TYPE
+,((d.Percent * DTAC_MKS) / 100) as DTAC_MKS
 ,((c.Percent * TRUE_MKS) / 100) as TRUE_MKS
 ,(b.Percent * AIS_MKS) as AIS_MKS
 ,b.SUBR_TYPE
 from ${DB_STAGE}.Step1_Subs_by_Operator as a
 left join ${DB_STAGE}.TEMP_AIS_PERCENT as b
-on a.PROVNC_NM = b.PROVNC_NM
-and  a.REGION = b.REGION
-and  a.CLSTR_NM= b.CLSTR_NM
-and  a.DAY_ID::DATE = b.DAY_ID::DATE
+on UPPER(a.PROVNC_NM) = UPPER(b.PROVNC_NM)
+and  UPPER(a.REGION) = UPPER(b.REGION)
+and  UPPER(a.CLSTR_NM)= UPPER(b.CLSTR_NM)
+and  a.DAY_ID::DATE = b.DAY_ID::DATE 
 left join ${DB_STAGE}.TEMP_TRU_PERCENT as c
-on a.PROVNC_NM = c.PROVNC_NM
-and  a.REGION = c.REGION
-and  a.CLSTR_NM = c.CLSTR_NM
+on UPPER(a.PROVNC_NM) = UPPER(c.PROVNC_NM)
+and  UPPER(a.REGION) = UPPER(c.REGION)
+and  UPPER(a.CLSTR_NM) = UPPER(c.CLSTR_NM)
 and  a.DAY_ID::DATE = c.DAY_ID::DATE
 left join ${DB_STAGE}.TEMP_DTAC_PERCENT as d
-on a.PROVNC_NM = d.PROVNC_NM
-and  a.REGION = d.REGION
-and  a.CLSTR_NM = d.CLSTR_NM
+on UPPER(a.PROVNC_NM) = UPPER(d.PROVNC_NM)
+and  UPPER(a.REGION) = UPPER(d.REGION)
+and  UPPER(a.CLSTR_NM) = UPPER(d.CLSTR_NM)
 and  a.DAY_ID::DATE = d.DAY_ID::DATE
 where b.SUBR_TYPE = 'Prepaid'
 and c.SUBR_TYPE = 'Prepaid'
 and d.SUBR_TYPE = 'Prepaid'
 group by 1,2,3,4,5,6,7,8,9
-order by 2,3);
+order by 2,3 ) ;
 
 
 insert into  ${DB_STAGE}.Step2_Calculate_POSTPRE  (
@@ -1189,19 +1222,19 @@ select a.DAY_ID::DATE, a.REGION, a.PROVNC_NM,a.CLSTR_NM,a.AREA_TYPE,
 ,b.SUBR_TYPE
 from ${DB_STAGE}.Step1_Subs_by_Operator as a
 left join ${DB_STAGE}.TEMP_AIS_PERCENT as b
-on a.PROVNC_NM = b.PROVNC_NM
-and  a.REGION = b.REGION
-and  a.CLSTR_NM = b.CLSTR_NM
+on UPPER(a.PROVNC_NM) = UPPER(b.PROVNC_NM)
+and  UPPER(a.REGION) = UPPER(b.REGION)
+and  UPPER(a.CLSTR_NM)= UPPER(b.CLSTR_NM)
 and  a.DAY_ID::DATE = b.DAY_ID::DATE
 left join ${DB_STAGE}.TEMP_TRU_PERCENT as c
-on a.PROVNC_NM = c.PROVNC_NM
-and  a.REGION = c.REGION
-and  a.CLSTR_NM = c.CLSTR_NM
+on UPPER(a.PROVNC_NM) = UPPER(c.PROVNC_NM)
+and  UPPER(a.REGION) = UPPER(c.REGION)
+and  UPPER(a.CLSTR_NM) = UPPER(c.CLSTR_NM)
 and  a.DAY_ID::DATE = c.DAY_ID::DATE
 left join ${DB_STAGE}.TEMP_DTAC_PERCENT as d
-on a.PROVNC_NM = d.PROVNC_NM
-and  a.REGION = d.REGION
-and  a.CLSTR_NM = d.CLSTR_NM
+on UPPER(a.PROVNC_NM) = UPPER(d.PROVNC_NM)
+and  UPPER(a.REGION) = UPPER(d.REGION)
+and  UPPER(a.CLSTR_NM) = UPPER(d.CLSTR_NM)
 and  a.DAY_ID::DATE = d.DAY_ID::DATE
 where b.SUBR_TYPE = 'Postpaid'
 and c.SUBR_TYPE = 'Postpaid'
@@ -1217,14 +1250,14 @@ select a.DAY_ID, a.REGION, a.PROVNC_NM,a.CLSTR_NM,a.AREA_TYPE,(AIS_MKS * (b.Perc
 from ${DB_STAGE}.Step1_Subs_by_Operator  a
 left join (select DAY_ID, REGION, PROVNC_NM,CLSTR_NM,(b.PERCENTAGE - (a.Percent * 100)) as Percent,SUBSCRIBER_TYPE
 from ${DB_STAGE}.TEMP_AIS_PERCENT a
-left join DTPVTT.Percent_AIS_QUARTER b
+left join ${DB_STAGE}.Percent_AIS_QUARTER b
 on SUBSTRING(cast(a.day_id as varchar(20)),1,4) = b.YEAR
 and UPPER(a.SUBR_TYPE) = SUBSCRIBER_TYPE
-where PROVNC_NM = 'NATIONWIDE') as b
+where UPPER(PROVNC_NM) = 'NATIONWIDE') as b
 on a.DAY_ID = b.DAY_ID
-and  a.REGION = b.REGION
-and  a.PROVNC_NM = b.PROVNC_NM
-where a.PROVNC_NM = 'NATIONWIDE');
+and UPPER(a.PROVNC_NM) = UPPER(b.PROVNC_NM)
+and  UPPER(a.REGION) = UPPER(b.REGION)
+where UPPER(a.PROVNC_NM) = 'NATIONWIDE');
 
 
 
@@ -1240,9 +1273,9 @@ select a.DAY_ID::DATE
 from ${DB_STAGE}.TEMP_DTAC_PERCENT a
 left join ${DB_STAGE}.TEMP_TRU_PERCENT b
 on a.DAY_ID::DATE = b.DAY_ID::DATE
-and  a.REGION = b.REGION
+and  UPPER(a.REGION) = UPPER(b.REGION)
 and  UPPER(a.PROVNC_NM) = UPPER(b.PROVNC_NM)
-and a.CLSTR_NM= b.CLSTR_NM
+and UPPER(a.CLSTR_NM)= UPPER(b.CLSTR_NM)
 and a.SUBR_TYPE = b.SUBR_TYPE
 left join (select a.DAY_ID::DATE
 , a.REGION
@@ -1253,11 +1286,11 @@ left join (select a.DAY_ID::DATE
 from ${DB_STAGE}.TEMP_DTAC_PERCENT a
 left join ${DB_STAGE}.TEMP_TRU_PERCENT b
 on a.DAY_ID::DATE = b.DAY_ID::DATE
-and  a.REGION = b.REGION
+and  UPPER(a.REGION) = UPPER(b.REGION)
 and  UPPER(a.PROVNC_NM) = UPPER(b.PROVNC_NM)
-and a.CLSTR_NM= b.CLSTR_NM
+and UPPER(a.CLSTR_NM)= UPPER(b.CLSTR_NM)
 and a.SUBR_TYPE = b.SUBR_TYPE
-where a.PROVNC_NM = 'NATIONWIDE' ) as c
+where UPPER(a.PROVNC_NM) = 'NATIONWIDE' ) as c
 on a.DAY_ID::DATE = c.DAY_ID::DATE
 and a.SUBR_TYPE = c.SUBR_TYPE);
 
@@ -1271,9 +1304,8 @@ and UPPER(a.SUBR_TYPE) = SUBSCRIBER_TYPE
 );
 
 
-delete from ${DB_STAGE}.Step3_AIS_err_Adjustment where DAY_ID::DATE = '${DATE_DATE}'::DATE -1;
-
-insert into    ${DB_STAGE}.Step3_AIS_err_Adjustment  (
+delete from ${DB_STAGE}.Step3_AIS_err_Adjustment where DAY_ID::DATE = '${DATE_DATE}'::DATE -1 ;
+insert into  ${DB_STAGE}.Step3_AIS_err_Adjustment   (
 select a.DAY_ID, a.REGION,a.PROVNC_NM, a.CLSTR_NM,a.AREA_TYPE,DTAC_MKS, TRUE_MKS,(AIS_MKS + AIS_Adj) as AIS_MKS,a.SUBR_TYPE
 from ${DB_STAGE}.Step2_Calculate_POSTPRE a
 left join ${DB_STAGE}.AIS_Adj b
@@ -1281,11 +1313,14 @@ on a.DAY_ID = b.DAY_ID
 and  a.REGION = b.REGION
 and a.CLSTR_NM= b.CLSTR_NM
 and  b.PROVNC_NM = a.PROVNC_NM
-and a.SUBR_TYPE = b.SUBR_TYPE group by 1,2,3,4,5,6,7,8 ,9 order by  1,3,4,2,9
+and a.SUBR_TYPE = b.SUBR_TYPE 
+where DTAC_MKS is not null and TRUE_MKS is not null and AIS_MKS is not null 
+group by 1,2,3,4,5,6,7,8 ,9 order by  1,3,4,2,9
 );
 
-drop table if exists DTPVTT.Step4_Result_MKS;
-CREATE TABLE DTPVTT.Step4_Result_MKS
+
+drop table if exists ${DB_STAGE}.Step4_Result_MKS;
+CREATE TABLE ${DB_STAGE}.Step4_Result_MKS
 (
     DAY_ID date,
     REGION varchar(400),
@@ -1336,7 +1371,7 @@ WHEN PROVINCE_EN = 'PHANGNGA' AND AMPHUR_EN = 'THAP PUT' THEN 'THAP PUT, PHANG-N
 WHEN PROVINCE_EN = 'BANGKOK' AND AMPHUR_EN = 'YAN NAWA' THEN 'YANNAWA, BANGKOK'
 WHEN PROVINCE_EN = 'PHANGNGA' AND AMPHUR_EN = 'THAI MUEANG' THEN 'THAI MUEANG, PHANG-NGA'
 ELSE AMPHUR_EN||', '||PROVINCE_EN END  AS CLSTR_NM
-from dtpvto.dim_def_clstr_mast
+from ${DB_ODS}.dim_def_clstr_mast
 WHERE t_clstr_cd IS NOT NULL
 group by 1,2,3,4) ;
 
@@ -1344,8 +1379,8 @@ group by 1,2,3,4) ;
  --Insert => KPI Cluster 112
 ----------------------------------------------------------------*/
 
-drop table if exists TEMP_DAIL_MKS_RPT_112;
-CREATE LOCAL TEMPORARY TABLE TEMP_DAIL_MKS_RPT_112 ON COMMIT PRESERVE ROWS AS
+drop table if exists  ${DB_STAGE}.TEMP_CCAA_DAIL_MKS_RPT_112_2;
+CREATE TABLE ${DB_STAGE}.TEMP_CCAA_DAIL_MKS_RPT_112_2 AS
 (select * from (
 SELECT
     DAY_ID AS TM_KEY_DAY
@@ -1357,7 +1392,7 @@ SELECT
        ,'P' AS AREA_CD
        ,'Nationwide'  AS AREA_DESC
        ,'P' AS AREA_TYPE
-   from    ${DB_STAGE}.Step4_Result_MKS 
+   from    ${DB_STAGE}.Step4_Result_MKS
   where  PROVNC_NM = 'NATIONWIDE'
 and SUBR_TYPE = 'Prepaid'
 
@@ -1372,7 +1407,7 @@ SELECT
        ,'P' AS AREA_CD
        ,'Nationwide'  AS AREA_DESC
        ,'P' AS AREA_TYPE
-   from    ${DB_STAGE}.Step4_Result_MKS 
+   from    ${DB_STAGE}.Step4_Result_MKS
   where  PROVNC_NM = 'NATIONWIDE'
 and SUBR_TYPE = 'Prepaid'
 
@@ -1387,7 +1422,7 @@ SELECT
        ,'P' AS AREA_CD
        ,'Nationwide'  AS AREA_DESC
        ,'P' AS AREA_TYPE
-   from    ${DB_STAGE}.Step4_Result_MKS 
+   from    ${DB_STAGE}.Step4_Result_MKS
   where  PROVNC_NM = 'NATIONWIDE'
 and SUBR_TYPE = 'Prepaid'
 
@@ -1402,7 +1437,7 @@ SELECT
        ,'P' AS AREA_CD
        ,'Nationwide'  AS AREA_DESC
        ,'P' AS AREA_TYPE
-   from    ${DB_STAGE}.Step4_Result_MKS 
+   from    ${DB_STAGE}.Step4_Result_MKS
   where  PROVNC_NM = 'NATIONWIDE'
 and SUBR_TYPE = 'Prepaid'
 
@@ -1418,7 +1453,7 @@ SELECT
        ,'P' AS AREA_CD
        ,'Nationwide'  AS AREA_DESC
        ,'P' AS AREA_TYPE
-   from    ${DB_STAGE}.Step4_Result_MKS 
+   from    ${DB_STAGE}.Step4_Result_MKS
   where  PROVNC_NM = 'NATIONWIDE'
 and SUBR_TYPE = 'Postpaid'
 
@@ -1433,7 +1468,7 @@ SELECT
        ,'P' AS AREA_CD
        ,'Nationwide'  AS AREA_DESC
        ,'P' AS AREA_TYPE
-   from    ${DB_STAGE}.Step4_Result_MKS 
+   from    ${DB_STAGE}.Step4_Result_MKS
   where  PROVNC_NM = 'NATIONWIDE'
 and SUBR_TYPE = 'Postpaid'
 
@@ -1448,7 +1483,7 @@ SELECT
        ,'P' AS AREA_CD
        ,'Nationwide'  AS AREA_DESC
        ,'P' AS AREA_TYPE
-   from    ${DB_STAGE}.Step4_Result_MKS 
+   from    ${DB_STAGE}.Step4_Result_MKS
   where  PROVNC_NM = 'NATIONWIDE'
 and SUBR_TYPE = 'Postpaid'
 
@@ -1463,7 +1498,7 @@ SELECT
        ,'P' AS AREA_CD
        ,'Nationwide'  AS AREA_DESC
        ,'P' AS AREA_TYPE
-   from    ${DB_STAGE}.Step4_Result_MKS 
+   from    ${DB_STAGE}.Step4_Result_MKS
   where  PROVNC_NM = 'NATIONWIDE'
 and SUBR_TYPE = 'Postpaid'
 
@@ -1602,8 +1637,8 @@ SELECT
        ,T_ZONE_CD AS AREA_CD
        ,REGION  AS AREA_DESC
        ,'G' AS AREA_TYPE 
-   from    ${DB_STAGE}.Step4_Result_MKS 
-  left join  dtpvto.dim_def_clstr_mast 
+   from    ${DB_STAGE}.Step4_Result_MKS
+  left join  ${DB_ODS}.dim_def_clstr_mast 
    on REGION = PP_ZONE_EN
   where T_ZONE_CD is not null
   and T_ZONE_CD <> -1
@@ -1623,8 +1658,8 @@ SELECT
        ,T_ZONE_CD AS AREA_CD
        ,REGION  AS AREA_DESC
        ,'G' AS AREA_TYPE 
-   from    ${DB_STAGE}.Step4_Result_MKS 
-  left join  dtpvto.dim_def_clstr_mast 
+   from    ${DB_STAGE}.Step4_Result_MKS
+  left join  ${DB_ODS}.dim_def_clstr_mast 
    on REGION = PP_ZONE_EN
   where T_ZONE_CD is not null
   and T_ZONE_CD <> -1
@@ -1644,8 +1679,8 @@ SELECT
        ,T_ZONE_CD AS AREA_CD
        ,REGION  AS AREA_DESC
        ,'G' AS AREA_TYPE 
-   from    ${DB_STAGE}.Step4_Result_MKS 
-  left join  dtpvto.dim_def_clstr_mast 
+   from    ${DB_STAGE}.Step4_Result_MKS
+  left join  ${DB_ODS}.dim_def_clstr_mast 
    on REGION = PP_ZONE_EN
   where T_ZONE_CD is not null
   and T_ZONE_CD <> -1
@@ -1665,8 +1700,8 @@ SELECT
        ,T_ZONE_CD AS AREA_CD
        ,REGION  AS AREA_DESC
        ,'G' AS AREA_TYPE 
-   from    ${DB_STAGE}.Step4_Result_MKS 
-  left join  dtpvto.dim_def_clstr_mast 
+   from    ${DB_STAGE}.Step4_Result_MKS
+  left join  ${DB_ODS}.dim_def_clstr_mast 
    on REGION = PP_ZONE_EN
   where T_ZONE_CD is not null
   and T_ZONE_CD <> -1
@@ -1687,8 +1722,8 @@ SELECT
        ,T_ZONE_CD AS AREA_CD
        ,REGION  AS AREA_DESC
        ,'G' AS AREA_TYPE 
-   from    ${DB_STAGE}.Step4_Result_MKS 
-  left join  dtpvto.dim_def_clstr_mast 
+   from    ${DB_STAGE}.Step4_Result_MKS
+  left join  ${DB_ODS}.dim_def_clstr_mast 
    on REGION = PP_ZONE_EN
   where T_ZONE_CD is not null
   and T_ZONE_CD <> -1
@@ -1708,8 +1743,8 @@ SELECT
        ,T_ZONE_CD AS AREA_CD
        ,REGION  AS AREA_DESC
        ,'G' AS AREA_TYPE 
-   from    ${DB_STAGE}.Step4_Result_MKS 
-  left join  dtpvto.dim_def_clstr_mast 
+   from    ${DB_STAGE}.Step4_Result_MKS
+  left join  ${DB_ODS}.dim_def_clstr_mast 
    on REGION = PP_ZONE_EN
   where T_ZONE_CD is not null
   and T_ZONE_CD <> -1
@@ -1729,8 +1764,8 @@ SELECT
        ,T_ZONE_CD AS AREA_CD
        ,REGION  AS AREA_DESC
        ,'G' AS AREA_TYPE 
-   from    ${DB_STAGE}.Step4_Result_MKS 
-  left join  dtpvto.dim_def_clstr_mast 
+   from    ${DB_STAGE}.Step4_Result_MKS
+  left join  ${DB_ODS}.dim_def_clstr_mast 
    on REGION = PP_ZONE_EN
   where T_ZONE_CD is not null
   and T_ZONE_CD <> -1
@@ -1750,8 +1785,8 @@ SELECT
        ,T_ZONE_CD AS AREA_CD
        ,REGION  AS AREA_DESC
        ,'G' AS AREA_TYPE 
-   from    ${DB_STAGE}.Step4_Result_MKS 
-  left join  dtpvto.dim_def_clstr_mast 
+   from    ${DB_STAGE}.Step4_Result_MKS
+  left join  ${DB_ODS}.dim_def_clstr_mast 
    on REGION = PP_ZONE_EN
   where T_ZONE_CD is not null
   and T_ZONE_CD <> -1
@@ -1773,7 +1808,7 @@ SELECT
        ,REGION  AS AREA_DESC
        ,'G' AS AREA_TYPE 
    from    ${DB_STAGE}.Step3_AIS_err_Adjustment 
-  left join  dtpvto.dim_def_clstr_mast 
+  left join  ${DB_ODS}.dim_def_clstr_mast 
    on REGION = PP_ZONE_EN
   where T_ZONE_CD is not null
   and T_ZONE_CD <> -1
@@ -1794,7 +1829,7 @@ SELECT
        ,REGION  AS AREA_DESC
        ,'G' AS AREA_TYPE 
    from    ${DB_STAGE}.Step3_AIS_err_Adjustment 
-  left join  dtpvto.dim_def_clstr_mast 
+  left join  ${DB_ODS}.dim_def_clstr_mast 
    on REGION = PP_ZONE_EN
   where T_ZONE_CD is not null
   and T_ZONE_CD <> -1
@@ -1815,7 +1850,7 @@ SELECT
        ,REGION  AS AREA_DESC
        ,'G' AS AREA_TYPE 
    from    ${DB_STAGE}.Step3_AIS_err_Adjustment 
-  left join  dtpvto.dim_def_clstr_mast 
+  left join  ${DB_ODS}.dim_def_clstr_mast 
    on REGION = PP_ZONE_EN
   where T_ZONE_CD is not null
   and T_ZONE_CD <> -1
@@ -1836,7 +1871,7 @@ SELECT
        ,REGION  AS AREA_DESC
        ,'G' AS AREA_TYPE 
    from    ${DB_STAGE}.Step3_AIS_err_Adjustment 
-  left join  dtpvto.dim_def_clstr_mast 
+  left join  ${DB_ODS}.dim_def_clstr_mast 
    on REGION = PP_ZONE_EN
   where T_ZONE_CD is not null
   and T_ZONE_CD <> -1
@@ -1858,7 +1893,7 @@ SELECT
        ,REGION  AS AREA_DESC
        ,'G' AS AREA_TYPE 
    from    ${DB_STAGE}.Step3_AIS_err_Adjustment 
-  left join  dtpvto.dim_def_clstr_mast 
+  left join  ${DB_ODS}.dim_def_clstr_mast 
    on REGION = PP_ZONE_EN
   where T_ZONE_CD is not null
   and T_ZONE_CD <> -1
@@ -1880,7 +1915,7 @@ SELECT
        ,REGION  AS AREA_DESC
        ,'G' AS AREA_TYPE 
    from    ${DB_STAGE}.Step3_AIS_err_Adjustment 
-  left join  dtpvto.dim_def_clstr_mast 
+  left join  ${DB_ODS}.dim_def_clstr_mast 
    on REGION = PP_ZONE_EN
   where T_ZONE_CD is not null
   and T_ZONE_CD <> -1
@@ -1901,7 +1936,7 @@ SELECT
        ,REGION  AS AREA_DESC
        ,'G' AS AREA_TYPE 
    from    ${DB_STAGE}.Step3_AIS_err_Adjustment 
-  left join  dtpvto.dim_def_clstr_mast 
+  left join  ${DB_ODS}.dim_def_clstr_mast 
    on REGION = PP_ZONE_EN
   where T_ZONE_CD is not null
   and T_ZONE_CD <> -1
@@ -1922,7 +1957,7 @@ SELECT
        ,REGION  AS AREA_DESC
        ,'G' AS AREA_TYPE 
    from    ${DB_STAGE}.Step3_AIS_err_Adjustment 
-  left join  dtpvto.dim_def_clstr_mast 
+  left join  ${DB_ODS}.dim_def_clstr_mast 
    on REGION = PP_ZONE_EN
   where T_ZONE_CD is not null
   and T_ZONE_CD <> -1
@@ -1946,8 +1981,8 @@ SELECT
        ,A.CLSTR_NM  AS AREA_DESC
        ,'H' AS AREA_TYPE 
    from    ${DB_STAGE}.Step4_Result_MKS AS A
-  left join  dtpvto.dim_def_clstr_mast AS B
-   on A.CLSTR_NM = B.t_hop_nm 
+  left join  ${DB_STAGE}.CLSTR_MAP_TEMP AS B
+   on UPPER(A.CLSTR_NM) = UPPER(B.t_hop_nm)
   where T_HOP_CD is not null
 and SUBR_TYPE = 'Prepaid'
 and AREA_TYPE = 'CLUSTER'
@@ -1966,8 +2001,8 @@ SELECT
        ,A.CLSTR_NM  AS AREA_DESC
        ,'H' AS AREA_TYPE 
    from    ${DB_STAGE}.Step4_Result_MKS AS A
-  left join  dtpvto.dim_def_clstr_mast AS B
-   on A.CLSTR_NM = B.t_hop_nm 
+  left join  ${DB_STAGE}.CLSTR_MAP_TEMP AS B
+   on UPPER(A.CLSTR_NM) = UPPER(B.t_hop_nm)
   where T_HOP_CD is not null
 and SUBR_TYPE = 'Prepaid'
 and AREA_TYPE = 'CLUSTER'
@@ -1986,8 +2021,8 @@ SELECT
        ,A.CLSTR_NM  AS AREA_DESC
        ,'H' AS AREA_TYPE 
    from    ${DB_STAGE}.Step4_Result_MKS AS A
-  left join  dtpvto.dim_def_clstr_mast AS B
-   on A.CLSTR_NM = B.t_hop_nm 
+  left join  ${DB_STAGE}.CLSTR_MAP_TEMP AS B
+   on UPPER(A.CLSTR_NM) = UPPER(B.t_hop_nm)
   where T_HOP_CD is not null
 and SUBR_TYPE = 'Prepaid'
 and AREA_TYPE = 'CLUSTER'
@@ -2006,8 +2041,8 @@ SELECT
        ,A.CLSTR_NM  AS AREA_DESC
        ,'H' AS AREA_TYPE 
    from    ${DB_STAGE}.Step4_Result_MKS AS A
-  left join  dtpvto.dim_def_clstr_mast AS B
-   on A.CLSTR_NM = B.t_hop_nm 
+  left join  ${DB_STAGE}.CLSTR_MAP_TEMP AS B
+   on UPPER(A.CLSTR_NM) = UPPER(B.t_hop_nm)
   where T_HOP_CD is not null
 and SUBR_TYPE = 'Prepaid'
 and AREA_TYPE = 'CLUSTER'
@@ -2027,8 +2062,8 @@ SELECT
        ,A.CLSTR_NM  AS AREA_DESC
        ,'H' AS AREA_TYPE 
    from    ${DB_STAGE}.Step4_Result_MKS AS A
-  left join  dtpvto.dim_def_clstr_mast AS B
-   on A.CLSTR_NM = B.t_hop_nm 
+  left join  ${DB_STAGE}.CLSTR_MAP_TEMP AS B
+   on UPPER(A.CLSTR_NM) = UPPER(B.t_hop_nm)
   where T_HOP_CD is not null
 and SUBR_TYPE = 'Postpaid'
 and AREA_TYPE = 'CLUSTER'
@@ -2047,8 +2082,8 @@ SELECT
        ,A.CLSTR_NM  AS AREA_DESC
        ,'H' AS AREA_TYPE 
    from    ${DB_STAGE}.Step4_Result_MKS AS A
-  left join  dtpvto.dim_def_clstr_mast AS B
-   on A.CLSTR_NM = B.t_hop_nm 
+  left join  ${DB_STAGE}.CLSTR_MAP_TEMP AS B
+   on UPPER(A.CLSTR_NM) = UPPER(B.t_hop_nm)
   where T_HOP_CD is not null
 and SUBR_TYPE = 'Postpaid'
 and AREA_TYPE = 'CLUSTER'
@@ -2067,8 +2102,8 @@ SELECT
        ,A.CLSTR_NM  AS AREA_DESC
        ,'H' AS AREA_TYPE 
    from    ${DB_STAGE}.Step4_Result_MKS AS A
-  left join  dtpvto.dim_def_clstr_mast AS B
-   on A.CLSTR_NM = B.t_hop_nm 
+  left join  ${DB_STAGE}.CLSTR_MAP_TEMP AS B
+   on UPPER(A.CLSTR_NM) = UPPER(B.t_hop_nm)
   where T_HOP_CD is not null
 and SUBR_TYPE = 'Postpaid'
 and AREA_TYPE = 'CLUSTER'
@@ -2087,8 +2122,8 @@ SELECT
        ,A.CLSTR_NM  AS AREA_DESC
        ,'H' AS AREA_TYPE 
    from    ${DB_STAGE}.Step4_Result_MKS AS A
-  left join  dtpvto.dim_def_clstr_mast AS B
-   on A.CLSTR_NM = B.t_hop_nm 
+  left join  ${DB_STAGE}.CLSTR_MAP_TEMP AS B
+   on UPPER(A.CLSTR_NM) = UPPER(B.t_hop_nm)
   where T_HOP_CD is not null
 and SUBR_TYPE = 'Postpaid'
 and AREA_TYPE = 'CLUSTER'
@@ -2108,8 +2143,8 @@ SELECT
        ,A.CLSTR_NM  AS AREA_DESC
        ,'H' AS AREA_TYPE
 	FROM ${DB_STAGE}.Step3_AIS_err_Adjustment AS A
-	left join  dtpvto.dim_def_clstr_mast AS B 
-   on A.CLSTR_NM = B.t_hop_nm 
+	left join  ${DB_STAGE}.CLSTR_MAP_TEMP AS B 
+   on UPPER(A.CLSTR_NM) = UPPER(B.t_hop_nm)
   where T_HOP_CD is not null
 and SUBR_TYPE = 'Prepaid'
 and AREA_TYPE = 'CLUSTER'
@@ -2128,8 +2163,8 @@ SELECT
        ,A.CLSTR_NM  AS AREA_DESC
        ,'H' AS AREA_TYPE
 	FROM ${DB_STAGE}.Step3_AIS_err_Adjustment AS A
-	left join  dtpvto.dim_def_clstr_mast AS B 
-   on A.CLSTR_NM = B.t_hop_nm 
+	left join  ${DB_STAGE}.CLSTR_MAP_TEMP AS B 
+   on UPPER(A.CLSTR_NM) = UPPER(B.t_hop_nm)
   where T_HOP_CD is not null
 and SUBR_TYPE = 'Prepaid'
 and AREA_TYPE = 'CLUSTER'
@@ -2148,8 +2183,8 @@ SELECT
        ,A.CLSTR_NM  AS AREA_DESC
        ,'H' AS AREA_TYPE
 	FROM ${DB_STAGE}.Step3_AIS_err_Adjustment AS A
-	left join  dtpvto.dim_def_clstr_mast AS B 
-   on A.CLSTR_NM = B.t_hop_nm 
+	left join  ${DB_STAGE}.CLSTR_MAP_TEMP AS B 
+   on UPPER(A.CLSTR_NM) = UPPER(B.t_hop_nm)
   where T_HOP_CD is not null
 and SUBR_TYPE = 'Prepaid'
 and AREA_TYPE = 'CLUSTER'
@@ -2168,8 +2203,8 @@ SELECT
        ,A.CLSTR_NM  AS AREA_DESC
        ,'H' AS AREA_TYPE
 	FROM ${DB_STAGE}.Step3_AIS_err_Adjustment AS A
-	left join  dtpvto.dim_def_clstr_mast AS B 
-   on A.CLSTR_NM = B.t_hop_nm 
+	left join  ${DB_STAGE}.CLSTR_MAP_TEMP AS B 
+   on UPPER(A.CLSTR_NM) = UPPER(B.t_hop_nm)
   where T_HOP_CD is not null
 and SUBR_TYPE = 'Prepaid'
 and AREA_TYPE = 'CLUSTER'
@@ -2189,8 +2224,8 @@ SELECT
        ,A.CLSTR_NM  AS AREA_DESC
        ,'H' AS AREA_TYPE
 	FROM ${DB_STAGE}.Step3_AIS_err_Adjustment AS A
-	left join  dtpvto.dim_def_clstr_mast AS B 
-   on A.CLSTR_NM = B.t_hop_nm 
+	left join  ${DB_STAGE}.CLSTR_MAP_TEMP AS B 
+   on UPPER(A.CLSTR_NM) = UPPER(B.t_hop_nm)
   where T_HOP_CD is not null
 and SUBR_TYPE = 'Postpaid'
 and AREA_TYPE = 'CLUSTER'
@@ -2210,8 +2245,8 @@ SELECT
        ,A.CLSTR_NM  AS AREA_DESC
        ,'H' AS AREA_TYPE
 	FROM ${DB_STAGE}.Step3_AIS_err_Adjustment AS A
-	left join  dtpvto.dim_def_clstr_mast AS B 
-   on A.CLSTR_NM = B.t_hop_nm 
+	left join  ${DB_STAGE}.CLSTR_MAP_TEMP AS B 
+   on UPPER(A.CLSTR_NM) = UPPER(B.t_hop_nm)
   where T_HOP_CD is not null
 and SUBR_TYPE = 'Postpaid'
 and AREA_TYPE = 'CLUSTER'
@@ -2230,8 +2265,8 @@ SELECT
        ,A.CLSTR_NM  AS AREA_DESC
        ,'H' AS AREA_TYPE
 	FROM ${DB_STAGE}.Step3_AIS_err_Adjustment AS A
-	left join  dtpvto.dim_def_clstr_mast AS B 
-   on A.CLSTR_NM = B.t_hop_nm 
+	left join  ${DB_STAGE}.CLSTR_MAP_TEMP AS B 
+   on UPPER(A.CLSTR_NM) = UPPER(B.t_hop_nm)
   where T_HOP_CD is not null
 and SUBR_TYPE = 'Postpaid'
 and AREA_TYPE = 'CLUSTER'
@@ -2250,8 +2285,8 @@ SELECT
        ,A.CLSTR_NM  AS AREA_DESC
        ,'H' AS AREA_TYPE
 	FROM ${DB_STAGE}.Step3_AIS_err_Adjustment AS A
-	left join  dtpvto.dim_def_clstr_mast AS B 
-   on A.CLSTR_NM = B.t_hop_nm 
+	left join  ${DB_STAGE}.CLSTR_MAP_TEMP AS B 
+   on UPPER(A.CLSTR_NM) = UPPER(B.t_hop_nm)
   where T_HOP_CD is not null
 and SUBR_TYPE = 'Postpaid'
 and AREA_TYPE = 'CLUSTER'
@@ -2272,8 +2307,8 @@ SELECT
        ,A.CLSTR_NM  AS AREA_DESC
        ,'HH' AS AREA_TYPE 
    from    ${DB_STAGE}.Step4_Result_MKS AS A
-  left join  dtpvto.dim_def_clstr_mast AS B
-   on A.CLSTR_NM = B.pp_clstr_nm 
+  left join  ${DB_ODS}.dim_def_clstr_mast AS B
+   on UPPER(A.CLSTR_NM) = UPPER(B.pp_clstr_nm) 
   where T_HOP_CD is not null
 and SUBR_TYPE = 'Prepaid'
 and AREA_TYPE = 'CLUSTER_HH'
@@ -2292,8 +2327,8 @@ SELECT
        ,A.CLSTR_NM  AS AREA_DESC
        ,'HH' AS AREA_TYPE 
    from    ${DB_STAGE}.Step4_Result_MKS AS A
-  left join  dtpvto.dim_def_clstr_mast AS B
-   on A.CLSTR_NM = B.pp_clstr_nm 
+  left join  ${DB_ODS}.dim_def_clstr_mast AS B
+   on UPPER(A.CLSTR_NM) = UPPER(B.pp_clstr_nm) 
   where T_HOP_CD is not null
 and SUBR_TYPE = 'Prepaid'
 and AREA_TYPE = 'CLUSTER_HH'
@@ -2312,8 +2347,8 @@ SELECT
        ,A.CLSTR_NM  AS AREA_DESC
        ,'HH' AS AREA_TYPE 
    from    ${DB_STAGE}.Step4_Result_MKS AS A
-  left join  dtpvto.dim_def_clstr_mast AS B
-   on A.CLSTR_NM = B.pp_clstr_nm 
+  left join  ${DB_ODS}.dim_def_clstr_mast AS B
+   on UPPER(A.CLSTR_NM) = UPPER(B.pp_clstr_nm) 
   where T_HOP_CD is not null
 and SUBR_TYPE = 'Prepaid'
 and AREA_TYPE = 'CLUSTER_HH'
@@ -2332,8 +2367,8 @@ SELECT
        ,A.CLSTR_NM  AS AREA_DESC
        ,'HH' AS AREA_TYPE 
    from    ${DB_STAGE}.Step4_Result_MKS AS A
-  left join  dtpvto.dim_def_clstr_mast AS B
-   on A.CLSTR_NM = B.pp_clstr_nm 
+  left join  ${DB_ODS}.dim_def_clstr_mast AS B
+   on UPPER(A.CLSTR_NM) = UPPER(B.pp_clstr_nm) 
   where T_HOP_CD is not null
 and SUBR_TYPE = 'Prepaid'
 and AREA_TYPE = 'CLUSTER_HH'
@@ -2353,8 +2388,8 @@ SELECT
        ,A.CLSTR_NM  AS AREA_DESC
        ,'HH' AS AREA_TYPE 
    from    ${DB_STAGE}.Step4_Result_MKS AS A
-  left join  dtpvto.dim_def_clstr_mast AS B
-   on A.CLSTR_NM = B.pp_clstr_nm 
+  left join  ${DB_ODS}.dim_def_clstr_mast AS B
+   on UPPER(A.CLSTR_NM) = UPPER(B.pp_clstr_nm) 
   where T_HOP_CD is not null
 and SUBR_TYPE = 'Postpaid'
 and AREA_TYPE = 'CLUSTER_HH'
@@ -2373,8 +2408,8 @@ SELECT
        ,A.CLSTR_NM  AS AREA_DESC
        ,'HH' AS AREA_TYPE 
    from    ${DB_STAGE}.Step4_Result_MKS AS A
-  left join  dtpvto.dim_def_clstr_mast AS B
-   on A.CLSTR_NM = B.pp_clstr_nm 
+  left join  ${DB_ODS}.dim_def_clstr_mast AS B
+   on UPPER(A.CLSTR_NM) = UPPER(B.pp_clstr_nm) 
   where T_HOP_CD is not null
 and SUBR_TYPE = 'Postpaid'
 and AREA_TYPE = 'CLUSTER_HH'
@@ -2393,8 +2428,8 @@ SELECT
        ,A.CLSTR_NM  AS AREA_DESC
        ,'HH' AS AREA_TYPE 
    from    ${DB_STAGE}.Step4_Result_MKS AS A
-  left join  dtpvto.dim_def_clstr_mast AS B
-   on A.CLSTR_NM = B.pp_clstr_nm 
+  left join  ${DB_ODS}.dim_def_clstr_mast AS B
+   on UPPER(A.CLSTR_NM) = UPPER(B.pp_clstr_nm) 
   where T_HOP_CD is not null
 and SUBR_TYPE = 'Postpaid'
 and AREA_TYPE = 'CLUSTER_HH'
@@ -2413,8 +2448,8 @@ SELECT
        ,A.CLSTR_NM  AS AREA_DESC
        ,'HH' AS AREA_TYPE 
    from    ${DB_STAGE}.Step4_Result_MKS AS A
-  left join  dtpvto.dim_def_clstr_mast AS B
-   on A.CLSTR_NM = B.pp_clstr_nm 
+  left join  ${DB_ODS}.dim_def_clstr_mast AS B
+   on UPPER(A.CLSTR_NM) = UPPER(B.pp_clstr_nm) 
   where T_HOP_CD is not null
 and SUBR_TYPE = 'Postpaid'
 and AREA_TYPE = 'CLUSTER_HH'
@@ -2434,8 +2469,8 @@ SELECT
        ,A.CLSTR_NM  AS AREA_DESC
        ,'HH' AS AREA_TYPE
 	FROM ${DB_STAGE}.Step3_AIS_err_Adjustment AS A
-	left join  dtpvto.dim_def_clstr_mast AS B 
-   on A.CLSTR_NM = B.pp_clstr_nm 
+	left join  ${DB_ODS}.dim_def_clstr_mast AS B 
+   on UPPER(A.CLSTR_NM) = UPPER(B.pp_clstr_nm) 
   where T_HOP_CD is not null
 and SUBR_TYPE = 'Prepaid'
 and AREA_TYPE = 'CLUSTER_HH'
@@ -2454,8 +2489,8 @@ SELECT
        ,A.CLSTR_NM  AS AREA_DESC
        ,'HH' AS AREA_TYPE
 	FROM ${DB_STAGE}.Step3_AIS_err_Adjustment AS A
-	left join  dtpvto.dim_def_clstr_mast AS B 
-   on A.CLSTR_NM = B.pp_clstr_nm 
+	left join  ${DB_ODS}.dim_def_clstr_mast AS B 
+   on UPPER(A.CLSTR_NM) = UPPER(B.pp_clstr_nm) 
   where T_HOP_CD is not null
 and SUBR_TYPE = 'Prepaid'
 and AREA_TYPE = 'CLUSTER_HH'
@@ -2474,8 +2509,8 @@ SELECT
        ,A.CLSTR_NM  AS AREA_DESC
        ,'HH' AS AREA_TYPE
 	FROM ${DB_STAGE}.Step3_AIS_err_Adjustment AS A
-	left join  dtpvto.dim_def_clstr_mast AS B 
-   on A.CLSTR_NM = B.pp_clstr_nm 
+	left join  ${DB_ODS}.dim_def_clstr_mast AS B 
+   on UPPER(A.CLSTR_NM) = UPPER(B.pp_clstr_nm) 
   where T_HOP_CD is not null
 and SUBR_TYPE = 'Prepaid'
 and AREA_TYPE = 'CLUSTER_HH'
@@ -2494,8 +2529,8 @@ SELECT
        ,A.CLSTR_NM  AS AREA_DESC
        ,'HH' AS AREA_TYPE
 	FROM ${DB_STAGE}.Step3_AIS_err_Adjustment AS A
-	left join  dtpvto.dim_def_clstr_mast AS B 
-   on A.CLSTR_NM = B.pp_clstr_nm 
+	left join  ${DB_ODS}.dim_def_clstr_mast AS B 
+   on UPPER(A.CLSTR_NM) = UPPER(B.pp_clstr_nm) 
   where T_HOP_CD is not null
 and SUBR_TYPE = 'Prepaid'
 and AREA_TYPE = 'CLUSTER_HH'
@@ -2515,8 +2550,8 @@ SELECT
        ,A.CLSTR_NM  AS AREA_DESC
        ,'HH' AS AREA_TYPE
 	FROM ${DB_STAGE}.Step3_AIS_err_Adjustment AS A
-	left join  dtpvto.dim_def_clstr_mast AS B 
-   on A.CLSTR_NM = B.pp_clstr_nm 
+	left join  ${DB_ODS}.dim_def_clstr_mast AS B 
+   on UPPER(A.CLSTR_NM) = UPPER(B.pp_clstr_nm) 
   where T_HOP_CD is not null
 and SUBR_TYPE = 'Postpaid'
 and AREA_TYPE = 'CLUSTER_HH'
@@ -2536,8 +2571,8 @@ SELECT
        ,A.CLSTR_NM  AS AREA_DESC
        ,'HH' AS AREA_TYPE
 	FROM ${DB_STAGE}.Step3_AIS_err_Adjustment AS A
-	left join  dtpvto.dim_def_clstr_mast AS B 
-   on A.CLSTR_NM = B.pp_clstr_nm 
+	left join  ${DB_ODS}.dim_def_clstr_mast AS B 
+   on UPPER(A.CLSTR_NM) = UPPER(B.pp_clstr_nm) 
   where T_HOP_CD is not null
 and SUBR_TYPE = 'Postpaid'
 and AREA_TYPE = 'CLUSTER_HH'
@@ -2556,8 +2591,8 @@ SELECT
        ,A.CLSTR_NM  AS AREA_DESC
        ,'HH' AS AREA_TYPE
 	FROM ${DB_STAGE}.Step3_AIS_err_Adjustment AS A
-	left join  dtpvto.dim_def_clstr_mast AS B 
-   on A.CLSTR_NM = B.pp_clstr_nm 
+	left join  ${DB_ODS}.dim_def_clstr_mast AS B 
+   on UPPER(A.CLSTR_NM) = UPPER(B.pp_clstr_nm) 
   where T_HOP_CD is not null
 and SUBR_TYPE = 'Postpaid'
 and AREA_TYPE = 'CLUSTER_HH'
@@ -2576,8 +2611,8 @@ SELECT
        ,A.CLSTR_NM  AS AREA_DESC
        ,'HH' AS AREA_TYPE
 	FROM ${DB_STAGE}.Step3_AIS_err_Adjustment AS A
-	left join  dtpvto.dim_def_clstr_mast AS B 
-   on A.CLSTR_NM = B.pp_clstr_nm 
+	left join  ${DB_ODS}.dim_def_clstr_mast AS B 
+   on UPPER(A.CLSTR_NM) = UPPER(B.pp_clstr_nm) 
   where T_HOP_CD is not null
 and SUBR_TYPE = 'Postpaid'
 and AREA_TYPE = 'CLUSTER_HH'
@@ -2593,12 +2628,12 @@ SELECT
    ,(DTAC_MKS + TRUE_MKS) AS METRIC_VALUE
    ,'ALL' AS COMP_CD
        ,'A' AS VERSION
-       ,B.AMPHUR_CD||B.PROVINCE_CD AS AREA_CD
+       ,B.PROVINCE_CD||B.AMPHUR_CD AS AREA_CD
        ,A.CLSTR_NM  AS AREA_DESC
        ,'CCAA' AS AREA_TYPE 
    from    ${DB_STAGE}.Step4_Result_MKS AS A
   left join ${DB_STAGE}.CLSTR_CCAA  AS B 
-   on A.CLSTR_NM = B.CLSTR_NM
+   on UPPER(A.CLSTR_NM) = UPPER(B.CLSTR_NM)
   where T_HOP_CD is not null
 and SUBR_TYPE = 'Prepaid'
 and AREA_TYPE = 'CCAA'
@@ -2613,12 +2648,12 @@ SELECT
    ,(AIS_MKS) AS METRIC_VALUE
    ,'ALL' AS COMP_CD
        ,'A' AS VERSION
-       ,B.AMPHUR_CD||B.PROVINCE_CD AS AREA_CD
+       ,B.PROVINCE_CD||B.AMPHUR_CD AS AREA_CD
        ,A.CLSTR_NM  AS AREA_DESC
        ,'CCAA' AS AREA_TYPE 
    from    ${DB_STAGE}.Step4_Result_MKS AS A
   left join ${DB_STAGE}.CLSTR_CCAA  AS B 
-   on A.CLSTR_NM = B.CLSTR_NM
+   on UPPER(A.CLSTR_NM) = UPPER(B.CLSTR_NM)
   where T_HOP_CD is not null
 and SUBR_TYPE = 'Prepaid'
 and AREA_TYPE = 'CCAA'
@@ -2633,12 +2668,12 @@ SELECT
    ,(TRUE_MKS) AS METRIC_VALUE
    ,'TRUE' AS COMP_CD
        ,'A' AS VERSION
-       ,B.AMPHUR_CD||B.PROVINCE_CD AS AREA_CD
+       ,B.PROVINCE_CD||B.AMPHUR_CD AS AREA_CD
        ,A.CLSTR_NM  AS AREA_DESC
        ,'CCAA' AS AREA_TYPE 
    from    ${DB_STAGE}.Step4_Result_MKS AS A
   left join ${DB_STAGE}.CLSTR_CCAA  AS B 
-   on A.CLSTR_NM = B.CLSTR_NM
+   on UPPER(A.CLSTR_NM) = UPPER(B.CLSTR_NM)
   where T_HOP_CD is not null
 and SUBR_TYPE = 'Prepaid'
 and AREA_TYPE = 'CCAA'
@@ -2653,12 +2688,12 @@ SELECT
    ,(DTAC_MKS) AS METRIC_VALUE
    ,'DTAC' AS COMP_CD
        ,'A' AS VERSION
-       ,B.AMPHUR_CD||B.PROVINCE_CD AS AREA_CD
+       ,B.PROVINCE_CD||B.AMPHUR_CD AS AREA_CD
        ,A.CLSTR_NM  AS AREA_DESC
        ,'CCAA' AS AREA_TYPE 
    from    ${DB_STAGE}.Step4_Result_MKS AS A
   left join ${DB_STAGE}.CLSTR_CCAA  AS B 
-   on A.CLSTR_NM = B.CLSTR_NM
+   on UPPER(A.CLSTR_NM) = UPPER(B.CLSTR_NM)
   where T_HOP_CD is not null
 and SUBR_TYPE = 'Prepaid'
 and AREA_TYPE = 'CCAA'
@@ -2674,12 +2709,12 @@ SELECT
    ,(DTAC_MKS + TRUE_MKS) AS METRIC_VALUE
    ,'ALL' AS COMP_CD
        ,'A' AS VERSION
-       ,B.AMPHUR_CD||B.PROVINCE_CD AS AREA_CD
+       ,B.PROVINCE_CD||B.AMPHUR_CD AS AREA_CD
        ,A.CLSTR_NM  AS AREA_DESC
        ,'CCAA' AS AREA_TYPE 
    from    ${DB_STAGE}.Step4_Result_MKS AS A
   left join ${DB_STAGE}.CLSTR_CCAA  AS B 
-   on A.CLSTR_NM = B.CLSTR_NM
+   on UPPER(A.CLSTR_NM) = UPPER(B.CLSTR_NM)
   where T_HOP_CD is not null
 and SUBR_TYPE = 'Postpaid'
 and AREA_TYPE = 'CCAA'
@@ -2694,12 +2729,12 @@ SELECT
    ,(AIS_MKS) AS METRIC_VALUE
    ,'ALL' AS COMP_CD
        ,'A' AS VERSION
-       ,B.AMPHUR_CD||B.PROVINCE_CD AS AREA_CD
+       ,B.PROVINCE_CD||B.AMPHUR_CD AS AREA_CD
        ,A.CLSTR_NM  AS AREA_DESC
        ,'CCAA' AS AREA_TYPE 
    from    ${DB_STAGE}.Step4_Result_MKS AS A
   left join ${DB_STAGE}.CLSTR_CCAA  AS B 
-   on A.CLSTR_NM = B.CLSTR_NM
+   on UPPER(A.CLSTR_NM) = UPPER(B.CLSTR_NM)
   where T_HOP_CD is not null
 and SUBR_TYPE = 'Postpaid'
 and AREA_TYPE = 'CCAA'
@@ -2714,12 +2749,12 @@ SELECT
    ,(TRUE_MKS) AS METRIC_VALUE
    ,'TRUE' AS COMP_CD
        ,'A' AS VERSION
-       ,B.AMPHUR_CD||B.PROVINCE_CD AS AREA_CD
+       ,B.PROVINCE_CD||B.AMPHUR_CD AS AREA_CD
        ,A.CLSTR_NM  AS AREA_DESC
        ,'CCAA' AS AREA_TYPE 
    from    ${DB_STAGE}.Step4_Result_MKS AS A
   left join ${DB_STAGE}.CLSTR_CCAA  AS B 
-   on A.CLSTR_NM = B.CLSTR_NM
+   on UPPER(A.CLSTR_NM) = UPPER(B.CLSTR_NM)
   where T_HOP_CD is not null
 and SUBR_TYPE = 'Postpaid'
 and AREA_TYPE = 'CCAA'
@@ -2734,12 +2769,12 @@ SELECT
    ,(DTAC_MKS) AS METRIC_VALUE
    ,'DTAC' AS COMP_CD
        ,'A' AS VERSION
-       ,B.AMPHUR_CD||B.PROVINCE_CD AS AREA_CD
+       ,B.PROVINCE_CD||B.AMPHUR_CD AS AREA_CD
        ,A.CLSTR_NM  AS AREA_DESC
        ,'CCAA' AS AREA_TYPE 
    from    ${DB_STAGE}.Step4_Result_MKS AS A
   left join ${DB_STAGE}.CLSTR_CCAA  AS B 
-   on A.CLSTR_NM = B.CLSTR_NM
+   on UPPER(A.CLSTR_NM) = UPPER(B.CLSTR_NM)
   where T_HOP_CD is not null
 and SUBR_TYPE = 'Postpaid'
 and AREA_TYPE = 'CCAA'
@@ -2755,12 +2790,12 @@ SELECT
    ,(DTAC_MKS + TRUE_MKS) AS METRIC_VALUE
    ,'ALL' AS COMP_CD
        ,'A' AS VERSION
-       ,B.AMPHUR_CD||B.PROVINCE_CD AS AREA_CD
+       ,B.PROVINCE_CD||B.AMPHUR_CD AS AREA_CD
        ,A.CLSTR_NM  AS AREA_DESC
        ,'CCAA' AS AREA_TYPE
 	FROM ${DB_STAGE}.Step3_AIS_err_Adjustment AS A
 	left join ${DB_STAGE}.CLSTR_CCAA  AS B 
-   on A.CLSTR_NM = B.CLSTR_NM
+   on UPPER(A.CLSTR_NM) = UPPER(B.CLSTR_NM)
   where T_HOP_CD is not null
 and SUBR_TYPE = 'Prepaid'
 and AREA_TYPE = 'CCAA'
@@ -2775,12 +2810,12 @@ SELECT
    ,(AIS_MKS) AS METRIC_VALUE
    ,'ALL' AS COMP_CD
        ,'A' AS VERSION
-       ,B.AMPHUR_CD||B.PROVINCE_CD AS AREA_CD
+       ,B.PROVINCE_CD||B.AMPHUR_CD AS AREA_CD
        ,A.CLSTR_NM  AS AREA_DESC
        ,'CCAA' AS AREA_TYPE
 	FROM ${DB_STAGE}.Step3_AIS_err_Adjustment AS A
 	left join ${DB_STAGE}.CLSTR_CCAA  AS B 
-   on A.CLSTR_NM = B.CLSTR_NM
+   on UPPER(A.CLSTR_NM) = UPPER(B.CLSTR_NM)
   where T_HOP_CD is not null
 and SUBR_TYPE = 'Prepaid'
 and AREA_TYPE = 'CCAA'
@@ -2795,12 +2830,12 @@ SELECT
    ,(TRUE_MKS) AS METRIC_VALUE
    ,'TRUE' AS COMP_CD
        ,'A' AS VERSION
-       ,B.AMPHUR_CD||B.PROVINCE_CD AS AREA_CD
+       ,B.PROVINCE_CD||B.AMPHUR_CD AS AREA_CD
        ,A.CLSTR_NM  AS AREA_DESC
        ,'CCAA' AS AREA_TYPE
 	FROM ${DB_STAGE}.Step3_AIS_err_Adjustment AS A
 	left join ${DB_STAGE}.CLSTR_CCAA  AS B 
-   on A.CLSTR_NM = B.CLSTR_NM
+   on UPPER(A.CLSTR_NM) = UPPER(B.CLSTR_NM)
   where T_HOP_CD is not null
 and SUBR_TYPE = 'Prepaid'
 and AREA_TYPE = 'CCAA'
@@ -2815,12 +2850,12 @@ SELECT
    ,(DTAC_MKS) AS METRIC_VALUE
    ,'DTAC' AS COMP_CD
        ,'A' AS VERSION
-       ,B.AMPHUR_CD||B.PROVINCE_CD AS AREA_CD
+       ,B.PROVINCE_CD||B.AMPHUR_CD AS AREA_CD
        ,A.CLSTR_NM  AS AREA_DESC
        ,'CCAA' AS AREA_TYPE
 	FROM ${DB_STAGE}.Step3_AIS_err_Adjustment AS A
 	left join ${DB_STAGE}.CLSTR_CCAA  AS B 
-   on A.CLSTR_NM = B.CLSTR_NM
+   on UPPER(A.CLSTR_NM) = UPPER(B.CLSTR_NM)
   where T_HOP_CD is not null
 and SUBR_TYPE = 'Prepaid'
 and AREA_TYPE = 'CCAA'
@@ -2836,12 +2871,12 @@ SELECT
    ,(DTAC_MKS + TRUE_MKS) AS METRIC_VALUE
    ,'ALL' AS COMP_CD
        ,'A' AS VERSION
-       ,B.AMPHUR_CD||B.PROVINCE_CD AS AREA_CD
+       ,B.PROVINCE_CD||B.AMPHUR_CD AS AREA_CD
        ,A.CLSTR_NM  AS AREA_DESC
        ,'CCAA' AS AREA_TYPE
 	FROM ${DB_STAGE}.Step3_AIS_err_Adjustment AS A
 	left join ${DB_STAGE}.CLSTR_CCAA  AS B 
-   on A.CLSTR_NM = B.CLSTR_NM
+   on UPPER(A.CLSTR_NM) = UPPER(B.CLSTR_NM)
   where T_HOP_CD is not null
 and SUBR_TYPE = 'Postpaid'
 and AREA_TYPE = 'CCAA'
@@ -2857,12 +2892,12 @@ SELECT
    ,(AIS_MKS) AS METRIC_VALUE
    ,'ALL' AS COMP_CD
        ,'A' AS VERSION
-       ,B.AMPHUR_CD||B.PROVINCE_CD AS AREA_CD
+       ,B.PROVINCE_CD||B.AMPHUR_CD AS AREA_CD
        ,A.CLSTR_NM  AS AREA_DESC
        ,'CCAA' AS AREA_TYPE
 	FROM ${DB_STAGE}.Step3_AIS_err_Adjustment AS A
 	left join ${DB_STAGE}.CLSTR_CCAA  AS B 
-   on A.CLSTR_NM = B.CLSTR_NM
+   on UPPER(A.CLSTR_NM) = UPPER(B.CLSTR_NM)
   where T_HOP_CD is not null
 and SUBR_TYPE = 'Postpaid'
 and AREA_TYPE = 'CCAA'
@@ -2877,12 +2912,12 @@ SELECT
    ,(TRUE_MKS) AS METRIC_VALUE
    ,'TRUE' AS COMP_CD
        ,'A' AS VERSION
-       ,B.AMPHUR_CD||B.PROVINCE_CD AS AREA_CD
+       ,B.PROVINCE_CD||B.AMPHUR_CD AS AREA_CD
        ,A.CLSTR_NM  AS AREA_DESC
        ,'CCAA' AS AREA_TYPE
 	FROM ${DB_STAGE}.Step3_AIS_err_Adjustment AS A
 	left join ${DB_STAGE}.CLSTR_CCAA  AS B 
-   on A.CLSTR_NM = B.CLSTR_NM
+   on UPPER(A.CLSTR_NM) = UPPER(B.CLSTR_NM)
   where T_HOP_CD is not null
 and SUBR_TYPE = 'Postpaid'
 and AREA_TYPE = 'CCAA'
@@ -2897,12 +2932,12 @@ SELECT
    ,(DTAC_MKS) AS METRIC_VALUE
    ,'DTAC' AS COMP_CD
        ,'A' AS VERSION
-       ,B.AMPHUR_CD||B.PROVINCE_CD AS AREA_CD
+       ,B.PROVINCE_CD||B.AMPHUR_CD AS AREA_CD
        ,A.CLSTR_NM  AS AREA_DESC
        ,'CCAA' AS AREA_TYPE
 	FROM ${DB_STAGE}.Step3_AIS_err_Adjustment AS A
 	left join ${DB_STAGE}.CLSTR_CCAA  AS B 
-   on A.CLSTR_NM = B.CLSTR_NM
+   on UPPER(A.CLSTR_NM) = UPPER(B.CLSTR_NM)
   where T_HOP_CD is not null
 and SUBR_TYPE = 'Postpaid'
 and AREA_TYPE = 'CCAA'
@@ -2963,6 +2998,7 @@ SELECT
    ,null AS UPD_TXF_BATCHID
    ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
 FROM ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_NATION
+where METRIC_CD not in  ('DB2S010601','DB1S000600','DB1S000601','DB1S000602','DB1S000603')
 GROUP BY 1,2,3,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20
 ;
 
@@ -3015,6 +3051,7 @@ SELECT
    ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
 
 FROM ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_PROVINCE
+where METRIC_CD not in  ('DB2S010601','DB1S000600','DB1S000601','DB1S000602','DB1S000603')
 GROUP BY 1,2,3,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20
 ;
 
@@ -3066,6 +3103,7 @@ SELECT
    ,null AS UPD_TXF_BATCHID
    ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
 FROM ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_REGION
+where METRIC_CD not in  ('DB2S010601','DB1S000600','DB1S000601','DB1S000602','DB1S000603')
 GROUP BY 1,2,3,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20
 ;
 
@@ -3119,6 +3157,7 @@ SELECT
    ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
 
 FROM ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_AMPHUR
+where METRIC_CD not in  ('DB2S010601','DB1S000600','DB1S000601','DB1S000602','DB1S000603')
 GROUP BY 1,2,3,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20
 ;
 
@@ -3171,6 +3210,7 @@ SELECT
    ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
 
 FROM ${DB_STAGE}.TEMP_DAIL_OB_CTRN_KPI_TMBN
+where METRIC_CD not in  ('DB2S010601','DB1S000600','DB1S000601','DB1S000602','DB1S000603')
 GROUP BY 1,2,3,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20
 ;
 
@@ -3229,7 +3269,7 @@ SELECT
    ,null AS UPD_PROC_NAME
    ,null AS UPD_TXF_BATCHID
    ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
-FROM TEMP_DAIL_MKS_RPT;
+FROM  ${DB_STAGE}.TEMP_CCAA_DAIL_MKS_RPT_3;
 
 
 
@@ -3276,5 +3316,5 @@ SELECT
    ,null AS UPD_PROC_NAME
    ,null AS UPD_TXF_BATCHID
    ,'${DATE_DATE}'::DATE AS BUSINESS_DATE
-FROM TEMP_DAIL_MKS_RPT_112
+FROM ${DB_STAGE}.TEMP_CCAA_DAIL_MKS_RPT_112_2;
 ;

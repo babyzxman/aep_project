@@ -18,7 +18,8 @@
 -- Change History :
 -- Change Date  Changed By                  Change Description
 -- -----------  ------------------------------------------------------------------------------------------------------
--- 2025-03-25   Naruebej H.                 Initial
+-- 2025-03-25   Naruebej H.                 Initial for 60DPD KPI
+-- 2025-04-10   Naruebej H.                 change where condition for cover 10 days period
 -- =====================================================================================================================
 
 drop TABLE if EXISTS TMP_SNP_DAIL_SLNT;
@@ -26,13 +27,13 @@ drop TABLE if EXISTS TMP_SNP_DAIL_SLNT;
 CREATE LOCAL TEMP TABLE TMP_SNP_DAIL_SLNT
 ON COMMIT PRESERVE ROWS
 AS
-SELECT 
+SELECT DT,
     SUBR_ID,
     INV_AGING_OLDEST_ACTY_DT,
     NVL(TIMESTAMPDIFF('DAY', INV_AGING_OLDEST_ACTY_DT, dt), 0) AS DPD
 FROM ${DB_AGG}.SNP_DAIL_SLNT 
 WHERE 1=1
-AND DT = '${DATE_DATE}'::DATE
+AND DT BETWEEN '${DATE_DATE}'::DATE-9 AND '${DATE_DATE}'::DATE
 ;
 
 drop TABLE if EXISTS TMP_CLSTR_MAST;
@@ -77,10 +78,11 @@ SELECT
 FROM ${DB_AGG}.SNP_DAIL_SUBR_PROFL AS PF
 JOIN TMP_SNP_DAIL_SLNT AS SLNT
   ON PF.SUBR_ID = SLNT.SUBR_ID
+  ON PF.DT = SLNT.DT
 LEFT JOIN TMP_CLSTR_MAST AS CRMR
     ON pf.MOST_USED_PROVNC_CD || pf.MOST_USED_AMPHUR_CD || pf.MOST_USED_TMBN_CD = CRMR.CCAATT_CD  
 WHERE 1 = 1
-AND DT = '${DATE_DATE}'::DATE
+AND PF.DT BETWEEN '${DATE_DATE}'::DATE-9 AND '${DATE_DATE}'::DATE
 AND ACCT_TYPE_CD = 1
 AND CCB_STAT_CD IN ('A','S')
 AND SBSCRPN_CLASS_CD = 'N'
