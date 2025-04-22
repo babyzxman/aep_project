@@ -52,7 +52,10 @@ SELECT
     BUSINESS_DATE
 FROM ${DB_AGG}.DAIL_PERF_PO_USER_CCAATT 
 WHERE DAY_ID BETWEEN DATE '${MONTH_FDATE}' AND DATE '${DATE_DATE}'
-AND UPPER(TRIM(ACCT_CLASS_NM)) = 'INDIVIDUAL';
+AND UPPER(TRIM(ACCT_CLASS_NM)) = 'INDIVIDUAL'
+AND NICE_NUMBER_FLAG = 'N' 
+AND M2M_FLAG = 'N' 
+AND AFFILIATE_FLAG = 'N';
 
 -------------------------------------------------------------------------------------------------------------
 DROP TABLE IF EXISTS ${DB_STAGE}.agg_post_kpi_d_user_tmp;
