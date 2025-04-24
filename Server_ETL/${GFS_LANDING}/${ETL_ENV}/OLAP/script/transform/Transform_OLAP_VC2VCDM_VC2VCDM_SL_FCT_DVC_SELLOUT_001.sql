@@ -1,14 +1,16 @@
+Transform_OLAP_VC2VCDM_VC2VCDM_SL_FCT_DVC_SELLOUT_001
+
 /*#######################################################################
-#  Script          :  Transform_OLAP_VC2VCDM_DG_FCT_MAU_ALL_CHNL_001.sql
+#  Script          :  Transform_OLAP_VC2VCDM_VC2VCDM_SL_FCT_DVC_SELLOUT_001.sql
 #  Project         :  DTAC - AEP
-#  Process name    :  VC2VCDM_DG_FCT_MAU_ALL_CHNL
+#  Process name    :  VC2VCDM_SL_FCT_DVC_SELLOUT
 #  Team            :  BI
 #  Developer       :  Ratthanan B.
 #  SA              :
 #  Description     :  Postpaid Revenue -1
 #  --------------------------------------------------------------------
 #  Purpose         :  Daily Load for Postpaid Revenue -1
-#  Target Table    :  EDMTMP.VC2VCDM_DG_FCT_MAU_ALL_CHNL
+#  Target Table    :  EDMTMP.VC2VCDM_SL_FCT_DVC_SELLOUT
 #  ---------------------------------------------------------------------
 #  DATABASE VARIABLES AND SUBSTITUTE VALUES
 #      ${DB_RUNNING}  =  VERTICA

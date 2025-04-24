@@ -1,5 +1,5 @@
 /*#######################################################################
-#  Script          :  Transform_OLAP_VC2VCDM_VC2VCDM_DG_AGG_MAU_D_001.sql
+#  Script          :  Transform_OLAP_VCDM_VCDM_DG_AGG_MAU_D_001.sql
 #  Project         :  DTAC - AEP
 #  Process name    :  VC2VCDM_DG_AGG_MAU_D
 #  Team            :  BI
@@ -29,9 +29,12 @@
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
-TRUNCATE TABLE ${DB_STAGE}.${RTG_TABLE_NAME};
+--delete 2 months previous
+DELETE FROM ${DB_TRG}.${RTG_TABLE_NAME}
+WHERE DT between LAST_DAY(ADD_MONTHS('${DATE_DATE}'::DATE,-2)) + interval '1 day'
+            and '${DATE_DATE}'::DATE;
 
-INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
+INSERT INTO ${DB_TRG}.${RTG_TABLE_NAME}
 (
     DT,
     START_DT,
@@ -51,7 +54,9 @@ INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
 WITH source_all AS (
 	SELECT
 		*
-	FROM EDMACS.DG_FCT_MAU_ALL_CHNL
+	FROM ${DB_AGG}.DG_FCT_MAU_ALL_CHNL
+	WHERE DT between LAST_DAY(ADD_MONTHS('${DATE_DATE}'::DATE,-2)) + interval '1 day'
+	            and '${DATE_DATE}'::DATE
 ),
 source_priority AS (
 	SELECT 'TRUEAPP' AS CHNL_NM, 1 AS RK

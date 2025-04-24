@@ -1,12 +1,12 @@
 #!/bin/bash
 ##########################################################################################
-# Script Name    : VC2VCDM_DG_AGG_MAU_D.sh
-# Parameter      : DATA_DATE
-# Project        : Marketing Data Platform
-# Area           : mau report
+# Script Name    : VC2VCDM_DTN_DG_FCT_MAU_ALL_CHNLc.sh
+# Parameter      : DateID
+# Project        : Data Monetization
+# Area           : Summary report
 # Summary period :
 # Author         : Suebsakul A.
-# Date Created   : 2025-01-27
+# Date Created   : 2025-01-23
 ##########################################################################################
 . ${HOME}/setpath.sh
 . ${PATH_OLAP_CONFIG}/Ebiz_OLAP_Global_Environment.ksh

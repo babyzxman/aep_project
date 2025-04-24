@@ -1,12 +1,12 @@
 #!/bin/bash
 ##########################################################################################
-# Script Name    : VC2VCDM_FCT_MAU_DTAC_CHNL.sh
-# Parameter      : DateID
-# Project        : Data Monetization
-# Area           : Summary report
+# Script Name    : VCDM_DG_FCT_MAU_ALL_CHNL.sh
+# Parameter      : DATA_DATE
+# Project        : Marketing Data Platform
+# Area           : mau report
 # Summary period :
-# Author         : Natthamon R.
-# Date Created   : 2024-07-23
+# Author         : Suebsakul A.
+# Date Created   : 2025-01-27
 ##########################################################################################
 . ${HOME}/setpath.sh
 . ${PATH_OLAP_CONFIG}/Ebiz_OLAP_Global_Environment.ksh
@@ -17,7 +17,7 @@ cd ${PATH_OLAP_CONTROL}
 export VSQL_USER='aepuser'
 export DATA_DATE="$1"
 export PROCESS_NAME=$(basename ${0%.*})
-export AREA='VC2VCDM';
+export AREA='VCDM';
 
 if [[ "${DATA_DATE}" == "" ]]
 then

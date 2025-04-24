@@ -1,6 +1,6 @@
 #!/bin/bash
 ##########################################################################################
-# Script Name    : VC2VCDM_DG_FCT_MAU_ALL_CHNL.sh
+# Script Name    : VCDM_DG_AGG_MAU_D.sh
 # Parameter      : DATA_DATE
 # Project        : Marketing Data Platform
 # Area           : mau report
@@ -17,7 +17,7 @@ cd ${PATH_OLAP_CONTROL}
 export VSQL_USER='aepuser'
 export DATA_DATE="$1"
 export PROCESS_NAME=$(basename ${0%.*})
-export AREA='VC2VCDM';
+export AREA='VCDM';
 
 if [[ "${DATA_DATE}" == "" ]]
 then

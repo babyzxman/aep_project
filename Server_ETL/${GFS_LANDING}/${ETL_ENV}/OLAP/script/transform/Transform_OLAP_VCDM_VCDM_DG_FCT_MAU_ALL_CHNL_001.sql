@@ -1,14 +1,14 @@
 /*#######################################################################
-#  Script          :  Transform_OLAP_VC2VCDM_VC2VCDM_DG_FCT_MAU_ALL_CHNL_001.sql
+#  Script          :  Transform_OLAP_VCDM_VCDM_DG_FCT_MAU_ALL_CHNL_001.sql
 #  Project         :  DTAC - AEP
-#  Process name    :  VC2VCDM_DG_FCT_MAU_ALL_CHNL
+#  Process name    :  VCDM_DG_FCT_MAU_ALL_CHNL
 #  Team            :  BI
 #  Developer       :  Ratthanan B.
 #  SA              :
 #  Description     :  Postpaid Revenue -1
 #  --------------------------------------------------------------------
 #  Purpose         :  Daily Load for Postpaid Revenue -1
-#  Target Table    :  EDMTMP.VC2VCDM_DG_FCT_MAU_ALL_CHNL
+#  Target Table    :  EDMACS.DG_FCT_MAU_ALL_CHNL
 #  ---------------------------------------------------------------------
 #  DATABASE VARIABLES AND SUBSTITUTE VALUES
 #      ${DB_RUNNING}  =  VERTICA
@@ -22,6 +22,10 @@
 #  Source Tables
 #  1. EDWOACS.TRU_DG_FCT_MAU_ALL_CHNL
 #  2. EDWOACS.DTN_DG_FCT_MAU_ALL_CHNL
+#
+#  EDWOACS -> ${DB_ODS}
+#  EDWACS -> ${DB_AGG}
+#
 #  ---------------------------------------------------------------------
 #  Change History:
 #  Version   Changed By            Date            Descriptions
@@ -42,15 +46,17 @@ CREATE LOCAL TEMPORARY TABLE VOL_DIM_IDNT_MAPPING ON COMMIT PRESERVE ROWS AS
 			,SOURCE
 			,HASH_IDNT_NBR
 			,ROW_NUMBER() OVER (PARTITION BY CUST_KEY,SOURCE ORDER BY HASH_IDNT_NBR) as RNK
-		FROM EDMACS.DIM_IDNT_MAPPING
+		FROM ${DB_AGG}.DIM_IDNT_MAPPING
 	) t
 	where t.RNK = 1
 )
 SEGMENTED BY hash(CUST_KEY,SOURCE) ALL NODES;
 
-TRUNCATE TABLE ${DB_STAGE}.${RTG_TABLE_NAME};
+--STEP 2 Delete before insert business data before framework insedrt to target--
+SELECT DROP_PARTITIONS ('${DB_TRG}.${RTG_TABLE_NAME}','${DATE_DATE}'::DATE,'${DATE_DATE}'::DATE);
 
-INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME} /* EDMTMP.VC2VCDM_DG_FCT_MAU_ALL_CHNL */
+--STEP Insert to Ready target--
+INSERT INTO ${DB_TRG}.${RTG_TABLE_NAME} /* EDMACS.DG_FCT_MAU_ALL_CHNL */
 (
 	 DT
 	,ID
@@ -91,43 +97,43 @@ SELECT
 	,FCT.BUSINESS_DATE
 	,CURRENT_TIMESTAMP
 FROM
-	EDWOACS.FCT_MAU_DTAC_CHNL AS FCT
+	${DB_ODS}.DTN_DG_FCT_MAU_ALL_CHNL AS FCT
 LEFT JOIN VOL_DIM_IDNT_MAPPING AS D_IDNT
 ON
     D_IDNT.SOURCE = 'DTN'
 AND D_IDNT.CUST_KEY = FCT.CUST_KEY
-WHERE BUSINESS_DATE = '${DATE_DATE}'::date
-UNION
-SELECT
-	 FCT.DT
-	,FCT.ID
-	,NVL(D_IDNT_TRUE.HASH_IDNT_NBR,D_IDNT_DTN.HASH_IDNT_NBR)
-	,FCT.PROD_KEY
-	,FCT.CUST_KEY
-	,FCT.CUST_BAGG_KEY
-	,FCT.CUST_ACCNT_KEY
-	,NVL(FCT.REF_RESRE_NBR,'N/A')
-	,NVL(FCT.PROD_TYP_NM,'N/A')
-	,NVL(FCT.PROD_CTGRY,'N/A')
-	,FCT.SUB_CHNL
-	,FCT.CHNL_NM
-	,FCT.SRVC
-	,FCT.SRC
-	,FCT.CNT_DAU
-	,FCT.CNT_MAU
-	,FCT.DT
-	,CURRENT_TIMESTAMP
-FROM
-	EDWOACS.FCT_MAU_ALL_CHNL FCT
-LEFT JOIN VOL_DIM_IDNT_MAPPING AS D_IDNT_TRUE
-ON
-	D_IDNT.SOURCE = 'TRUE'
-AND D_IDNT.CUST_KEY = FCT.CUST_KEY
+WHERE BUSINESS_DATE = '${DATE_DATE}'::date;
+-- UNION
+-- SELECT
+-- 	 FCT.DT
+-- 	,FCT.ID
+-- 	,NVL(D_IDNT_TRUE.HASH_IDNT_NBR,D_IDNT_DTN.HASH_IDNT_NBR)
+-- 	,FCT.PROD_KEY
+-- 	,FCT.CUST_KEY
+-- 	,FCT.CUST_BAGG_KEY
+-- 	,FCT.CUST_ACCNT_KEY
+-- 	,NVL(FCT.REF_RESRE_NBR,'N/A')
+-- 	,NVL(FCT.PROD_TYP_NM,'N/A')
+-- 	,NVL(FCT.PROD_CTGRY,'N/A')
+-- 	,FCT.SUB_CHNL
+-- 	,FCT.CHNL_NM
+-- 	,FCT.SRVC
+-- 	,FCT.SRC
+-- 	,FCT.CNT_DAU
+-- 	,FCT.CNT_MAU
+-- 	,FCT.DT
+-- 	,CURRENT_TIMESTAMP
+-- FROM
+-- 	${DB_ODS}.TRU_DG_FCT_MAU_ALL_CHNL FCT
+-- LEFT JOIN VOL_DIM_IDNT_MAPPING AS D_IDNT_TRUE
+-- ON
+-- 	D_IDNT.SOURCE = 'TRUE'
+-- AND D_IDNT.CUST_KEY = FCT.CUST_KEY
 
-LEFT JOIN VOL_DIM_IDNT_MAPPING AS D_IDNT_DTN
-ON
-	D_IDNT.SOURCE = 'DTN'
-AND D_IDNT_TRUE.HASH_IDNT_NBR IS NULL
-AND D_IDNT.CUST_KEY = FCT.CUST_KEY
+-- LEFT JOIN VOL_DIM_IDNT_MAPPING AS D_IDNT_DTN
+-- ON
+-- 	D_IDNT.SOURCE = 'DTN'
+-- AND D_IDNT_TRUE.HASH_IDNT_NBR IS NULL
+-- AND D_IDNT.CUST_KEY = FCT.CUST_KEY
 
-WHERE DT = '${DATE_DATE}'::date;
+-- WHERE DT = '${DATE_DATE}'::date;
