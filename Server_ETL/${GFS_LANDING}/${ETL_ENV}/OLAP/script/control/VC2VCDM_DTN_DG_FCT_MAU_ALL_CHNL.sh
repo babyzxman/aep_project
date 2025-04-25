@@ -1,6 +1,6 @@
 #!/bin/bash
 ##########################################################################################
-# Script Name    : VC2VCDM_DTN_DG_FCT_MAU_ALL_CHNLc.sh
+# Script Name    : VC2VCDM_DTN_DG_FCT_MAU_ALL_CHNL.sh
 # Parameter      : DateID
 # Project        : Data Monetization
 # Area           : Summary report

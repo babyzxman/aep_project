@@ -9,7 +9,7 @@
 #  --------------------------------------------------------------------
 #  Purpose              :  SQL Script to load T3 - summary semantic FCT_MAU_DTAC_CHNL
 #                          Usage Application dtac i.e. View, subscriber, register package.
-#  Target Table         :  DTPVTC.FCT_MAU_DTAC_CHL
+#  Target Table         :  DTPVTA.FCT_MAU_DTAC_CHNL
 #  ---------------------------------------------------------------------
 #  DATABASE VARIABLES AND SUBSTITUTE VALUES
 #      ${DB_RUNNING}  =  VERTICA
@@ -73,7 +73,7 @@ SELECT
 	,MAX_APP_ID                 AS SUB_CHNL
 	,'FB_AUTO_FLEX'             AS CHNL_NM
 	,'N/A'                      AS SRVC
-	,NTRNS                      AS CNT_DAU
+	,SUM_NTRNS                  AS CNT_DAU
 	,0                          AS CNT_MAU
     ,'${DATE_DATE}'::DATE 		AS BUSINESS_DATE
     ,${EXECUTION_ID}			AS EXECUTION_ID
@@ -105,6 +105,8 @@ SELECT
 	,'N/A'                       AS IDNT
 	,CURR_SBSCRPN_ID             AS PROD_KEY
 	,CUST_NUMB                   AS CUST_KEY
+	,'N/A'                      AS CUST_BAGG_KEY
+	,'N/A'                      AS CUST_ACCNT_KEY
 	,NVL(SUBR_NUMB,'N/A')        AS REF_RESRE_NBR
 	,CASE
         WHEN ACCT_TYPE_CD = 0 THEN 'Prepaid'
@@ -127,4 +129,4 @@ SELECT
     ,'${PROCESS_NAME}'				  AS PROCESS_NAME
     ,CURRENT_TIMESTAMP	        AS DW_LAST_UPDATE_TIME
 FROM ${DB_AGG}.DAIL_DTAC_APP_ACCS_LOG
-WHERE DAY_ID = '${DATE_DATE}'::DATE
+WHERE DAY_ID = '${DATE_DATE}'::DATE;
