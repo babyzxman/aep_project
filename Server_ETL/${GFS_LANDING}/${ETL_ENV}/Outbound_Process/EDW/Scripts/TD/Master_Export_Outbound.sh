@@ -1838,10 +1838,29 @@ Func_Split_ByColumns()
 
     RETURN_CODE=$?
 
+    if [ ${RETURN_CODE} -ne 0 ]
+    then
+        iecho "ERR: Can't split File (${TABLE_NAME}) Failed.                                " | tee -a ${LOGFILE}
+        iecho "INF: See Log File (${OutboundLogPath}/Export_${TABLE_NAME}.log)" | tee -a ${LOGFILE}
+        iecho "+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++\n" | tee -a ${LOGFILE}
+        Func_ErrorExit 3007
+    fi
+
     # Add header to split file
     # list_files="${FILE_PREFIX}*${FILE_SUFFIX}"
     icount=1
     total_data=0
+
+    CMDFILE="${OutboundLogPath}/${PROCESS_NAME}_Register_Export_File_split.temp"
+    rm -f ${CMDFILE}
+
+    #Remove export main file
+    ##### Get Configuration for MySQL
+    . ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
+
+    echo ${SQL_DELETE_CTLFW_SYSTEM_FILE_EXTRACT} >>  ${CMDFILE}
+
+    OUTPUT_FILES=""
     for file in ${FILE_PREFIX}*${FILE_SUFFIX}
     do
         sed -i "1s/^/${HEADER_VALUE}\n/" $file
@@ -1851,6 +1870,9 @@ Func_Split_ByColumns()
         mv $file $newfilename
 
         iecho "INF: Add Header to Split File ${icount}. ${newfilename}                                " | tee -a ${LOGFILE}
+
+        #concat output split files
+        OUTPUT_FILES+="|${newfilename}"
 
         line_no=$(wc -l $newfilename | nawk '{print $1}')
 
@@ -1865,25 +1887,47 @@ Func_Split_ByColumns()
             iecho "INF: Write CTL File ${newfilename_ctl}                                " | tee -a ${LOGFILE}
         fi
 
+        #Register new file on control table
+        FileName=${newfilename}
+        iFullLogName=${newfilename_ctl}
+        TOTAL_ROWS_INSERT=${line_no}
+
+        ##### Get Configuration for MySQL
+        . ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
+
+        echo ${SQL_EXEC_CTLFW_REGISTER_EXTRACT} >>  ${CMDFILE}
+
+
         ((total_data=total_data+line_no))
         ((icount=icount+1))
     done
+
+   . ${MasterBteq} -db "${DB}" -md "runfile" -rf "${CMDFILE}" -lf "${OutboundLogPath}/Export_${TABLE_NAME}.log"
+
+   RETURN_CODE=$?
+
+   if [ ${RETURN_CODE} -eq 0 ]
+   then
+        iecho "INF: Register Split File (${TABLE_NAME}) Successful.                            " | tee -a ${LOGFILE}
+
+        rm -f ${FileTemp}
+        rm -f ${FullOriginalFileName}
+   else
+        iecho "ERR: Register Extract File (${TABLE_NAME}) Failed.                                " | tee -a ${LOGFILE}
+        iecho "INF: See Log File (${OutboundLogPath}/Export_${TABLE_NAME}.log)" | tee -a ${LOGFILE}
+        iecho "+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++\n" | tee -a ${LOGFILE}
+        Func_ErrorExit 3007
+   fi
 
     iecho "+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++" | tee -a ${LOGFILE}
     iecho "SUMMARY    "                                                                 | tee -a ${LOGFILE}
     iecho "Total Rows After Split OutBound     : ${total_data}"                         | tee -a ${LOGFILE}
     iecho "+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++" | tee -a ${LOGFILE}
 
-   if [ ${RETURN_CODE} -eq 0 ]
-   then
-        iecho "INF: Register Split File (${TABLE_NAME}) Successful.                            " | tee -a ${LOGFILE}
-        rm -f ${FullOriginalFileName}
-   else
-        iecho "ERR: Register Split File (${TABLE_NAME}) Failed.                                " | tee -a ${LOGFILE}
-        iecho "INF: See Log File (${OutboundLogPath}/Export_${TABLE_NAME}.log)" | tee -a ${LOGFILE}
-        iecho "+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++\n" | tee -a ${LOGFILE}
-        Func_ErrorExit 3007
-   fi
+
+    #remove 1 charecter first & last
+    OUTPUT_FILES="${OUTPUT_FILES:1}"
+
 }
 
 #########################################################################################################
@@ -2154,6 +2198,7 @@ then
     Func_wLogExport_Outbound
 
     # Call Function Split File by Columns#
+    OUTPUT_FILES=""
     Func_Split_ByColumns
 
 else
@@ -2162,6 +2207,29 @@ else
     Func_Load_Outbound
     Func_Loading_Display_Summary
     Func_wLogExport_Outbound
+fi
+
+# Supports encrypt GPG
+if [ -f "${OutboundPath}/Export_GPG_${TABLE_NAME}.sh" ];
+then
+    iecho  "Found file      : ${OutboundPath}/Export_GPG_${TABLE_NAME}.sh"
+    iecho  "Execute command : ${OutboundPath}/Export_GPG_${TABLE_NAME}.sh \"${OUTPUT_FILES}\" \"${LOGFILE}\" \"${BUSINESSDATE}\""
+
+    . ${OutboundPath}/Export_GPG_${TABLE_NAME}.sh "${OUTPUT_FILES}" "${LOGFILE}" "${BUSINESSDATE}"
+
+    if [ $? -ne 0 ]
+    then
+        iecho "+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++\n" | tee -a ${LOGFILE}
+        Func_ErrorExit 3007
+    fi
+
+    ##### Get Configuration for MySQL
+    . ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
+
+    SQLcmd=${SQL_UPDATE_GPG_CTLFW_SYSTEM_FILE_EXTRACT}
+
+    . ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "${SQLcmd}"  -ef "${FileTemp}" -lf "${OutboundLogPath}/Export_${TABLE_NAME}.log"
+
 fi
 
 rm -f ${TempDBLog}
