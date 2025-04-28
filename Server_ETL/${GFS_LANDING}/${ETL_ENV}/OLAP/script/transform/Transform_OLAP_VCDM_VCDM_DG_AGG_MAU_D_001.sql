@@ -30,9 +30,7 @@
 ########################################################################*/
 
 --delete 2 months previous
-DELETE FROM ${DB_TRG}.${RTG_TABLE_NAME}
-WHERE DT between LAST_DAY(ADD_MONTHS('${DATE_DATE}'::DATE,-2)) + interval '1 day'
-            and '${DATE_DATE}'::DATE;
+SELECT DROP_PARTITIONS ('${DB_TRG}.${RTG_TABLE_NAME}',LAST_DAY(ADD_MONTHS('${DATE_DATE}'::DATE,-2)) + interval '1 day','${DATE_DATE}'::DATE);
 
 INSERT INTO ${DB_TRG}.${RTG_TABLE_NAME}
 (
