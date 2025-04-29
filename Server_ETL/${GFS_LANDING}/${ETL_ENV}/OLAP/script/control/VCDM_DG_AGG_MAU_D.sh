@@ -17,7 +17,7 @@ cd ${PATH_OLAP_CONTROL}
 export VSQL_USER='aepuser'
 export DATA_DATE="$1"
 export PROCESS_NAME=$(basename ${0%.*})
-export AREA='VCDM';
+export AREA='VCDMDG';
 
 if [[ "${DATA_DATE}" == "" ]]
 then
