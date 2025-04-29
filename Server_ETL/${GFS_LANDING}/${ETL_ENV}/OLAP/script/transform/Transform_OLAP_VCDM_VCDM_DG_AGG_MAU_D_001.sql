@@ -30,7 +30,7 @@
 ########################################################################*/
 
 --delete 2 months previous
-SELECT DROP_PARTITIONS ('${DB_TRG}.${RTG_TABLE_NAME}',LAST_DAY(ADD_MONTHS('${DATE_DATE}'::DATE,-2)) + interval '1 day','${DATE_DATE}'::DATE);
+SELECT DROP_PARTITIONS ('${DB_TRG}.${RTG_TABLE_NAME}','${DATE_DATE}'::DATE,'${DATE_DATE}'::DATE);
 
 INSERT INTO ${DB_TRG}.${RTG_TABLE_NAME}
 (
@@ -164,9 +164,9 @@ FROM (
 	UNION
 	--DAU only service : TRUEAPP, TRUEID, DTAC_APP, DTAC + FB_AUTO_FLEX
 	SELECT
-		  '${DATE_DATE}'::date AS DT
-		,('${DATE_DATE}'::date - INTERVAL '30')::date AS START_DT
-		, '${DATE_DATE}'::date AS END_DT
+		  DT AS DT
+		, DT AS START_DT
+		, DT AS END_DT
 		,PROD_CTGRY
 		,CHNL_NM
 		,PROD_TYP_NM
@@ -203,7 +203,7 @@ FROM (
 				FROM source_all
 				WHERE
 					REF_RESRE_NBR <> 'N/A'
-				AND DT = DATE_TRUNC('MONTH', '${DATE_DATE}'::date)
+				AND DT = '${DATE_DATE}'::date
 				AND (CHNL_NM,SRC) in (	 ('TRUEAPP'     ,'TRUEAPP')
 										,('TRUEID'      ,'TRUE')
 										,('DTAC_APP'    ,'DTAC')
@@ -215,7 +215,8 @@ FROM (
 				priority.CHNL_NM = fact.CHNL_NM
 	) t
 	GROUP BY
-		 PROD_CTGRY
+		 DT
+		,PROD_CTGRY
 		,CHNL_NM
 		,PROD_TYP_NM
 		,SRC
