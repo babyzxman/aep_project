@@ -1,5 +1,5 @@
 /*#######################################################################
-#  Script          :  Transform_OLAP_VCDM_VCDM_DG_AGG_MAU_D_001.sql
+#  Script          :  Transform_OLAP_VCDMDG_VCDM_DG_AGG_MAU_D_001.sql
 #  Project         :  DTAC - AEP
 #  Process name    :  VC2VCDM_DG_AGG_MAU_D
 #  Team            :  BI
@@ -30,9 +30,9 @@
 ########################################################################*/
 
 --delete 2 months previous
-SELECT DROP_PARTITIONS ('${DB_TRG}.${RTG_TABLE_NAME}','${DATE_DATE}'::DATE,'${DATE_DATE}'::DATE);
+SELECT DROP_PARTITIONS ('${DB_COMMON}.DG_AGG_MAU_D','${DATE_DATE}'::DATE,'${DATE_DATE}'::DATE);
 
-INSERT INTO ${DB_TRG}.${RTG_TABLE_NAME}
+INSERT INTO ${DB_COMMON}.DG_AGG_MAU_D
 (
     DT,
     START_DT,

@@ -1,5 +1,5 @@
 /*#######################################################################
-#  Script          :  Transform_OLAP_VCDM_VCDM_DG_FCT_MAU_ALL_CHNL_001.sql
+#  Script          :  Transform_OLAP_VCDMDG_VCDM_DG_FCT_MAU_ALL_CHNL_001.sql
 #  Project         :  DTAC - AEP
 #  Process name    :  VCDM_DG_FCT_MAU_ALL_CHNL
 #  Team            :  BI
