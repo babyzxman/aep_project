@@ -1,0 +1,216 @@
+/*#######################################################################
+#  Script          :  Transform_OLAP_VCDMSL_SL_FCT_PREP_DETAIL_MONTHLY_001.sql
+#  Project         :  DTAC - AEP
+#  Process name    :  VCDMSL_SL_FCT_PREP_DETAIL
+#  Developer       :  Pannawit P.
+#  --------------------------------------------------------------------
+#  Purpose         :  SQL Script to load T3
+#  Target Table    : EDMACS.SL_FCT_PREP_DETAIL
+#  ---------------------------------------------------------------------
+#  DATABASE VARIABLES AND SUBSTITUTE VALUES
+#      ${DB_TRG}      =  EDMACS
+#      ${DB_COMMON}   =  EDMACS
+#  ---------------------------------------------------------------------
+#  Change History:
+#  Version   Changed By            Date            Descriptions
+#  ---------------------------------------------------------------------
+#  1.0       Pannawit P.          2025-04-18     Initial Version
+
+#  ---------------------------------------------------------------------
+########################################################################*/   
+
+--1.DROP AND CREATE EDMTMP.table_name 
+DROP TABLE IF EXISTS EDMTMP.TRU_FCT_PREP_DETAIL;
+CREATE TABLE EDMTMP.TRU_FCT_PREP_DETAIL LIKE EDMACS.SL_FCT_PREP_DETAIL INCLUDING PROJECTIONS;
+
+
+--2.insert OVERWRITE TABLE EDMTMP.table_name as select some_column from EDWOACS
+TRUNCATE TABLE EDMTMP.TRU_FCT_PREP_DETAIL;
+INSERT INTO EDMTMP.TRU_FCT_PREP_DETAIL
+(
+  DATA_SOURCE,
+  ACTV_TM_KEY_DATE,
+  ACTV_TM_KEY_DAY,
+  ACTV_TM_KEY_MTH,
+  PROD_KEY,
+  MSISDN,
+  SUBS_KEY,
+  ORIG_SIM_NUM,
+  ORIG_IMSI,
+  COMPANY,
+  COMPANY_CODE,
+  ACTIVITY_TYPE_CODE,
+  ACTIVITY_GRP_CODE,
+  FIRST_ACTV_PP_CODE,
+  SIM_MAT_CODE,
+  SIM_OWNER_CODE,
+  PARTNER_CODE,
+  PARTNER_TYPE,
+  ROUTE,
+  M_SCAB_CODE,
+  ST_DEALER_SCAN_CODE,
+  ST_CUR_PROCESS,
+  ST_LOAD_DATE,
+  SCAN_FLAG,
+  S2_GROUP,
+  SALE_CODE,
+  BU_SUB_CHANNEL_CODE,
+  TDS_SUB_CHANNEL_CODE,
+  TDS_SP_CHANNEL_CODE,
+  GROSS_ADD,
+  STAGE,
+  TOPUP_QTY,
+  TOPUP_AMT,
+  TOPPING_QTY,
+  TOPPING_AMT,
+  TOTAL_QTY,
+  TOTAL_AMT,
+  SIM_PRICE,
+  TP_AMT_N_NOAH,
+  CS010P,
+  CS020P,
+  CS030P,
+  CS050P,
+  CS090P,
+  NON_CS,
+  TOPUP_ONLY,
+  CS010,
+  CS020,
+  CS030,
+  CS040,
+  CS050,
+  CS090,
+  CS100,
+  CS120,
+  CS150,
+  CS200,
+  CS300,
+  CS400,
+  CS500,
+  CS1000,
+  AP_1D_TRX,
+  AP_1D_AMT,
+  AP_1D_SUBS,
+  AP_1D_AMT_BAND,
+  AP_TRX,
+  AP_AMT,
+  AP_SUBS,
+  AP_AMT_BAND,
+  CAMP_TM_KEY_DAY,
+  CAMPAIGN_CODE,
+  IMEI,
+  MATCODE,
+  CAMPAIGN_DEALER_CODE,
+  CCAATT_LOCATION,
+  TRUEID_FLAG,
+  TRUEWALLET_FLAG,
+  ISERVICE_FLAG,
+  NEW_REV_SUBS,
+  NEW_REV_AMT,
+  SERVICE_REV_INCL_VAT,
+  SOC_5G,
+  VC_LOAD_DT,
+  VC_DATA_DT,
+  SOURCE
+)
+SELECT
+  DATA_SOURCE,
+  ACTV_TM_KEY_DATE,
+  ACTV_TM_KEY_DAY,
+  ACTV_TM_KEY_MTH,
+  PROD_KEY,
+  MSISDN,
+  SUBS_KEY,
+  ORIG_SIM_NUM,
+  ORIG_IMSI,
+  COMPANY,
+  COMPANY_CODE,
+  ACTIVITY_TYPE_CODE,
+  ACTIVITY_GRP_CODE,
+  FIRST_ACTV_PP_CODE,
+  SIM_MAT_CODE,
+  SIM_OWNER_CODE,
+  PARTNER_CODE,
+  PARTNER_TYPE,
+  ROUTE,
+  M_SCAB_CODE,
+  ST_DEALER_SCAN_CODE,
+  ST_CUR_PROCESS,
+  ST_LOAD_DATE,
+  SCAN_FLAG,
+  S2_GROUP,
+  SALE_CODE,
+  BU_SUB_CHANNEL_CODE,
+  TDS_SUB_CHANNEL_CODE,
+  TDS_SP_CHANNEL_CODE,
+  GROSS_ADD,
+  STAGE,
+  TOPUP_QTY,
+  TOPUP_AMT,
+  TOPPING_QTY,
+  TOPPING_AMT,
+  TOTAL_QTY,
+  TOTAL_AMT,
+  SIM_PRICE,
+  TP_AMT_N_NOAH,
+  CS010P,
+  CS020P,
+  CS030P,
+  CS050P,
+  CS090P,
+  NON_CS,
+  TOPUP_ONLY,
+  CS010,
+  CS020,
+  CS030,
+  CS040,
+  CS050,
+  CS090,
+  CS100,
+  CS120,
+  CS150,
+  CS200,
+  CS300,
+  CS400,
+  CS500,
+  CS1000,
+  AP_1D_TRX,
+  AP_1D_AMT,
+  AP_1D_SUBS,
+  AP_1D_AMT_BAND,
+  AP_TRX,
+  AP_AMT,
+  AP_SUBS,
+  AP_AMT_BAND,
+  CAMP_TM_KEY_DAY,
+  CAMPAIGN_CODE,
+  IMEI,
+  MATCODE,
+  CAMPAIGN_DEALER_CODE,
+  CCAATT_LOCATION,
+  TRUEID_FLAG,
+  TRUEWALLET_FLAG,
+  ISERVICE_FLAG,
+  NEW_REV_SUBS,
+  NEW_REV_AMT,
+  SERVICE_REV_INCL_VAT,
+  SOC_5G,
+  CURRENT_TIMESTAMP AS VC_LOAD_DT,
+  CAST(TO_CHAR(VC_PAR_KEY,'YYYYMMDD') AS INT) AS VC_DATA_DT,
+  'TRUE' AS SOURCE
+FROM EDWOACS.TRU_FCT_PREP_DETAIL WHERE VC_PAR_KEY BETWEEN CAST(DATE_TRUNC('month', TO_DATE('${DATE_DATE}', 'YYYY-MM-DD')) AS DATE) AND TO_DATE('${DATE_DATE}', 'YYYY-MM-DD');
+
+--3. swap partitions (EDMTMP.table_name , partitions1, partitions2, EDMACS.table_name) 
+SELECT SWAP_PARTITIONS_BETWEEN_TABLES(
+'EDMTMP.TRU_FCT_PREP_DETAIL'
+,CAST(TO_CHAR(TO_DATE('${DATE_DATE}', 'YYYY-MM-DD') , 'YYYYMM01') AS INT)
+,CAST(TO_CHAR(TO_DATE('${DATE_DATE}', 'YYYY-MM-DD') , 'YYYYMMDD') AS INT)
+,'EDMACS.SL_FCT_PREP_DETAIL'
+);
+
+
+--4.DROP TABLE EDMTMP.table_name
+DROP TABLE EDMTMP.TRU_FCT_PREP_DETAIL;
+
+--5.truncate EDWOACS.table_name
+-- TRUNCATE TABLE EDWOACS.TRU_FCT_PREP_DETAIL;
