@@ -27,9 +27,9 @@ CheckFlag="Y"
 ##########################################################################################
 # Check Source OLAP-framework.
 ##########################################################################################
-for Table in DAIL_SELL_OUT_IMEI_1
+for Table in USAGE_DAIL_SELL_OUT_IMEI
 do
-  ksh ${PATH_ENGINE}/Ebiz_OLAP_CheckJobs_Status.ksh ${PROCESS_NAME} ${DATA_DATE} ${Table} ${NEXT_DATA_DATE}
+  ksh ${PATH_ENGINE}/Ebiz_OLAP_CheckJobs_Status.ksh ${PROCESS_NAME} ${DATA_DATE} ${Table} ${DATA_DATE}
   if [ $? -ne 0 ]
   then
     CheckFlag="N"
@@ -39,7 +39,7 @@ done
 ##########################################################################################
 # Check Previous date run completed.
 ##########################################################################################
-for Table in SL_FCT_DVC_SELLOUT
+for Table in USAGE_SL_FCT_DVC_SELLOUT
 do
   ksh ${PATH_ENGINE}/Ebiz_OLAP_CheckJobs_Status.ksh ${PROCESS_NAME} ${DATA_DATE} ${Table} ${PREV_DATA_DATE}
 if [ $? -ne 0 ]
@@ -52,4 +52,3 @@ if [ ${CheckFlag} = "N" ]
 then
   exit 1
 fi
-

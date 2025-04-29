@@ -31,28 +31,26 @@ VALID_QUERY=$(echo "
 SELECT CASE WHEN COUNT(1)>0 THEN 'N' ELSE 'Y' END
 FROM (
         SELECT
-                CHNL_GRP
-                ,DOCUMENT_DT
+                DOCUMENT_DT
                 ,SUM(SOURCE) AS SUM_SOURCE
                 ,SUM(TARGET) AS SUM_TARGET
                 ,CASE
-                        WHEN CHNL_NM = 'DTAC'     AND (SUM(TARGET) / SUM(SOURCE) * 100) >= 99 THEN True
+                        WHEN SRC = 'DTN'     AND (SUM(TARGET) / SUM(SOURCE) * 100) >= 99 THEN True
                         ELSE False
                 END AS PASSED_VERIFY
         FROM (
-                SELECT 'DTAC' AS CHNL_NM, DOCUMENT_DT ,COUNT(*) AS SOURCE, 0 AS TARGET
+                SELECT 'DTN' AS SRC, DOCUMENT_DATE as DOCUMENT_DT ,COUNT(*) AS SOURCE, 0 AS TARGET
                 FROM ${DB_AGG}.DAIL_SELL_OUT_IMEI
-                WHERE DOCUMENT_DT = '${DATA_DATE}'::DATE
-                GROUP BY DOCUMENT_DT
+                WHERE DOCUMENT_DATE = '${DATA_DATE}'::DATE
+                GROUP BY SRC, DOCUMENT_DATE
                 UNION
-                SELECT CHNL_GRP                  , DOCUMENT_DT AS DOCUMENT_DT, 0 AS SOURCE, COUNT(1) AS TARGET
+                SELECT 'DTN' AS SRC , DOCUMENT_DT, 0 AS SOURCE, COUNT(1) AS TARGET
                 FROM ${DB_AGG}.SL_FCT_DVC_SELLOUT
                 WHERE DOCUMENT_DT = '${DATA_DATE}'::DATE
-                GROUP BY CHNL_NM, DOCUMENT_DT
+                GROUP BY SRC, DOCUMENT_DT
         ) T
         GROUP BY
-                 CHNL_GRP
-                ,DOCUMENT_DT
+                SRC,DOCUMENT_DT
 ) VERIFY
 WHERE PASSED_VERIFY = False;
 ")
@@ -68,4 +66,3 @@ if [ ${CheckFlag} = "N" ]
 then
   exit 1
 fi
-
