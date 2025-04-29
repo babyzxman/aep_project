@@ -15,7 +15,6 @@
 cd ${PATH_OLAP_CONTROL}
 
 export VSQL_USER='aepvuser'
-export VSQL_USER='aepuser'
 
 export DATA_DATE="$1"
 export PROCESS_NAME=$(basename ${0%.*})
@@ -27,7 +26,6 @@ then
 fi
 
 ## -- Get information for Check Source
-#CheckList=`vsql -qtc "SELECT UPPER(COALESCE(SOURCE_VALIDATE_FLAG,'N'))||'|'||UPPER(COALESCE(PRE_VALIDATE_FLAG,'N'))||'|'||UPPER(COALESCE(POST_VALIDATE_FLAG,'N')) FROM ${DB_LOG_CONTROL}.T_OLAP_VALIDATE_CFG WHERE PROCESS_NAME = '${PROCESS_NAME}';" | awk '{print $1}'`
 CheckList=$(vsql -qtc "SELECT UPPER(COALESCE(SOURCE_VALIDATE_FLAG,'N'))||'|'||UPPER(COALESCE(PRE_VALIDATE_FLAG,'N'))||'|'||UPPER(COALESCE(POST_VALIDATE_FLAG,'N')) FROM ${DB_LOG_CONTROL}.T_OLAP_VALIDATE_CFG WHERE PROCESS_NAME = '${PROCESS_NAME}';" | awk '{print $1}')
 
 echo "CheckList=$CheckList"
@@ -52,4 +50,3 @@ echo "OLAP_MASTER_CONTROL=${OLAP_MASTER_CONTROL}"
 Func_Run_Validate "${AREA}" "${PROCESS_NAME}" "Post" "${PostValdFlag}" "${DATA_DATE}"
 
 ## -- END SCRIPT
-
