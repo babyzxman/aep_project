@@ -16,13 +16,13 @@
 #  ---------------------------------------------------------------------
 #  1.0       Suebsakul          2025-03-18      Initial Version
 #  ---------------------------------------------------------------------
-########################################################################*/   
+########################################################################*/
  --STEP 1 DELETE BEFORE INSERT DATA TO TABLE--
 SELECT DROP_PARTITIONS ('${DB_TRG}.SL_FCT_DVC_SELLOUT','${DATE_DATE}'::DATE,'${DATE_DATE}'::DATE);
 
  --STEP 2 DELETE BEFORE INSERT DATA TO TABLE--
-INSERT INTO ${DB_TRG}.SL_FCT_DVC_SELLOUT 
-SELECT  
+INSERT INTO ${DB_TRG}.SL_FCT_DVC_SELLOUT
+SELECT
    MTH_ID,
     DOCUMENT_DT,
     TRN_TYPE,
@@ -89,7 +89,7 @@ SELECT
     DVC_PRICE_EXCL_VAT,
     SRC,
     BUSINESS_DATE as VC_DATA_DT,
-    CURRENT_TIMESTAMP as VC_LOAD_DT 
-FROM
-        EDWOACSDEV.DTN_SL_FCT_DVC_SELLOUT
-WHERE BUSINESS_DATE = '${DATE_DATE}'::date;
+    CURRENT_TIMESTAMP as VC_LOAD_DT
+FROM ${DB_ODS}.DTN_SL_FCT_DVC_SELLOUT
+WHERE
+        BUSINESS_DATE = '${DATE_DATE}'::date;
