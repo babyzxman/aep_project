@@ -19,6 +19,7 @@
 #  Version   Changed By              Date                    Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Naruebej H.           2024-07-16        Initial Version
+#  2.0       Naruebej H.           2025-02-16        Add SUBR_LEVEL,MULTI_SUBR_FLG columnfor support single grid
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
@@ -28,13 +29,12 @@ select current_timestamp(0);
 
 CREATE EXTERNAL TABLE ${DB_STAGE}.VOL_H2V_MINING_BNIC_USG_MNTH_PRFL_INFO (
   ROOT_SBSCRPN_ID BIGINT,
---CURR_SBSCRPN_ID DECIMAL(38,4),
---IMSI_NUM varchar(50),
+  CURR_SBSCRPN_ID DECIMAL(38,4),
   ACCT_TYPE varchar(30),
   CELL_SITE_ID VARCHAR(50),
   CALL_NATION VARCHAR(200),
-  FULL_MNTH_FLG TINYINT,
---CHRGD_SBSCRPN_ID DECIMAL(38,4),
+  SUBR_LEVEL VARCHAR(50),
+  MULTI_SUBR_FLG VARCHAR(5),
   SUM_USG DECIMAL(38,6),
   SUM_VC_USG DECIMAL(38,6),
   SUM_ALC_SUM_VC_USG DECIMAL(38,6),
@@ -94,3 +94,11 @@ select current_timestamp(0);
 
 DROP TABLE IF EXISTS ${DB_STAGE}.VOL_H2V_MINING_BNIC_USG_MNTH_PRFL_INFO;
 
+SELECT CASE WHEN ${MONTH_ID}<>MNTH_ID
+          THEN THROW_ERROR('Not found data on ${MONTH_ID} from Impala (mining_bnic_usg_mnth_prfl_info).') 
+       END
+FROM (SELECT  MNTH_ID
+FROM ${DB_STAGE}.MINING_BNIC_USG_MNTH_PRFL_INFO 
+WHERE MNTH_ID = ${MONTH_ID}
+LIMIT 1
+) X;

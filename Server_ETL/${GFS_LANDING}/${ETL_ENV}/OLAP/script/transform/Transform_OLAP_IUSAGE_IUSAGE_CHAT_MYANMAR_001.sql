@@ -32,28 +32,29 @@ CREATE TABLE ${DB_STAGE}.temp_chat_myanmar stored AS parquet AS
 SELECT cast('${MONTH_ID}' as int) AS mnth_id
 	   , b.subr_id
 	   , cast(CASE
-            WHEN application_name LIKE '%LINE%' THEN 'LINE'
-            WHEN application_name LIKE '%QQ%' THEN 'QQ'
-         ELSE application_name END as varchar(500) ) AS application_name
-	   , SUM(total_usage_duration) AS usage_duration
-	   , SUM(CASE WHEN service_type IN ('IM','VoIP') THEN total_usage_duration  ELSE 0 END) AS dur_imvoip
-	   , SUM(CASE WHEN service_type IN ('VoIP') THEN total_usage_duration  ELSE 0 END) AS dur_voip
-	   , COUNT(DISTINCT CASE WHEN service_type IN ('VoIP') THEN date_id END) AS day_voip
-FROM analytics.dna_app a
-INNER JOIN analytics.eom_subr_profile b ON a.msisdn = b.msisdn
-	AND app_category = 'Communication'
-    AND application_name IN ('QQ','SKYPE','WHATSAPP','BIPMESSENGER','DISCORD','FACEBOOK_MESSENGER','HANGOUTS','IMO','KAKAOTALK','KIK','LINE','TELEGRAM_MESSENGER','VIBER','WECHAT','SNAPCHAT','QQLIVE','LINE-APPS.COM','LINE-SCDN.NET','QQ.COM','AZARLIVE','FACETIME')
+            WHEN app_nm LIKE '%LINE%' THEN 'LINE'
+            WHEN app_nm LIKE '%QQ%' THEN 'QQ'
+         ELSE app_nm END as varchar(500) ) AS app_nm
+	   , SUM(tot_usg_dur) AS usage_duration
+	   , SUM(CASE WHEN srvc_type IN ('IM','VoIP') THEN tot_usg_dur  ELSE 0 END) AS dur_imvoip
+	   , SUM(CASE WHEN srvc_type IN ('VoIP') THEN tot_usg_dur  ELSE 0 END) AS dur_voip
+	   , COUNT(DISTINCT CASE WHEN srvc_type IN ('VoIP') THEN par_key END) AS day_voip
+FROM analytics.dtn_dna_cdr_hr a
+INNER JOIN analytics.eom_subr_profile b ON a.resource_nbr = b.msisdn
+	-- AND app_category = 'Communication' -- not used anymore
+    AND app_nm IN ('QQ','SKYPE','WHATSAPP','BIPMESSENGER','DISCORD','FACEBOOK_MESSENGER','HANGOUTS','IMO','KAKAOTALK','KIK','LINE','TELEGRAM_MESSENGER','VIBER','WECHAT','SNAPCHAT','QQLIVE','LINE-APPS.COM','LINE-SCDN.NET','QQ.COM','AZARLIVE','FACETIME')
     AND b.acct_type_cd = 0
-    AND a.total_usage_duration > 0.1
-    AND a.total_data_volume > 0.1
-    AND (date_id BETWEEN FROM_TIMESTAMP('${MONTH_FDATE}','yyyyMMdd')/*frist of month*/ AND FROM_TIMESTAMP('${MONTH_LDATE}','yyyyMMdd')/*end of month*/)
+    AND a.tot_usg_dur > 0.1
+    -- AND a.total_data_volume > 0.1 -- not used anymore
+    AND a.upld_vol + a.dnld_vol > 0.1
+    AND (par_key BETWEEN cast(FROM_TIMESTAMP('${MONTH_FDATE}','yyyyMMdd') as int)/*frist of month*/ AND cast(FROM_TIMESTAMP('${MONTH_LDATE}','yyyyMMdd') as int)/*end of month*/)
     AND b.mnth_id = cast('${MONTH_ID}' as int)
 GROUP BY b.mnth_id
 	, b.subr_id
         , cast(CASE
-            WHEN application_name LIKE '%LINE%' THEN 'LINE'
-            WHEN application_name LIKE '%QQ%' THEN 'QQ'
-         ELSE application_name END as varchar(500)) ;
+            WHEN app_nm LIKE '%LINE%' THEN 'LINE'
+            WHEN app_nm LIKE '%QQ%' THEN 'QQ'
+         ELSE app_nm END as varchar(500)) ;
 
 --adhoc.chat_mm_desc
 
@@ -63,14 +64,14 @@ create table ${DB_STAGE}.chat_myanmar stored AS parquet AS
 SELECT  mnth_id
 ,subr_id
 ,cast( application_name as varchar(500)) as application_name
-,usg_durn_chat
-,durn_imvoip
-,durn_voip
+,cast(usg_durn_chat as decimal(38,3)) as usg_durn_chat
+,cast(durn_imvoip as decimal(38,3)) as durn_imvoip
+,cast(durn_voip as decimal(38,3)) as durn_voip
 FROM
 (
 SELECT mnth_id
 ,subr_id
-,cast( application_name as varchar(500)) as application_name
+,cast( app_nm as varchar(500)) as application_name
 ,usage_duration as usg_durn_chat
 ,dur_imvoip as durn_imvoip
 ,dur_voip as durn_voip

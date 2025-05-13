@@ -5,19 +5,20 @@
 -- Source table   : DTPVTO.DWR_MAST_CELL_SITE
 -- Target table   : DTPVTA.MAST_CELL_SITE
 --
--- VARIABLE {DB_RUNNING} -> VERTICA
--- VARIABLE {DB_STAGE}   -> {DB_STAGE}
--- VARIABLE {DB_ODS}     -> DTPVTO
--- VARIABLE {DB_AGG}     -> DTPVTA
--- VARIABLE {DB_TRG}     -> DTPVTC
--- VARIABLE {DB_COMMON}  -> DTPVTC
--- VARIABLE {DB_BASE}    -> DTPVTB
+-- VARIABLE ${DB_RUNNING} -> VERTICA
+-- VARIABLE ${DB_STAGE}   -> DTPVTT
+-- VARIABLE ${DB_ODS}     -> DTPVTO
+-- VARIABLE ${DB_AGG}     -> DTPVTA
+-- VARIABLE ${DB_TRG}     -> DTPVTC
+-- VARIABLE ${DB_COMMON}  -> DTPVTC
+-- VARIABLE ${DB_BASE}    -> DTPVTB
 --
 -- Author         : Naruebej
 -- Change History :
 -- Change Date  Changed By             Change Description
 -- -----------  ---------------------  ---------------------------------------------------------------------------------
 -- 14-10-2022   Naruebej                Create Version 1.0
+-- 31/3/2025    Naruebej                Fix MAST_CELL_SITE64K issue
 --======================================================================================================================
 
 CREATE LOCAL TEMP TABLE TMP_MAST_CELL_SITE
@@ -64,21 +65,24 @@ ON COMMIT PRESERVE ROWS AS
 );
 
 DROP TABLE IF EXISTS MAST_CELL_SITE_64K_TEMP;
+
 CREATE LOCAL TEMP TABLE MAST_CELL_SITE_64K_TEMP  ON COMMIT PRESERVE ROWS AS  
-select OPCO_LOCATION,
+select distinct OPCO_LOCATION,
 LOCATION_ID ,
 REFERENCE_CODE, 
 reference_code_site_old,
 RETAIN_DECOM,
 PAIR_ID ,
 CCAATT ,
-MAX(Export_date::DATE) AS Export_date
-from {DB_ODS}.MAST_CELL_SITE64K
-group by 1,2,3,4,5,6,7;
+(Export_date::DATE) AS Export_date
+from ${DB_ODS}.MAST_CELL_SITE64K
+where file_date = (select max(file_date) from ${DB_ODS}.MAST_CELL_SITE64K)
+--group by 1,2,3,4,5,6,7
+;
 
 
-DROP TABLE IF EXISTS {DB_STAGE}.MAST_CELL_SITE_INTI;
-CREATE TABLE  {DB_STAGE}.MAST_CELL_SITE_INTI AS(
+DROP TABLE IF EXISTS ${DB_STAGE}.MAST_CELL_SITE_INTI;
+CREATE TABLE  ${DB_STAGE}.MAST_CELL_SITE_INTI AS(
 select *,'D_'||CASE WHEN A.SITE_ID IS NOT NULL 
 			AND POSITION('-' IN SITE_ID) > 3 THEN 
 			LEFT (A.SITE_ID , POSITION('-' IN A.SITE_ID )-1)
@@ -112,8 +116,8 @@ from TMP_MAST_CELL_SITE A
 ); 
 
 
-DROP TABLE IF EXISTS {DB_STAGE}.MAST_CELL_SITE_PRE_TEMP;
-CREATE TABLE {DB_STAGE}.MAST_CELL_SITE_PRE_TEMP AS(
+DROP TABLE IF EXISTS ${DB_STAGE}.MAST_CELL_SITE_PRE_TEMP;
+CREATE TABLE ${DB_STAGE}.MAST_CELL_SITE_PRE_TEMP AS(
 select A.CELL_ID,
  A.SITE_ID,
  A.LAC,
@@ -144,7 +148,7 @@ select A.CELL_ID,
  A.LONGITUDE,
  A.REC_START_DT
  ,SITE_INTI_D AS SITE_INTI
-from  {DB_STAGE}.MAST_CELL_SITE_INTI A
+from  ${DB_STAGE}.MAST_CELL_SITE_INTI A
 inner join MAST_CELL_SITE_64K_TEMP B 
 on SITE_INTI_D = reference_code 
 --and Export_date::DATE= '2024-07-01'
@@ -184,19 +188,19 @@ CREATE LOCAL TEMP TABLE MAST_CELL_SITE_PRE_TEMP_TEST_2  ON COMMIT PRESERVE ROWS 
  A.LONGITUDE,
  A.REC_START_DT
  ,SITE_INTI_T AS SITE_INTI
-from  {DB_STAGE}.MAST_CELL_SITE_INTI A
+from  ${DB_STAGE}.MAST_CELL_SITE_INTI A
 inner join MAST_CELL_SITE_64K_TEMP B 
 on SITE_INTI_D <> reference_code 
 and SITE_INTI_T = reference_code 
 --and Export_date::DATE= '2024-07-01'
 )
---where CELL_ID <> (select cell_id from {DB_STAGE}.MAST_CELL_SITE_PRE_TEMP_TEST)
+--where CELL_ID <> (select cell_id from ${DB_STAGE}.MAST_CELL_SITE_PRE_TEMP_TEST)
 ;
 
-insert into {DB_STAGE}.MAST_CELL_SITE_PRE_TEMP 
+insert into ${DB_STAGE}.MAST_CELL_SITE_PRE_TEMP 
 select * from MAST_CELL_SITE_PRE_TEMP_TEST_2 B
 where B.cell_id in (select cell_id from MAST_CELL_SITE_PRE_TEMP_TEST_2 A
-minus select cell_id from {DB_STAGE}.MAST_CELL_SITE_PRE_TEMP as B) ;
+minus select cell_id from ${DB_STAGE}.MAST_CELL_SITE_PRE_TEMP as B) ;
 
 
 DROP TABLE IF EXISTS MAST_CELL_SITE_PRE_TEMP_TEST_3;
@@ -231,21 +235,21 @@ CREATE LOCAL TEMP TABLE MAST_CELL_SITE_PRE_TEMP_TEST_3  ON COMMIT PRESERVE ROWS 
  A.LONGITUDE,
  A.REC_START_DT
  ,reference_code AS SITE_INTI
-from  {DB_STAGE}.MAST_CELL_SITE_INTI A
+from  ${DB_STAGE}.MAST_CELL_SITE_INTI A
 inner join MAST_CELL_SITE_64K_TEMP B 
 on SITE_INTI_D <> reference_code 
 and SITE_INTI_T <> reference_code 
 and SITE_INTI_D = reference_code_site_old
 --and Export_date::DATE= '2024-07-01'
 )
---where CELL_ID <> (select cell_id from {DB_STAGE}.MAST_CELL_SITE_PRE_TEMP_TEST)
+--where CELL_ID <> (select cell_id from ${DB_STAGE}.MAST_CELL_SITE_PRE_TEMP_TEST)
 ;
 
 
-insert into {DB_STAGE}.MAST_CELL_SITE_PRE_TEMP 
+insert into ${DB_STAGE}.MAST_CELL_SITE_PRE_TEMP 
 select * from MAST_CELL_SITE_PRE_TEMP_TEST_3 B
 where B.cell_id in (select cell_id from MAST_CELL_SITE_PRE_TEMP_TEST_3 A
-minus select cell_id from {DB_STAGE}.MAST_CELL_SITE_PRE_TEMP as B) ;
+minus select cell_id from ${DB_STAGE}.MAST_CELL_SITE_PRE_TEMP as B) ;
 
 
 DROP TABLE IF EXISTS MAST_CELL_SITE_PRE_TEMP_TEST_4;
@@ -280,7 +284,7 @@ CREATE LOCAL TEMP TABLE MAST_CELL_SITE_PRE_TEMP_TEST_4  ON COMMIT PRESERVE ROWS 
  A.LONGITUDE,
  A.REC_START_DT
  ,reference_code AS SITE_INTI
-from  {DB_STAGE}.MAST_CELL_SITE_INTI A
+from  ${DB_STAGE}.MAST_CELL_SITE_INTI A
 inner join MAST_CELL_SITE_64K_TEMP B 
 on SITE_INTI_D <> reference_code 
 and SITE_INTI_T <> reference_code 
@@ -288,17 +292,17 @@ and SITE_INTI_D <> reference_code_site_old
 and SITE_INTI_T = reference_code_site_old 
 --and Export_date::DATE= '2024-07-01'
 )
---where CELL_ID <> (select cell_id from {DB_STAGE}.MAST_CELL_SITE_PRE_TEMP_TEST)
+--where CELL_ID <> (select cell_id from ${DB_STAGE}.MAST_CELL_SITE_PRE_TEMP_TEST)
 ;
 
 
 
-insert into {DB_STAGE}.MAST_CELL_SITE_PRE_TEMP 
+insert into ${DB_STAGE}.MAST_CELL_SITE_PRE_TEMP 
 select * from MAST_CELL_SITE_PRE_TEMP_TEST_4 B
 where B.cell_id in (select cell_id from MAST_CELL_SITE_PRE_TEMP_TEST_4 A
-minus select cell_id from {DB_STAGE}.MAST_CELL_SITE_PRE_TEMP as B) ;
+minus select cell_id from ${DB_STAGE}.MAST_CELL_SITE_PRE_TEMP as B) ;
 
-insert into {DB_STAGE}.MAST_CELL_SITE_PRE_TEMP 
+insert into ${DB_STAGE}.MAST_CELL_SITE_PRE_TEMP 
  select A.CELL_ID,
  A.SITE_ID,
  A.LAC,
@@ -329,13 +333,13 @@ insert into {DB_STAGE}.MAST_CELL_SITE_PRE_TEMP
  A.LONGITUDE,
  A.REC_START_DT
  ,SITE_INTI_D AS SITE_INTI
- from {DB_STAGE}.MAST_CELL_SITE_INTI A
-where A.cell_id in (select cell_id from {DB_STAGE}.MAST_CELL_SITE_INTI A
-minus select cell_id from {DB_STAGE}.MAST_CELL_SITE_PRE_TEMP as B) ;
+ from ${DB_STAGE}.MAST_CELL_SITE_INTI A
+where A.cell_id in (select cell_id from ${DB_STAGE}.MAST_CELL_SITE_INTI A
+minus select cell_id from ${DB_STAGE}.MAST_CELL_SITE_PRE_TEMP as B) ;
 
 
-DROP TABLE IF EXISTS {DB_STAGE}.MAST_CELL_SITE_TEMP_last;
-CREATE TABLE {DB_STAGE}.MAST_CELL_SITE_TEMP_last AS(
+DROP TABLE IF EXISTS ${DB_STAGE}.MAST_CELL_SITE_TEMP;
+CREATE TABLE ${DB_STAGE}.MAST_CELL_SITE_TEMP AS(
 select A.*
 ,B.OPCO_LOCATION AS SITE_OWNER
 ,B.LOCATION_ID AS STD_SITE_NM
@@ -358,7 +362,7 @@ WHEN RIGHT(SITE_ID,3) LIKE '%23' THEN '2300'
 WHEN RIGHT(SITE_ID,3) LIKE '%26' THEN '2600'
 END 
  AS FREQUENCY
-from  {DB_STAGE}.MAST_CELL_SITE_PRE_TEMP A
+from  ${DB_STAGE}.MAST_CELL_SITE_PRE_TEMP A
 left join MAST_CELL_SITE_64K_TEMP B 
 on SITE_INTI = reference_code
 --and Export_date::DATE= '2024-07-01'
@@ -444,5 +448,5 @@ SELECT CELL_ID,
  CCAATT_CD,
  SYSTEM_TYPE,
  FREQUENCY
-FROM {DB_STAGE}.MAST_CELL_SITE_TEMP
+FROM ${DB_STAGE}.MAST_CELL_SITE_TEMP
 ;

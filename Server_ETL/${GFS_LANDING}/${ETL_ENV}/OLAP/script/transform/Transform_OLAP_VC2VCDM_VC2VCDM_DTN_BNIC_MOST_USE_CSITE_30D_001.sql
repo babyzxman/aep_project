@@ -19,6 +19,7 @@
 #  Version   Changed By              Date                    Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Naruebej H.           2024-12-09        Initial Version
+#  2.0       Naruebej H.            2025-03-01         Add 3 column: ROOT_PROD_KEY, ROOT_IND and SUBS_IND
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
@@ -29,6 +30,9 @@ CREATE TABLE ${DB_STAGE}.VC2VCDM_DTN_BNIC_MOST_USE_CSITE_30D LIKE ${DB_AGG}_MN.B
 INSERT INTO ${DB_STAGE}.VC2VCDM_DTN_BNIC_MOST_USE_CSITE_30D
 (
  ROOT_SBSCRPN_ID,
+ SBSCRPN_ID,
+ ROOT_IND,
+ SUBS_IND,
  KEY_MNTH,
  DAY_ID,
  CELL_SITE_ID,
@@ -53,6 +57,9 @@ INSERT INTO ${DB_STAGE}.VC2VCDM_DTN_BNIC_MOST_USE_CSITE_30D
  DW_LAST_UPDATE_TIME
 )
  SELECT BNIC_MOST_USE_CSITE_30D.ROOT_SBSCRPN_ID,
+        BNIC_MOST_USE_CSITE_30D.SBSCRPN_ID,
+        BNIC_MOST_USE_CSITE_30D.ROOT_IND,
+        BNIC_MOST_USE_CSITE_30D.SUBS_IND,
         BNIC_MOST_USE_CSITE_30D.KEY_MNTH,
         BNIC_MOST_USE_CSITE_30D.DAY_ID,
         BNIC_MOST_USE_CSITE_30D.CELL_SITE_ID,

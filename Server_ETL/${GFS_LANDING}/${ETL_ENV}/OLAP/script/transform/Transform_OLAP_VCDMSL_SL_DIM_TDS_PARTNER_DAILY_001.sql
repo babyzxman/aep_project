@@ -1,20 +1,236 @@
 /*#######################################################################
-#  Script          :  Transform_OLAP_SL_DIM_TDS_PARTNER_DAILY.sql
-#  Project         :  DTAC - AEP
-#  Process name    :  SL_FCT_BROADBAND
-#  Developer       :  Tanapat W.
+#  Script          :  Transform_OLAP_VCDMSL_SL_DIM_TDS_PARTNER_DAILY_001.sql
+#  Project         :  DTAC - VCDM
+#  Process name    :  VCDMSL_SL_DIM_TDS_PARTNER_DAILY
+#  Developer       :  Pavich S.
 #  --------------------------------------------------------------------
 #  Purpose         :  SQL Script to load T3
-#  Target Table    : EDWACS.SL_FCT_BROADBAND
-#  ---------------------------------------------------------------------
-#  DATABASE VARIABLES AND SUBSTITUTE VALUES
-#      ${DB_TRG}      =  EDWACS
-#      ${DB_COMMON}   =  EDWACS
+#  Target Table    :  SL_DIM_TDS_PARTNER
 #  ---------------------------------------------------------------------
 #  Change History:
-#  Version   Changed By            Date            Descriptions
+#  Changed By       Date               Descriptions
 #  ---------------------------------------------------------------------
-#  1.0       Apipa K.           2025-01-23      Initial Version
+#  Pavich S.    2025-03-25         Create Version 1.0
+#  ---------------------------------------------------------------------
+########################################################################*/
 
-#  ---------------------------------------------------------------------
-########################################################################*/   
+--1.DROP TABLE IF EXISTS EDMTMP.SL_DIM_TDS_PARTNER
+DROP TABLE IF EXISTS EDMTMP.SL_DIM_TDS_PARTNER;
+
+--2.CREATE TABLE EDMTMP.SL_DIM_TDS_PARTNER
+CREATE TABLE EDMTMP.SL_DIM_TDS_PARTNER LIKE EDMACS.SL_DIM_TDS_PARTNER INCLUDING PROJECTIONS;
+
+
+--3.insert TABLE EDMTMP.SL_DIM_TDS_PARTNER as select from EDWOACS.TRU_DIM_TDS_PARTNER_CDS_ENCRYPTED
+INSERT INTO EDMTMP.SL_DIM_TDS_PARTNER (
+    PARTNER_CODE
+    ,PARTNER_NAME
+    ,PARTNER_TYPE
+    ,HIERARCHY_CODE
+    ,HIERARCHY_NAME
+    ,PARENT_PARTNER_CODE
+    ,PARENT_PARTNER_NAME
+    ,PARENT_PARTNER_TYPE
+    ,ROOT_PARTNER_CODE
+    ,ROOT_PARTNER_NAME
+    ,ROOT_PARTNER_TYPE
+    ,PARTNER_GRADE
+    ,PARTNER_GRADE_DESC
+    ,REGISTER_DATE
+    ,CONTACT_NUMBER
+    ,PARTNER_STATUS
+    ,PARTNER_STATUS_DATE
+    ,CERT_ID
+    ,ADDR_BUILDING_NO
+    ,ADDR_BUILDING
+    ,ADDR_MOO
+    ,ADDR_SOI
+    ,ADDR_STREET
+    ,ADDR_SUBDISTRICT
+    ,ADDR_DISTRICT
+    ,ADDR_PROVINCE
+    ,ADDR_ZIP
+    ,ROUTE
+    ,S2_LOCATION_FLAG
+    ,S2_LOCATION_NAME
+    ,SUPERVISOR_CODE
+    ,SUPERVISOR_NAME
+    ,BU_SUB_CHANNEL_CODE
+    ,BU_SUB_CHANNEL
+    ,BU_SUB_CHANNEL_2
+    ,BU_CHANNEL_CODE
+    ,BU_CHANNEL
+    ,TDS_SUB_CHANNEL_CODE
+    ,TDS_SUB_CHANNEL
+    ,TDS_CHANNEL_CODE
+    ,TDS_CHANNEL
+    ,TDS_PROVINCE_CODE
+    ,TDS_PROVINCE
+    ,TDS_PROVINCE_SHORT
+    ,PROVINCE_CODE
+    ,PROVINCE
+    ,TDS_REGION
+    ,VERSION
+    ,BEG_EFF_DATE
+    ,END_EFF_DATE
+    ,CAR_LICENSE
+    ,SERVICE_TYPE
+    ,MUV_TYPE
+    ,TOL_NAME_AE
+    ,TOL_INDEX_SALE
+    ,TOL_CHANNEL_TYPE
+    ,TOL_EMP_TYPE
+    ,TOL_NAME_HOP
+    ,PARTNER_LEVEL
+    ,SHOP_NAME
+    ,LATITUDE
+    ,LONGITUDE
+    ,OUTLET_CODE
+    ,OUTLET_NAME
+    ,PARENT_CODE
+    ,PARENT_NAME
+    ,ELEMENT_CODE
+    ,ELEMENT_NAME
+    ,TVS_CODE
+    ,SP_PARTNER_TYPE
+    ,SP_HIERARCHY_CODE
+    ,ELEMENT_FUNCTION
+    ,ISMAJOR_E
+    ,EMP_ID
+    ,ORG_KEY
+    ,M_SCAB_CODE
+    ,CCAATT
+    ,CCAATT_DESC
+    ,PROVINCE_TH
+    ,DISTRICT_TH
+    ,SUB_DISTRICT_TH
+    ,TURF_CODE
+    ,TURF_SUBCODE
+    ,BRANCH_REF_DESC
+    ,BRANCH_REF_CODE
+    ,BRANCH_REF_NAME
+    ,BRANCH_M_SCAB_CODE
+    ,E_WALLET_MOBILE_NO
+    ,TSM_MERCHANT_ID
+    ,SHADOW_TYPE
+    ,SHADOW_DATE
+    ,VC_LOAD_DT
+    ,VC_DATA_DT
+    ,SOURCE
+)
+SELECT
+    PARTNER_CODE
+    ,PARTNER_NAME
+    ,PARTNER_TYPE
+    ,HIERARCHY_CODE
+    ,HIERARCHY_NAME
+    ,PARENT_PARTNER_CODE
+    ,PARENT_PARTNER_NAME
+    ,PARENT_PARTNER_TYPE
+    ,ROOT_PARTNER_CODE
+    ,ROOT_PARTNER_NAME
+    ,ROOT_PARTNER_TYPE
+    ,PARTNER_GRADE
+    ,PARTNER_GRADE_DESC
+    ,REGISTER_DATE
+    ,CONTACT_NUMBER
+    ,PARTNER_STATUS
+    ,PARTNER_STATUS_DATE
+    ,CERT_ID
+    ,ADDR_BUILDING_NO
+    ,ADDR_BUILDING
+    ,ADDR_MOO
+    ,ADDR_SOI
+    ,ADDR_STREET
+    ,ADDR_SUBDISTRICT
+    ,ADDR_DISTRICT
+    ,ADDR_PROVINCE
+    ,ADDR_ZIP
+    ,ROUTE
+    ,S2_LOCATION_FLAG
+    ,S2_LOCATION_NAME
+    ,SUPERVISOR_CODE
+    ,SUPERVISOR_NAME
+    ,BU_SUB_CHANNEL_CODE
+    ,BU_SUB_CHANNEL
+    ,BU_SUB_CHANNEL_2
+    ,BU_CHANNEL_CODE
+    ,BU_CHANNEL
+    ,TDS_SUB_CHANNEL_CODE
+    ,TDS_SUB_CHANNEL
+    ,TDS_CHANNEL_CODE
+    ,TDS_CHANNEL
+    ,TDS_PROVINCE_CODE
+    ,TDS_PROVINCE
+    ,TDS_PROVINCE_SHORT
+    ,PROVINCE_CODE
+    ,PROVINCE
+    ,TDS_REGION
+    ,VERSION
+    ,BEG_EFF_DATE
+    ,END_EFF_DATE
+    ,CAR_LICENSE
+    ,SERVICE_TYPE
+    ,MUV_TYPE
+    ,TOL_NAME_AE
+    ,TOL_INDEX_SALE
+    ,TOL_CHANNEL_TYPE
+    ,TOL_EMP_TYPE
+    ,TOL_NAME_HOP
+    ,PARTNER_LEVEL
+    ,SHOP_NAME
+    ,LATITUDE
+    ,LONGITUDE
+    ,OUTLET_CODE
+    ,OUTLET_NAME
+    ,PARENT_CODE
+    ,PARENT_NAME
+    ,ELEMENT_CODE
+    ,ELEMENT_NAME
+    ,TVS_CODE
+    ,SP_PARTNER_TYPE
+    ,SP_HIERARCHY_CODE
+    ,ELEMENT_FUNCTION
+    ,ISMAJOR_E
+    ,EMP_ID
+    ,ORG_KEY
+    ,M_SCAB_CODE
+    ,CCAATT
+    ,CCAATT_DESC
+    ,PROVINCE_TH
+    ,DISTRICT_TH
+    ,SUB_DISTRICT_TH
+    ,TURF_CODE
+    ,TURF_SUBCODE
+    ,BRANCH_REF_DESC
+    ,BRANCH_REF_CODE
+    ,BRANCH_REF_NAME
+    ,BRANCH_M_SCAB_CODE
+    ,E_WALLET_MOBILE_NO
+    ,TSM_MERCHANT_ID
+    ,SHADOW_TYPE
+    ,SHADOW_DATE
+    ,CURRENT_TIMESTAMP AS VC_LOAD_DT
+    ,CAST(TO_CHAR(VC_PAR_KEY, 'YYYYMMDD') AS INT) AS VC_DATA_DT
+    ,'TRUE' AS SOURCE
+FROM EDWOACS.TRU_DIM_TDS_PARTNER_CDS_ENCRYPTED;
+
+BEGIN;
+
+TRUNCATE TABLE EDMACS.SL_DIM_TDS_PARTNER;
+
+--4.swap partitions (EDMTMP.table_name , min-range-partitions, max-range-partitions, EDMACS.table_name)
+SELECT SWAP_PARTITIONS_BETWEEN_TABLES(
+'EDMTMP.SL_DIM_TDS_PARTNER'
+,CAST(TO_CHAR(TO_DATE('${DATE_DATE}', 'YYYY-MM-DD'), 'YYYYMMDD') AS INT)
+,CAST(TO_CHAR(TO_DATE('${DATE_DATE}', 'YYYY-MM-DD'), 'YYYYMMDD') AS INT)
+,'EDMACS.SL_DIM_TDS_PARTNER'
+);
+
+COMMIT;
+
+--5.DROP TABLE IF EXISTS EDMTMP.SL_DIM_TDS_PARTNER
+DROP TABLE IF EXISTS EDMTMP.SL_DIM_TDS_PARTNER;
+
+--6.truncate EDWOACS.TRU_DIM_TDS_PARTNER_CDS_ENCRYPTED
+--TRUNCATE TABLE EDWOACS.TRU_DIM_TDS_PARTNER_CDS_ENCRYPTED;

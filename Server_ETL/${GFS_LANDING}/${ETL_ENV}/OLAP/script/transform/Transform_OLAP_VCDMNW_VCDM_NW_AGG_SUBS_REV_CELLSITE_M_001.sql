@@ -19,6 +19,7 @@
 #  Version   Changed By              Date              Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Naruebej H.            2024-10-10         Initial Version
+#  2.0       Naruebej H.            2025-03-01         Add 3 column: ROOT_PROD_KEY, ROOT_IND and SUBS_IND
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
@@ -33,7 +34,11 @@ INSERT INTO ${DB_AGG}.NW_AGG_SUBS_REV_CELLSITE_M
 ( 
  CUSTOMER_OWNER
 ,KEY_MTH
+,ROOT_PROD_KEY
 ,PROD_KEY
+,ROOT_IND
+,SUBS_IND
+,IMSI
 ,CELL_ID
 ,CELL_NM
 ,STD_SITE_NM
@@ -65,6 +70,10 @@ INSERT INTO ${DB_AGG}.NW_AGG_SUBS_REV_CELLSITE_M
 SELECT 'D'
 ,KEY_MNTH
 ,ROOT_SBSCRPN_ID
+,SBSCRPN_ID 
+,ROOT_IND
+,SUBS_IND
+,IMSI_NUM
 ,CELL_SITE_ID
 ,CELL_NM
 ,STD_SITE_NM

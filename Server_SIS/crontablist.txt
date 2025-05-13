@@ -28,20 +28,20 @@
 
 ############# START BLOCK : AEP - Semantic Data Migration #############
 
-30 18 * * * ksh /gfs_landing1/dtac/prod/AEPMigration/catchup/scp/202106/scp_CLSTR_DAIL_SUBR_PP_REVN_20210_01.joblist
-30 18 * * * ksh /gfs_landing1/dtac/prod/AEPMigration/catchup/scp/202106/scp_CLSTR_DAIL_SUBR_PP_REVN_20210_02.joblist
+#30 18 * * * ksh /gfs_landing1/dtac/prod/AEPMigration/catchup/scp/202106/scp_CLSTR_DAIL_SUBR_PP_REVN_20210_01.joblist
+#30 18 * * * ksh /gfs_landing1/dtac/prod/AEPMigration/catchup/scp/202106/scp_CLSTR_DAIL_SUBR_PP_REVN_20210_02.joblist
 #20 18 * * * ksh /gfs_landing1/dtac/prod/AEPMigration/catchup/scp/202106/scp_DAIL_VAS_USG_PRP_202105_02.joblist
 #20 17 * * * ksh /gfs_landing1/dtac/prod/AEPMigration/catchup_pond/scp/202105/scp_ODS_SDP_TRANSACTIONS_202101.joblist
 #15 22 * * * ksh /gfs_landing1/dtac/prod/AEPMigration/catchup_pond/scp/202105/scp_Request_Migrate_20210513_03.joblist
 
 #15 01 * * * ksh /gfs_landing1/dtac/prod/AEPMigration/Export_SEMANTIC_daily_mining.cron
-30 10 * * * ksh /gfs_landing1/dtac/prod/AEPMigration/Export_MASTER_daily.cron
-30 11 * * 0 ksh /gfs_landing1/dtac/prod/AEPMigration/Export_MASTER_weekly.cron
+#30 10 * * * ksh /gfs_landing1/dtac/prod/AEPMigration/Export_MASTER_daily.cron
+#30 11 * * 0 ksh /gfs_landing1/dtac/prod/AEPMigration/Export_MASTER_weekly.cron
 
 ############# END BLOCK : AEP - Semantic Data Migration #############
 
 ############# START BLOCK : BACKUP crontab #############
-00 00,06,12,18 * * * crontab -l >> /gfs/landing/oat/backup_crontab/crontab.`date +\%Y\%m\%d\%H\%M\%S`
+00 00,06,12,18 * * * crontab -l >> /gfs/landing/backup_crontab/crontab.`date +\%Y\%m\%d\%H\%M\%S`
 ############# START BLOCK : BACKUP crontab #############
 
 ############# START BLOCK : AEP - NEW SFTP  #############
@@ -103,10 +103,12 @@
 01-59/10,59  00-23  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_DMS_NRT.crontablist
 02-59/10,59  00-02  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_DMS_NRT_DATALATE.crontablist
 30           06-16  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_FMC_TRUE.crontablist
+00-59/15,59     10     * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_NONCDR_TRU.crontablist
+
 00-59/15     00-23  * * * ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed CDR_DATA_DTN
 06-59/15,59  00-23  * * * ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed CDR_ODATA_DTN
 
-18  10  * * * ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed CBS_BATCH_EXTSTOPBILL
+21 10  * * * ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed CBS_BATCH_EXTSTOPBILL
 
 ########################## RETENTION TO BI ###########################
 40-59/10,59  08-20  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_NONCDR_OMREXTRET.crontablist
@@ -132,7 +134,7 @@
 38 09,23 * * *  ksh /gfs_landing1/dtac/aepsftp/aep_sftp_validate.sh -validatelist validate_NON_CDR_02.list
 50 21,23 * * *  ksh /gfs_landing1/dtac/aepsftp/aep_sftp_validate.sh -validatelist validate_CMPGN_AFN.list
 
-00 07 * * * ksh /gfs_landing1/dtac/prod/AEPMigration/scp_PRIMARY_MSISDN_LKP_DISTINCT.sh >> /gfs_landing1/dtac/prod/AEPMigration/log_process_scp/scp_PRIMARY_MSISDN_LKP_DISTINCT.log 2>&1
+#00 07 * * * ksh /gfs_landing1/dtac/prod/AEPMigration/scp_PRIMARY_MSISDN_LKP_DISTINCT.sh >> /gfs_landing1/dtac/prod/AEPMigration/log_process_scp/scp_PRIMARY_MSISDN_LKP_DISTINCT.log 2>&1
 
 ############# SFTP WEEKLY #############
 00 06 * * 4 ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed FB_INSIGHT  ##Every Thursday
@@ -141,4 +143,37 @@
 
 ############ OMR ##############
 01-59/10,59  03-04  * * * ksh /gfs_landing1/dtac/aepsftp/AEP_SFTP_EDWDATA_NONCDR_OMR.crontablist
+###CBS_EVENTSTORE_SU_DTN###
+00 02 * * * ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed CBS_EVENTSTORE_SU_DTN
+###DPDP_SUBSCRIPTION_PROFILE_REPORT###
+00 05 * * * ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed DPDP_SUBSCRIPTION_PROFILE_REPORT
+
+#############   SAPFIN_LIFESTYLE  #############
+
+33 5 * * * ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed PO_NEW
+33 2 * * * ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed BUDGET
+17 2 * * * ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed COST_CENTER_NAME
+23 3 * * * ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed COST_CENTER_MASTER
+16 4 * * * ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed CUSTOMER_MASTER
+36 10 8 * * ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed DATAMART_ASSETDEPRE
+13 3 * * * ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed DIRECTOR_COST_CENTER
+29 2 * * * ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed DIRECTOR_INFO
+21 2 * * * ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed FUND_CENTER_NAME
+53 3 * * * ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed FUND_CODE_MASTER
+33 3 * * * ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed GL_LEVEL
+13 2 * * * ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed GL_NAME
+3 4 * * * ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed SHOP_CODE
+23 4 * * * ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed TARGET_CODE
+13 4 * * * ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed TRADING_PARTNER_GROUP
+25 2 * * * ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed VENDOR_NAME
+23 22 * * * ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed PO_LINE_ITEM
+43 3 * * * ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed GL_ACCOUNT_GROUP
+41 4 * * * ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed FM_TRANSACTION
+9 2 * * * ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed GL_LINE_ITEM
+41 5 * * * ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed PAYMENT_CASHFLOW
+37 12 3 * * ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed MASTER_APP
+38 12 3 * * ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed MASTER_SUBCATE
+39 12 3 * * ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed MASTER_CATE
+40 12 3 * * ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed APP_SELECTED
+41 12 3 * * ksh /gfs_landing1/dtac/aepsftp/aep_sftp_edwdata.sh -feed LSTYLE_COLUMN
 

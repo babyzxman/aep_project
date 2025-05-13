@@ -6,7 +6,7 @@
 # Area           : VCDMSL
 # Summary period : Daily
 # Author         : Apipa
-# Date Created   : 2024-09-03
+# Date Created   : 2025-01-23
 ##########################################################################################
 . ${HOME}/setpath.sh
 . ${PATH_OLAP_CONFIG}/Ebiz_OLAP_Global_Environment.ksh

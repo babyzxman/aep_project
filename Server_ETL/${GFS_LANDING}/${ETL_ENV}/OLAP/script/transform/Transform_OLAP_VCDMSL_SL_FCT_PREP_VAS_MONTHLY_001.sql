@@ -1,0 +1,164 @@
+/*#######################################################################
+#  Script          :  Transform_OLAP_VCDMSL_SL_FCT_PREP_VAS_MONTHLY_001.sql
+#  Project         :  DTAC - AEP
+#  Process name    :  VCDMSL_SL_FCT_PREP_VAS_MONTHLY
+#  Developer       :  Pannawit P.
+#  --------------------------------------------------------------------
+#  Purpose         :  SQL Script to load T3
+#  Target Table    : EDMACS.SL_FCT_PREP_VAS
+#  ---------------------------------------------------------------------
+#  DATABASE VARIABLES AND SUBSTITUTE VALUES
+#      ${DB_TRG}      =  EDMACS
+#      ${DB_COMMON}   =  EDMACS
+#  ---------------------------------------------------------------------
+#  Change History:
+#  Version   Changed By            Date            Descriptions
+#  ---------------------------------------------------------------------
+#  1.0       Pannawit P.          2025-04-18     Initial Version
+
+#  ---------------------------------------------------------------------
+########################################################################*/   
+
+--1.DROP AND CREATE EDMTMP.table_name 
+DROP TABLE IF EXISTS EDMTMP.TRU_FCT_PREP_VAS;
+CREATE TABLE EDMTMP.TRU_FCT_PREP_VAS LIKE EDMACS.SL_FCT_PREP_VAS INCLUDING PROJECTIONS;
+
+
+
+--2.insert OVERWRITE TABLE EDMTMP.table_name as select some_column from EDWOACS
+INSERT INTO EDMTMP.TRU_FCT_PREP_VAS
+(
+  TRANSACTION_ID,
+  BUY_TIME,
+  PACKAGE_CODE,
+  PACKAGE_AMOUNT,
+  CHARGING_TYPE,
+  CUSTOMER_TYPE,
+  CHANNEL,
+  CUSTOMER_MSISDN,
+  PARTNER_CODE,
+  DEALER_MSISDN,
+  CUSTOMER_COMPANY,
+  DEALER_AMOUNT,
+  DISCOUNT,
+  PROFILE_DEALER,
+  REFERANCE_ID,
+  USER_ID,
+  AMOUNT_INCLUDE_VAT,
+  BENEFIT,
+  FILENAME,
+  SOURCE_FILES,
+  BUY_DATE,
+  FUNCTION_VAS,
+  BUY_TM_KEY_DAY,
+  BUY_TM_KEY_MTH,
+  LOAD_TM_KEY_MTH,
+  LOAD_TM_KEY_DAY,
+  GROUP_CHANNEL,
+  GROUP_DEALER_CODE,
+  NO_OF_TRX,
+  PACKAGE_ID,
+  SOURCE_DEALER_CODE,
+  SOURCE_DEALER_MSISDN,
+  CUST_ACCT_NBR,
+  ACTV_TM_KEY_DAY,
+  FIRST_ACTV_PP_CODE,
+  ACTV_PARTNER_CODE,
+  PRODUCT_TYPE,
+  PARTNER_CCAATT,
+  ACTV_PARTNER_CCAATT,
+  SRC_TM_KEY_DAY,
+  PACKAGE_DESC,
+  PACKAGE_TYPE,
+  SUBS_KEY,
+  NEW_SALE_IND,
+  REF_CHANNEL_TRANS_ID,
+  REF_TRANS_ID,
+  GROUP_CHANNEL_BU,
+  CASH_IND,
+  TMN_CASHBACK_IND,
+  CMPGN_CD,
+  CCR_REF_ID,
+  PROD_KEY,
+  CUSTOMER_PP,
+  PROD_ID,
+  DATA_SOURCE,
+  VC_LOAD_DT,
+  VC_DATA_DT,
+  SOURCE
+)
+SELECT
+  TRANSACTION_ID,
+  BUY_TIME,
+  PACKAGE_CODE,
+  PACKAGE_AMOUNT,
+  CHARGING_TYPE,
+  CUSTOMER_TYPE,
+  CHANNEL,
+  CUSTOMER_MSISDN,
+  PARTNER_CODE,
+  DEALER_MSISDN,
+  CUSTOMER_COMPANY,
+  DEALER_AMOUNT,
+  DISCOUNT,
+  PROFILE_DEALER,
+  REFERANCE_ID,
+  USER_ID,
+  AMOUNT_INCLUDE_VAT,
+  BENEFIT,
+  FILENAME,
+  SOURCE_FILES,
+  BUY_DATE,
+  FUNCTION_VAS,
+  BUY_TM_KEY_DAY,
+  BUY_TM_KEY_MTH,
+  LOAD_TM_KEY_MTH,
+  LOAD_TM_KEY_DAY,
+  GROUP_CHANNEL,
+  GROUP_DEALER_CODE,
+  NO_OF_TRX,
+  PACKAGE_ID,
+  SOURCE_DEALER_CODE,
+  SOURCE_DEALER_MSISDN,
+  CUST_ACCT_NBR,
+  ACTV_TM_KEY_DAY,
+  FIRST_ACTV_PP_CODE,
+  ACTV_PARTNER_CODE,
+  PRODUCT_TYPE,
+  PARTNER_CCAATT,
+  ACTV_PARTNER_CCAATT,
+  SRC_TM_KEY_DAY,
+  PACKAGE_DESC,
+  PACKAGE_TYPE,
+  SUBS_KEY,
+  NEW_SALE_IND,
+  REF_CHANNEL_TRANS_ID,
+  REF_TRANS_ID,
+  GROUP_CHANNEL_BU,
+  CASH_IND,
+  TMN_CASHBACK_IND,
+  CMPGN_CD,
+  CCR_REF_ID,
+  PROD_KEY,
+  CUSTOMER_PP,
+  PROD_ID,
+  DATA_SOURCE,
+  CURRENT_TIMESTAMP AS VC_LOAD_DT,
+  CAST(TO_CHAR(VC_PAR_KEY,'YYYYMMDD') AS INT) AS VC_DATA_DT,
+  'TRUE' AS SOURCE
+FROM EDWOACS.TRU_FCT_PREP_VAS WHERE VC_PAR_KEY BETWEEN CAST(DATE_TRUNC('month', TO_DATE('${DATE_DATE}', 'YYYY-MM-DD')) AS DATE) AND TO_DATE('${DATE_DATE}', 'YYYY-MM-DD');
+
+--3. swap partitions (EDMTMP.table_name , partitions1, partitions2, EDMACS.table_name) 
+SELECT SWAP_PARTITIONS_BETWEEN_TABLES(
+    'EDMTMP.TRU_FCT_PREP_VAS'
+    ,CAST(TO_CHAR(TO_DATE('${DATE_DATE}', 'YYYY-MM-DD') , 'YYYYMM01') AS INT)
+    ,CAST(TO_CHAR(TO_DATE('${DATE_DATE}', 'YYYY-MM-DD') , 'YYYYMMDD') AS INT)
+    ,'EDMACS.SL_FCT_PREP_VAS'
+    );
+    
+
+--4.DROP TABLE EDMTMP.table_name
+DROP TABLE EDMTMP.TRU_FCT_PREP_VAS;
+
+--5.truncate EDWOACS.table_name
+-- TRUNCATE TABLE EDWOACS.TRU_FCT_PREP_VAS;

@@ -1,0 +1,219 @@
+/*#######################################################################
+#  Script          :  Transform_OLAP_VCDMSL_SL_FCT_BROADBAND_MONTHLY_001.sql
+#  Project         :  DTAC - VCDM
+#  Process name    :  VCDMSL_SL_FCT_BROADBAND_MONTHLY
+#  Developer       :  Pavich S.
+#  --------------------------------------------------------------------
+#  Purpose         :  SQL Script to load T3
+#  Target Table    :  SL_FCT_BROADBAND
+#  ---------------------------------------------------------------------
+#  Change History:
+#  Changed By       Date               Descriptions
+#  ---------------------------------------------------------------------
+#  Pavich S.    2025-03-19         Create Version 1.0
+#  ---------------------------------------------------------------------
+########################################################################*/
+
+--1.DROP TABLE IF EXISTS EDMTMP.SL_FCT_BROADBAND
+DROP TABLE IF EXISTS EDMTMP.SL_FCT_BROADBAND;
+
+
+--2.CREATE TABLE EDMTMP.SL_FCT_BROADBAND
+CREATE TABLE EDMTMP.SL_FCT_BROADBAND LIKE EDMACS.SL_FCT_BROADBAND INCLUDING PROJECTIONS;
+
+
+--3.insert TABLE EDMTMP.SL_FCT_BROADBAND as select from EDWOACS.TRU_FCT_BROADBAND
+INSERT INTO EDMTMP.SL_FCT_BROADBAND (
+    SRC
+    ,TM_KEY_DAY
+    ,ORDER_TM_KEY_DAY
+    ,REGIS_TM_KEY_DAY
+    ,ACTV_TM_KEY_DAY
+    ,APNMNT_TM_KEY_DAY
+    ,DISCONNECT_TYP
+    ,ORD_STAT
+    ,ASSET_TYP
+    ,ASSET_NUM
+    ,SUI_ORDER_ID
+    ,ACCID
+    ,ACCT_TYP
+    ,ACCT_SUB_TYP
+    ,ACCT_CUST_CD
+    ,ADDR_ID
+    ,BUILDING_ID
+    ,BUILDING_NBR
+    ,PROPOSITION_CODE
+    ,SERVICE_CODE
+    ,PROMOTION_CODE
+    ,DISCOUNT_CD
+    ,DISCOUNT_NM
+    ,DISCOUNT_START_DATE
+    ,DISCOUNT_END_DATE
+    ,REF_WAIVE_RSN
+    ,FLAG_KPI
+    ,PARTNER_CODE
+    ,SALE_REPRESENT
+    ,SALE_EVENT_CD
+    ,SL_CMPGN_NM
+    ,SL_CMPGN_DSCR
+    ,SL_SPPRTR
+    ,EMP_NUM
+    ,PARTNER_CCAATT
+    ,SUBS_CCAATT
+    ,SUBS_SCAB
+    ,VILLAGE_ID
+    --,LATITUDE
+    --,LONGITUDE
+    ,HAPPY_BLOCK
+    ,TECHNCN_CD
+    ,TECHNCN_NM
+    ,TEAM_ID
+    ,TEAM_NAME
+    ,DEPO_ID
+    ,DEPO_NM
+    ,RSN
+    ,CUST_GRAD
+    ,DISPATCH_CD
+    ,DISPATCH_TYP
+    ,SUI_DROP_WIRE_TYP
+    ,SUI_DROP_WIRE_DSCR
+    ,WOK_DROP_WIRE_TYP_OPEN
+    ,WOK_DROP_WIRE_DSCR_OPEN
+    ,WOK_DROP_WIRE_TYP_CLOSED
+    ,WOK_DROP_WIRE_DSCR_CLOSED
+    ,NE_TYP
+    ,SPLT_LVL
+    ,TECH
+    ,SERV_SPEC
+    ,HAPPY_BLOCK_SPL
+    ,CALL_CONDITION
+    ,REASON
+    ,SUB_REASON
+    ,LEAD_TYP
+    ,LEAD_CATG
+    ,LEAD_CMPG
+    ,FC_RCGNTN_CUST_CPTR_SRC
+    ,FC_RCGNTN_CUST_CERT_SRC
+    ,CLM_TRAN_ID
+    ,CLM_CMPGN_CD
+    ,SALE_FOR
+    ,FLAG_ENTRY_FEE
+    ,ENTRY_FEE
+    ,DISC_CD_CCBS
+    ,PORT_NAME
+    ,PROD_SUB_TYP
+    ,BUNDLE_FLAG
+    ,BUNDLE_NBR
+    ,TVS_NBR
+    ,TMH_NBR
+    ,FIXEDLINE_NBR
+    ,CVG_SUBS_KEY
+    ,SOURCE_TYPE
+    ,VC_LOAD_DT
+    ,VC_DATA_DT
+    ,SOURCE
+)
+SELECT
+    SRC
+    ,TM_KEY_DAY
+    ,ORDER_TM_KEY_DAY
+    ,REGIS_TM_KEY_DAY
+    ,ACTV_TM_KEY_DAY
+    ,APNMNT_TM_KEY_DAY
+    ,DISCONNECT_TYP
+    ,ORD_STAT
+    ,ASSET_TYP
+    ,ASSET_NUM
+    ,SUI_ORDER_ID
+    ,ACCID
+    ,ACCT_TYP
+    ,ACCT_SUB_TYP
+    ,ACCT_CUST_CD
+    ,ADDR_ID
+    ,BUILDING_ID
+    ,BUILDING_NBR
+    ,PROPOSITION_CODE
+    ,SERVICE_CODE
+    ,PROMOTION_CODE
+    ,DISCOUNT_CD
+    ,DISCOUNT_NM
+    ,DISCOUNT_START_DATE
+    ,DISCOUNT_END_DATE
+    ,REF_WAIVE_RSN
+    ,FLAG_KPI
+    ,PARTNER_CODE
+    ,SALE_REPRESENT
+    ,SALE_EVENT_CD
+    ,SL_CMPGN_NM
+    ,SL_CMPGN_DSCR
+    ,SL_SPPRTR
+    ,EMP_NUM
+    ,PARTNER_CCAATT
+    ,SUBS_CCAATT
+    ,SUBS_SCAB
+    ,VILLAGE_ID
+    --,LATITUDE
+    --,LONGITUDE
+    ,HAPPY_BLOCK
+    ,TECHNCN_CD
+    ,TECHNCN_NM
+    ,TEAM_ID
+    ,TEAM_NAME
+    ,DEPO_ID
+    ,DEPO_NM
+    ,RSN
+    ,CUST_GRAD
+    ,DISPATCH_CD
+    ,DISPATCH_TYP
+    ,SUI_DROP_WIRE_TYP
+    ,SUI_DROP_WIRE_DSCR
+    ,WOK_DROP_WIRE_TYP_OPEN
+    ,WOK_DROP_WIRE_DSCR_OPEN
+    ,WOK_DROP_WIRE_TYP_CLOSED
+    ,WOK_DROP_WIRE_DSCR_CLOSED
+    ,NE_TYP
+    ,SPLT_LVL
+    ,TECH
+    ,SERV_SPEC
+    ,HAPPY_BLOCK_SPL
+    ,CALL_CONDITION
+    ,REASON
+    ,SUB_REASON
+    ,LEAD_TYP
+    ,LEAD_CATG
+    ,LEAD_CMPG
+    ,FC_RCGNTN_CUST_CPTR_SRC
+    ,FC_RCGNTN_CUST_CERT_SRC
+    ,CLM_TRAN_ID
+    ,CLM_CMPGN_CD
+    ,SALE_FOR
+    ,FLAG_ENTRY_FEE
+    ,ENTRY_FEE
+    ,DISC_CD_CCBS
+    ,PORT_NAME
+    ,PROD_SUB_TYP
+    ,BUNDLE_FLAG
+    ,BUNDLE_NBR
+    ,TVS_NBR
+    ,TMH_NBR
+    ,FIXEDLINE_NBR
+    ,CVG_SUBS_KEY
+    ,SOURCE_TYPE
+    ,CURRENT_TIMESTAMP AS VC_LOAD_DT
+    ,CAST(TO_CHAR(VC_PAR_KEY, 'YYYYMMDD') AS INT) AS VC_DATA_DT
+    ,'TRUE' AS SOURCE
+FROM EDWOACS.TRU_FCT_BROADBAND;
+
+--4.swap partitions (EDMTMP.table_name , min-range-partitions, max-range-partitions, EDMACS.table_name)
+SELECT SWAP_PARTITIONS_BETWEEN_TABLES(
+'EDMTMP.SL_FCT_BROADBAND'
+,CAST(TO_CHAR(TO_DATE('${DATE_DATE}', 'YYYY-MM-DD'), 'YYYYMM01') AS INT)
+,CAST(TO_CHAR(TO_DATE('${DATE_DATE}', 'YYYY-MM-DD'), 'YYYYMMDD') AS INT)
+,'EDMACS.SL_FCT_BROADBAND'
+);
+
+--5.DROP TABLE IF EXISTS EDMTMP.SL_FCT_BROADBAND
+DROP TABLE IF EXISTS EDMTMP.SL_FCT_BROADBAND;
+
+--6.truncate EDWOACS.TRU_FCT_BROADBAND
+-- TRUNCATE TABLE EDWOACS.TRU_FCT_BROADBAND;

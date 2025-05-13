@@ -77,117 +77,13 @@ SELECT
 	BUSINESS_DATE
 FROM ${DB_AGG}.DAIL_PERF_PO_OUTFLOW_CCAATT ouf
 WHERE DAY_ID BETWEEN DATE '${MONTH_FDATE}' AND DATE '${DATE_DATE}'
-AND UPPER(TRIM(ACCT_CLASS_NM)) = 'INDIVIDUAL';
+AND UPPER(TRIM(ACCT_CLASS_NM)) = 'INDIVIDUAL'
+AND UPPER(TRIM(OUTFLOW_TYPE)) IN ('FIRST STOP BILL','RECONNECT');
 
 --------------------------------------------------------------------------------------------------------------------
 
----------------Involun---------------
 DROP TABLE IF EXISTS ${DB_STAGE}.agg_post_kpi_d_out_tmp;
 CREATE  TABLE IF NOT EXISTS ${DB_STAGE}.agg_post_kpi_d_out_tmp as
-SELECT 
-	CAST(TO_CHAR(tmp.DAY_ID, 'YYYYMM') AS INT) AS MNTH_ID,
-     kpi.KPI_GRP,
-     CAST(TO_CHAR(tmp.DAY_ID, 'YYYYMMDD') AS INT) AS KPI_TM_KEY_DAY,
-     tmp.DAY_ID AS KPI_DATA_DT,
-     kpi.SRC_CTGRY ,
-     tmp.ccaatt AS CCAATT_CD,
-     kpi.KPI_GRP_CTGRY_SEQ,
-     kpi.KPI_GRP_CTGRY,
-     kpi.KPI_CTGRY_L1_SEQ,
-     kpi.KPI_CTGRY_L1,
-     kpi.KPI_CTGRY_L2_SEQ,
-     kpi.KPI_CTGRY_L2,
-     kpi.KPI_CTGRY_L3_SEQ,
-     kpi.KPI_CTGRY_L3,
-     kpi.KPI_CTGRY_L4_SEQ,
-     kpi.KPI_CTGRY_L4,
-     SUM(tmp.CHURN_REVN_AMNT) AS TOTAL_AMT,
-     SUM(tmp.CHURN_NSUBR) AS TOTAL_SUB,
-     kpi.kpi_grp_ind,
-     kpi.DTN_SRC_CTGRY_IND,
-     tmp.BUSINESS_DATE
-FROM ${DB_STAGE}.agg_post_kpi_d_out_key_tmp tmp
-LEFT JOIN ${DB_AGG}.C_KPI_POST_REV_CTGRY KPI
-ON 1=1
-  AND kpi.DTN_SRC_CTGRY_IND = 4
-  AND UPPER(TRIM(kpi.SRC_CTGRY)) = 'OUTFLOW - INVOLUN' 
-  AND UPPER(TRIM(kpi.KPI_CTGRY_L1)) = 'TOTAL INVOLUNTARY CHURN VALUE'
-  WHERE UPPER(TRIM(tmp.OUTFLOW_TYPE)) = 'INVOLUNTARY CHURN'
-GROUP BY
-	MNTH_ID,
-     kpi.KPI_GRP,
-     KPI_TM_KEY_DAY,
-     KPI_DATA_DT,
-     kpi.SRC_CTGRY ,
-     tmp.ccaatt, 
-     kpi.KPI_GRP_CTGRY_SEQ,
-     kpi.KPI_GRP_CTGRY,
-     kpi.KPI_CTGRY_L1_SEQ,
-     kpi.KPI_CTGRY_L1,
-     kpi.KPI_CTGRY_L2_SEQ,
-     kpi.KPI_CTGRY_L2,
-     kpi.KPI_CTGRY_L3_SEQ,
-     kpi.KPI_CTGRY_L3,
-     kpi.KPI_CTGRY_L4_SEQ,
-     kpi.KPI_CTGRY_L4,
-     kpi.kpi_grp_ind,
-     kpi.DTN_SRC_CTGRY_IND,
-     tmp.BUSINESS_DATE
-----------------------------------------------------------------------------
-UNION ALL
-
----------------Volun---------------	
-SELECT 
-	CAST(TO_CHAR(tmp.DAY_ID, 'YYYYMM') AS INT) AS MNTH_ID,
-     kpi.KPI_GRP,
-     CAST(TO_CHAR(tmp.DAY_ID, 'YYYYMMDD') AS INT) AS KPI_TM_KEY_DAY,
-     tmp.DAY_ID AS KPI_DATA_DT,
-     kpi.SRC_CTGRY ,
-     tmp.ccaatt AS CCAATT_CD,
-     kpi.KPI_GRP_CTGRY_SEQ,
-     kpi.KPI_GRP_CTGRY,
-     kpi.KPI_CTGRY_L1_SEQ,
-     kpi.KPI_CTGRY_L1,
-     kpi.KPI_CTGRY_L2_SEQ,
-     kpi.KPI_CTGRY_L2,
-     kpi.KPI_CTGRY_L3_SEQ,
-     kpi.KPI_CTGRY_L3,
-     kpi.KPI_CTGRY_L4_SEQ,
-     kpi.KPI_CTGRY_L4,
-     SUM(tmp.CHURN_REVN_AMNT) AS TOTAL_AMT,
-     SUM(tmp.CHURN_NSUBR) as TOTAL_SUB,
-     kpi.kpi_grp_ind,
-     kpi.DTN_SRC_CTGRY_IND,
-     tmp.BUSINESS_DATE
-FROM ${DB_STAGE}.agg_post_kpi_d_out_key_tmp tmp
-LEFT JOIN ${DB_AGG}.C_KPI_POST_REV_CTGRY KPI
-ON 1=1
-  AND kpi.DTN_SRC_CTGRY_IND = 4 
-  AND UPPER(TRIM(kpi.SRC_CTGRY)) = 'OUTFLOW - VOLUN'
-  AND UPPER(TRIM(kpi.KPI_CTGRY_L1)) = 'TOTAL VOLUNTARY CHURN VALUE'
-  WHERE UPPER(TRIM(tmp.OUTFLOW_TYPE))  = 'VOLUNTARY CHURN'
-GROUP BY
-	MNTH_ID,
-    kpi.KPI_GRP,
-     KPI_TM_KEY_DAY,
-     KPI_DATA_DT,
-     kpi.SRC_CTGRY ,
-     tmp.ccaatt, 
-     kpi.KPI_GRP_CTGRY_SEQ,
-     kpi.KPI_GRP_CTGRY,
-     kpi.KPI_CTGRY_L1_SEQ,
-     kpi.KPI_CTGRY_L1,
-     kpi.KPI_CTGRY_L2_SEQ,
-     kpi.KPI_CTGRY_L2,
-     kpi.KPI_CTGRY_L3_SEQ,
-     kpi.KPI_CTGRY_L3,
-     kpi.KPI_CTGRY_L4_SEQ,
-     kpi.KPI_CTGRY_L4,
-     kpi.kpi_grp_ind,
-     kpi.DTN_SRC_CTGRY_IND,
-     tmp.BUSINESS_DATE
---------------------------------------------------------------------
-UNION ALL
 
 ---------------First Stop Bill---------------		 
 SELECT 
