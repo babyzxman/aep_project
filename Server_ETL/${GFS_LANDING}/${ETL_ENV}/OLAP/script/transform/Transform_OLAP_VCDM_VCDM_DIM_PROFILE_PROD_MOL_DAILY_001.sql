@@ -71,6 +71,7 @@ select
 ,DP.ORIG_STAT_KEY
 ,DP.PROD_TYP_CD
 ,DP.ORIG_PROD_KEY
+,DP.PORT_IND --**แก้ 25 Apr**--
 FROM  EDWOACS.TRU_DIM_PROD_MOL DP
 WHERE DP.VC_PAR_KEY = '${DATE_DATE}'::DATE
 );
@@ -725,8 +726,58 @@ DP.*
 		when DA.CONVERGENCE_CD is null and DOA.TECH IN ('FTTH','DOCSIS','FTTC','VDSL','ADSL') then '1P' 
 else 'Unspecified' end AS CVG1234_TYPE
 ,DA.ACCT_TYPE --***** add col
-,DOA.ACTVN_TYP SWITCH_ON_TYPE 
-,DOA.ACTVN_TYP SWITCH_ON_GRP_TYPE ---แก้  03 April 
+,CASE 
+    WHEN DOA.NEW_SL_IND = '1' THEN
+        CASE 
+            WHEN DP.PORT_IND = 'I' THEN 'MNP'
+            WHEN DP.PROD_CTGRY = 'Prepay' THEN
+                CASE 
+                    WHEN DP.SWITCH_ON_RSN_CD = '990000001-MGJ5' THEN 'MIGRATE POSTPAID2PREPAID'
+                    ELSE 'NEW'
+                END
+            WHEN DP.PROD_CTGRY != 'Prepay' THEN
+                CASE 
+                    WHEN DP.SWITCH_ON_RSN_CD IN ('14-MGJ1', '14-MGP2P', 'MCN-MGJ1', 'MCN-MGP2P', 'NAC-MGJ1') THEN 'MIGRATE PREPAID2POSTPAID'
+                    ELSE 'NEW'
+                END
+            ELSE 'NEW'
+        END
+    ELSE
+        CASE 
+            WHEN DP.PROD_CTGRY = 'Prepay' THEN
+                CASE 
+                    WHEN DP.SWITCH_ON_RSN_CD = '990000001-MGJ5' THEN 'MIGRATE POSTPAID2PREPAID'
+                    ELSE 'N/A'
+                END
+            ELSE 'N/A'
+        END
+END AS SWITCH_ON_TYPE --**แก้ 25 Apr**--
+,CASE 
+    WHEN DOA.NEW_SL_IND = '1' THEN
+        CASE 
+            WHEN DP.PORT_IND = 'I' THEN 'MNP'
+            WHEN DP.PROD_CTGRY = 'Prepay' THEN
+                CASE 
+                    WHEN DP.SWITCH_ON_RSN_CD = '990000001-MGJ5' THEN 'MIGRATE'
+                    ELSE 'NEW'
+                END
+            WHEN DP.PROD_CTGRY != 'Prepay' THEN
+                CASE 
+                    WHEN DP.SWITCH_ON_RSN_CD IN ('14-MGJ1', '14-MGP2P', 'MCN-MGJ1', 'MCN-MGP2P', 'NAC-MGJ1') THEN 'MIGRATE'
+                    ELSE 'NEW'
+                END
+            ELSE 'NEW'
+        END
+    ELSE
+        CASE 
+            WHEN DP.PROD_CTGRY = 'Prepay' THEN
+                CASE 
+                    WHEN DP.SWITCH_ON_RSN_CD = '990000001-MGJ5' THEN 'MIGRATE'
+                    ELSE 'N/A'
+                END
+            ELSE 'N/A'
+        END
+END AS SWITCH_ON_GRP_TYPE ---แก้  25 April 
 ,DOA.NEW_SL_IND ---แก้  03 April 
 FROM EDMTMP.TMP01_${DATA_DATE}_19_TRU_TRUE_LJ07 DP
 LEFT JOIN EDMTMP.TMP01_${DATA_DATE}_08_TRU_DIM_ACCT DA 
