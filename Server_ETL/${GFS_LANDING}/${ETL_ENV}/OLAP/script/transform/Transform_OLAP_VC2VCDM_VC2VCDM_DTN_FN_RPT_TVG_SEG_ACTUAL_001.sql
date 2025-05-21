@@ -1,0 +1,181 @@
+/*#######################################################################
+#  Script          :  Transform_OLAP_VC2VCDM_VC2VCDM_DTN_FN_RPT_TVG_SEG_ACTUAL_001.sql
+#  Project         :  Datamart Consolidation
+#  Process name    :  VC2VCDM_DTN_FN_RPT_TVG_SEG_ACTUAL
+#  Team            :  BI
+#  Developer       :  Kanjana D.
+#  SA              :  Kanjana D.
+#  Description     :  Master account NPAE
+#  --------------------------------------------------------------------
+#  Target Table    :  ${DB_STAGE}.VC2VCDM_DTN_FN_RPT_TVG_SEG_ACTUAL						
+#  ---------------------------------------------------------------------
+#  DATABASE VARIABLES AND SUBSTITUTE VALUES
+#      ${DB_RUNNING}  =  VERTICA
+#      ${DB_STAGE}    =  DTPVTT
+#      ${DB_ODS}      =  DTPVTO
+#      ${DB_AGG}      =  DTPVTA
+#      ${DB_TRG}      =  DTPVTC
+#      ${DB_COMMON}   =  DTPVTC
+#      ${DB_BASE}     =  DTPVTB
+#      ${DB_AGG_FIN}  =  DTPVTA_FIN
+#
+#  ---------------------------------------------------------------------
+#  Change History:
+#  Version   Changed By            Date            Descriptions
+#  ---------------------------------------------------------------------
+#  1.0		Kanjana D.	           2025-04-01	   INITIAL VERSION
+#  ---------------------------------------------------------------------
+########################################################################*/
+
+CREATE TABLE IF NOT EXISTS ${DB_STAGE}.VC2VCDM_DTN_FN_RPT_TVG_SEG_ACTUAL
+(	
+    "YEAR" VARCHAR(4),
+    PERIOD_MNTH VARCHAR(2),
+    MNTH_ABBR VARCHAR(3),
+    QUARTER VARCHAR(2),
+    PSTNG_DT DATE,
+    ENTER_DT DATE,
+    DOC_DT DATE,
+    COMP_CD VARCHAR(12),
+    TRADING_PARTNER VARCHAR(18),
+    COMP_FLG VARCHAR(60),
+    COST_CTR_CD VARCHAR(30),
+    COST_CTR_NAME VARCHAR(300),
+    N_1 VARCHAR(300),
+    N_2 VARCHAR(300),
+    FUNCTION_OWNER VARCHAR(300),
+    FUND_CTR_CD VARCHAR(48),
+    FUND_CD VARCHAR(30),
+    FUND_NAME VARCHAR(120),
+    GL_ACCT_CD VARCHAR(30),
+    GL_ACCT_TEXT VARCHAR(300),
+    DOC_NO VARCHAR(30),
+    PO_NO VARCHAR(30),
+    VENDOR_CD VARCHAR(30),
+    CONV_VENDOR_CD VARCHAR(54),
+    VENDOR_NAME VARCHAR(210),
+    ASSIGNMENT VARCHAR(54),
+    MATERIAL_CD VARCHAR(54),
+    USER_NAME VARCHAR(36),
+    YTD_FLAG VARCHAR(24),
+    LINE_ITEM_GRP VARCHAR(5000),
+    LINE_ITEM_TEXT VARCHAR(150),
+    GL_LEVEL CHAR(18),
+    DR_CR_INDICATOR VARCHAR(3),
+    CONV1_AMT_IN_LOCAL_CURR NUMERIC(13,2),
+    DOC_CURR VARCHAR(15),
+    AS_OF_DATE DATE,
+    SEGMENT_GROUP VARCHAR(90),
+    SEGMENT_SUB_GROUP VARCHAR(45),
+    CHANNEL VARCHAR(300),
+	BUSINESS_DATE DATE NOT NULL,
+	PROCESS_NAME VARCHAR(250),
+	EXECUTION_ID INT,
+	DW_LAST_UPDATE_TIME TIMESTAMP,
+	MNTH_ID VARCHAR(6),
+	VC_DATA_DT DATE,
+	VC_LOAD_DT TIMESTAMP
+);
+
+TRUNCATE TABLE ${DB_STAGE}.VC2VCDM_DTN_FN_RPT_TVG_SEG_ACTUAL;
+
+INSERT INTO ${DB_STAGE}.VC2VCDM_DTN_FN_RPT_TVG_SEG_ACTUAL
+(
+	YEAR
+	,PERIOD_MNTH
+	,MNTH_ABBR
+	,QUARTER
+	,PSTNG_DT
+	,ENTER_DT
+	,DOC_DT
+	,COMP_CD
+	,TRADING_PARTNER
+	,COMP_FLG
+	,COST_CTR_CD
+	,COST_CTR_NAME
+	,N_1
+	,N_2
+	,FUNCTION_OWNER
+	,FUND_CTR_CD
+	,FUND_CD
+	,FUND_NAME
+	,GL_ACCT_CD
+	,GL_ACCT_TEXT
+	,DOC_NO
+	,PO_NO
+	,VENDOR_CD
+	,CONV_VENDOR_CD
+	,VENDOR_NAME
+	,ASSIGNMENT
+	,MATERIAL_CD
+	,USER_NAME
+	,YTD_FLAG
+	,LINE_ITEM_GRP
+	,LINE_ITEM_TEXT
+	,GL_LEVEL
+	,DR_CR_INDICATOR
+	,CONV1_AMT_IN_LOCAL_CURR
+	,DOC_CURR
+	,AS_OF_DATE
+	,SEGMENT_GROUP
+	,SEGMENT_SUB_GROUP
+	,CHANNEL
+	,BUSINESS_DATE
+    ,EXECUTION_ID
+    ,PROCESS_NAME
+    ,DW_LAST_UPDATE_TIME
+	,MNTH_ID
+	,VC_DATA_DT
+	,VC_LOAD_DT
+)
+SELECT
+	YEAR
+	,PERIOD_MNTH
+	,MNTH_ABBR
+	,QUARTER
+	,PSTNG_DT
+	,ENTER_DT
+	,DOC_DT
+	,COMP_CD
+	,TRADING_PARTNER
+	,COMP_FLG
+	,COST_CTR_CD
+	,COST_CTR_NAME
+	,N_1
+	,N_2
+	,FUNCTION_OWNER
+	,FUND_CTR_CD
+	,FUND_CD
+	,FUND_NAME
+	,GL_ACCT_CD
+	,GL_ACCT_TEXT
+	,DOC_NO
+	,PO_NO
+	,VENDOR_CD
+	,CONV_VENDOR_CD
+	,VENDOR_NAME
+	,ASSIGNMENT
+	,MATERIAL_CD
+	,USER_NAME
+	,YTD_FLAG
+	,LINE_ITEM_GRP
+	,LINE_ITEM_TEXT
+	,GL_LEVEL
+	,DR_CR_INDICATOR
+	,CONV1_AMT_IN_LOCAL_CURR
+	,DOC_CURR
+	,AS_OF_DATE
+	,SEGMENT_GROUP
+	,SEGMENT_SUB_GROUP
+	,CHANNEL
+	,'${DATE_DATE}'::DATE AS BUSINESS_DATE
+    ,EXECUTION_ID
+    ,PROCESS_NAME
+    ,DW_LAST_UPDATE_TIME
+	--,TO_CHAR('${DATE_DATE}'::DATE,'YYYYMM') AS MNTH_ID
+	,TO_CHAR(BUSINESS_DATE,'YYYYMM') AS MNTH_ID
+	,'${DATE_DATE}'::DATE AS VC_DATA_DT
+    ,CURRENT_TIMESTAMP AS VC_LOAD_DT
+FROM
+    ${DB_AGG_FIN}.FN_RPT_TVG_SEG_ACTUAL
+;

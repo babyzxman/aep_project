@@ -1,0 +1,430 @@
+/* #######################################################################
+#  Script        :  Transform_OLAP_FINTRU_FINTRU_DIM_GL_PROFIT_LOSS_WW_001.sql
+#  Project       :  Datamart Consolidation
+#  Process name  :  
+#  Team          :  BI
+#  Developer     :  KanjanaD
+#  SA            :  KanjanaD
+#  Description   :  
+#  --------------------------------------------------------------------
+#  Purpose       :  SQL Script to Vertica for Preparing T3
+#  Target Table  :  DTDVTA_FIN.DIM_GL_PROFIT_LOSS_WW
+#  ---------------------------------------------------------------------
+#  DATABASE VARIABLES AND SUBSTITUTE VALUES
+#      ${DB_RUNNING}  =  VERTICA
+#      ${DB_STAGE}    =  DTDVTT
+#      ${DB_ODS}      =  DTDVTO
+#      ${DB_AGG}      =  DTDVTA_FIN
+#      ${DB_TRG}      =  DTDVTA_FIN
+#      ${DB_COMMON}   =  DTDVTC
+#      ${DB_BASE}     =  DTDVTB
+#  ---------------------------------------------------------------------
+#  Change History:
+#  Version   Changed By       Date               Descriptions
+#  ---------------------------------------------------------------------
+#  1.0       KanjanaD     2024-12-17         Initial Version
+#  ---------------------------------------------------------------------
+######################################################################## */
+
+/* CREATE TABLE IF NOT EXISTS ${DB_STAGE}.DIM_GL_PROFIT_LOSS_WW (
+    GL_GRP_L11 VARCHAR(300),
+    GL_GRP_L10 VARCHAR(300),
+    GL_GRP_L9 VARCHAR(300),
+    GL_GRP_L8 VARCHAR(300),
+    GL_GRP_L7 VARCHAR(300),
+    GL_GRP_L6 VARCHAR(300),
+    GL_GRP_L5 VARCHAR(300),
+    GL_GRP_L4 VARCHAR(300),
+    GL_GRP_L3 VARCHAR(300),
+    GL_GRP_L2 VARCHAR(300),
+    GL_GRP_L1 VARCHAR(300),
+    GL VARCHAR(60),
+    GL_NAME VARCHAR(300),
+    SIGN_TO_CAL VARCHAR(15)
+);
+
+--##### DELETE DATA BEFORE INSERT TO TARGET ####--
+DELETE FROM ${DB_STAGE}.DIM_GL_PROFIT_LOSS_WW; */
+
+INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
+(
+    GL_GRP_L11
+    ,GL_GRP_L10
+    ,GL_GRP_L9
+    ,GL_GRP_L8
+    ,GL_GRP_L7
+    ,GL_GRP_L6
+    ,GL_GRP_L5
+    ,GL_GRP_L4
+    ,GL_GRP_L3
+    ,GL_GRP_L2
+    ,GL_GRP_L1
+    ,GL
+    ,GL_NAME
+    ,SIGN_TO_CAL
+	,BUSINESS_DATE
+)
+SELECT
+	'Net Income (Loss)' AS GL_GRP_L11,
+	'Net Income (Loss)' AS GL_GRP_L10,
+	'Net Income (Loss)' AS GL_GRP_L9,
+	'Net Income (Loss)' AS GL_GRP_L8 ,
+	'Net Income (Loss)' AS GL_GRP_L7,
+	'Net Income (Loss)' AS GL_GRP_L6,
+	'Net Income (Loss)' AS GL_GRP_L5 ,
+	'Net Income (Loss)' AS GL_GRP_L4,
+	'Net Income (Loss)' AS GL_GRP_L3,
+	'Net Income (Loss)' AS GL_GRP_L2 ,
+	'Net Income (Loss)' AS GL_GRP_L1,
+	GL,
+	GL_NAME ,
+	CASE
+		WHEN UPPER(GL_GRP_L8) = 'TOTAL (NET) EXPENSES'
+		THEN 'MINUS'
+		ELSE 'PLUS'
+	END AS SIGN_TO_CAL,
+	DATE '${DATE_DATE}' AS BUSINESS_DATE
+FROM
+	${DB_TRG}.FN_DIM_GL_WW_V
+WHERE
+	GL_GRP_L11 = 'Net Income (Loss)'
+	
+UNION
+SELECT
+	'Other Income (Expense)' AS GL_GRP_L11,
+	GL_GRP_L9 as GL_GRP_L10,
+	GL_GRP_L8 as GL_GRP_L9 ,
+	GL_GRP_L7 as GL_GRP_L8 ,
+	GL_GRP_L6 as GL_GRP_L7 ,
+	GL_GRP_L5 as GL_GRP_L6 ,
+	GL_GRP_L4 as GL_GRP_L5 ,
+	GL_GRP_L3 as GL_GRP_L4 ,
+	GL_GRP_L2 as GL_GRP_L3 ,
+	GL_GRP_L1 as GL_GRP_L2 ,
+	GL_GRP_L1 AS GL_GRP_L1 ,
+	GL,
+	GL_NAME,
+	CASE
+		WHEN UPPER(GL_GRP_L8) = 'TOTAL (NET) EXPENSES' THEN 'MINUS'
+		ELSE 'PLUS'
+	END AS SIGN_TO_CAL,
+	DATE '${DATE_DATE}' AS BUSINESS_DATE
+FROM
+	${DB_TRG}.FN_DIM_GL_WW_V
+WHERE
+	GL_GRP_L10 = 'Other Income (Expense)'
+	
+UNION
+SELECT
+	'Foreign Exchange Gain (Loss)' AS GL_GRP_L11,
+	GL_GRP_L9 as GL_GRP_L10,
+	GL_GRP_L8 as GL_GRP_L9 ,
+	GL_GRP_L7 as GL_GRP_L8 ,
+	GL_GRP_L6 as GL_GRP_L7 ,
+	GL_GRP_L5 as GL_GRP_L6 ,
+	GL_GRP_L4 as GL_GRP_L5 ,
+	GL_GRP_L3 as GL_GRP_L4 ,
+	GL_GRP_L2 as GL_GRP_L3 ,
+	GL_GRP_L1 as GL_GRP_L2 ,
+	GL_GRP_L1 AS GL_GRP_L1 ,
+	GL,
+	GL_NAME,
+	CASE
+		WHEN UPPER(GL_GRP_L8) = 'TOTAL (NET) EXPENSES' THEN 'MINUS'
+		ELSE 'PLUS'
+	END AS SIGN_TO_CAL,
+	DATE '${DATE_DATE}' AS BUSINESS_DATE
+FROM
+	${DB_TRG}.FN_DIM_GL_WW_V
+WHERE
+	GL_GRP_L10 = 'Foreign Exchange Gain (Loss)'
+	
+UNION
+SELECT
+	'NIOGO' AS GL_GRP_L11,
+	'NIOGO' AS GL_GRP_L10,
+	'NIOGO' AS GL_GRP_L9,
+	'NIOGO' AS GL_GRP_L8 ,
+	'NIOGO' AS GL_GRP_L7,
+	'NIOGO' AS GL_GRP_L6,
+	'NIOGO' AS GL_GRP_L5 ,
+	'NIOGO' AS GL_GRP_L4,
+	'NIOGO' AS GL_GRP_L3,
+	'NIOGO' AS GL_GRP_L2 ,
+	'NIOGO' AS GL_GRP_L1,
+	GL,
+	GL_NAME,
+	CASE
+		WHEN UPPER(GL_GRP_L8) = 'TOTAL (NET) EXPENSES'
+		THEN 'MINUS'
+		ELSE 'PLUS'
+	END AS SIGN_TO_CAL,
+	DATE '${DATE_DATE}' AS BUSINESS_DATE
+FROM
+	${DB_TRG}.FN_DIM_GL_WW_V
+WHERE
+	GL_GRP_L10 = 'NIOGO'
+	
+UNION
+SELECT
+	'Depreciation & Amortization' AS GL_GRP_L11 ,
+	GL_GRP_L8 as GL_GRP_L10 ,
+	gl_grp_l7 as GL_GRP_L9 ,
+	GL_GRP_L6 as GL_GRP_L8 ,
+	GL_GRP_L5 as GL_GRP_L7 ,
+	GL_GRP_L4 as GL_GRP_L6 ,
+	GL_GRP_L3 as GL_GRP_L5 ,
+	GL_GRP_L2 as GL_GRP_L4 ,
+	GL_GRP_L1 AS GL_GRP_L3 ,
+	GL_GRP_L1 AS GL_GRP_L2 ,
+	GL_GRP_L1 AS GL_GRP_L1 ,
+	GL,
+	GL_NAME,
+	CASE
+		WHEN UPPER(GL_GRP_L8) = 'TOTAL (NET) EXPENSES' THEN 'MINUS'
+		ELSE 'PLUS'
+	END AS SIGN_TO_CAL,
+	DATE '${DATE_DATE}' AS BUSINESS_DATE
+FROM
+	${DB_TRG}.FN_DIM_GL_WW_V
+WHERE
+	GL_GRP_L9 = 'Depreciation & Amortization'
+	
+UNION
+SELECT
+	'Interest Income' AS GL_GRP_L11,
+	GL_GRP_L8 as GL_GRP_L10,
+	GL_GRP_L7 as GL_GRP_L9 ,
+	GL_GRP_L6 as GL_GRP_L8 ,
+	GL_GRP_L5 as GL_GRP_L7 ,
+	GL_GRP_L4 as GL_GRP_L6 ,
+	GL_GRP_L3 as GL_GRP_L5 ,
+	GL_GRP_L2 as GL_GRP_L4 ,
+	GL_GRP_L1 as GL_GRP_L3 ,
+	GL_GRP_L1 AS GL_GRP_L2 ,
+	GL_GRP_L1 AS GL_GRP_L1 ,
+	GL,
+	GL_NAME,
+	CASE
+		WHEN UPPER(GL_GRP_L8) = 'TOTAL (NET) EXPENSES' THEN 'MINUS'
+		ELSE 'PLUS'
+	END AS SIGN_TO_CAL,
+	DATE '${DATE_DATE}' AS BUSINESS_DATE
+FROM
+	${DB_TRG}.FN_DIM_GL_WW_V
+WHERE
+	GL_GRP_L9 = 'Interest Income'
+	
+UNION
+SELECT
+	'Interest Expense' AS GL_GRP_L11,
+	GL_GRP_L8 as GL_GRP_L10,
+	GL_GRP_L7 as GL_GRP_L9 ,
+	GL_GRP_L6 as GL_GRP_L8 ,
+	GL_GRP_L5 as GL_GRP_L7 ,
+	GL_GRP_L4 as GL_GRP_L6 ,
+	GL_GRP_L3 as GL_GRP_L5 ,
+	GL_GRP_L2 as GL_GRP_L4 ,
+	GL_GRP_L1 as GL_GRP_L3 ,
+	GL_GRP_L1 AS GL_GRP_L2 ,
+	GL_GRP_L1 As GL_GRP_L1 ,
+	GL,
+	GL_NAME,
+	CASE
+		WHEN UPPER(GL_GRP_L8) = 'TOTAL (NET) EXPENSES' THEN 'MINUS'
+		ELSE 'PLUS'
+	END AS SIGN_TO_CAL,
+	DATE '${DATE_DATE}' AS BUSINESS_DATE
+FROM
+	${DB_TRG}.FN_DIM_GL_WW_V
+WHERE
+	GL_GRP_L9 = 'Interest Expense'
+	
+UNION
+SELECT
+	'Financial Cost' AS GL_GRP_L11,
+	GL_GRP_L8 as GL_GRP_L10,
+	GL_GRP_L7 as GL_GRP_L9 ,
+	GL_GRP_L6 as GL_GRP_L8 ,
+	GL_GRP_L5 as GL_GRP_L7 ,
+	GL_GRP_L4 as GL_GRP_L6 ,
+	GL_GRP_L3 as GL_GRP_L5 ,
+	GL_GRP_L2 as GL_GRP_L4 ,
+	GL_GRP_L1 as GL_GRP_L3 ,
+	GL_GRP_L1 AS GL_GRP_L2 ,
+	GL_GRP_L1 AS GL_GRP_L1 ,
+	GL,
+	GL_NAME,
+	CASE
+		WHEN UPPER(GL_GRP_L8) = 'TOTAL (NET) EXPENSES' THEN 'MINUS'
+		ELSE 'PLUS'
+	END AS SIGN_TO_CAL,
+	DATE '${DATE_DATE}' AS BUSINESS_DATE
+FROM
+	${DB_TRG}.FN_DIM_GL_WW_V
+WHERE
+	GL_GRP_L9 = 'Financial Cost'
+	
+UNION
+SELECT
+	'Tax' AS GL_GRP_L11,
+	GL_GRP_L8 as GL_GRP_L10,
+	GL_GRP_L7 as GL_GRP_L9 ,
+	GL_GRP_L6 as GL_GRP_L8 ,
+	GL_GRP_L5 as GL_GRP_L7 ,
+	GL_GRP_L4 as GL_GRP_L6 ,
+	GL_GRP_L3 as GL_GRP_L5 ,
+	GL_GRP_L2 as GL_GRP_L4 ,
+	GL_GRP_L1 as GL_GRP_L3 ,
+	GL_GRP_L1 AS GL_GRP_L2 ,
+	GL_GRP_L1 AS GL_GRP_L1 ,
+	GL,
+	GL_NAME,
+	CASE
+		WHEN UPPER(GL_GRP_L8) = 'TOTAL (NET) EXPENSES' THEN 'MINUS'
+		ELSE 'PLUS'
+	END AS SIGN_TO_CAL,
+	DATE '${DATE_DATE}' AS BUSINESS_DATE
+FROM
+	${DB_TRG}.FN_DIM_GL_WW_V
+WHERE
+	GL_GRP_L9 = 'Tax'
+	
+UNION
+SELECT
+	'Minority Interest' AS GL_GRP_L11,
+	GL_GRP_L8 as GL_GRP_L10,
+	GL_GRP_L7 as GL_GRP_L9 ,
+	GL_GRP_L6 as GL_GRP_L8 ,
+	GL_GRP_L5 as GL_GRP_L7 ,
+	GL_GRP_L4 as GL_GRP_L6 ,
+	GL_GRP_L3 as GL_GRP_L5 ,
+	GL_GRP_L2 as GL_GRP_L4 ,
+	GL_GRP_L1 as GL_GRP_L3 ,
+	GL_GRP_L1 AS GL_GRP_L2 ,
+	GL_GRP_L1 AS GL_GRP_L1 ,
+	GL,
+	GL_NAME,
+	CASE
+		WHEN UPPER(GL_GRP_L8) = 'TOTAL (NET) EXPENSES' THEN 'MINUS'
+		ELSE 'PLUS'
+	END AS SIGN_TO_CAL,
+	DATE '${DATE_DATE}' AS BUSINESS_DATE
+FROM
+	${DB_TRG}.FN_DIM_GL_WW_V
+WHERE
+	GL_GRP_L9 = 'Minority Interest'
+	
+UNION
+SELECT
+	'Share of net earnings of associate companies' AS GL_GRP_L11,
+	GL_GRP_L8 as GL_GRP_L10,
+	GL_GRP_L7 as GL_GRP_L9 ,
+	GL_GRP_L6 as GL_GRP_L8 ,
+	GL_GRP_L5 as GL_GRP_L7 ,
+	GL_GRP_L4 as GL_GRP_L6 ,
+	GL_GRP_L3 as GL_GRP_L5 ,
+	GL_GRP_L2 as GL_GRP_L4 ,
+	GL_GRP_L1 as GL_GRP_L3 ,
+	GL_GRP_L1 AS GL_GRP_L2 ,
+	GL_GRP_L1 AS GL_GRP_L1 ,
+	GL,
+	GL_NAME,
+	CASE
+		WHEN UPPER(GL_GRP_L8) = 'TOTAL (NET) EXPENSES' THEN 'MINUS'
+		ELSE 'PLUS'
+	END AS SIGN_TO_CAL,
+	DATE '${DATE_DATE}' AS BUSINESS_DATE
+FROM
+	${DB_TRG}.FN_DIM_GL_WW_V
+WHERE
+	GL_GRP_L9 = 'Share of net earnings of associate companies'
+
+UNION
+SELECT
+	'EBITDA' AS GL_GRP_L11,
+	'EBITDA' AS GL_GRP_L10,
+	'EBITDA' AS GL_GRP_L9,
+	'EBITDA' AS GL_GRP_L8 ,
+	'EBITDA' AS GL_GRP_L7,
+	'EBITDA' AS GL_GRP_L6,
+	'EBITDA' AS GL_GRP_L5 ,
+	'EBITDA ' AS GL_GRP_L4,
+	'EBITDA' AS GL_GRP_L3,
+	'EBITDA' AS GL_GRP_L2 ,
+	'EBITDA' AS GL_GRP_L1,
+	GL,
+	GL_NAME ,
+	CASE
+		WHEN UPPER(GL_GRP_L8) = 'TOTAL (NET) EXPENSES'
+		THEN 'MINUS'
+		ELSE 'PLUS'
+	END AS SIGN_TO_CAL,
+	DATE '${DATE_DATE}' AS BUSINESS_DATE
+FROM
+	${DB_TRG}.FN_DIM_GL_WW_V
+WHERE
+	GL_GRP_L9 = 'EBITDA'
+
+UNION
+SELECT
+	GL_GRP_L8 AS GL_GRP_L11 ,
+	GL_GRP_L7 as GL_GRP_L10 ,
+	GL_GRP_L6 as GL_GRP_L9 ,
+	GL_GRP_L5 as GL_GRP_L8 ,
+	GL_GRP_L4 AS GL_GRP_L7 ,
+	GL_GRP_L3 AS GL_GRP_L6 ,
+	GL_GRP_L2 AS GL_GRP_L5 ,
+	GL_GRP_L1 AS GL_GRP_L4 ,
+	GL_GRP_L1 AS GL_GRP_L3 ,
+	GL_GRP_L1 AS GL_GRP_L2 ,
+	GL_GRP_L1 AS GL_GRP_L1 ,
+	GL ,
+	GL_NAME ,
+	'PLUS' AS SIGN_TO_CAL,
+	DATE '${DATE_DATE}' AS BUSINESS_DATE
+FROM
+	${DB_TRG}.FN_DIM_GL_WW_V
+WHERE
+	UPPER(GL_GRP_L8) = 'TOTAL (NET) REVENUE'
+
+UNION
+SELECT
+	GL_GRP_L8 AS GL_GRP_L11 ,
+	GL_GRP_L7 as GL_GRP_L10 ,
+	GL_GRP_L6 as GL_GRP_L9 ,
+	GL_GRP_L5 as GL_GRP_L8 ,
+	GL_GRP_L4 as GL_GRP_L7 ,
+	GL_GRP_L3 AS GL_GRP_L6 ,
+	GL_GRP_L2 AS GL_GRP_L5 ,
+	GL_GRP_L1 AS GL_GRP_L4 ,
+	GL_GRP_L1 AS GL_GRP_L3 ,
+	GL_GRP_L1 AS GL_GRP_L2 ,
+	GL_GRP_L1 AS GL_GRP_L1 ,
+	GL ,
+	GL_NAME ,
+	'MINUS' AS SIGN_TO_CAL,
+	DATE '${DATE_DATE}' AS BUSINESS_DATE
+FROM
+	${DB_TRG}.FN_DIM_GL_WW_V
+WHERE
+	UPPER(GL_GRP_L8) = 'TOTAL (NET) EXPENSES'
+
+UNION ALL
+SELECT
+	'Manpower' as GL_GRP_L11,
+	'Manpower' as GL_GRP_L10,
+	'Manpower' as GL_GRP_L9,
+	'Manpower' as GL_GRP_L8,
+	'Manpower' as GL_GRP_L7,
+	'Manpower' as GL_GRP_L6,
+	'Manpower' as GL_GRP_L5,
+	'Manpower' as GL_GRP_L4,
+	'Manpower' as GL_GRP_L3,
+	'Manpower' as GL_GRP_L2,
+	'Manpower' as GL_GRP_L1,
+	'Manpower' as GL,
+	'Manpower' as GL_NAME,
+	'PLUS' as SIGN_TO_CAL,
+	DATE '${DATE_DATE}' AS BUSINESS_DATE
+;

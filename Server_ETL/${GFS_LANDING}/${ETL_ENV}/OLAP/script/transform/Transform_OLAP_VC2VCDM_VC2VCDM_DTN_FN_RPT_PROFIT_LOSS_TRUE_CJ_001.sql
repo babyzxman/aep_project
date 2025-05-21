@@ -1,0 +1,151 @@
+/*#######################################################################
+#  Script          :  Transform_OLAP_VC2VCDM_VC2VCDM_DTN_FN_RPT_PROFIT_LOSS_TRUE_CJ_001.sql
+#  Project         :  Datamart Consolidation
+#  Process name    :  VC2VCDM_DTN_FN_RPT_PROFIT_LOSS_TRUE_CJ
+#  Team            :  BI
+#  Developer       :  Kanjana D.
+#  SA              :  Kanjana D.
+#  Description     :  
+#  --------------------------------------------------------------------
+#  Target Table    :  ${DB_STAGE}.VC2VCDM_DTN_FN_RPT_PROFIT_LOSS_TRUE_CJ						
+#  ---------------------------------------------------------------------
+#  DATABASE VARIABLES AND SUBSTITUTE VALUES
+#      ${DB_RUNNING}  =  VERTICA
+#      ${DB_STAGE}    =  DTPVTT
+#      ${DB_ODS}      =  DTPVTO
+#      ${DB_AGG}      =  DTPVTA
+#      ${DB_TRG}      =  DTPVTC
+#      ${DB_COMMON}   =  DTPVTC
+#      ${DB_BASE}     =  DTPVTB
+#      ${DB_AGG_FIN}  =  DTPVTA_FIN
+#
+#  ---------------------------------------------------------------------
+#  Change History:
+#  Version   Changed By            Date            Descriptions
+#  ---------------------------------------------------------------------
+#  1.0		Kanjana D.	           2025-04-01	   INITIAL VERSION
+#  ---------------------------------------------------------------------
+########################################################################*/
+
+CREATE TABLE IF NOT EXISTS ${DB_STAGE}.VC2VCDM_DTN_FN_RPT_PROFIT_LOSS_TRUE_CJ
+(	
+    YEAR VARCHAR(4),
+    PERIOD_MNTH VARCHAR(2),
+    PSTNG_DT DATE,
+    ENTER_DATE DATE,
+    DOC_DT DATE,
+    COMP_CD VARCHAR(12),
+    TRADING_PARTNER VARCHAR(18),
+    COST_CTR_CD VARCHAR(30),
+    FUND_CTR_CD VARCHAR(48),
+    FUND_CD VARCHAR(30),
+    FUND_NAME VARCHAR(120),
+    GL_ACCT_CD VARCHAR(30),
+    DOC_TYPE_GRP VARCHAR(6),
+    DOC_TYPE VARCHAR(6),
+    DOC_NO VARCHAR(30),
+    PAYMENT_METHOD CHAR(3),
+    PAYMENT_TERM VARCHAR(12),
+    BLOCK_FOR_PAYMENT CHAR(3),
+    DR_CR_INDICATOR CHAR(3),
+    AMOUNT_IN_LOCAL_CURR NUMERIC(13,2),
+    CONV1_AMT_IN_LOCAL_CURR NUMERIC(13,2),
+    AMOUNT_IN_DOCUMENT_CURR NUMERIC(13,2),
+    DOCUMENT_CURRENCY VARCHAR(15),
+    VENDOR_CD VARCHAR(30),
+    ASSIGNMENT VARCHAR(54),
+    MATERIAL_CD VARCHAR(54),
+    USER_NAME VARCHAR(36),
+    LINE_ITEM_TEXT VARCHAR(150),
+    AS_OF_DATE DATE,
+	BUSINESS_DATE DATE NOT NULL,
+	PROCESS_NAME VARCHAR(250),
+	EXECUTION_ID INT,
+	DW_LAST_UPDATE_TIME TIMESTAMP,
+	MNTH_ID  VARCHAR(6),
+	VC_DATA_DT  DATE,
+	VC_LOAD_DT  TIMESTAMP
+);
+
+TRUNCATE TABLE ${DB_STAGE}.VC2VCDM_DTN_FN_RPT_PROFIT_LOSS_TRUE_CJ;
+
+INSERT INTO ${DB_STAGE}.VC2VCDM_DTN_FN_RPT_PROFIT_LOSS_TRUE_CJ
+(
+	YEAR
+	,PERIOD_MNTH
+	,PSTNG_DT
+	,ENTER_DATE
+	,DOC_DT
+	,COMP_CD
+	,TRADING_PARTNER
+	,COST_CTR_CD
+	,FUND_CTR_CD
+	,FUND_CD
+	,FUND_NAME
+	,GL_ACCT_CD
+	,DOC_TYPE_GRP
+	,DOC_TYPE
+	,DOC_NO
+	,PAYMENT_METHOD
+	,PAYMENT_TERM
+	,BLOCK_FOR_PAYMENT
+	,DR_CR_INDICATOR
+	,AMOUNT_IN_LOCAL_CURR
+	,CONV1_AMT_IN_LOCAL_CURR
+	,AMOUNT_IN_DOCUMENT_CURR
+	,DOCUMENT_CURRENCY
+	,VENDOR_CD
+	,ASSIGNMENT
+	,MATERIAL_CD
+	,USER_NAME
+	,LINE_ITEM_TEXT
+	,AS_OF_DATE
+	,BUSINESS_DATE
+	,PROCESS_NAME
+	,EXECUTION_ID
+	,DW_LAST_UPDATE_TIME
+	,MNTH_ID
+	,VC_DATA_DT
+	,VC_LOAD_DT
+)
+SELECT
+	YEAR
+	,PERIOD_MNTH
+	,PSTNG_DT
+	,ENTER_DATE
+	,DOC_DT
+	,COMP_CD
+	,TRADING_PARTNER
+	,COST_CTR_CD
+	,FUND_CTR_CD
+	,FUND_CD
+	,FUND_NAME
+	,GL_ACCT_CD
+	,DOC_TYPE_GRP
+	,DOC_TYPE
+	,DOC_NO
+	,PAYMENT_METHOD
+	,PAYMENT_TERM
+	,BLOCK_FOR_PAYMENT
+	,DR_CR_INDICATOR
+	,AMOUNT_IN_LOCAL_CURR
+	,CONV1_AMT_IN_LOCAL_CURR
+	,AMOUNT_IN_DOCUMENT_CURR
+	,DOCUMENT_CURRENCY
+	,VENDOR_CD
+	,ASSIGNMENT
+	,MATERIAL_CD
+	,USER_NAME
+	,LINE_ITEM_TEXT
+	,AS_OF_DATE
+	,'${DATE_DATE}'::DATE AS BUSINESS_DATE
+	,PROCESS_NAME
+    ,EXECUTION_ID
+    ,DW_LAST_UPDATE_TIME
+	,TO_CHAR(BUSINESS_DATE,'YYYYMM') AS MNTH_ID
+	--,TO_CHAR('${DATE_DATE}'::DATE,'YYYYMM') AS MNTH_ID
+	,'${DATE_DATE}'::DATE AS VC_DATA_DT
+    ,CURRENT_TIMESTAMP AS VC_LOAD_DT
+FROM
+    ${DB_AGG_FIN}.FN_RPT_PROFIT_LOSS_TRUE_CJ
+;

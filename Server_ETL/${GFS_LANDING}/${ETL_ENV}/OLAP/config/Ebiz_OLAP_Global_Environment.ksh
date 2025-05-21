@@ -7,6 +7,8 @@
 # Create Date    : 12-FEB-2020                                                           #
 # Author         : Gun Thep-injai                                                        #
 # Usage          : N/A                                                                   #
+# Log history    :                                                                       #
+#  2023-02-22    : Ugriteh : Changes OLAP Log and temp path                              #
 ##########################################################################################
 
 #*****************************************************************************************
@@ -24,7 +26,7 @@ export VSQL_PASSWORD='@Mar_2020'
 export MYSQL_HOST='10.94.166.92'
 export MYSQL_DATABASE='aepprod'
 export MYSQL_USER='aepprod'
-export MYSQL_PASSWORD=''
+export MYSQL_PASSWORD='Aepprod@123'
 
 #*****************************************************************************************
 #  Project veriable
@@ -37,6 +39,7 @@ export PROJECT_PATH="${PATH_OLAP_PROJECT}"
 #*****************************************************************************************
 export HADOOP_USER_NAME='aepuser'
 export HDFS_EXPORT_PATH="hdfs://dtacprodnamenode/user/aepuser/ext_table"
+export HDFS_KEY_PATH='jceks://hdfs/user/aepuser/keystores'
 
 #*****************************************************************************************
 #  Impala database configuration.
@@ -123,6 +126,21 @@ PROCESS_AREA[29]='SUSAGE'
 PROCESS_AREA[30]='RPT'
 PROCESS_AREA[31]='DASH'
 PROCESS_AREA[32]='REVN'
+PROCESS_AREA[33]='ORA2VCDM'
+PROCESS_AREA[34]='VC2VCDM'
+PROCESS_AREA[35]='VCDM'
+PROCESS_AREA[36]='SSUB'
+PROCESS_AREA[37]='VCDMPF'
+PROCESS_AREA[38]='VCDMSL'
+PROCESS_AREA[39]='VCDMLY'
+PROCESS_AREA[40]='VCDMRV'
+PROCESS_AREA[41]='VCDMFN'
+PROCESS_AREA[42]='VCDMOD'
+PROCESS_AREA[43]='VCDMNW'
+PROCESS_AREA[44]='VCDMIV'
+PROCESS_AREA[45]='VCDMCP'
+PROCESS_AREA[46]='FINTRU'
+
 
 export PROCESS_AREA;
 
@@ -131,10 +149,12 @@ export PROCESS_AREA;
 #*****************************************************************************************
 export PATH_CONFIG="${PROJECT_PATH}/config"
 export PATH_LOG="${PROJECT_PATH}/log"
+#export PATH_LOG="/edge2/OLAP/log"
 export PATH_SCRIPT="${PROJECT_PATH}/script"
 export PATH_SOURCE="${PROJECT_PATH}/source"
 export PATH_STATUS="${PROJECT_PATH}/status"
 export PATH_TEMP="${PROJECT_PATH}/temp"
+#export PATH_TEMP="/edge2/OLAP/temp"
 export PATH_BIN="${PROJECT_PATH}/bin"
 export PATH_ENGINE="${PROJECT_PATH}/engine"
 export PATH_SPARK_ENGINE="${PROJECT_PATH}/spark_engine"
@@ -152,7 +172,7 @@ export PATH_SCRIPT_OUTBOUND="${PATH_SCRIPT}/outbound"
 #  Database Schema
 #*****************************************************************************************
 export DB_LOG_CONTROL='DTPVTL'
-
+export VCDM_DBTMP='EDMTMP'
 #*****************************************************************************************
 #  Load control table
 #*****************************************************************************************
@@ -161,3 +181,33 @@ export TBL_LOAD_SUMMARY="${DB_LOG_CONTROL}.T_${PROJECT_CODE}_LOAD_SUMMARY"
 export DB_EXECUTION_SEQ="${DB_LOG_CONTROL}.ETL_${PROJECT_CODE}_EXECUTION_SEQ"
 export ETL_PROCESS_STATUS
 
+#*****************************************************************************************
+#  Vertica DataMart database configuration.
+#*****************************************************************************************
+export VCDMSQL_HOST="10.95.163.215"
+export VCDMSQL_PORT='5433'
+export VCDMSQL_DATABASE='EDMVDB'
+export VCDMSQL_URL='jdbc:vertica://10.95.163.215:5433/EDMVDB'
+export VCDMSQL_USER='edmvetl'
+export VCDMSQL_PASSWORD='TrueVEtl@2024'
+#*****************************************************************************************
+#  Oracle database configuration.
+#*****************************************************************************************
+export ORACOM_URL='jdbc:oracle:thin:@//10.94.154.210:1521/TDMDBPR'
+export ORACOM_PORT='1521'
+export ORACOM_DATABASE='TDMDBPR'
+export ORACOM_USER='EDWDPAPPR'
+export ORACOM_PASSWORD='hWvxpGcg54VEMj#FTzbU'
+export ORACOM_HOST='10.94.154.210'
+
+export ORAACS_URL='jdbc:oracle:thin:@//10.94.154.210:1530/TDWPRD'
+export ORAACS_PORT='1530'
+export ORAACS_DATABASE='TDWPRD'
+export ORAACS_USER='EDWDPAPPR'
+export ORAACS_PASSWORD='W7XagprJb#yKsFQM9SeU'
+export ORAACS_HOST='10.94.154.210'
+#*****************************************************************************************
+#  S3
+#*****************************************************************************************
+export S3ACCESSKEY='FS5RZIGMH94EHAKJ2TILHR2U102SJFESFS0KWAT6FHMHH6QQHT1S2PUI55TH5TOTXDQ0Q77QF3YS59XWYPHL7A4HN7CH24SDS0L'
+export S3SECRETKEY='V33AKYBDDT90BJVOUBK'
