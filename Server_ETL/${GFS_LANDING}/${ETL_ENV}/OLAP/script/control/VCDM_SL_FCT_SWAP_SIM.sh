@@ -1,9 +1,9 @@
 ##!/bin/bash
 ##########################################################################################
-## Script Name    : VCDM_TRU_SL_FCT_SWAP_SIM.sh
+## Script Name    : VCDM_SL_FCT_SWAP_SIM.sh
 ## Parameter      : DateID
 ## Project        : Ebiz/OLAP
-## Area           : VCDM - VCDM_TRU_SL_FCT_SWAP_SIM
+## Area           : VCDM - VCDM_SL_FCT_SWAP_SIM
 ## Summary period : Daily
 ## Author         : Wattanachai P.
 ## Date Created   : 2025-05-21
