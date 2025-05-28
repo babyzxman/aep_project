@@ -19,12 +19,8 @@
 ########################################################################*/   
 
  --STEP 1 DELETE BEFORE INSERT DATA TO TABLE--
-<<<<<<< HEAD
 SELECT DROP_PARTITIONS ('EDMACS.SL_FCT_SWAP_SIM', '${DATE_DATE}'::DATE,'${DATE_DATE}'::DATE); 
 
-=======
-SELECT DROP_PARTITIONS ('EDMACS.SL_FCT_SWAP_SIM', ('${DATE_DATE}'::DATE), ('${DATE_DATE}'::DATE));
->>>>>>> pre_prod
 
  --STEP 2 INSERT DATA TO TABLE--
  INSERT INTO EDMACS.SL_FCT_SWAP_SIM (
