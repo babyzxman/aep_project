@@ -236,7 +236,7 @@ echo ${htmlfile}
 
 #mutt -e "my_hdr Content-Type: text/html" -s "${mailsubj}" BIOperationSupportTeam@dtac.co.th TechMDTACAEP@TechMahindra.com dtn.aep@g-able.com -c AphichartP@dtac.co.th bussakorn.wanthatham@dtac.co.th wittaya.settawat@dtac.co.th BIDevelopmentUnit@dtac.co.th BISolution&ServiceUnit@dtac.co.th -b nathawoot.k@ppbk-it.com < ${htmlfile} #
 
-mutt -e "my_hdr Content-Type: text/html" -s "${mailsubj}" "TechMDTACAEP@TechMahindra.com; BIOperationSupportTeam@dtac.co.th" -b "nathawoot.k@ppbk-it.com" < ${htmlfile}
+mutt -e "my_hdr Content-Type: text/html" -s "${mailsubj}" "trueam.aepl2@tcs.com; BIOperationSupportTeam@dtac.co.th" -b "nathawoot.k@ppbk-it.com" < ${htmlfile}
 
 
 #mutt -e "my_hdr Content-Type: text/html" -s "${mailsubj}" "nathawoot.k@ppbk-it.com" -b "nathawoot.k@ppbk-it.com; pichet.wongbuakaew@dtac.co.th" < ${htmlfile}
