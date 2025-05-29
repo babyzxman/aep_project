@@ -137,7 +137,7 @@ where data_date=DATE'${DATE_DATE}'
 /*DATE(CASE WHEN DATE'${DATE_DATE}' = DATE(CURRENT_TIMESTAMP) AND TIME(CURRENT_TIMESTAMP) BETWEEN TIME('01:35:00') AND TIME('09:04:59') THEN DATE'${DATE_DATE}'-1
                  ELSE DATE'${DATE_DATE}' END )*/
 and data_type like 'cdr_%' 
-and data_type <> 'cdr_type' 
+and data_type not in ('cdr_type','cdr_cor_wifi') 
 group by 1)a)B; "
 
 echo ${SCRIPT} > /gfs_landing1/dtac/Outbound_Process/EDW/LOG/TD/Outbound/aep_reconcile_process_log.sql
@@ -226,7 +226,7 @@ echo ${htmlfile}
 
 #mutt -e "my_hdr Content-Type: text/html" -s "${mailsubj}" BIOperationSupportTeam@dtac.co.th TechMDTACAEP@TechMahindra.com dtn.aep@g-able.com -c AphichartP@dtac.co.th bussakorn.wanthatham@dtac.co.th wittaya.settawat@dtac.co.th BIDevelopmentUnit@dtac.co.th BISolution&ServiceUnit@dtac.co.th -b nathawoot.k@ppbk-it.com < ${htmlfile} #
 
-mutt -e "my_hdr Content-Type: text/html" -s "${mailsubj}" "TechMDTACAEP@TechMahindra.com; BIOperationSupportTeam@dtac.co.th" -b "nathawoot.k@ppbk-it.com" < ${htmlfile}
+mutt -e "my_hdr Content-Type: text/html" -s "${mailsubj}" "trueam.aepl2@tcs.com; BIOperationSupportTeam@dtac.co.th" -b "nathawoot.k@ppbk-it.com" < ${htmlfile}
 
 #mutt -e "my_hdr Content-Type: text/html" -s "${mailsubj}" "nathawoot.k@ppbk-it.com" -c "anon.y@ppbk-it.com" -b "nathawoot.k@ppbk-it.com" < ${htmlfile}
 
