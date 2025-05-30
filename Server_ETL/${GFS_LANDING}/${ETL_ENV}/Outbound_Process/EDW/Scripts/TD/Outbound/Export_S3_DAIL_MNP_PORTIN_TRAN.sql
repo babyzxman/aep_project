@@ -1,7 +1,6 @@
 ALTER SESSION SET AWSAuth =  '${AWSAUTH}';
 ALTER SESSION SET AWSEndpoint  = '${AWSENDPOINT}';  
-EXPORT TO PARQUET(directory='s3://prd-datamart-vertica-outbound-bc/temp_export/${BUSINESSDATE}/P_OB_S3_DAIL_MNP_PORTIN_TRAN_D',
-                ifDirExists='append')
+EXPORT TO PARQUET(directory='s3://prd-datamart-vertica-outbound-bc/temp_export/${BUSINESSDATE}/P_OB_S3_DAIL_MNP_PORTIN_TRAN_D')
    OVER(PARTITION BY DATA_DT)
    AS
    select
