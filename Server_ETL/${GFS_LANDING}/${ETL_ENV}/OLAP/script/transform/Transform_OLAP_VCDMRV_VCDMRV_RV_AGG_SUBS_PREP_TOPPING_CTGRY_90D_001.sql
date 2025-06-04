@@ -1,0 +1,235 @@
+/*#######################################################################
+#  Script          :  Transform_OLAP_VCDMRV_VCDMRV_RV_AGG_SUBS_PREP_TOPPING_CTGRY_90D_001.sql
+#  Project         :  Cust360
+#  Process name    :  VCDMRV_RV_AGG_SUBS_PREP_TOPPING_CTGRY_90D
+#  Developer       :  Phuwasit C.
+#  --------------------------------------------------------------------
+#  Purpose         :  SQL Script to load T3
+#  Target Table    :  EDMACS.RV_AGG_SUBS_PREP_TOPPING_CTGRY_90D
+#  ---------------------------------------------------------------------
+#  DATABASE VARIABLES AND SUBSTITUTE VALUES
+#      ${DB_TRG}      =  EDMACS
+#      ${DB_ODS}      =  EDWOACS
+#      ${DB_STAGETMP} =  EDMTMP
+#  ---------------------------------------------------------------------
+#  Change History:
+#  Version   Changed By            Date            Descriptions
+#  ---------------------------------------------------------------------
+#  1.0       Phuwasit C.          2025-05-07      Initial Version
+#  ---------------------------------------------------------------------
+########################################################################*/   
+
+--1.insert TABLE EDMTMP.table_name as select from EDWOACS
+TRUNCATE TABLE ${DB_STAGETMP}.RV_AGG_SUBS_PREP_TOPPING_CTGRY_90D;
+INSERT INTO ${DB_STAGETMP}.RV_AGG_SUBS_PREP_TOPPING_CTGRY_90D 
+(
+        KEY_DAY,
+        DATA_DT,
+        PROD_KEY,
+        ROOT_PROD_KEY,
+        LAST_BUY_PKG_KEY_DAY,
+        LAST_BUY_PKG_CD,
+        LAST_BUY_PROD_OFR_KEY,
+        LAST_BUY_PKG_DESC,
+        LAST_BUY_PKG_CTGRY,
+        LAST_BUY_PKG_GRP,
+        LAST_BUY_PKG_SUB_GRP,
+        LAST_BUY_PKG_REV_TYPE,
+        LAST_BUY_PKG_BENEFIT,
+        LAST_BUY_PKG_VALIDITY_DAY,
+        LAST_BUY_PKG_FUP_FLAG,
+        LAST_BUY_PKG_ULM_FLAG,
+        LAST_BUY_PKG_AMT,
+        LAST_BUY_PKG_START_DT,
+        LAST_BUY_PKG_END_DT,
+        LAST_BUY_NO_DAY_PKG_EXP,
+        LAST_BUY_PKG_EXP_FLAG,
+        LAST_BUY_PKG_CHNL,
+        LAST_BUY_RC_KEY_DAY,
+        LAST_BUY_RC_PKG_CD,
+        LAST_BUY_RC_PROD_OFR_KEY,
+        LAST_BUY_RC_PKG_DESC,
+        LAST_BUY_RC_PKG_CTGRY,
+        LAST_BUY_RC_PKG_GRP,
+        LAST_BUY_RC_PKG_SUB_GRP,
+        LAST_BUY_RC_BENEFIT,
+        LAST_BUY_RC_VALIDITY_DAY,
+        LAST_BUY_RC_AMT,
+        LAST_BUY_RC_START_DT,
+        LAST_BUY_RC_END_DT,
+        LAST_BUY_NO_DAY_RC_EXP,
+        LAST_BUY_RC_EXP_FLAG,
+        LAST_BUY_RC_CHNL,
+        LAST_BUY_OC_KEY_DAY,
+        LAST_BUY_OC_PKG_CD,
+        LAST_BUY_OC_PROD_OFR_KEY,
+        LAST_BUY_OC_PKG_DESC,
+        LAST_BUY_OC_PKG_CTGRY,
+        LAST_BUY_OC_PKG_GRP,
+        LAST_BUY_OC_PKG_SUB_GRP,
+        LAST_BUY_OC_BENEFIT,
+        LAST_BUY_OC_VALIDITY_DAY,
+        LAST_BUY_OC_AMT,
+        LAST_BUY_OC_START_DT,
+        LAST_BUY_OC_END_DT,
+        LAST_BUY_NO_DAY_OC_EXP,
+        LAST_BUY_OC_EXP_FLAG,
+        LAST_BUY_OC_CHNL,
+        LAST_BUY_VOICE_KEY_DAY,
+        LAST_BUY_VOICE_PKG_CD,
+        LAST_BUY_VOICE_PROD_OFR_KEY,
+        LAST_BUY_VOICE_PKG_DESC,
+        LAST_BUY_VOICE_AMT,
+        LAST_BUY_DATA_KEY_DAY,
+        LAST_BUY_DATA_PKG_CD,
+        LAST_BUY_DATA_PROD_OFR_KEY,
+        LAST_BUY_DATA_PKG_DESC,
+        LAST_BUY_DATA_AMT,
+        LAST_BUY_SMS_KEY_DAY,
+        LAST_BUY_SMS_PKG_CD,
+        LAST_BUY_SMS_PROD_OFR_KEY,
+        LAST_BUY_SMS_PKG_DESC,
+        LAST_BUY_SMS_AMT,
+        LAST_BUY_VALIDITY_KEY_DAY,
+        LAST_BUY_VALIDITY_PKG_CD,
+        LAST_BUY_VALIDITY_PROD_OFR_KEY,
+        LAST_BUY_VALIDITY_PKG_DESC,
+        LAST_BUY_VALIDITY_AMT,
+        LAST_BUY_CONTENT_KEY_DAY,
+        LAST_BUY_CONTENT_PKG_CD,
+        LAST_BUY_CONTENT_PROD_OFR_KEY,
+        LAST_BUY_CONTENT_PKG_DESC,
+        LAST_BUY_CONTENT_AMT,
+        LAST_BUY_WIFI_KEY_DAY,
+        LAST_BUY_WIFI_PKG_CD,
+        LAST_BUY_WIFI_PROD_OFR_KEY,
+        LAST_BUY_WIFI_PKG_DESC,
+        LAST_BUY_WIFI_AMT,
+        LAST_BUY_IDD_KEY_DAY,
+        LAST_BUY_IDD_PKG_CD,
+        LAST_BUY_IDD_PROD_OFR_KEY,
+        LAST_BUY_IDD_PKG_DESC,
+        LAST_BUY_IDD_AMT,
+        LAST_BUY_IR_KEY_DAY,
+        LAST_BUY_IR_PKG_CD,
+        LAST_BUY_IR_PROD_OFR_KEY,
+        LAST_BUY_IR_PKG_DESC,
+        LAST_BUY_IR_AMT,
+        SOURCE,
+        VC_DATA_DT,
+        VC_LOAD_DT,
+)
+
+(
+SELECT
+        KEY_DAY,
+        DATA_DT,
+        PROD_KEY,
+        ROOT_PROD_KEY,
+        LAST_BUY_PKG_KEY_DAY,
+        LAST_BUY_PKG_CD,
+        LAST_BUY_PROD_OFR_KEY,
+        LAST_BUY_PKG_DESC,
+        LAST_BUY_PKG_CTGRY,
+        LAST_BUY_PKG_GRP,
+        LAST_BUY_PKG_SUB_GRP,
+        LAST_BUY_PKG_REV_TYPE,
+        LAST_BUY_PKG_BENEFIT,
+        LAST_BUY_PKG_VALIDITY_DAY,
+        LAST_BUY_PKG_FUP_FLAG,
+        LAST_BUY_PKG_ULM_FLAG,
+        LAST_BUY_PKG_AMT,
+        LAST_BUY_PKG_START_DT,
+        LAST_BUY_PKG_END_DT,
+        LAST_BUY_NO_DAY_PKG_EXP,
+        LAST_BUY_PKG_EXP_FLAG,
+        LAST_BUY_PKG_CHNL,
+        LAST_BUY_RC_KEY_DAY,
+        LAST_BUY_RC_PKG_CD,
+        LAST_BUY_RC_PROD_OFR_KEY,
+        LAST_BUY_RC_PKG_DESC,
+        LAST_BUY_RC_PKG_CTGRY,
+        LAST_BUY_RC_PKG_GRP,
+        LAST_BUY_RC_PKG_SUB_GRP,
+        LAST_BUY_RC_BENEFIT,
+        LAST_BUY_RC_VALIDITY_DAY,
+        LAST_BUY_RC_AMT,
+        LAST_BUY_RC_START_DT,
+        LAST_BUY_RC_END_DT,
+        LAST_BUY_NO_DAY_RC_EXP,
+        LAST_BUY_RC_EXP_FLAG,
+        LAST_BUY_RC_CHNL,
+        LAST_BUY_OC_KEY_DAY,
+        LAST_BUY_OC_PKG_CD,
+        LAST_BUY_OC_PROD_OFR_KEY,
+        LAST_BUY_OC_PKG_DESC,
+        LAST_BUY_OC_PKG_CTGRY,
+        LAST_BUY_OC_PKG_GRP,
+        LAST_BUY_OC_PKG_SUB_GRP,
+        LAST_BUY_OC_BENEFIT,
+        LAST_BUY_OC_VALIDITY_DAY,
+        LAST_BUY_OC_AMT,
+        LAST_BUY_OC_START_DT,
+        LAST_BUY_OC_END_DT,
+        LAST_BUY_NO_DAY_OC_EXP,
+        LAST_BUY_OC_EXP_FLAG,
+        LAST_BUY_OC_CHNL,
+        LAST_BUY_VOICE_KEY_DAY,
+        LAST_BUY_VOICE_PKG_CD,
+        LAST_BUY_VOICE_PROD_OFR_KEY,
+        LAST_BUY_VOICE_PKG_DESC,
+        LAST_BUY_VOICE_AMT,
+        LAST_BUY_DATA_KEY_DAY,
+        LAST_BUY_DATA_PKG_CD,
+        LAST_BUY_DATA_PROD_OFR_KEY,
+        LAST_BUY_DATA_PKG_DESC,
+        LAST_BUY_DATA_AMT,
+        LAST_BUY_SMS_KEY_DAY,
+        LAST_BUY_SMS_PKG_CD,
+        LAST_BUY_SMS_PROD_OFR_KEY,
+        LAST_BUY_SMS_PKG_DESC,
+        LAST_BUY_SMS_AMT,
+        LAST_BUY_VALIDITY_KEY_DAY,
+        LAST_BUY_VALIDITY_PKG_CD,
+        LAST_BUY_VALIDITY_PROD_OFR_KEY,
+        LAST_BUY_VALIDITY_PKG_DESC,
+        LAST_BUY_VALIDITY_AMT,
+        LAST_BUY_CONTENT_KEY_DAY,
+        LAST_BUY_CONTENT_PKG_CD,
+        LAST_BUY_CONTENT_PROD_OFR_KEY,
+        LAST_BUY_CONTENT_PKG_DESC,
+        LAST_BUY_CONTENT_AMT,
+        LAST_BUY_WIFI_KEY_DAY,
+        LAST_BUY_WIFI_PKG_CD,
+        LAST_BUY_WIFI_PROD_OFR_KEY,
+        LAST_BUY_WIFI_PKG_DESC,
+        LAST_BUY_WIFI_AMT,
+        LAST_BUY_IDD_KEY_DAY,
+        LAST_BUY_IDD_PKG_CD,
+        LAST_BUY_IDD_PROD_OFR_KEY,
+        LAST_BUY_IDD_PKG_DESC,
+        LAST_BUY_IDD_AMT,
+        LAST_BUY_IR_KEY_DAY,
+        LAST_BUY_IR_PKG_CD,
+        LAST_BUY_IR_PROD_OFR_KEY,
+        LAST_BUY_IR_PKG_DESC,
+        LAST_BUY_IR_AMT,
+        SOURCE,
+        VC_PAR_KEY AS VC_DATA_DT,
+        CURRENT_TIMESTAMP AS VC_LOAD_DT
+FROM ${DB_ODS}.TRU_AGG_SUBS_PREP_TOPPING_CTGRY_90D
+WHERE VC_PAR_KEY = '${DATE_DATE}'::DATE
+AND PROD_KEY IS NOT NULL
+);
+
+--2. swap partitions (EDMTMP.table_name , partitions1, partitions2, EDMACS.table_name)
+SELECT SWAP_PARTITIONS_BETWEEN_TABLES(
+ '${DB_STAGETMP}.RV_AGG_SUBS_PREP_TOPPING_CTGRY_90D'
+,'${DATE_DATE}'::DATE
+,'${DATE_DATE}'::DATE
+,'${DB_TRG}.RV_AGG_SUBS_PREP_TOPPING_CTGRY_90D'
+);
+
+
+--3.truncate EDMTMP.table_name
+TRUNCATE TABLE ${DB_STAGETMP}.RV_AGG_SUBS_PREP_TOPPING_CTGRY_90D;
