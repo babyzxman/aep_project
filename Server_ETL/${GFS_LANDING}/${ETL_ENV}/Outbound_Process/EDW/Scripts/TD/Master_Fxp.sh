@@ -9,12 +9,14 @@
 # CHANGED REVISION
 # 2012-02-13 : SumetS. - Add Parameter User and Password
 #                      - Add workload management step by get information from WorkLoad.cfg
-# 
+#
 # 2017-02-06 : Thanapol P. - Modify script for complatible 2 platforms both solaris (Sunos) and linux readhat.
 #                          - define "/dev/null" to LogFileName.
 #                          - define dlmtvchar if run on linux platform it call dlmtvchar version linux.
 #                          - change command from echo to printf and remove "\n".
+# 2025-02-06 : Suebsakul A.- Add condition connect vertica between AEP and VC
 ##################################################################################################
+
 
 ############ Get Varible Parameter ##########
 . ~${LOGNAME}/EDW.cfg
@@ -24,7 +26,11 @@
 ##### Get Configuration file #####
 . ${TDENV}/EDW/CONF/TD/Global_Configuration.inc
 
-VSQL_PATH="vsql"
+# Support connect vertica mutiple end-point
+# VSQL_PATH="vsql"
+#VSQL_PATH="N/A"
+#VSQL_PATH_AEP="vsql -h rs-aep-edw-201"
+#VSQL_PATH_VC="vsql -h rs-aep-edw-202"
 
 ExecMode=""
 Cmdline=""
@@ -41,7 +47,7 @@ Usage()
   echo "   -db : database"
   echo "   -tb : table"
   echo "   -md : Run Mode (runfile or command)"
-  echo "   -ef : Export File Name"  
+  echo "   -ef : Export File Name"
   echo "option:"
   echo "   -cm : SQL Command"
   echo "   -rf : Run File"
@@ -71,7 +77,7 @@ Func_Check_Jvm(){
             iecho "Warning: Don't Run Script Because Number Package JVM ${CURRENT_POOL} GB Over limit."
             let LOOP_Check=LOOP_Check+1
             sleep ${LOOP_Sleep}
-        else 
+        else
             return 0
         fi
     done
@@ -84,7 +90,7 @@ Func_Check_Jvm(){
 Func_Fxp()
 {
 
-# fexp -c ascii << EOFL >> ${LogFileName} 2>&1	
+# fexp -c ascii << EOFL >> ${LogFileName} 2>&1
 # .logtable ${UTLDB}.LG_${TblName};
 # .logon ${TPID}/${TDUSER},${TDPWD};
 
@@ -107,6 +113,17 @@ Func_Debug_Step "SqlCmd"  "${SqlCmd}"
 Func_Debug_Step "RunFile" "${RunFile}"
 Func_Debug_Step "ExportFile" "${ExportFile}"
 Func_Debug_Step "TempPath" "${TempPath}"
+
+
+# Split connect bewteen AEP or VC
+# by G-Able
+# Suebsakul.A
+iecho "INFO: Check Variable DB : ${DB}"
+if [ "${DB}" = "EDMVDB" ]; then
+  VSQL_PATH="${VSQL_PATH_VC}"
+else
+  VSQL_PATH="${VSQL_PATH_AEP}"
+fi
 
 # G-Able
 # Migration export
@@ -150,7 +167,7 @@ then
 
   if [ $Check_Privacy -gt 0 ]
   then
-      Func_Check_Jvm  
+      Func_Check_Jvm
   fi
 
   RETURN_CODE=$?
@@ -163,7 +180,7 @@ then
 
   #$VSQL_PATH << EOF >> ${LogFileName} 2>&1
   $VSQL_PATH --echo-queries << EOF >> ${LogFileName} 2>&1
-  
+
 \set ON_ERROR_STOP ON
 \a
 \t
@@ -184,7 +201,7 @@ else
 
   if [ ! $DEBUG_STEP ] || [ $DEBUG_STEP -gt 0 ]; then
     #Verify Query
-    echo "${File_SQL}" > ${TempPath}/Verify_Query.sql  
+    echo "${File_SQL}" > ${TempPath}/Verify_Query.sql
     ls -l ${TempPath}/Verify_Query.sql
     python3 /gfs_landing1/dtac/Outbound_Process/UTIL/FWK/util_verify_sql.py -f "Verify_Query.sql" -oldDB "${DB}"
     sleep 5
@@ -213,7 +230,7 @@ else
 
   if [ $Check_Privacy -gt 0 ]
   then
-      Func_Check_Jvm  
+      Func_Check_Jvm
   fi
 
   RETURN_CODE=$?
@@ -265,7 +282,7 @@ then
     else
       mv ${ExportFile}_iconv ${ExportFile}
     fi
-    
+
   fi
 fi
 
@@ -353,6 +370,22 @@ if ! [ ${TblName} ]; then
   return 9
 fi
 
+# G-Able
+# Mutiple connect VC
+# Seubsakul.a
+if [ -z "${VSQL_PATH_AEP}" ]; then
+  echo "ERR: Not found parameter VSQL_PATH_AEP connect vertica aep."
+  return 9
+fi
+
+# G-Able
+# Mutiple connect VC
+# Seubsakul.a
+if [ -z "${VSQL_PATH_VC}" ]; then
+  echo "ERR: Not found parameter VSQL_PATH_VC connect vertica vc."
+  return 9
+fi
+
 ##### Check Parameter #####
 if ! [ ${ExecMode} ]; then
   iecho "ERR: Exexute mode is missing."
@@ -373,11 +406,11 @@ fi
 if ! [ ${ExportFile} ]; then
   iecho "ERR: Not found export file name."
   exit 1
-else  
+else
   if [ ${ExportFile} == "/" ] || [ $(echo "${ExportFile}"|grep '//'|wc -l | awk '{print $1}') -eq 1 ];then
       iecho "ERR: You can't delete file: ${ExportFile}."
       exit 1
-  else 
+  else
   rm -f ${ExportFile}
   SGenOutput=".export outfile ${ExportFile} outmod ${dlmtvchar} format text mode record;"
   EGenOutput=".end export;"
@@ -394,7 +427,7 @@ if [ ${ExecMode} = runfile ]; then
       SedFile="${TempPath}/TempFile.`date +%Y%m%d%H%M%S`.$$.$RANDOM"
 
       Func_xcat ${RunFile} > ${SedFile}
-      #EDIT BY G-ABLE TEAM Vertica not support .run Change .run to \i 
+      #EDIT BY G-ABLE TEAM Vertica not support .run Change .run to \i
       # SqlCmd=`printf "${SGenOutput}
       # .run file ${SedFile};
       # ${EGenOutput}"`
