@@ -266,6 +266,7 @@ SELECT
     ,dw_last_update_time
     ,day_id
     ,affiliate_flag
+	,NICE_NUMBER_FLAG
 FROM DTPVTC.SUB_D_PROFILE_SUBSCRIPTION_DAILY
 WHERE DAY_ID = '${DATE_DATE}'
 );
