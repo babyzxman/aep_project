@@ -1,0 +1,41 @@
+-- ${DB_ODS}.dwo_phx_rabs_ar_cust_ext_print_src definition
+
+CREATE TABLE ${DB_ODS}.dwo_phx_rabs_ar_cust_ext_print_src
+(
+    file_id int NOT NULL,
+    file_name varchar(600) NOT NULL,
+    print_req_serial_no varchar(255) NOT NULL,
+    channel_id varchar(24) NOT NULL,
+    trans_type varchar(8),
+    payment_method varchar(6),
+    inner_serial_no varchar(52) NOT NULL,
+    src_trans_date timestamp NOT NULL,
+    src_trans_oper_id varchar(24),
+    src_trans_dept_id varchar(24),
+    receipt_no varchar(512),
+    acct_code varchar(23),
+    msisdn varchar(64),
+    language_type varchar(24),
+    create_date timestamp NOT NULL DEFAULT (statement_timestamp())::timestamp,
+    ext_trans_time timestamp,
+    status varchar(2) NOT NULL,
+    print_status varchar(3),
+    print_count numeric(3,0) NOT NULL,
+    print_flag numeric(1,0) NOT NULL DEFAULT 0,
+    last_print_date timestamp,
+    cancel_flag numeric(1,0) DEFAULT 0,
+    trx_amt numeric(20,0),
+    tax_amt numeric(20,0),
+    print_oper_id varchar(64),
+    print_dept_id varchar(64),
+    document_type varchar(10),
+    ext_attr varchar(4000),
+    print_type_id varchar(24),
+    sbscrpn_id int,
+    file_date date NOT NULL,
+    execution_id int NOT NULL,
+    load_date timestamp,
+    load_user varchar(80) NOT NULL,
+    process_name varchar(600) NOT NULL
+)
+PARTITION BY (dwo_phx_rabs_ar_cust_ext_print_src.file_date);

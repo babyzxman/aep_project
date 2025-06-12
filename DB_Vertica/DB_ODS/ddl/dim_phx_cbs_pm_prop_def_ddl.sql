@@ -1,0 +1,43 @@
+-- ${DB_ODS}.dim_phx_cbs_pm_prop_def definition
+
+CREATE TABLE ${DB_ODS}.dim_phx_cbs_pm_prop_def
+(
+    file_id int NOT NULL,
+    file_name varchar(600) NOT NULL,
+    entity_attribute_id numeric(20,0) NOT NULL,
+    property_id numeric(20,0) NOT NULL,
+    attribute_encoding varchar(32) NOT NULL,
+    entity_type varchar(1) NOT NULL,
+    owning_entity_id numeric(20,0) NOT NULL,
+    is_multi_valued varchar(1) NOT NULL,
+    min_multi_values numeric(5,0),
+    max_multi_values numeric(5,0),
+    data_type varchar(1) NOT NULL,
+    custom_data_types numeric(20,0),
+    is_required varchar(1),
+    display varchar(1),
+    attribute_parameter_type varchar(1) NOT NULL,
+    default_value long varchar(1048576),
+    service_import_id numeric(20,0),
+    inherited_entity_id numeric(20,0),
+    inherited_permissions varchar(1),
+    creating_operator varchar(24),
+    creation_time timestamp,
+    modify_operator varchar(24),
+    change_time timestamp,
+    attribute_classification varchar(1),
+    main_offering_payment_model varchar(1),
+    sku_attribute_definition long varchar(1048576),
+    cbs_related_logo varchar(1),
+    oss_related_flag varchar(1),
+    application_scope_of_group varchar(1),
+    attribute_redefinition varchar(2048),
+    tenant_id numeric(5,0) NOT NULL,
+    attribute_owner varchar(16),
+    file_date timestamp NOT NULL,
+    execution_id int NOT NULL,
+    load_date timestamp,
+    load_user varchar(80) NOT NULL,
+    process_name varchar(600) NOT NULL
+)
+PARTITION BY (dim_phx_cbs_pm_prop_def.file_date);
