@@ -14,6 +14,8 @@ ALTER SESSION SET S3BucketCredentials='[
         "secretAccessKey": "${AWS_SECRETKEY_VCDM_OB}"
     }
 ]';
+
+ALTER  SESSION SET  AWSCAFile = '/home/dbadmin/Admin/cert/ca-bundle';
 EXPORT /*+LABEL (ob_datasync_FN_FCT_POST_SUBS_CHURN_MTD)*/
         TO PARQUET(directory='s3://prd-datamart-vertica-outbound-bc/ob_datasync/task1/EDMACS/FN_FCT_POST_SUBS_CHURN_MTD',
                 ifDirExists='append')
