@@ -15,8 +15,8 @@ ALTER SESSION SET S3BucketCredentials='[
     }
 ]';
 ALTER  SESSION SET  AWSCAFile = '/home/dbadmin/Admin/cert/ca-bundle';
-EXPORT /*+LABEL (ob_datasync_SL_FCT_CRM_SR)*/
-s3://prd-datamart-vertica-outbound-bc/ob_datasync/task1/EDMACS/SL_FCT_CRM_SR  TO PARQUET(directory='',ifDirExists='append')
+EXPORT /*+LABEL (ob_datasync_SL_FCT_CRM_ACTIVITY_SR)*/
+        TO PARQUET(directory='s3://prd-datamart-vertica-outbound-bc/ob_datasync/task1/EDMACS/SL_FCT_CRM_SR',ifDirExists='append')
    OVER(PARTITION BY DATA_DT)
    AS 
    select
