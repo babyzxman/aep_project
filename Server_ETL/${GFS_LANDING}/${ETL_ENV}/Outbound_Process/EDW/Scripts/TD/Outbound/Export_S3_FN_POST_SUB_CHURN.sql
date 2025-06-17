@@ -16,7 +16,7 @@ ALTER SESSION SET S3BucketCredentials='[
 ]';
 EXPORT /*+LABEL (ob_datasync_FN_FCT_POST_SUBS_CHURN_MTD)*/
         TO PARQUET(directory='s3://prd-datamart-vertica-outbound-bc/ob_datasync/task1/EDMACS/FN_FCT_POST_SUBS_CHURN_MTD',
-                ifDirExists='overwrite')
+                ifDirExists='append')
    OVER(PARTITION BY DATA_DT,PROCESS_NAME)
    AS 
    SELECT
