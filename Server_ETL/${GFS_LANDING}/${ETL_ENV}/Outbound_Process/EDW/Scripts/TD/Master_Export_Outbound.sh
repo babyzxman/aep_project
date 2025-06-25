@@ -1658,14 +1658,28 @@ Func_gpg_File() {
 # ======================================================== #
 # Convert iso-8859-11 to UTF-8                             #
 # ======================================================== #
-new_file=${FullFileName}.new
-iconv -f iso-8859-11 -t UTF-8 ${FullFileName} > ${new_file}
-#remove gpg
-rm -f ${FullFileName}
-#change name
-FullFileName=`echo ${FullFileName} | sed 's/.gpg//g'`
-mv ${new_file} ${FullFileName}
-
+  FILE_ENCODE=$(file ${FullFileName} | awk '{print $2}')
+  new_file=${FullFileName}.new
+  echo ${FILE_ENCODE}
+  #cp ${FullFileName} ${FullFileName}.old
+  if [ ${FILE_ENCODE} = "ISO-8859" ]
+  then
+  #add -sc ignore character
+   echo "iconv"
+   iconv -f iso-8859-11 -t UTF-8 ${FullFileName} > ${new_file}
+ 
+   #iconv -f ${FILE_ENCODE} -t UTF-8 ${FullFileName} > ${new_file}
+  else
+   mv ${FullFileName} ${new_file}
+  fi
+  #remove gpg
+  rm -f ${FullFileName}
+  #change name
+  FullFileName=`echo ${FullFileName} | sed 's/.gpg//g'`
+ 
+  mv ${new_file} ${FullFileName}
+ 
+  ACTIVITY_COUNT=`wc -l ${FullFileName} | tail -1 | awk '{print$1}'`
 # ======================================================== #
 # GNU Privacy Guard
 # ======================================================== #
