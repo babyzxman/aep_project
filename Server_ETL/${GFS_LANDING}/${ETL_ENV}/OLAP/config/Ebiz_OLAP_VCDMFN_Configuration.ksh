@@ -11,7 +11,7 @@
 #  Database configuration
 #*****************************************************************************************
 export DB_RUNNING="VERTICA";
-export DB_STAGE="EDWAOCS";
+export DB_STAGE="EDWOACS";
 export DB_ODS="DTPVTO";
 export DB_AGG="DTPVTA";
 export DB_TRG="EDWACS";

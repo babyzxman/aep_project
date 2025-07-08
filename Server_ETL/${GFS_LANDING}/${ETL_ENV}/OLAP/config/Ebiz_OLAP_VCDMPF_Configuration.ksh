@@ -11,14 +11,14 @@
 #  Database configuration
 #*****************************************************************************************
 export DB_RUNNING="VERTICA";
-export DB_STAGE="EDWAOCS";
-export DB_ODS="DTPVTO";
-export DB_AGG="DTPVTA";
-export DB_TRG="EDWACS";
-export DB_COMMON="EDWACS";
+export DB_STAGE="EDMTMP";
+export DB_ODS="EDWOACS";
+export DB_AGG="EDMACS";
+export DB_TRG="EDMACS";
+export DB_COMMON="EDMACS";
 export DB_BASE="DTPVTB";
 export DB_AGG_MN="DTPVTA_MN";
-export DB_STAGETMP="EDWTMP";
+export DB_STAGETMP="EDMTMP";
 
 #*****************************************************************************************
 #  E-mail report configuration
