@@ -1,5 +1,5 @@
 /*#######################################################################
-#  Script          :  Transform_OLAP_VCDMPF_VCDMPF_DIM_PKG_SPLMNTRY_STG01_003.sql
+#  Script          :  Transform_OLAP_VCDMPF_VCDMPF_DIM_PKG_SPLMNTRY_STG03_001.sql
 #  Project         :  DTAC - VCDM
 #  Process name    :  VDCM_PF_DIM_PKG_SPLMNTRY
 #  Team            :  BI
@@ -22,6 +22,13 @@
 #  1.0		Naruebej H.	       2025-06-18	   INITIAL VERSION
 #  ---------------------------------------------------------------------
 ########################################################################*/
+/* CHECK DATA READY OR NOT */
+SELECT CASE WHEN NO_ROWS > 1000 THEN 'Data ready'
+            ELSE THROW_ERROR('FAIL: NO DATA IN DIM_PKG_SPLMNTRY_FULL Staging, Please check VC2VCDM process') END AS VALIDATE_DATA
+FROM (SELECT COUNT(*)/1000000 AS NO_ROWS
+      FROM ${DB_STAGE}.DTN_DIM_PKG_SPLMNTRY_FULL
+     ) A
+;
 
 TRUNCATE TABLE ${DB_AGG}.DIM_PKG_SPLMNTRY;
 
