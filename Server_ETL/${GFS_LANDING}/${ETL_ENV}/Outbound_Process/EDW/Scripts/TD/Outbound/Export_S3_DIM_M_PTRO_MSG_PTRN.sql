@@ -8,4 +8,4 @@ EXPORT TO PARQUET(directory='s3://prd-datamart-vertica-outbound-bc/temp_export/$
 FILE_ID,FILE_NAME,Pattern_ID,Name,Actual_Name,FILE_DATE,EXECUTION_ID,LOAD_DATE,LOAD_USER,PROCESS_NAME
  
    from 
-   (select *,TO_CHAR(FILE_DATE ,'YYYYMMDD') as  DATA_DT from dtpvto.dim_def_master_ptro_message_pattern where BUSINESS_DATE = DATE'${BUSINESSDATE}' ) a ;
+   (select *,TO_CHAR(FILE_DATE ,'YYYYMMDD') as  DATA_DT from dtpvto.dim_def_master_ptro_message_pattern where FILE_DATE = DATE'${BUSINESSDATE}' ) a ;
