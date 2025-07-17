@@ -1,0 +1,60 @@
+ALTER SESSION SET AWSAuth =  '${AWSAUTH}';
+ 
+ALTER SESSION SET AWSEndpoint  = '${AWSENDPOINT}';  
+ 
+EXPORT TO PARQUET(
+    directory='s3://prd-datamart-vertica-outbound-bc/temp_export/${BUSINESSDATE}/P_OB_S3_DWR_CCB_CS_RSET_NXCL_D',
+    ifDirExists='append'
+)
+OVER(PARTITION BY DATA_DT)
+AS
+SELECT
+    SEQN,
+    CUST_NUMB,
+    SUBR_NUMB,
+    BLPD_CODE,
+    EXST_PKGP_CODE,
+    NEXT_PKGP_CODE,
+    STRT_DATE,
+    CHRG_FLAG,
+    TRNS_STTS,
+    MSSG_CODE,
+    CRTD_DTTM,
+    CRTD_BY,
+    LAST_CHNG_DTTM,
+    LAST_CHNG_BY,
+    SBSCRPN_ID,
+    FILE_NAME,
+    FILE_DATE,
+    BUSINESS_DATE,
+    EXECUTION_ID,
+    PROCESS_NAME,
+    DW_LAST_UPDATE_TIME,
+    TO_CHAR(BUSINESS_DATE, 'YYYYMMDD') AS DATA_DT
+FROM (
+    SELECT
+        SEQN,
+        NULL AS CUST_NUMB,
+        SUBR_NUMB,
+        BLPD_CODE,
+        EXST_PKGP_CODE,
+        NEXT_PKGP_CODE,
+        STRT_DATE,
+        CHRG_FLAG,
+        TRNS_STTS,
+        MSSG_CODE,
+        CRTD_DTTM,
+        CRTD_BY,
+        LAST_CHNG_DTTM,
+        LAST_CHNG_BY,
+        SBSCRPN_ID,
+        FILE_NAME,
+        FILE_DATE,
+        BUSINESS_DATE,
+        EXECUTION_ID,
+        PROCESS_NAME,
+        DW_LAST_UPDATE_TIME
+    FROM DTPVTB.DWR_CCB_CS_RSET_NXCL
+    WHERE BUSINESS_DATE = DATE '${BUSINESSDATE}'
+      AND STRT_DATE >= BUSINESS_DATE
+) a;

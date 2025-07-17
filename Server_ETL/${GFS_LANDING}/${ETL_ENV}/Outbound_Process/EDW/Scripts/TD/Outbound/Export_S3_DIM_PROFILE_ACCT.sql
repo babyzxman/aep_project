@@ -38,7 +38,7 @@ EXPORT /*+LABEL (DIM_PROFILE_ACCT)*/
         ,BILL_PRVNC_KEY        ,BILL_TDS_GMD        ,BILL_TDS_RGM
         ,BILL_TDS_PRVNC        ,BILL_TDS_DSTRCT
         ,BILL_TDS_SUB_DSTRCT        ,BILL_HOP_NM
-        ,SOURCE  ,SNAP_DT       
+        ,SOURCE         
    from (
     SELECT
         CUST_ACCT_KEY
@@ -59,5 +59,5 @@ EXPORT /*+LABEL (DIM_PROFILE_ACCT)*/
         ,BILL_PRVNC_KEY        ,BILL_TDS_GMD        ,BILL_TDS_RGM
         ,BILL_TDS_PRVNC        ,BILL_TDS_DSTRCT
         ,BILL_TDS_SUB_DSTRCT        ,BILL_HOP_NM
-        ,SOURCE        ,SNAP_DT       
-        ,TO_CHAR(SNAP_DT ,'YYYYMMDD') as  DATA_DT from EDMACS.DIM_PROFILE_ACCT where SNAP_DT = DATE'${BUSINESSDATE}' ) a ;
+        ,SOURCE               
+        ,TO_CHAR(SNAP_DT ,'YYYYMMDD') as  DATA_DT from EDMACS.DIM_PROFILE_ACCT where DATE(SNAP_DT) = DATE'${BUSINESSDATE}' ) a ;

@@ -1,0 +1,26 @@
+ALTER  SESSION SET S3BucketConfig=
+'[
+    {
+        "bucket": "${AWS_BUCKET_VCDM_OB}",
+        "endpoint": "${AWSENDPOINT}",
+        "protocol": "${AWS_PROTOCOL_VCDM_OB}" ,
+        "enableVirtualAddressing": false
+    }
+]';
+ALTER SESSION SET S3BucketCredentials='[
+    {
+        "bucket": "${AWS_BUCKET_VCDM_OB}",
+        "accessKey": "${AWS_ACCESSKEY_VCDM_OB}",
+        "secretAccessKey": "${AWS_SECRETKEY_VCDM_OB}"
+    }
+]';
+ALTER  SESSION SET  AWSCAFile = '/home/dbadmin/Admin/cert/ca-bundle';
+EXPORT /*+LABEL (RV_AGG_EDM_REV_M)*/
+        TO PARQUET(directory='s3://prd-datamart-vertica-outbound-bc/ob_datasync/task1/EDMACS/RV_AGG_EDM_REV_M',ifDirExists='append')
+   OVER(PARTITION BY DATA_DT)
+   AS 
+   select
+   PROD_TYPE, TM_KEY_MTH, NEW_EXIST, SUBS_CCAATT_CD, SL_CCAATT_CD, PARTNER_CD, TDS_SUB_CHNL_CD, CUST_TYPE, RC, NEW_SL, ACTV_SUBS, AMT, EST_AMT, BF_SHRE_AMT, BF_SHRE_EST_AMT, PP_NM, PROD_GRP, CUST_CTGRY, ACTV_MTH, REV_TYPE, SCAB_CD, FIRST_TDS_SUB_CHNL_CD, AREA_CD, USG_SUBS, REV_SUBS, BILL_SUBS_CCAATT_CD, "SOURCE", SRC_CTGRY_IND, VC_LOAD_DT
+FROM (select 
+PROD_TYPE, TM_KEY_MTH, NEW_EXIST, SUBS_CCAATT_CD, SL_CCAATT_CD, PARTNER_CD, TDS_SUB_CHNL_CD, CUST_TYPE, RC, NEW_SL, ACTV_SUBS, AMT, EST_AMT, BF_SHRE_AMT, BF_SHRE_EST_AMT, PP_NM, PROD_GRP, CUST_CTGRY, ACTV_MTH, REV_TYPE, SCAB_CD, FIRST_TDS_SUB_CHNL_CD, AREA_CD, USG_SUBS, REV_SUBS, BILL_SUBS_CCAATT_CD, "SOURCE", SRC_CTGRY_IND, VC_LOAD_DT
+,cast(VC_DATA_DT as varchar) as  DATA_DT from EDMACS.RV_AGG_EDM_REV_M where VC_DATA_DT = TO_CHAR(DATE'${BUSINESSDATE}', 'YYYYMM')) a ;
