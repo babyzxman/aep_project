@@ -134,7 +134,6 @@ AND mod(CDR.PROD_KEY,8) = 0
 ;
 
 --SELECT DROP_PARTITIONS('${DB_AGG}.NW_AGG_SUBS_REV_CELLSITE_M',CONCAT('30',${MONTH_ID})::INT,CONCAT('30',${MONTH_ID})::INT,'true');
-SELECT DROP_PARTITIONS('${DB_AGG}.NW_AGG_SUBS_REV_CELLSITE_M',${MONTH_ID}::INT,${MONTH_ID}::INT,'true');
 
 -- Copy data from temp to target table 
 SELECT copy_table(
