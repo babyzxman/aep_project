@@ -1,0 +1,42 @@
+-- DTPVTO.dim_phx_cbs_globalrate definition
+
+CREATE TABLE DTPVTO.dim_phx_cbs_globalrate
+(
+    file_id int NOT NULL,
+    file_name varchar(600) NOT NULL,
+    plan_policy_id numeric(22,0) NOT NULL,
+    plan_policy_name varchar(512),
+    policy_type varchar(512),
+    policy_cycle_id numeric(22,0),
+    plan_id numeric(22,0) NOT NULL,
+    plan_name varchar(512),
+    service varchar(40) NOT NULL,
+    pattern1 varchar(40),
+    pattern1_key varchar(4000),
+    pattern1_value varchar(50000),
+    pattern2 varchar(40),
+    pattern2_key varchar(4000),
+    pattern2_value varchar(50000),
+    pattern3 varchar(40),
+    pattern3_key varchar(4000),
+    pattern3_value varchar(50000),
+    pattern4 varchar(40),
+    pattern4_key varchar(4000),
+    pattern4_value varchar(50000),
+    pattern5 varchar(40),
+    pattern5_key varchar(4000),
+    pattern5_value varchar(50000),
+    action_type varchar(40),
+    fee_type varchar(64),
+    fee_value varchar(5000),
+    measurement1 varchar(128),
+    unitvalue numeric(20,0),
+    unitmeasure varchar(128),
+    pulseunitvalue numeric(20,0),
+    file_date date NOT NULL,
+    execution_id int NOT NULL,
+    load_date timestamp,
+    load_user varchar(80) NOT NULL,
+    process_name varchar(600) NOT NULL
+)
+PARTITION BY (dim_phx_cbs_globalrate.file_date);
