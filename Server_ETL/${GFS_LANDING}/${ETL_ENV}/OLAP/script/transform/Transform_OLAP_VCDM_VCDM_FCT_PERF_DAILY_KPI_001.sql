@@ -1,0 +1,454 @@
+-- ======================================================================================================================
+-- Script Name    : Transform_OLAP_VCDM_VCDM_FCT_PERF_DAILY_KPI_001.sql
+-- Project        :
+-- Area           : 
+-- Source table   : ${DB_ODS}.TRU_DIM_PROD_TOL
+--                  ${DB_ODS}.TRU_FCT_INVC
+--                  ${DB_ODS}.TRU_DIM_PROD_EXT
+--                  ${DB_ODS}.TRU_DIM_MOOC_AREA
+-- Target table   : ${DB_AGG}.FCT_PERF_DAILY_KPI
+--
+-- VARIABLE ${DB_RUNNING}  -> VERTICA
+-- VARIABLE ${DB_STAGE}    -> EDWTMP
+-- VARIABLE ${DB_ODS}      -> ${DB_ODS}
+-- VARIABLE ${DB_AGG}      -> EDMACS
+--  
+-- Author         : Naruebej H.
+-- Change History :
+-- Change Date  Changed By                  Change Description
+-- -----------  ------------------------------------------------------------------------------------------------------
+-- 09-04-2025   Naruebej H.   Create Version 1.0 for Prepaid Active Caller 30D Rolling : DTAC
+-- =====================================================================================================================
+
+DROP TABLE IF EXISTS ${DB_STAGE}.TMP_SNAP_BB_NAD_SUBS_M;
+
+CREATE TABLE ${DB_STAGE}.TMP_SNAP_BB_NAD_SUBS_M
+AS
+SELECT DISTINCT CUST_ACCT_NBR AS BAN_NUM
+FROM ${DB_ODS}.TRU_FCT_INVC
+where VC_PAR_KEY = ${MONTH_ID}
+and UPPER(SNOWBALL_CTGRY) IN ('NAD','BDR')
+;
+
+SELECT CASE WHEN CNT=0 THEN THROW_ERROR('Failure 9999 :The data Table in ${MONTH_ID} ${DB_ODS}.TRU_FCT_INVC is not ready.') END AS VALIDATE_DATA
+FROM (SELECT count(*) CNT
+FROM ${DB_STAGE}.TMP_SNAP_BB_NAD_SUBS_M
+) X;
+
+CREATE LOCAL TEMP TABLE BB_DIM_SUBS_PROD
+ON COMMIT PRESERVE ROWS
+AS
+SELECT DISTINCT
+  --F.VC_PAR_KEY AS TM_KEY_DAY
+  '${DATE_DATE}'::date AS TM_KEY_DAY
+, F.PAR_KEY::CHAR(6) AS MNTH_KEY
+, F.CUST_ACCT_KEY
+, F.CUST_ACCT_NBR AS BAN_NUM
+, F.PROD_KEY
+, F.PROD_STAT
+FROM ${DB_ODS}.TRU_DIM_PROD_TOL F  --> Daily
+LEFT OUTER JOIN ${DB_STAGE}.TMP_SNAP_BB_NAD_SUBS_M R
+ ON   R.BAN_NUM = F.CUST_ACCT_NBR
+WHERE F.VC_PAR_KEY = '${DATE_DATE}'::date
+--WHERE F.VC_PAR_KEY = '2025-07-30'::date
+AND F.PROD_SUB_TYP IN ('I','IF','INF','Q','FT')
+AND F.PROD_STAT = 'A'
+AND R.BAN_NUM IS NULL
+;
+
+SELECT CASE WHEN CNT=0 THEN THROW_ERROR('Failure 9999 :The data Table in ${DATE_DATE} ${DB_ODS}.TRU_DIM_PROD_TOL is not ready.') END AS VALIDATE_DATA
+FROM (SELECT count(*) CNT
+FROM BB_DIM_SUBS_PROD
+) X;
+
+DROP TABLE IF EXISTS ${DB_STAGE}.TMP_DIM_PROD_KEY;
+
+CREATE TABLE ${DB_STAGE}.TMP_DIM_PROD_KEY 
+AS
+SELECT DISTINCT
+ PROD_KEY
+,COALESCE(DWH_CCAATT_CD,INSTLTN_CCAATT_CD) CCAATT_CD
+FROM ${DB_ODS}.TRU_DIM_PROD_EXT B
+WHERE VC_PAR_KEY = '${DATE_DATE}'::date -1
+--WHERE VC_PAR_KEY = '2025-07-30'::date -1
+;
+
+max date 
+
+SELECT CASE WHEN CNT=0 THEN THROW_ERROR('Failure 9999 :The data Table in ${DATE_DATE} ${DB_ODS}.TRU_DIM_PROD_EXT is not ready.') END AS VALIDATE_DATA
+FROM (SELECT count(*) CNT
+FROM ${DB_STAGE}.TMP_DIM_PROD_KEY
+) X;
+
+
+DROP TABLE IF EXISTS ${DB_STAGE}.TMP_DIM_MOOC_AREA;
+
+CREATE TABLE ${DB_STAGE}.TMP_DIM_MOOC_AREA 
+AS
+SELECT 
+------ CCAATT LEV ----
+ CCAATT
+,SUB_DISTRICT_EN
+------ CCAA LEV ----
+,SUBSTR(CCAATT,1,4) CCAA
+,DISTRICT_EN
+----- HH LEV ------
+,ORGID_HH
+,D_CLUSTER
+------H LEV -------
+,ORGID_H
+,HOP_HINT
+----- G LEV -------
+,ORGID_G
+,TDS_GMD
+-------------
+,PROVINCE_ENG
+from ${DB_ODS}.TRU_DIM_MOOC_AREA AS MOC
+WHERE VC_PAR_KEY = (SELECT MAX(VC_PAR_KEY) from ${DB_ODS}.TRU_DIM_MOOC_AREA)
+-- and REMARK = 'Use'
+LIMIT 1 OVER(PARTITION BY CCAATT ORDER BY SCAB_CODE DESC)
+;
+
+
+SELECT DROP_PARTITIONS('${DB_AGG}.FCT_PERF_DAILY_KPI','${DATE_DATE}','${DATE_DATE}',true);
+
+---------------------------------
+-- BROADBAND ACTIVE SUBS
+-- Level : CCAATT
+---------------------------------
+
+INSERT INTO ${DB_AGG}.FCT_PERF_DAILY_KPI
+(
+    TM_KEY_DAY,
+    METRIC_CD,
+    METRIC_NAME,
+    METRIC_VALUE,
+    COMP_CD,
+    VERSION,
+    AREA_CD,
+    AREA_DESC,
+    AREA_TYPE,
+    AREA_SORT_ORDER,
+    LOAD_DATE,
+    REMARK,
+    SRC_LOAD_DT_TM,
+	CUSTOMER_OWNER,
+    LOAD_DT_TM,
+    PROCESS_NAME,
+    VC_PAR_KEY
+)
+SELECT TM_KEY_DAY
+    , 'TB3S000500' AS METRIC_CD
+    , 'Broadband Active Subs' AS METRIC_NAME
+    , SUM(ACTV_SUBS) METRIC_VALUE
+    ,'TRUE' AS COMP_CD
+    ,'A' AS VERSION
+    ,AREA_CD
+    ,AREA_DESC
+    ,'CCAATT' AS AREA_TYPE
+    ,1 AS AREA_SORT_ORDER
+    ,NOW() AS LOAD_DATE
+    ,'salisa' AS REMARK
+    ,CURRENT_TIMESTAMP(0)
+	,'T'
+    ,CURRENT_TIMESTAMP(0)
+    ,'${PROCESS_NAME}' PROCESS_NAME
+    ,'${DATE_DATE}'::date
+ FROM (
+      SELECT F.TM_KEY_DAY
+           ,1 ACTV_SUBS
+           ,MA.CCAATT AS AREA_CD
+           ,MA.SUB_DISTRICT_EN AS AREA_DESC
+      FROM BB_DIM_SUBS_PROD F
+      JOIN ${DB_STAGE}.TMP_DIM_PROD_KEY B
+        ON F.PROD_KEY = B.PROD_KEY
+      JOIN ${DB_STAGE}.TMP_DIM_MOOC_AREA MA
+        ON B.CCAATT_CD = MA.CCAATT
+      ) X 
+GROUP BY 1,7,8 
+ORDER BY 1,7,8
+;
+
+
+---------------------------------
+-- BROADBAND ACTIVE SUBS
+-- Level : CCAA EDMACS.FCT_PERF_DAILY_KPI
+---------------------------------
+
+INSERT INTO ${DB_AGG}.FCT_PERF_DAILY_KPI
+(
+    TM_KEY_DAY,
+    METRIC_CD,
+    METRIC_NAME,
+    METRIC_VALUE,
+    COMP_CD,
+    VERSION,
+    AREA_CD,
+    AREA_DESC,
+    AREA_TYPE,
+    AREA_SORT_ORDER,
+    LOAD_DATE,
+    REMARK,
+    SRC_LOAD_DT_TM,
+	CUSTOMER_OWNER,
+    LOAD_DT_TM,
+    PROCESS_NAME,
+    VC_PAR_KEY
+)
+SELECT TM_KEY_DAY
+    , 'TB3S000500' AS METRIC_CD
+    , 'Broadband Active Subs' AS METRIC_NAME
+    , SUM(ACTV_SUBS) METRIC_VALUE
+    ,'TRUE' AS COMP_CD
+    ,'A' AS VERSION
+    ,AREA_CD
+    ,AREA_DESC
+    ,'CCAA' AS AREA_TYPE
+    ,2 AS AREA_SORT_ORDER
+    ,NOW() AS LOAD_DATE
+    ,'salisa' AS REMARK
+    ,CURRENT_TIMESTAMP(0)
+	,'T'
+    ,CURRENT_TIMESTAMP(0)
+    ,'${PROCESS_NAME}' PROCESS_NAME
+    ,'${DATE_DATE}'::date
+ FROM (
+      SELECT F.TM_KEY_DAY
+           ,1 ACTV_SUBS
+           ,MA.CCAA AS AREA_CD
+           ,MA.DISTRICT_EN AS AREA_DESC
+      FROM   BB_DIM_SUBS_PROD F
+      JOIN ${DB_STAGE}.TMP_DIM_PROD_KEY B
+        ON F.PROD_KEY = B.PROD_KEY
+      JOIN ${DB_STAGE}.TMP_DIM_MOOC_AREA MA
+        ON B.CCAATT_CD = MA.CCAATT
+      ) X 
+GROUP BY 1,7,8 
+ORDER BY 1,7,8
+;
+
+
+---------------------------------
+-- BROADBAND ACTIVE SUBS
+-- Level : HH
+---------------------------------
+
+INSERT INTO ${DB_AGG}.FCT_PERF_DAILY_KPI
+(
+    TM_KEY_DAY,
+    METRIC_CD,
+    METRIC_NAME,
+    METRIC_VALUE,
+    COMP_CD,
+    VERSION,
+    AREA_CD,
+    AREA_DESC,
+    AREA_TYPE,
+    AREA_SORT_ORDER,
+    LOAD_DATE,
+    REMARK,
+    SRC_LOAD_DT_TM,
+	CUSTOMER_OWNER,
+    LOAD_DT_TM,
+    PROCESS_NAME,
+    VC_PAR_KEY
+)
+SELECT TM_KEY_DAY
+    , 'TB3S000500' AS METRIC_CD
+    , 'Broadband Active Subs' AS METRIC_NAME
+    , SUM(ACTV_SUBS) METRIC_VALUE
+    ,'TRUE' AS COMP_CD
+    ,'A' AS VERSION
+    ,AREA_CD
+    ,AREA_DESC
+    ,'HH' AS AREA_TYPE
+    ,3 AS AREA_SORT_ORDER
+    ,NOW() AS LOAD_DATE
+    ,'salisa' AS REMARK
+    ,CURRENT_TIMESTAMP(0)
+	,'T'
+    ,CURRENT_TIMESTAMP(0)
+    ,'${PROCESS_NAME}' PROCESS_NAME
+    ,'${DATE_DATE}'::date
+ FROM (
+      SELECT F.TM_KEY_DAY
+           ,1 ACTV_SUBS
+           ,MA.ORGID_HH AS AREA_CD
+           ,MA.D_CLUSTER AS AREA_DESC
+      FROM   BB_DIM_SUBS_PROD F
+      JOIN ${DB_STAGE}.TMP_DIM_PROD_KEY B
+        ON F.PROD_KEY = B.PROD_KEY
+      JOIN ${DB_STAGE}.TMP_DIM_MOOC_AREA MA
+        ON B.CCAATT_CD = MA.CCAATT
+      ) X 
+GROUP BY 1,7,8 
+ORDER BY 1,7,8
+;
+
+
+---------------------------------
+-- BROADBAND ACTIVE SUBS
+-- Level : H
+---------------------------------
+
+INSERT INTO ${DB_AGG}.FCT_PERF_DAILY_KPI
+(
+    TM_KEY_DAY,
+    METRIC_CD,
+    METRIC_NAME,
+    METRIC_VALUE,
+    COMP_CD,
+    VERSION,
+    AREA_CD,
+    AREA_DESC,
+    AREA_TYPE,
+    AREA_SORT_ORDER,
+    LOAD_DATE,
+    REMARK,
+    SRC_LOAD_DT_TM,
+	CUSTOMER_OWNER,
+    LOAD_DT_TM,
+    PROCESS_NAME,
+    VC_PAR_KEY
+)
+SELECT TM_KEY_DAY
+    , 'TB3S000500' AS METRIC_CD
+    , 'Broadband Active Subs' AS METRIC_NAME
+    , SUM(ACTV_SUBS) METRIC_VALUE
+    ,'TRUE' AS COMP_CD
+    ,'A' AS VERSION
+    ,AREA_CD
+    ,AREA_DESC
+    ,'H' AS AREA_TYPE
+    ,4 AS AREA_SORT_ORDER
+    ,NOW() AS LOAD_DATE
+    ,'salisa' AS REMARK
+    ,CURRENT_TIMESTAMP(0)
+	,'T'
+    ,CURRENT_TIMESTAMP(0)
+    ,'${PROCESS_NAME}' PROCESS_NAME
+    ,'${DATE_DATE}'::date
+ FROM (
+      SELECT F.TM_KEY_DAY
+           ,1 ACTV_SUBS
+           ,MA.ORGID_H AS AREA_CD
+           ,MA.HOP_HINT AS AREA_DESC
+      FROM   BB_DIM_SUBS_PROD F
+      JOIN ${DB_STAGE}.TMP_DIM_PROD_KEY B
+        ON F.PROD_KEY = B.PROD_KEY
+      JOIN ${DB_STAGE}.TMP_DIM_MOOC_AREA MA
+        ON B.CCAATT_CD = MA.CCAATT
+      ) X 
+GROUP BY 1,7,8 
+ORDER BY 1,7,8
+;
+
+
+---------------------------------
+-- BROADBAND ACTIVE SUBS
+-- Level : G
+---------------------------------
+
+INSERT INTO ${DB_AGG}.FCT_PERF_DAILY_KPI
+(
+    TM_KEY_DAY,
+    METRIC_CD,
+    METRIC_NAME,
+    METRIC_VALUE,
+    COMP_CD,
+    VERSION,
+    AREA_CD,
+    AREA_DESC,
+    AREA_TYPE,
+    AREA_SORT_ORDER,
+    LOAD_DATE,
+    REMARK,
+    SRC_LOAD_DT_TM,
+	CUSTOMER_OWNER,
+    LOAD_DT_TM,
+    PROCESS_NAME,
+    VC_PAR_KEY
+)
+SELECT TM_KEY_DAY
+    , 'TB3S000500' AS METRIC_CD
+    , 'Broadband Active Subs' AS METRIC_NAME
+    , SUM(ACTV_SUBS) METRIC_VALUE
+    ,'TRUE' AS COMP_CD
+    ,'A' AS VERSION
+    ,AREA_CD
+    ,AREA_DESC
+    ,'G' AS AREA_TYPE
+    ,5 AS AREA_SORT_ORDER
+    ,NOW() AS LOAD_DATE
+    ,'salisa' AS REMARK
+    ,CURRENT_TIMESTAMP(0)
+	,'T'
+    ,CURRENT_TIMESTAMP(0)
+    ,'${PROCESS_NAME}' PROCESS_NAME
+    ,'${DATE_DATE}'::date
+ FROM (
+      SELECT F.TM_KEY_DAY
+           ,1 ACTV_SUBS
+           ,MA.ORGID_G AS AREA_CD
+           ,MA.TDS_GMD AS AREA_DESC
+      FROM   BB_DIM_SUBS_PROD F
+      JOIN ${DB_STAGE}.TMP_DIM_PROD_KEY B
+        ON F.PROD_KEY = B.PROD_KEY
+      JOIN ${DB_STAGE}.TMP_DIM_MOOC_AREA MA
+        ON B.CCAATT_CD = MA.CCAATT
+      ) X 
+GROUP BY 1,7,8 
+ORDER BY 1,7,8
+;
+
+
+---------------------------------
+-- BROADBAND ACTIVE SUBS
+-- Level : P
+---------------------------------
+
+INSERT INTO ${DB_AGG}.FCT_PERF_DAILY_KPI
+(
+    TM_KEY_DAY,
+    METRIC_CD,
+    METRIC_NAME,
+    METRIC_VALUE,
+    COMP_CD,
+    VERSION,
+    AREA_CD,
+    AREA_DESC,
+    AREA_TYPE,
+    AREA_SORT_ORDER,
+    LOAD_DATE,
+    REMARK,
+    SRC_LOAD_DT_TM,
+	CUSTOMER_OWNER,
+    LOAD_DT_TM,
+    PROCESS_NAME,
+    VC_PAR_KEY
+)
+SELECT TM_KEY_DAY
+    , 'TB3S000500' AS METRIC_CD
+    , 'Broadband Active Subs' AS METRIC_NAME
+    , SUM(ACTV_SUBS) METRIC_VALUE
+    ,'TRUE' AS COMP_CD
+    ,'A' AS VERSION
+    ,'P' AS AREA_CD
+    ,'Nationwide' AS AREA_DESC
+    ,'P' AS AREA_TYPE
+    ,6 AS AREA_SORT_ORDER
+    ,NOW() AS LOAD_DATE
+    ,'salisa' AS REMARK
+    ,CURRENT_TIMESTAMP(0)
+	,'T'
+    ,CURRENT_TIMESTAMP(0)
+    ,'${PROCESS_NAME}' PROCESS_NAME
+    ,'${DATE_DATE}'::date
+ FROM (
+      SELECT F.TM_KEY_DAY
+           ,1 ACTV_SUBS
+      FROM   BB_DIM_SUBS_PROD F
+      ) X 
+GROUP BY 1 
+ORDER BY 1
+;

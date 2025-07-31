@@ -1,0 +1,868 @@
+-- ======================================================================================================================
+-- Script Name    : Transform_OLAP_VCDM_VCDM_FCT_PERF_DAILY_KPI_002.sql
+-- Project        :
+-- Area           : 
+-- Source table   : ${DB_ODS}.TRU_DIM_PROD_TOL
+--                  ${DB_ODS}.TRU_FCT_INVC
+--                  ${DB_ODS}.TRU_DIM_PROD_EXT
+--                  ${DB_ODS}.TRU_DIM_MOOC_AREA
+-- Target table   : ${DB_AGG}.FCT_PERF_DAILY
+--
+-- VARIABLE ${DB_RUNNING}  -> VERTICA
+-- VARIABLE ${DB_STAGE}    -> EDWTMP
+-- VARIABLE ${DB_ODS}      -> ${DB_ODS}
+-- VARIABLE ${DB_AGG}      -> ${DB_AGG}
+--  
+-- Author         : Naruebej H.
+-- Change History :
+-- Change Date  Changed By                  Change Description
+-- -----------  ------------------------------------------------------------------------------------------------------
+-- 09-04-2025   Naruebej H.   Create Version 1.0 for Prepaid Active Caller 30D Rolling : DTAC
+-- =====================================================================================================================
+
+DROP TABLE IF EXISTS ${DB_STAGE}.TMP_DIM_PROD_MKT;
+
+CREATE TABLE ${DB_STAGE}.TMP_DIM_PROD_MKT
+AS
+SELECT distinct
+ PRD.PROD_KEY
+,PRD.CUST_ACCT_NBR
+,PRD.REF_RESRE_NBR
+,PRD.CUST_ACCT_KEY
+,PRD.MKTG_CD
+,PRD.DWH_ACTV_TM_KEY_DAY
+,CASE WHEN SUBSTR(PRD.DWH_ACTV_TM_KEY_DAY||'',1,4) = Year('${DATE_DATE}'::date) THEN 'NEW' ELSE 'EXISTING' END NX_FLG
+,DIM.TOL_AFT_SHARE
+,DIM.PRICE 
+FROM ${DB_ODS}.TRU_DIM_PROD_TOL PRD
+LEFT JOIN ${DB_AGG}.SL_DIM_TOL_PROMOTION DIM
+  ON PRD.MKTG_CD = DIM.PROMOTION_CODE
+WHERE PRD.VC_PAR_KEY = '${DATE_DATE}'::date
+--WHERE PRD.VC_PAR_KEY = '2025-07-30'::date
+AND PRD.PROD_SUB_TYP IN ('I','IF','INF','Q','FT')
+;
+
+SELECT CASE WHEN CNT=0 THEN THROW_ERROR('Failure 9999 :The data Table in ${DATE_DATE} ${DB_ODS}.TRU_DIM_PROD_TOL is not ready.') END AS VALIDATE_DATA
+FROM (SELECT count(*) CNT
+FROM ${DB_STAGE}.TMP_DIM_PROD_MKT
+) X;
+
+DROP TABLE IF EXISTS ${DB_STAGE}.TMP_FCT_CHRG_BLPREP;
+
+CREATE TABLE ${DB_STAGE}.TMP_FCT_CHRG_BLPREP 
+AS
+select 
+    F.AS_OF_MTH_KEY*100 + F.CYCL_CD AS TM_KEY_DAY,
+    F.CUST_ACCT_NBR,
+    F.PROD_KEY,
+SUM(CASE  WHEN F.CHRG_CD IN ('OENTRY','OENTRY02') THEN F.CHRG_AMT END) CHRG_AMT_OENTRY,
+SUM(CASE  WHEN F.CHRG_CD NOT IN ('OENTRY','OENTRY02') THEN F.CHRG_AMT END) CHRG_AMT
+from ${DB_ODS}.TRU_FCT_CHRG_BLPREP F
+LEFT JOIN ${DB_STAGE}.TMP_SNAP_BB_NAD_SUBS_M R
+    ON   R.BAN_NUM = F.CUST_ACCT_NBR
+WHERE F.AS_OF_MTH_KEY = ${MONTH_ID}
+  AND TO_DATE((F.AS_OF_MTH_KEY*100 + F.CYCL_CD)||'','YYYYMMDD') = '${DATE_DATE}'::DATE
+  AND F.CYCL_CD IN ('2','6','10','13','16','19','22','25','28')
+  AND R.BAN_NUM IS NULL --> REV_TYPE <> 'NAD'
+GROUP BY 1,2,3
+;
+
+
+DROP TABLE IF EXISTS ${DB_STAGE}.TMP_RV_PROD_PKI;
+
+CREATE TABLE ${DB_STAGE}.TMP_RV_PROD_PKI 
+AS
+SELECT TO_DATE(TM_KEY_DAY||'','YYYYMMDD') TM_KEY_DAY,
+    PROD_KEY,
+    NX_FLG,
+    SUM(NETACT) NETACT,
+    SUM(NETPREP) NETPREP
+FROM (
+    SELECT F.BILL_MTH*100 + F.CYCLE_CD AS TM_KEY_DAY
+        ,DPM.PROD_KEY
+        ,DPM.NX_FLG
+        ,SUM(F.TOL_AMT) AS NETACT
+        ,SUM(0*1000000.00) AS NETPREP
+    FROM   ${DB_AGG}.RV_FCT_BB_CHRG_M F
+    JOIN ${DB_STAGE}.TMP_DIM_PROD_MKT DPM
+      ON F.ACCT_NBR  = DPM.CUST_ACCT_NBR
+     AND F.ASSET_NBR = DPM.REF_RESRE_NBR
+    WHERE  F.BILL_MTH = ${MONTH_ID}
+     AND TO_DATE((F.BILL_MTH*100 + F.CYCLE_CD)||'','YYYYMMDD') = '${DATE_DATE}'::DATE
+     AND F.CYCLE_CD IN ('2','6','10','13','16','19','22','25','28') 
+     AND F.REV_TYPE <> 'NAD'
+    GROUP BY 1,2,3
+    --------------------------------------------------------------------
+    UNION ALL --TOTAL BILL PREP case PROD_KEY normal
+    --------------------------------------------------------------------
+    SELECT 
+         F.TM_KEY_DAY
+        ,B.PROD_KEY
+        ,B.NX_FLG
+        ,0
+        ,SUM(CASE  WHEN F.CHRG_AMT_OENTRY > 0 /* CHRG_CD IN ('OENTRY','OENTRY02') */ THEN F.CHRG_AMT_OENTRY
+                ELSE CASE WHEN (B.TOL_AFT_SHARE IS NULL OR B.PRICE = 0) THEN F.CHRG_AMT 
+                          ELSE F.CHRG_AMT * (CAST(B.TOL_AFT_SHARE AS DECIMAL)/B.PRICE) 
+                END 
+        END) AS NETPREP
+    FROM ${DB_STAGE}.TMP_FCT_CHRG_BLPREP F
+    JOIN ${DB_STAGE}.TMP_DIM_PROD_MKT B
+      ON F.CUST_ACCT_NBR = B.CUST_ACCT_NBR
+     AND F.PROD_KEY      = B.PROD_KEY
+    WHERE F.PROD_KEY IS NOT NULL
+    GROUP BY 1,2,3
+    --------------------------------------------------------------------
+    UNION ALL --TOTAL BILL PREP case PROD_KEY IS NULL
+    --------------------------------------------------------------------
+    SELECT 
+         F.TM_KEY_DAY
+        ,B.PROD_KEY
+        ,B.NX_FLG
+        ,0
+        ,SUM(CASE  WHEN F.CHRG_AMT_OENTRY > 0 /* CHRG_CD IN ('OENTRY','OENTRY02') */ THEN F.CHRG_AMT_OENTRY
+                ELSE CASE WHEN (B.TOL_AFT_SHARE IS NULL OR B.PRICE = 0) THEN F.CHRG_AMT 
+                          ELSE F.CHRG_AMT * (CAST(B.TOL_AFT_SHARE AS DECIMAL)/B.PRICE) 
+                END 
+        END) AS NETPREP
+    FROM ${DB_STAGE}.TMP_FCT_CHRG_BLPREP F
+    JOIN ${DB_STAGE}.TMP_DIM_PROD_MKT B
+      ON F.CUST_ACCT_NBR  = B.CUST_ACCT_NBR
+    WHERE F.PROD_KEY IS NULL
+    GROUP BY 1,2,3
+    ) Y
+GROUP BY 1,2,3
+;
+
+
+---------------------------------
+-- BROADBAND REVENUE
+-- Level : CCAATT
+---------------------------------
+INSERT INTO ${DB_AGG}.FCT_PERF_DAILY_KPI
+(
+    TM_KEY_DAY,
+    METRIC_CD,
+    METRIC_NAME,
+    METRIC_VALUE,
+    COMP_CD,
+    VERSION,
+    AREA_CD,
+    AREA_DESC,
+    AREA_TYPE,
+    AREA_SORT_ORDER,
+    LOAD_DATE,
+    REMARK,
+    SRC_LOAD_DT_TM,
+    CUSTOMER_OWNER,
+    LOAD_DT_TM,
+    PROCESS_NAME,
+    VC_PAR_KEY
+)
+SELECT TM_KEY_DAY
+    , 'TB3R000100' AS METRIC_CD
+    ,'Broadband Revenue' AS METRIC_NAME
+    , CASE WHEN (SUM(NETPREP)/SUM(NETACT))-1 > 0.05 
+            THEN SUM(NETPREP) 
+            ELSE SUM(NETACT) END METRIC_VALUE
+    ,'TRUE' AS COMP_CD
+    ,'A' AS VERSION
+    ,AREA_CD
+    ,AREA_DESC
+    ,'CCAATT' AS AREA_TYPE
+    ,1 AS AREA_SORT_ORDER
+    ,NOW() AS LOAD_DATE
+    ,'salisa' AS REMARK
+    ,CURRENT_TIMESTAMP(0)
+    ,'T'
+    ,CURRENT_TIMESTAMP(0)
+    ,'${PROCESS_NAME}' PROCESS_NAME
+    ,'${DATE_DATE}'::date
+ FROM (
+      SELECT F.TM_KEY_DAY
+           ,MA.CCAATT AS AREA_CD
+           ,MA.SUB_DISTRICT_EN AS AREA_DESC
+           ,SUM(NETACT) NETACT
+           ,SUM(NETPREP) NETPREP
+      FROM ${DB_STAGE}.TMP_RV_PROD_PKI F
+      LEFT JOIN ${DB_STAGE}.TMP_DIM_PROD_KEY B
+        ON F.PROD_KEY = B.PROD_KEY
+      LEFT JOIN ${DB_STAGE}.TMP_DIM_MOOC_AREA MA
+        ON B.CCAATT_CD = MA.CCAATT
+      GROUP BY 1,2,3
+      ) X 
+GROUP BY 1,7,8 
+ORDER BY 1,7,8
+;
+
+
+---------------------------------
+-- BROADBAND NEW/EXISTING ACTUAL REVENUE--
+-- Level : CCAATT
+---------------------------------
+INSERT INTO ${DB_AGG}.FCT_PERF_DAILY_KPI
+(
+    TM_KEY_DAY,
+    METRIC_CD,
+    METRIC_NAME,
+    METRIC_VALUE,
+    COMP_CD,
+    VERSION,
+    AREA_CD,
+    AREA_DESC,
+    AREA_TYPE,
+    AREA_SORT_ORDER,
+    LOAD_DATE,
+    REMARK,
+    SRC_LOAD_DT_TM,
+    CUSTOMER_OWNER,
+    LOAD_DT_TM,
+    PROCESS_NAME,
+    VC_PAR_KEY
+)
+SELECT TM_KEY_DAY
+    ,CASE WHEN NX_FLG = 'NEW' THEN 'TB3R000101' ELSE 'TB3R000102' END AS METRIC_CD
+    ,CASE WHEN NX_FLG = 'NEW' THEN 'Broadband New Revenue' ELSE 'Broadband Exisitng Revenue' END AS METRIC_NAME
+    , CASE WHEN (SUM(NETPREP)/SUM(NETACT))-1 > 0.05 
+            THEN SUM(NETPREP) 
+            ELSE SUM(NETACT) END METRIC_VALUE
+    ,'TRUE' AS COMP_CD
+    ,'A' AS VERSION
+    ,AREA_CD
+    ,AREA_DESC
+    ,'CCAATT' AS AREA_TYPE
+    ,1 AS AREA_SORT_ORDER
+    ,NOW() AS LOAD_DATE
+    ,'salisa' AS REMARK
+    ,CURRENT_TIMESTAMP(0)
+    ,'T'
+    ,CURRENT_TIMESTAMP(0)
+    ,'${PROCESS_NAME}' PROCESS_NAME
+    ,'${DATE_DATE}'::date
+ FROM (
+      SELECT F.TM_KEY_DAY
+           ,F.NX_FLG
+           ,MA.CCAATT AS AREA_CD
+           ,MA.SUB_DISTRICT_EN AS AREA_DESC
+           ,SUM(NETACT) NETACT
+           ,SUM(NETPREP) NETPREP
+      FROM ${DB_STAGE}.TMP_RV_PROD_PKI F
+      LEFT JOIN ${DB_STAGE}.TMP_DIM_PROD_KEY B
+        ON F.PROD_KEY = B.PROD_KEY
+      LEFT JOIN ${DB_STAGE}.TMP_DIM_MOOC_AREA MA
+        ON B.CCAATT_CD = MA.CCAATT
+      GROUP BY 1,2,3,4
+      ) X 
+GROUP BY 1,2,3,7,8 
+ORDER BY 1,2,3,7,8
+;
+
+
+
+---------------------------------
+-- BROADBAND REVENUE
+-- Level : CCAA
+---------------------------------
+
+INSERT INTO ${DB_AGG}.FCT_PERF_DAILY_KPI
+(
+    TM_KEY_DAY,
+    METRIC_CD,
+    METRIC_NAME,
+    METRIC_VALUE,
+    COMP_CD,
+    VERSION,
+    AREA_CD,
+    AREA_DESC,
+    AREA_TYPE,
+    AREA_SORT_ORDER,
+    LOAD_DATE,
+    REMARK,
+    SRC_LOAD_DT_TM,
+    CUSTOMER_OWNER,
+    LOAD_DT_TM,
+    PROCESS_NAME,
+    VC_PAR_KEY
+)
+SELECT TM_KEY_DAY
+    , 'TB3R000100' AS METRIC_CD
+    ,'Broadband Revenue' AS METRIC_NAME
+    , CASE WHEN (SUM(NETPREP)/SUM(NETACT))-1 > 0.05 
+            THEN SUM(NETPREP) 
+            ELSE SUM(NETACT) END METRIC_VALUE
+    ,'TRUE' AS COMP_CD
+    ,'A' AS VERSION
+    ,AREA_CD
+    ,AREA_DESC
+    ,'CCAA' AS AREA_TYPE
+    ,2 AS AREA_SORT_ORDER
+    ,NOW() AS LOAD_DATE
+    ,'salisa' AS REMARK
+    ,CURRENT_TIMESTAMP(0)
+    ,'T'
+    ,CURRENT_TIMESTAMP(0)
+    ,'${PROCESS_NAME}' PROCESS_NAME
+    ,'${DATE_DATE}'::date
+ FROM (
+      SELECT F.TM_KEY_DAY
+           ,MA.CCAA AS AREA_CD
+           ,MA.DISTRICT_EN AS AREA_DESC
+           ,SUM(NETACT) NETACT
+           ,SUM(NETPREP) NETPREP
+      FROM ${DB_STAGE}.TMP_RV_PROD_PKI F
+      LEFT JOIN ${DB_STAGE}.TMP_DIM_PROD_KEY B
+        ON F.PROD_KEY = B.PROD_KEY
+      LEFT JOIN ${DB_STAGE}.TMP_DIM_MOOC_AREA MA
+        ON B.CCAATT_CD = MA.CCAATT
+      GROUP BY 1,2,3
+      ) X 
+GROUP BY 1,7,8 
+ORDER BY 1,7,8
+;
+
+
+---------------------------------
+-- BROADBAND NEW/EXISTING ACTUAL REVENUE--
+-- Level : CCAA
+---------------------------------
+INSERT INTO ${DB_AGG}.FCT_PERF_DAILY_KPI
+(
+    TM_KEY_DAY,
+    METRIC_CD,
+    METRIC_NAME,
+    METRIC_VALUE,
+    COMP_CD,
+    VERSION,
+    AREA_CD,
+    AREA_DESC,
+    AREA_TYPE,
+    AREA_SORT_ORDER,
+    LOAD_DATE,
+    REMARK,
+    SRC_LOAD_DT_TM,
+    CUSTOMER_OWNER,
+    LOAD_DT_TM,
+    PROCESS_NAME,
+    VC_PAR_KEY
+)
+SELECT TM_KEY_DAY
+    ,CASE WHEN NX_FLG = 'NEW' THEN 'TB3R000101' ELSE 'TB3R000102' END AS METRIC_CD
+    ,CASE WHEN NX_FLG = 'NEW' THEN 'Broadband New Revenue' ELSE 'Broadband Exisitng Revenue' END AS METRIC_NAME
+    , CASE WHEN (SUM(NETPREP)/SUM(NETACT))-1 > 0.05 
+            THEN SUM(NETPREP) 
+            ELSE SUM(NETACT) END METRIC_VALUE
+    ,'TRUE' AS COMP_CD
+    ,'A' AS VERSION
+    ,AREA_CD
+    ,AREA_DESC
+    ,'CCAA' AS AREA_TYPE
+    ,2 AS AREA_SORT_ORDER
+    ,NOW() AS LOAD_DATE
+    ,'salisa' AS REMARK
+    ,CURRENT_TIMESTAMP(0)
+    ,'T'
+    ,CURRENT_TIMESTAMP(0)
+    ,'${PROCESS_NAME}' PROCESS_NAME
+    ,'${DATE_DATE}'::date
+ FROM (
+      SELECT F.TM_KEY_DAY
+           ,F.NX_FLG
+           ,MA.CCAA AS AREA_CD
+           ,MA.DISTRICT_EN AS AREA_DESC
+           ,SUM(NETACT) NETACT
+           ,SUM(NETPREP) NETPREP
+      FROM ${DB_STAGE}.TMP_RV_PROD_PKI F
+      LEFT JOIN ${DB_STAGE}.TMP_DIM_PROD_KEY B
+        ON F.PROD_KEY = B.PROD_KEY
+      LEFT JOIN ${DB_STAGE}.TMP_DIM_MOOC_AREA MA
+        ON B.CCAATT_CD = MA.CCAATT
+      GROUP BY 1,2,3,4
+      ) X 
+GROUP BY 1,2,3,7,8 
+ORDER BY 1,2,3,7,8
+;
+
+
+---------------------------------
+-- BROADBAND REVENUE
+-- Level : HH
+---------------------------------
+
+INSERT INTO ${DB_AGG}.FCT_PERF_DAILY_KPI
+(
+    TM_KEY_DAY,
+    METRIC_CD,
+    METRIC_NAME,
+    METRIC_VALUE,
+    COMP_CD,
+    VERSION,
+    AREA_CD,
+    AREA_DESC,
+    AREA_TYPE,
+    AREA_SORT_ORDER,
+    LOAD_DATE,
+    REMARK,
+    SRC_LOAD_DT_TM,
+    CUSTOMER_OWNER,
+    LOAD_DT_TM,
+    PROCESS_NAME,
+    VC_PAR_KEY
+)
+SELECT TM_KEY_DAY
+    , 'TB3R000100' AS METRIC_CD
+    ,'Broadband Revenue' AS METRIC_NAME
+    , CASE WHEN (SUM(NETPREP)/SUM(NETACT))-1 > 0.05 
+            THEN SUM(NETPREP) 
+            ELSE SUM(NETACT) END METRIC_VALUE
+    ,'TRUE' AS COMP_CD
+    ,'A' AS VERSION
+    ,AREA_CD
+    ,AREA_DESC
+    ,'HH' AS AREA_TYPE
+    ,3 AS AREA_SORT_ORDER
+    ,NOW() AS LOAD_DATE
+    ,'salisa' AS REMARK
+    ,CURRENT_TIMESTAMP(0)
+    ,'T'
+    ,CURRENT_TIMESTAMP(0)
+    ,'${PROCESS_NAME}' PROCESS_NAME
+    ,'${DATE_DATE}'::date
+ FROM (
+      SELECT F.TM_KEY_DAY
+           ,MA.ORGID_HH AS AREA_CD
+           ,MA.D_CLUSTER AS AREA_DESC
+           ,SUM(NETACT) NETACT
+           ,SUM(NETPREP) NETPREP
+      FROM ${DB_STAGE}.TMP_RV_PROD_PKI F
+      LEFT JOIN ${DB_STAGE}.TMP_DIM_PROD_KEY B
+        ON F.PROD_KEY = B.PROD_KEY
+      LEFT JOIN ${DB_STAGE}.TMP_DIM_MOOC_AREA MA
+        ON B.CCAATT_CD = MA.CCAATT
+      GROUP BY 1,2,3
+      ) X 
+GROUP BY 1,7,8 
+ORDER BY 1,7,8
+;
+
+
+---------------------------------
+-- BROADBAND NEW/EXISTING ACTUAL REVENUE--
+-- Level : HH
+---------------------------------
+INSERT INTO ${DB_AGG}.FCT_PERF_DAILY_KPI
+(
+    TM_KEY_DAY,
+    METRIC_CD,
+    METRIC_NAME,
+    METRIC_VALUE,
+    COMP_CD,
+    VERSION,
+    AREA_CD,
+    AREA_DESC,
+    AREA_TYPE,
+    AREA_SORT_ORDER,
+    LOAD_DATE,
+    REMARK,
+    SRC_LOAD_DT_TM,
+    CUSTOMER_OWNER,
+    LOAD_DT_TM,
+    PROCESS_NAME,
+    VC_PAR_KEY
+)
+SELECT TM_KEY_DAY
+    ,CASE WHEN NX_FLG = 'NEW' THEN 'TB3R000101' ELSE 'TB3R000102' END AS METRIC_CD
+    ,CASE WHEN NX_FLG = 'NEW' THEN 'Broadband New Revenue' ELSE 'Broadband Exisitng Revenue' END AS METRIC_NAME
+    , CASE WHEN (SUM(NETPREP)/SUM(NETACT))-1 > 0.05 
+            THEN SUM(NETPREP) 
+            ELSE SUM(NETACT) END METRIC_VALUE
+    ,'TRUE' AS COMP_CD
+    ,'A' AS VERSION
+    ,AREA_CD
+    ,AREA_DESC
+    ,'HH' AS AREA_TYPE
+    ,3 AS AREA_SORT_ORDER
+    ,NOW() AS LOAD_DATE
+    ,'salisa' AS REMARK
+    ,CURRENT_TIMESTAMP(0)
+    ,'T'
+    ,CURRENT_TIMESTAMP(0)
+    ,'${PROCESS_NAME}' PROCESS_NAME
+    ,'${DATE_DATE}'::date
+ FROM (
+      SELECT F.TM_KEY_DAY
+           ,F.NX_FLG
+           ,MA.ORGID_HH AS AREA_CD
+           ,MA.D_CLUSTER AS AREA_DESC
+           ,SUM(NETACT) NETACT
+           ,SUM(NETPREP) NETPREP
+      FROM ${DB_STAGE}.TMP_RV_PROD_PKI F
+      LEFT JOIN ${DB_STAGE}.TMP_DIM_PROD_KEY B
+        ON F.PROD_KEY = B.PROD_KEY
+      LEFT JOIN ${DB_STAGE}.TMP_DIM_MOOC_AREA MA
+        ON B.CCAATT_CD = MA.CCAATT
+      GROUP BY 1,2,3,4
+      ) X 
+GROUP BY 1,2,3,7,8 
+ORDER BY 1,2,3,7,8
+;
+
+
+
+---------------------------------
+-- BROADBAND REVENUE
+-- Level : H
+---------------------------------
+
+INSERT INTO ${DB_AGG}.FCT_PERF_DAILY_KPI
+(
+    TM_KEY_DAY,
+    METRIC_CD,
+    METRIC_NAME,
+    METRIC_VALUE,
+    COMP_CD,
+    VERSION,
+    AREA_CD,
+    AREA_DESC,
+    AREA_TYPE,
+    AREA_SORT_ORDER,
+    LOAD_DATE,
+    REMARK,
+    SRC_LOAD_DT_TM,
+    CUSTOMER_OWNER,
+    LOAD_DT_TM,
+    PROCESS_NAME,
+    VC_PAR_KEY
+)
+SELECT TM_KEY_DAY
+    , 'TB3R000100' AS METRIC_CD
+    ,'Broadband Revenue' AS METRIC_NAME
+    , CASE WHEN (SUM(NETPREP)/SUM(NETACT))-1 > 0.05 
+            THEN SUM(NETPREP) 
+            ELSE SUM(NETACT) END METRIC_VALUE
+    ,'TRUE' AS COMP_CD
+    ,'A' AS VERSION
+    ,AREA_CD
+    ,AREA_DESC
+    ,'H' AS AREA_TYPE
+    ,4 AS AREA_SORT_ORDER
+    ,NOW() AS LOAD_DATE
+    ,'salisa' AS REMARK
+    ,CURRENT_TIMESTAMP(0)
+    ,'T'
+    ,CURRENT_TIMESTAMP(0)
+    ,'${PROCESS_NAME}' PROCESS_NAME
+    ,'${DATE_DATE}'::date
+ FROM (
+      SELECT F.TM_KEY_DAY
+           ,MA.ORGID_H AS AREA_CD
+           ,MA.HOP_HINT AS AREA_DESC
+           ,SUM(NETACT) NETACT
+           ,SUM(NETPREP) NETPREP
+      FROM ${DB_STAGE}.TMP_RV_PROD_PKI F
+      LEFT JOIN ${DB_STAGE}.TMP_DIM_PROD_KEY B
+        ON F.PROD_KEY = B.PROD_KEY
+      LEFT JOIN ${DB_STAGE}.TMP_DIM_MOOC_AREA MA
+        ON B.CCAATT_CD = MA.CCAATT
+      GROUP BY 1,2,3
+      ) X 
+GROUP BY 1,7,8 
+ORDER BY 1,7,8
+;
+
+
+---------------------------------
+-- BROADBAND NEW/EXISTING ACTUAL REVENUE--
+-- Level : H
+---------------------------------
+INSERT INTO ${DB_AGG}.FCT_PERF_DAILY_KPI
+(
+    TM_KEY_DAY,
+    METRIC_CD,
+    METRIC_NAME,
+    METRIC_VALUE,
+    COMP_CD,
+    VERSION,
+    AREA_CD,
+    AREA_DESC,
+    AREA_TYPE,
+    AREA_SORT_ORDER,
+    LOAD_DATE,
+    REMARK,
+    SRC_LOAD_DT_TM,
+    CUSTOMER_OWNER,
+    LOAD_DT_TM,
+    PROCESS_NAME,
+    VC_PAR_KEY
+)
+SELECT TM_KEY_DAY
+    ,CASE WHEN NX_FLG = 'NEW' THEN 'TB3R000101' ELSE 'TB3R000102' END AS METRIC_CD
+    ,CASE WHEN NX_FLG = 'NEW' THEN 'Broadband New Revenue' ELSE 'Broadband Exisitng Revenue' END AS METRIC_NAME
+    , CASE WHEN (SUM(NETPREP)/SUM(NETACT))-1 > 0.05 
+            THEN SUM(NETPREP) 
+            ELSE SUM(NETACT) END METRIC_VALUE
+    ,'TRUE' AS COMP_CD
+    ,'A' AS VERSION
+    ,AREA_CD
+    ,AREA_DESC
+    ,'H' AS AREA_TYPE
+    ,4 AS AREA_SORT_ORDER
+    ,NOW() AS LOAD_DATE
+    ,'salisa' AS REMARK
+    ,CURRENT_TIMESTAMP(0)
+    ,'T'
+    ,CURRENT_TIMESTAMP(0)
+    ,'${PROCESS_NAME}' PROCESS_NAME
+    ,'${DATE_DATE}'::date
+ FROM (
+      SELECT F.TM_KEY_DAY
+           ,F.NX_FLG
+           ,MA.ORGID_H AS AREA_CD
+           ,MA.HOP_HINT AS AREA_DESC
+           ,SUM(NETACT) NETACT
+           ,SUM(NETPREP) NETPREP
+      FROM ${DB_STAGE}.TMP_RV_PROD_PKI F
+      LEFT JOIN ${DB_STAGE}.TMP_DIM_PROD_KEY B
+        ON F.PROD_KEY = B.PROD_KEY
+      LEFT JOIN ${DB_STAGE}.TMP_DIM_MOOC_AREA MA
+        ON B.CCAATT_CD = MA.CCAATT
+      GROUP BY 1,2,3,4
+      ) X 
+GROUP BY 1,2,3,7,8 
+ORDER BY 1,2,3,7,8
+;
+
+
+---------------------------------
+-- BROADBAND REVENUE
+-- Level : G
+---------------------------------
+
+INSERT INTO ${DB_AGG}.FCT_PERF_DAILY_KPI
+(
+    TM_KEY_DAY,
+    METRIC_CD,
+    METRIC_NAME,
+    METRIC_VALUE,
+    COMP_CD,
+    VERSION,
+    AREA_CD,
+    AREA_DESC,
+    AREA_TYPE,
+    AREA_SORT_ORDER,
+    LOAD_DATE,
+    REMARK,
+    SRC_LOAD_DT_TM,
+    CUSTOMER_OWNER,
+    LOAD_DT_TM,
+    PROCESS_NAME,
+    VC_PAR_KEY
+)
+SELECT TM_KEY_DAY
+    , 'TB3R000100' AS METRIC_CD
+    ,'Broadband Revenue' AS METRIC_NAME
+    , CASE WHEN (SUM(NETPREP)/SUM(NETACT))-1 > 0.05 
+            THEN SUM(NETPREP) 
+            ELSE SUM(NETACT) END METRIC_VALUE
+    ,'TRUE' AS COMP_CD
+    ,'A' AS VERSION
+    ,AREA_CD
+    ,AREA_DESC
+    ,'G' AS AREA_TYPE
+    ,5 AS AREA_SORT_ORDER
+    ,NOW() AS LOAD_DATE
+    ,'salisa' AS REMARK
+    ,CURRENT_TIMESTAMP(0)
+    ,'T'
+    ,CURRENT_TIMESTAMP(0)
+    ,'${PROCESS_NAME}' PROCESS_NAME
+    ,'${DATE_DATE}'::date
+ FROM (
+      SELECT F.TM_KEY_DAY
+           ,MA.ORGID_G AS AREA_CD
+           ,MA.TDS_GMD AS AREA_DESC
+           ,SUM(NETACT) NETACT
+           ,SUM(NETPREP) NETPREP
+      FROM ${DB_STAGE}.TMP_RV_PROD_PKI F
+      LEFT JOIN ${DB_STAGE}.TMP_DIM_PROD_KEY B
+        ON F.PROD_KEY = B.PROD_KEY
+      LEFT JOIN ${DB_STAGE}.TMP_DIM_MOOC_AREA MA
+        ON B.CCAATT_CD = MA.CCAATT
+      GROUP BY 1,2,3
+      ) X 
+GROUP BY 1,7,8 
+ORDER BY 1,7,8
+;
+
+
+---------------------------------
+-- BROADBAND NEW/EXISTING ACTUAL REVENUE--
+-- Level : G
+---------------------------------
+INSERT INTO ${DB_AGG}.FCT_PERF_DAILY_KPI
+(
+    TM_KEY_DAY,
+    METRIC_CD,
+    METRIC_NAME,
+    METRIC_VALUE,
+    COMP_CD,
+    VERSION,
+    AREA_CD,
+    AREA_DESC,
+    AREA_TYPE,
+    AREA_SORT_ORDER,
+    LOAD_DATE,
+    REMARK,
+    SRC_LOAD_DT_TM,
+    CUSTOMER_OWNER,
+    LOAD_DT_TM,
+    PROCESS_NAME,
+    VC_PAR_KEY
+)
+SELECT TM_KEY_DAY
+    ,CASE WHEN NX_FLG = 'NEW' THEN 'TB3R000101' ELSE 'TB3R000102' END AS METRIC_CD
+    ,CASE WHEN NX_FLG = 'NEW' THEN 'Broadband New Revenue' ELSE 'Broadband Exisitng Revenue' END AS METRIC_NAME
+    , CASE WHEN (SUM(NETPREP)/SUM(NETACT))-1 > 0.05 
+            THEN SUM(NETPREP) 
+            ELSE SUM(NETACT) END METRIC_VALUE
+    ,'TRUE' AS COMP_CD
+    ,'A' AS VERSION
+    ,AREA_CD
+    ,AREA_DESC
+    ,'G' AS AREA_TYPE
+    ,5 AS AREA_SORT_ORDER
+    ,NOW() AS LOAD_DATE
+    ,'salisa' AS REMARK
+    ,CURRENT_TIMESTAMP(0)
+    ,'T'
+    ,CURRENT_TIMESTAMP(0)
+    ,'${PROCESS_NAME}' PROCESS_NAME
+    ,'${DATE_DATE}'::date
+ FROM (
+      SELECT F.TM_KEY_DAY
+           ,F.NX_FLG
+           ,MA.ORGID_G AS AREA_CD
+           ,MA.TDS_GMD AS AREA_DESC
+           ,SUM(NETACT) NETACT
+           ,SUM(NETPREP) NETPREP
+      FROM ${DB_STAGE}.TMP_RV_PROD_PKI F
+      LEFT JOIN ${DB_STAGE}.TMP_DIM_PROD_KEY B
+        ON F.PROD_KEY = B.PROD_KEY
+      LEFT JOIN ${DB_STAGE}.TMP_DIM_MOOC_AREA MA
+        ON B.CCAATT_CD = MA.CCAATT
+      GROUP BY 1,2,3,4
+      ) X 
+GROUP BY 1,2,3,7,8 
+ORDER BY 1,2,3,7,8
+;
+
+
+---------------------------------
+-- BROADBAND REVENUE
+-- Level : P
+---------------------------------
+
+INSERT INTO ${DB_AGG}.FCT_PERF_DAILY_KPI
+(
+    TM_KEY_DAY,
+    METRIC_CD,
+    METRIC_NAME,
+    METRIC_VALUE,
+    COMP_CD,
+    VERSION,
+    AREA_CD,
+    AREA_DESC,
+    AREA_TYPE,
+    AREA_SORT_ORDER,
+    LOAD_DATE,
+    REMARK,
+    SRC_LOAD_DT_TM,
+    CUSTOMER_OWNER,
+    LOAD_DT_TM,
+    PROCESS_NAME,
+    VC_PAR_KEY
+)
+SELECT TM_KEY_DAY
+    ,'TB3R000100' AS METRIC_CD
+    ,'Broadband Revenue' AS METRIC_NAME
+    , CASE WHEN (SUM(NETPREP)/SUM(NETACT))-1 > 0.05 
+            THEN SUM(NETPREP) 
+            ELSE SUM(NETACT) END METRIC_VALUE
+ -- ,SUM(NETPREP) PREP, SUM(NETACT) ACT, SUM(NETPREP) / SUM(NETACT) 
+    ,'TRUE' AS COMP_CD
+    ,'A' AS VERSION
+    ,'P' AS AREA_CD
+    ,'Nationwide' AS AREA_DESC
+    ,'P' AS AREA_TYPE
+    ,6 AS AREA_SORT_ORDER
+    ,NOW() AS LOAD_DATE
+    ,'salisa' AS REMARK
+    ,CURRENT_TIMESTAMP(0)
+    ,'T'
+    ,CURRENT_TIMESTAMP(0)
+    ,'${PROCESS_NAME}' PROCESS_NAME
+    ,'${DATE_DATE}'::date
+FROM (
+    SELECT TM_KEY_DAY,
+        SUM(NETACT) NETACT,
+        SUM(NETPREP) NETPREP
+     FROM ${DB_STAGE}.TMP_RV_PROD_PKI
+     GROUP BY 1
+     ) X 
+GROUP BY 1,7,8
+ORDER BY 1,7,8
+;
+
+
+---------------------------------
+-- BROADBAND NEW/EXISTING ACTUAL REVENUE--
+-- Level : P
+---------------------------------
+INSERT INTO ${DB_AGG}.FCT_PERF_DAILY_KPI
+(
+    TM_KEY_DAY,
+    METRIC_CD,
+    METRIC_NAME,
+    METRIC_VALUE,
+    COMP_CD,
+    VERSION,
+    AREA_CD,
+    AREA_DESC,
+    AREA_TYPE,
+    AREA_SORT_ORDER,
+    LOAD_DATE,
+    REMARK,
+    SRC_LOAD_DT_TM,
+    CUSTOMER_OWNER,
+    LOAD_DT_TM,
+    PROCESS_NAME,
+    VC_PAR_KEY
+)
+SELECT TM_KEY_DAY
+    ,CASE WHEN NX_FLG = 'NEW' THEN 'TB3R000101' ELSE 'TB3R000102' END AS METRIC_CD
+    ,CASE WHEN NX_FLG = 'NEW' THEN 'Broadband New Revenue' ELSE 'Broadband Exisitng Revenue' END AS METRIC_NAME
+    , CASE WHEN (SUM(NETPREP)/SUM(NETACT))-1 > 0.05 
+            THEN SUM(NETPREP) 
+            ELSE SUM(NETACT) END METRIC_VALUE
+    ,'TRUE' AS COMP_CD
+    ,'A' AS VERSION
+    ,'P' AS AREA_CD
+    ,'Nationwide' AS AREA_DESC
+    ,'P' AS AREA_TYPE
+    ,6 AS AREA_SORT_ORDER
+    ,NOW() AS LOAD_DATE
+    ,'salisa' AS REMARK
+    ,CURRENT_TIMESTAMP(0)
+    ,'T'
+    ,CURRENT_TIMESTAMP(0)
+    ,'${PROCESS_NAME}' PROCESS_NAME
+    ,'${DATE_DATE}'::date
+ FROM (
+      SELECT F.TM_KEY_DAY
+           ,F.NX_FLG
+           ,SUM(NETACT) NETACT
+           ,SUM(NETPREP) NETPREP
+      FROM ${DB_STAGE}.TMP_RV_PROD_PKI F
+      GROUP BY 1,2
+      ) X 
+GROUP BY 1,2,3,7,8 
+ORDER BY 1,2,3,7,8
+;
