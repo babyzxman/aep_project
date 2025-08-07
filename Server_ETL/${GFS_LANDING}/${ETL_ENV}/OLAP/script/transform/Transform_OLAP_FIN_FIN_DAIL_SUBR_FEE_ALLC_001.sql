@@ -24,6 +24,7 @@
 #  ---------------------------------------------------------------------
 #  1.0       Kosin Y.         2021-10-08         Initial Version
 #  2.0       Watcharin Ko.    2022-07-07         Add Columns PKG_SNRO_ID
+#  3.0       Varaporn L.      2025-07-24         Phoenix Migration - Revise VALIDITY_DAY condition for Canape Case
 #  ---------------------------------------------------------------------
 ######################################################################## */ 
 
@@ -42,6 +43,7 @@ SELECT
     ,A.MSISDN
     ,A.OFFRNG_ID AS PKG_ID
     ,COALESCE(CAST(A.PKG_SNRO_ID AS INT),0) AS PKG_SNRO_ID
+    ,CASE WHEN A.USG_SRVC_TYPE_CD = '2001' AND A.CYCL_TYPE='2' THEN A.CYCL_LNGTH ELSE NULL END AS VALIDITY_DAY /* Phoenix : Support Canape*/
 --  ,B.BENEFIT_PRD_UNIT AS VALIDITY_UNT
 --  ,CASE WHEN UPPER(B.BENEFIT_PRD_UNIT) IN ('DAY', 'DAY(TIME TO TIME)' , 'MONTH' , 'WEEK' , 'YEAR' ) THEN CAST(B.BENEFIT_PRD_AMT_DAY AS INT)
 --        ELSE 1
@@ -68,6 +70,7 @@ SELECT
     ,A.MSISDN
     ,A.OFFRNG_ID AS PKG_ID
     ,0 AS PKG_SNRO_ID
+    ,NULL AS VALIDITY_DAY
 --  ,B.BENEFIT_PRD_UNIT AS VALIDITY_UNT
 --  ,CASE WHEN UPPER(B.BENEFIT_PRD_UNIT) IN ('DAY', 'DAY(TIME TO TIME)' , 'MONTH' , 'WEEK' , 'YEAR' ) THEN CAST(B.BENEFIT_PRD_AMT_DAY AS INT)
 --      ELSE 1
@@ -95,7 +98,8 @@ SELECT
     ,SFT.PKG_ID
     ,SFT.PKG_SNRO_ID
     ,DP.BENEFIT_PRD_UNIT AS VALIDITY_UNT
-    ,CASE WHEN UPPER(DP.BENEFIT_PRD_UNIT) IN ('DAY', 'DAY(TIME TO TIME)' , 'MONTH' , 'WEEK' , 'YEAR' ) THEN CAST(DP.BENEFIT_PRD_AMT_DAY AS INT)
+    ,CASE WHEN SFT.VALIDITY_DAY IS NOT NULL THEN SFT.VALIDITY_DAY
+     WHEN UPPER(DP.BENEFIT_PRD_UNIT) IN ('DAY', 'DAY(TIME TO TIME)' , 'MONTH' , 'WEEK' , 'YEAR' ) THEN CAST(DP.BENEFIT_PRD_AMT_DAY AS INT)
         ELSE 1
      END AS VALIDITY_DAY 
     ,SFT.REVN_AMNT

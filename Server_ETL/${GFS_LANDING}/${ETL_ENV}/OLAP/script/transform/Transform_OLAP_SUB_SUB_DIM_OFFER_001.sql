@@ -23,6 +23,7 @@
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
 #  1.0		Nattawut K.	           09-10-2020	   Initial Version
+#  1.1		Varaporn L.	           20-05-2025	   Revise data source due to PHX project
 #  ---------------------------------------------------------------------
 ########################################################################*/
 /* -------------------------------------------------------------
@@ -30,7 +31,23 @@
 ----------------------------------------------------------------*/
 CREATE LOCAL TEMPORARY TABLE  TEMP_TS_PRODUCTOFFER
 ON COMMIT PRESERVE ROWS AS 
-SELECT *
+SELECT OWNING_ENTITY_ID AS PRODUCTOFFERKEY
+,UPPER(CAST(TRIM(SPLIT_PART(REGEXP_REPLACE(default_value,'<attr-value><attr-simple-value>|</attr-simple-value></attr-value>','')::VARCHAR,'_',2)) AS VARCHAR(200))) AS MAX_SPEED_COL
+,UPPER(CAST(TRIM(SPLIT_PART(REGEXP_REPLACE(default_value,'<attr-value><attr-simple-value>|</attr-simple-value></attr-value>','')::VARCHAR,'_',3)) AS VARCHAR(200))) AS QUOTA_COL
+,UPPER(CAST(TRIM(SPLIT_PART(REGEXP_REPLACE(default_value,'<attr-value><attr-simple-value>|</attr-simple-value></attr-value>','')::VARCHAR,'_',4)) AS VARCHAR(200))) AS THROTTLE_SPEED_COL
+,CASE WHEN TRIM(SPLIT_PART(REGEXP_REPLACE(default_value,'<attr-value><attr-simple-value>|</attr-simple-value></attr-value>','')::VARCHAR,'_',7)) IN ('B','U','UR','b','u','ur') THEN 'FUP Speed'
+      WHEN TRIM(SPLIT_PART(REGEXP_REPLACE(default_value,'<attr-value><attr-simple-value>|</attr-simple-value></attr-value>','')::VARCHAR,'_',7))  IN ('S','s')   THEN 'Flat Speed'
+      WHEN TRIM(SPLIT_PART(REGEXP_REPLACE(default_value,'<attr-value><attr-simple-value>|</attr-simple-value></attr-value>','')::VARCHAR,'_',7))  IN ('F','O','FR','P','f','o','fr','p') THEN 'Main Speed'
+      ELSE 'No Information'
+ END AS PKG_FUP_TYPE  
+FROM ${DB_ODS}.DIM_PHX_CBS_PM_PROP_DEF 
+WHERE FILE_DATE = '${DATE_DATE}'::DATE
+AND ATTRIBUTE_ENCODING = 'C_PCRF_INFO'
+AND ENTITY_TYPE = 'O'
+
+UNION ALL
+
+SELECT PRODUCTOFFERKEY
 ,TRIM(SPLIT_PART(PCRFINFO,'_',2)) AS MAX_SPEED_COL
 ,TRIM(SPLIT_PART(PCRFINFO,'_',3)) AS QUOTA_COL
 ,TRIM(SPLIT_PART(PCRFINFO,'_',4)) AS THROTTLE_SPEED_COL
@@ -41,7 +58,13 @@ SELECT *
  END AS PKG_FUP_TYPE  
  
 FROM ${DB_ODS}.DIM_CBS_TS_PRODUCTOFFER 
-WHERE FILE_DATE = '${DATE_DATE}'::DATE ;
+WHERE FILE_DATE = '${DATE_DATE}'::DATE 
+AND PRODUCTOFFERKEY NOT IN (SELECT DISTINCT OWNING_ENTITY_ID 
+							FROM ${DB_ODS}.DIM_PHX_CBS_PM_PROP_DEF 
+							WHERE FILE_DATE = '${DATE_DATE}'::DATE
+							AND ATTRIBUTE_ENCODING = 'C_PCRF_INFO'
+							AND ENTITY_TYPE = 'O')
+;
 
 CREATE LOCAL TEMPORARY TABLE  TEMP_TS_PRODUCTOFFER_T1
 ON COMMIT PRESERVE ROWS AS 

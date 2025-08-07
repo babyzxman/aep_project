@@ -23,7 +23,7 @@
 #  Version   Changed By       Date               Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Kosin Y.         2020-09-10         Initial Version
-#  2.0       Rujipas P.       2025-03-07.        Phoenix Project: Change source table to be DWO_PHX_RABS_AR_CUST_EXT_PRINT_SRC, DWR_PHX_AR_CUST_ABB2COMP, DWR_PHX_CBS_BC_ACCT
+#  2.0       Rujipas P.       2025-07-25         R24 Project: Change source table to be DWO_PHX_RABS_AR_CUST_EXT_PRINT_SRC, DWR_PHX_AR_CUST_ABB2COMP, DWR_PHX_CBS_BC_ACCT
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
@@ -182,7 +182,7 @@ INSERT INTO ${DB_STAGE}.T_PMT_PRP_EXT_PAYER_ACCT_PMT_EXTPRD
 	INNER JOIN ${DB_BASE}.DWR_PHX_CBS_BC_ACCT AS ACCT
 	  	ON  PMT.ACCT_ID = ACCT.THIRD_PARTY_ACCOUNT_ID --ACCOUNT_ID
 	  	AND PMT.COMP_CD = '20'
-	  	AND PMT.SRC_TRANS_DATE BETWEEN ACCT.EFFECTIVE_TIME AND ACCT.EXPIRATION_TIME
+	  	AND PMT.SRC_TRANS_DATE BETWEEN (ACCT.EFFECTIVE_TIME + INTERVAL '7' HOUR) AND (ACCT.EXPIRATION_TIME + INTERVAL '7' HOUR)
 	LEFT JOIN ${DB_BASE}.DWR_CCB_CS_DUAL_MAST AS DLMT
 		ON ACCT.THIRD_PARTY_ACCOUNT_ID = CAST(DLMT.SCND_CUST_NUMB AS VARCHAR);
 

@@ -24,6 +24,7 @@
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Apicharn.L            2020-10-05      Initial Version
+#  2.0		 Phonphailin N. 	   2025-07-30      Phoenix Migration - Add condition not(bankchannelcode = '301' and tradetype = '3007' and usageservicetype = 1799) for CDR_VOU
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
@@ -411,19 +412,19 @@ STORED AS PARQUET;
 REFRESH ${DB_STAGE}.DIM_CBS_TS_PRODUCTOFFER_TMP2;
 
 --Step 3 : Insert Data To Temp Table--
-INSERT INTO ${DB_STAGE}.DWO_CBS_CDR_VOU_TMP2 SELECT * FROM ${DB_ODS}.DWO_CBS_CDR_VOU WHERE FILE_DATE_P = '${DATE_DATE}';
+INSERT INTO ${DB_STAGE}.DWO_CBS_CDR_VOU_TMP2 SELECT * FROM ${DB_ODS}.DWO_CBS_CDR_VOU WHERE FILE_DATE_P = '${DATE_DATE}' AND not(bankchannelcode = '301' and tradetype = '3007' and usageservicetype = 1799);
 REFRESH ${DB_STAGE}.DWO_CBS_CDR_VOU_TMP2;
 
-INSERT INTO ${DB_STAGE}.DIM_CBS_ACCOUNT_TYPE_TMP2 SELECT * FROM ${DB_BASE}.DIM_CBS_ACCOUNT_TYPE WHERE  FILE_DATE = FROM_TIMESTAMP(to_timestamp('${DATE_DATE}', 'yyyy-MM-dd') - interval 1 day, 'yyyy-MM-dd');
+INSERT INTO ${DB_STAGE}.DIM_CBS_ACCOUNT_TYPE_TMP2 SELECT * FROM ${DB_BASE}.DIM_CBS_ACCOUNT_TYPE WHERE  FILE_DATE = FROM_TIMESTAMP(now() - interval 1 day, 'yyyy-MM-dd');
 REFRESH ${DB_STAGE}.DIM_CBS_ACCOUNT_TYPE_TMP2;
 
-INSERT INTO ${DB_STAGE}.DIM_CBS_FEEID_TMP2 SELECT * FROM ${DB_BASE}.DIM_CBS_FEEID WHERE FILE_DATE =  FROM_TIMESTAMP(to_timestamp('${DATE_DATE}', 'yyyy-MM-dd') - interval 1 day, 'yyyy-MM-dd');
+INSERT INTO ${DB_STAGE}.DIM_CBS_FEEID_TMP2 SELECT * FROM ${DB_BASE}.DIM_CBS_FEEID WHERE FILE_DATE =  FROM_TIMESTAMP(now() - interval 1 day, 'yyyy-MM-dd');
 REFRESH ${DB_STAGE}.DIM_CBS_FEEID_TMP2;
 
 INSERT INTO ${DB_STAGE}.DWO_CBS_CDR_GFT_TMP2 SELECT * FROM ${DB_ODS}.DWO_CBS_CDR_GFT WHERE FILE_DATE_P = '${DATE_DATE}';
 REFRESH ${DB_STAGE}.DWO_CBS_CDR_GFT_TMP2;
 
-INSERT INTO ${DB_STAGE}.DIM_CBS_TS_PRODUCTOFFER_TMP2 SELECT * FROM ${DB_BASE}.DIM_CBS_TS_PRODUCTOFFER WHERE FILE_DATE = FROM_TIMESTAMP(to_timestamp('${DATE_DATE}', 'yyyy-MM-dd') - interval 1 day, 'yyyy-MM-dd');
+INSERT INTO ${DB_STAGE}.DIM_CBS_TS_PRODUCTOFFER_TMP2 SELECT * FROM ${DB_BASE}.DIM_CBS_TS_PRODUCTOFFER WHERE FILE_DATE = FROM_TIMESTAMP(now() - interval 1 day, 'yyyy-MM-dd');
 REFRESH ${DB_STAGE}.DIM_CBS_TS_PRODUCTOFFER_TMP2;
 
 

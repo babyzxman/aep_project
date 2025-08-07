@@ -8,7 +8,7 @@
 #  Description     :  Contain all the refill bonus information that DTAC gave free resource as bonus to subscribers.
 #  --------------------------------------------------------------------
 #  Purpose         :  SQL Script to load T3
-#  Target Table    :  DTPHTT.DWT_MGR_TMP22
+#  Target Table    :  DTPHTT.DWT_MGR_TMP2
 #  ---------------------------------------------------------------------
 #  DATABASE VARIABLES AND SUBSTITUTE VALUES
 #      ${DB_RUNNING}  =  IMPALA
@@ -25,6 +25,7 @@
 #  ---------------------------------------------------------------------
 #  1.0       Apicharn.L            2020-09-28      Initial Version
 #  2.0       Naruebej H.           2022-12-27      Change Execution_ID variable to Process_Name variable
+#  2.1       Varaporn L.           2025-07-31      Phoenix Migration - BILL_ACCT_ID as BIGINT
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
@@ -49,7 +50,7 @@ DAY_ID STRING,
 BONUS_DTTM VARCHAR(56),
 BONUS_ID VARCHAR(100),
 BILL_CYCL_ID VARCHAR(8),
-BILL_ACCT_ID INT,
+BILL_ACCT_ID BIGINT,
 ACCT_ID VARCHAR(20),
 MSISDN VARCHAR(66),
 ACCT_TYPE VARCHAR(4),

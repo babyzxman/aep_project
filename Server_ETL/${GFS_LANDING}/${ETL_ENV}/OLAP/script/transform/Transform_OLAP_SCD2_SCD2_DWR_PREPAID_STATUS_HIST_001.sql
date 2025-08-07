@@ -1,9 +1,9 @@
 /***********************************************************************
 #######################################################################
 #
-#  Project         :  DTAC - AEP
+#  Project         :  True-Phoenix
 #  Process name    :  Transform_OLAP_SCD2_SCD2_DWR_PREPAID_STATUS_HIST_001.sql
-#  Team            :  BI
+#  Team            :  Inteltion
 #  
 #  --------------------------------------------------------------------
 #  Purpose         :  SQL Script to load T3 To maintain transaction partner product detail.
@@ -21,8 +21,9 @@
 #  Change History:
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
-#  1.0  	 Krailas s.            28-08-2020    Initial Version
-
+#  1.0  	 Krailas s.            28-08-2020      Initial Version
+#  1.1  	 Rujipas P.            30-07-2025      Phoenix Migration 
+#  ---------------------------------------------------------------------
 ########################################################################
 ***********************************************************************/
 truncate table  ${DB_STAGE}.${RTG_TABLE_NAME};
@@ -43,9 +44,16 @@ INNER JOIN ${DB_ODS}.DWO_CBS_ACCOUNT ACC
         ON ACC_DYN.ACCOUNTKEY = ACC.ACCOUNTKEY
         AND ('${DATE_DATE}||23:59:59' BETWEEN ACC.APPLYTIME AND ACC.EXPIRETIME)
         AND ACC.expiretime = '2037-01-01||00:00:00'
-        AND ACC.FILE_DATE  = '${NEXT_DATE_DATE}'::DATE
+        AND ACC.FILE_DATE  = '${NEXT_DATE_DATE}'::DATE -- changed
 WHERE  '${DATE_DATE}||23:59:59' BETWEEN ACC_DYN.APPLYTIME AND ACC_DYN.EXPIRETIME
-AND    ACC_DYN.FILE_DATE = '${NEXT_DATE_DATE}'::DATE ;
+AND    ACC_DYN.FILE_DATE = '${NEXT_DATE_DATE}'::DATE -- changed 
+AND NOT EXISTS(
+	SELECT 
+	1 
+	FROM ${DB_ODS}.DWO_PHX_CBS_BC_ACCT ACT
+	WHERE ACC.ACCOUNTCODE = ACT.THIRD_PARTY_ACCOUNT_ID -- EXCLUDE MIGRATED PREPAID -- CHANGED 'ON' TO 'WHERE'
+	AND ACT.FILE_DATE = '${NEXT_DATE_DATE}'::DATE
+);
 
 /* -------------------------------------------------------------
  --CREATE TABLE TEMP > ACCOUNT_DYN_2
@@ -65,17 +73,17 @@ INNER JOIN ${DB_ODS}.DWO_CBS_BMP_CBE_SUBSCR SUB
         ON ACCOUNT_DYN_1.ACCOUNTKEY = SUB.USERMAINACCT
         AND ('${DATE_DATE}||23:59:59' BETWEEN SUB.APPLYTIME AND SUB.EXPIRETIME)
         AND SUB.USERTYPE = 0
-        AND SUB.FILE_DATE = '${NEXT_DATE_DATE}'::DATE
+        AND SUB.FILE_DATE = '${NEXT_DATE_DATE}'::DATE -- changed
 
 INNER JOIN ${DB_ODS}.DWO_CBS_SUBSCRIBER_DYN SUB_DYN
         ON SUB.SUBSCRIBERKEY  = SUB_DYN.SUBSCRIBERKEY
         AND ('${DATE_DATE}||23:59:59' BETWEEN  SUB_DYN.APPLYTIME AND SUB_DYN.EXPIRETIME )
-        AND SUB_DYN.FILE_DATE = '${NEXT_DATE_DATE}'::DATE
+        AND SUB_DYN.FILE_DATE = '${NEXT_DATE_DATE}'::DATE -- changed
 
 INNER JOIN ${DB_ODS}.DIM_CBS_NUMSERVICE NUMS
         ON SUB.SUBSCRIBERKEY = NUMS.SUBSCRIBERKEY
         AND ('${DATE_DATE}||23:59:59' BETWEEN  NUMS.APPLYTIME AND NUMS.EXPIRETIME )
-        AND NUMS.FILE_DATE = '${NEXT_DATE_DATE}'::DATE;
+        AND NUMS.FILE_DATE = '${NEXT_DATE_DATE}'::DATE; -- changed;
 
 /* -------------------------------------------------------------
  --CREATE TABLE TEMP > ACCOUNT_DYN_3
@@ -91,8 +99,8 @@ SELECT ACCOUNT_DYN_2.SUBR_NUMB
                 END AS SBSCRPN_IN_STAT_CD
         ,ACCOUNT_DYN_2.SBSCRPN_IN_STAT_DT
         ,ACCOUNT_DYN_2.file_name AS file_name
-        ,'${NEXT_DATE_DATE}'::DATE          AS file_date
-        ,'${DATE_DATE}'::DATE               AS rcrd_strt_dt
+        ,'${NEXT_DATE_DATE}'::DATE          AS file_date 
+        ,'${DATE_DATE}'::DATE          AS rcrd_strt_dt
     ,ROW_NUMBER () OVER(PARTITION BY ACCOUNT_DYN_2.SUBR_NUMB ORDER BY ACCOUNT_DYN_2.NUMS_EXPIRE_TIME DESC,ACCOUNT_DYN_2.NUMS_APPLY_TIME DESC,ACCOUNT_DYN_2.LASTUPDDATE DESC) AS R_NUM
 FROM   ACCOUNT_DYN_2 ;
 
@@ -118,6 +126,79 @@ SELECT SUBR_NUMB AS SUBR_NUMB
 FROM ACCOUNT_DYN_3
 WHERE R_NUM = 1;
 
+
+/* -------------------------------------------------------------
+ --CREATE TABLE TEMP > ACCOUNT_PHX_1
+----------------------------------------------------------------*/
+
+CREATE LOCAL TEMPORARY TABLE ACCOUNT_PHX_1 ON COMMIT PRESERVE ROWS AS
+SELECT  CASE WHEN SUB.SUBSCRIBER_STATUS = '3' THEN '4' -- Suspend
+			 WHEN SUB.SUBSCRIBER_STATUS = '4' THEN '5' -- Disable
+			 WHEN SUB.SUBSCRIBER_STATUS = '8' THEN '6' -- Pool
+			 WHEN SUB.SUBSCRIBER_STATUS = '9' THEN '11' -- Closed
+			 ELSE SUB.SUBSCRIBER_STATUS END AS SBSCRPN_IN_STAT_CD
+        ,SUB.STATUS_CHANGE_TIME  AS SBSCRPN_IN_STAT_DT
+        ,NUMS.IDENTITY_NUMBER AS SUBR_NUMB
+        ,NUMS.EFFECTIVE_DATE + INTERVAL '7 hours' AS NUMS_APPLY_TIME
+        ,NUMS.EXPIRATION_DATE + INTERVAL '7 hours' AS NUMS_EXPIRE_TIME
+        ,SUB.LAST_MODIFICATION_TIME AS LASTUPDDATE
+		,SUB.FILE_NAME AS FILE_NAME
+   
+FROM ${DB_ODS}.DWO_PHX_CBS_BC_SUBSCRIBER SUB
+		
+INNER JOIN ${DB_ODS}.DIM_PHX_CBS_BC_SUB_DFT_ACCT DFT
+		ON SUB.SUBSCRIBER_ID = DFT.SUBSCRIBER_ID
+        AND ('${DATE_DATE}||23:59:59' BETWEEN DFT.EFFECTIVE_DATE + INTERVAL '7 hours' AND DFT.EXPIRATION_DATE + INTERVAL '7 hours')
+		AND DFT.EXPIRATION_DATE = '2037-01-01||00:00:00'
+        AND DFT.PAYMENT_MODE = '0'
+        AND DFT.FILE_DATE = '${NEXT_DATE_DATE}'::DATE
+
+INNER JOIN ${DB_ODS}.DIM_PHX_CBS_BC_SUB_IDEN NUMS
+        ON SUB.SUBSCRIBER_ID = NUMS.SUBSCRIBER_ID
+        AND ('${DATE_DATE}||23:59:59' BETWEEN  NUMS.EFFECTIVE_DATE + INTERVAL '7 hours' AND NUMS.EXPIRATION_DATE + INTERVAL '7 hours')
+		AND NUMS.IDENTITY_TYPE = '1'
+        AND NUMS.FILE_DATE = '${NEXT_DATE_DATE}'::DATE
+
+WHERE  '${DATE_DATE}||23:59:59' BETWEEN SUB.EFFECTIVE_DATE + INTERVAL '7 hours' AND SUB.EXPIRATION_DATE + INTERVAL '7 hours'
+AND    SUB.FILE_DATE = '${NEXT_DATE_DATE}'::DATE;
+
+/* -------------------------------------------------------------
+ --CREATE TABLE TEMP > ACCOUNT_PHX_2
+----------------------------------------------------------------*/
+
+CREATE LOCAL TEMPORARY TABLE ACCOUNT_PHX_2 ON COMMIT PRESERVE ROWS AS
+SELECT  ACCOUNT_PHX_1.SUBR_NUMB
+		,ACCOUNT_PHX_1.SBSCRPN_IN_STAT_CD
+        ,ACCOUNT_PHX_1.SBSCRPN_IN_STAT_DT
+        ,ACCOUNT_PHX_1.FILE_NAME AS FILE_NAME
+        ,'${NEXT_DATE_DATE}'::DATE  AS FILE_DATE
+        ,'${DATE_DATE}'::DATE  AS RCRD_STRT_DT
+    ,ROW_NUMBER () OVER(PARTITION BY ACCOUNT_PHX_1.SUBR_NUMB ORDER BY ACCOUNT_PHX_1.NUMS_EXPIRE_TIME DESC,ACCOUNT_PHX_1.NUMS_APPLY_TIME DESC,ACCOUNT_PHX_1.LASTUPDDATE DESC) AS R_NUM
+FROM   ACCOUNT_PHX_1 ;
+
+/* -------------------------------------------------------------
+ --CREATE TABLE TEMP > ACCOUNT_PHX_3
+----------------------------------------------------------------*/
+
+CREATE LOCAL TEMPORARY TABLE ACCOUNT_PHX_3  ON COMMIT PRESERVE ROWS AS
+SELECT SUBR_NUMB AS SUBR_NUMB
+        ,SBSCRPN_IN_STAT_CD AS SBSCRPN_IN_STAT_CD
+        ,CASE WHEN SBSCRPN_IN_STAT_CD  = '1'  THEN  'Idle'
+              WHEN SBSCRPN_IN_STAT_CD  = '2'  THEN  'Active'
+              WHEN SBSCRPN_IN_STAT_CD  = '3'  THEN  'Active (NCE)'
+              WHEN SBSCRPN_IN_STAT_CD  = '4'  THEN  'Suspend'
+              WHEN SBSCRPN_IN_STAT_CD  = '5'  THEN  'Disable'
+              WHEN SBSCRPN_IN_STAT_CD  = '6'  THEN  'Pool'
+			  WHEN SBSCRPN_IN_STAT_CD  = '11' THEN  'Close'
+              END AS SBSCRPN_IN_STAT_NM
+        ,SBSCRPN_IN_STAT_DT AS SBSCRPN_IN_STAT_DT
+        ,FILE_NAME AS FILE_NAME
+        ,FILE_DATE AS FILE_DATE
+        ,RCRD_STRT_DT AS RCRD_STRT_DT
+
+FROM ACCOUNT_PHX_2
+WHERE R_NUM = 1;
+
 /*---------------------------------------------------------*/
 /*---------------SUBSCRIBER_EXT_TEMP_1---------------------*/
 /*---------------------------------------------------------*/
@@ -135,13 +216,13 @@ SELECT
         ,EXT.FILE_NAME
         ,EXT.APPLYTIME
         ,EXT.EXPIRETIME
-FROM ${DB_BASE}.dwr_cbs_bll_ocs_subscriber_ext AS EXT
+FROM ${DB_BASE}.DWR_CBS_BLL_OCS_SUBSCRIBER_EXT AS EXT
 INNER JOIN ${DB_ODS}.DWO_CBS_BMP_CBE_SUBSCR   AS SUBSCR
         ON EXT.SUBSCRIBERKEY = SUBSCR.SUBSCRIBERKEY
         AND SUBSCR.USERTYPE = 1
         AND CAST(('${DATE_DATE}||23:59:59') AS TIMESTAMP(6)) BETWEEN SUBSCR.APPLYTIME AND SUBSCR.EXPIRETIME
         AND EXT.COMP_CD = SUBSCR.COMP_CD
-        AND SUBSCR.FILE_DATE = '${NEXT_DATE_DATE}'::DATE
+        AND SUBSCR.FILE_DATE = '${NEXT_DATE_DATE}'::DATE -- changed
 WHERE (1=1)
 AND EXT.APPLYTIME  <= CAST(('${DATE_DATE}||23:59:59') AS TIMESTAMP(6))
 AND EXT.EXPIRETIME  > CAST(('${DATE_DATE}||23:59:59') AS TIMESTAMP(6))
@@ -156,7 +237,7 @@ CREATE LOCAL TEMPORARY TABLE SUBSCRIBER_EXT_TEMP_2 ON COMMIT PRESERVE ROWS AS
 SELECT
         TRIM(NUMSERVICE.SERVICENUMBER) AS SUBR_NUMB
         ,cast(SUBSCRIBER_EXT_TEMP_1.SBSCRPN_IN_STAT_CD as varchar) as SBSCRPN_IN_STAT_CD
-        ,CASE WHEN SUBSCRIBER_EXT_TEMP_1.SBSCRPN_IN_STAT_CD = '1' THEN 'Idel'
+        ,CASE WHEN SUBSCRIBER_EXT_TEMP_1.SBSCRPN_IN_STAT_CD = '1' THEN 'Idle'
                         WHEN SUBSCRIBER_EXT_TEMP_1.SBSCRPN_IN_STAT_CD = '2' THEN 'Active'
                         WHEN SUBSCRIBER_EXT_TEMP_1.SBSCRPN_IN_STAT_CD = '4' THEN 'Suspend'
                         WHEN SUBSCRIBER_EXT_TEMP_1.SBSCRPN_IN_STAT_CD = '7' THEN 'Disable'
@@ -165,15 +246,15 @@ SELECT
         ,TO_DATE('10000101000000','YYYYMMDDhhmiss') AS SBSCRPN_IN_STAT_DT
         ------,TO_DATE('99991231235959','YYYYMMDDhhmiss') AS ACCS_METH_STAT_END_DT
         ,SUBSCRIBER_EXT_TEMP_1.FILE_NAME
-        ,'${NEXT_DATE_DATE}'::DATE          AS FILE_DATE
-        ,'${DATE_DATE}'::DATE               AS rcrd_strt_dt
+        ,'${NEXT_DATE_DATE}'::DATE         AS FILE_DATE -- changed
+        ,'${DATE_DATE}'::DATE         AS rcrd_strt_dt
         ,ROW_NUMBER () OVER(PARTITION BY NUMSERVICE.SERVICENUMBER ORDER BY SUBSCRIBER_EXT_TEMP_1.FILE_NAME,SUBSCRIBER_EXT_TEMP_1.EXPIRETIME DESC,SUBSCRIBER_EXT_TEMP_1.APPLYTIME DESC) AS R_NUM
 FROM SUBSCRIBER_EXT_TEMP_1
 JOIN ${DB_ODS}.DIM_CBS_NUMSERVICE AS NUMSERVICE
         ON SUBSCRIBER_EXT_TEMP_1.SUBSCRIBERKEY =  NUMSERVICE.SUBSCRIBERKEY
         AND CAST(('${DATE_DATE}||23:59:59') AS TIMESTAMP(6)) BETWEEN NUMSERVICE.APPLYTIME AND NUMSERVICE.EXPIRETIME
         AND SUBSCRIBER_EXT_TEMP_1.COMP_CD = NUMSERVICE.COMP_CD
-        AND NUMSERVICE.file_date = '${NEXT_DATE_DATE}'::DATE;
+        AND NUMSERVICE.file_date = '${NEXT_DATE_DATE}'::DATE; -- changed;
        
 /*---------------------------------------------------------*/
 /*---------------SUBSCRIBER_EXT_TEMP_3---------------------*/
@@ -205,7 +286,9 @@ INSERT INTO  ${DB_STAGE}.${RTG_TABLE_NAME}
 	FILE_DATE,
 	RCRD_STRT_DT
 )
-SELECT * FROM ACCOUNT_DYN_4; 
+SELECT * FROM ACCOUNT_DYN_4 -- NON-MIGRATED PREPAID
+UNION
+SELECT * FROM ACCOUNT_PHX_3; -- MIGRATED PREPAID
 
 
 UPDATE ${DB_STAGE}.${RTG_TABLE_NAME}
@@ -241,7 +324,6 @@ SELECT TMP3.SUBR_NUMB
 FROM SUBSCRIBER_EXT_TEMP_3 TMP3
 LEFT JOIN ACCOUNT_DYN_4 TMP4
 ON  TMP3.SUBR_NUMB = TMP4.SUBR_NUMB
-WHERE TMP4.SUBR_NUMB IS NULL;
-
-
-
+LEFT JOIN ACCOUNT_PHX_3 TMP5
+ON  TMP3.SUBR_NUMB = TMP5.SUBR_NUMB
+WHERE TMP4.SUBR_NUMB IS NULL AND TMP5.SUBR_NUMB IS NULL;

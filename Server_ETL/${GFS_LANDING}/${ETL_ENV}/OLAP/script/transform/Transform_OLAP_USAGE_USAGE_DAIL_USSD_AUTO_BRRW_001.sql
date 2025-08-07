@@ -23,6 +23,7 @@
 #  Version   Changed By              Date                    Descriptions
 #  ---------------------------------------------------------------------
 #  1.0     Chutima K.            2021-02-08         Initial Version
+#  2.0     Nantana S.            2025-08-02         Phoenix : Exclude migrated prepaid R24
 #  ---------------------------------------------------------------------
 ########################################################################*/
 ----------------------------------------------------
@@ -39,10 +40,15 @@ SELECT
         ,OTHER
         ,OTHER2
         ,SYS_NM
- FROM  DTPVTO.DWO_USSD_ALL_TRANS  AS A
+ FROM  ${DB_ODS}.DWO_USSD_ALL_TRANS  AS A
+ LEFT JOIN ${DB_BASE}.DWR_PHX_CBS_BC_SUB_IDEN AS SUB_IDEN ON A.SUBRNUMB=SUB_IDEN.IDENTITY_NUMBER 
+ 	AND SUB_IDEN.IDENTITY_TYPE ='1'
+ 	AND A.TIME_STAMP >= (SUB_IDEN.EFFECTIVE_DATE + INTERVAL '7' HOUR)
+	AND A.TIME_STAMP <= (SUB_IDEN.EXPIRATION_DATE + INTERVAL '7' HOUR)
  WHERE A.FUNTION = '31'   -- UDDS Auto Borrow
   AND NOT (COALESCE(A.ERRMSG,'') LIKE '%22104%')
   AND A.FILE_DATE = '${DATE_DATE}'::DATE
+  AND SUB_IDEN.SUBSCRIBER_ID  IS NULL -- Phoenix : exclude Migrated prepaid R24
 ) SEGMENTED BY HASH(OTHER2) ALL NODES KSAFE 1;
 
 ---------------------------------------------------
@@ -57,13 +63,18 @@ SELECT
       ,A.OTHER
       ,A.OTHER2
       ,COALESCE(B.SYS_NM, A.SYS_NM) AS SYS_NM
-FROM DTPVTO.DWO_USSD_ALL_TRANS      AS A
-LEFT JOIN DTPVTO.DWO_USSD_ALL_TRANS AS B
+FROM ${DB_ODS}.DWO_USSD_ALL_TRANS      AS A
+LEFT JOIN ${DB_ODS}.DWO_USSD_ALL_TRANS AS B
    ON A.OTHER2 = B.OTHER2
   AND B.FUNTION = '32'   -- Service Auto borrow in case user not OP-IN
+LEFT JOIN ${DB_BASE}.DWR_PHX_CBS_BC_SUB_IDEN AS SUB_IDEN ON A.SUBRNUMB=SUB_IDEN.IDENTITY_NUMBER 
+ 	AND SUB_IDEN.IDENTITY_TYPE ='1'
+ 	AND A.TIME_STAMP >= (SUB_IDEN.EFFECTIVE_DATE + INTERVAL '7' HOUR)
+	AND A.TIME_STAMP <= (SUB_IDEN.EXPIRATION_DATE + INTERVAL '7' HOUR)
 WHERE A.FUNTION = '31'   -- UDDS Auto Borrow
  AND COALESCE(A.ERRMSG,'') LIKE '%22104%'
- AND A.FILE_DATE = '${DATE_DATE}'::DATE;
+ AND A.FILE_DATE = '${DATE_DATE}'::DATE
+ AND SUB_IDEN.SUBSCRIBER_ID  IS NULL; -- Phoenix : exclude Migrated prepaid R24
 
 ---------------------------------------------------
 --LBCS Auto Borrow Recurring Package
@@ -78,7 +89,7 @@ SELECT
       ,'-' AS OTHER
       ,NULL AS OTHER2
       ,A.BRRW_AMT AS SYS_NM
-FROM DTPVTO.DWO_MD_LCBS_AUTOBORROW  AS A
+FROM ${DB_ODS}.DWO_MD_LCBS_AUTOBORROW  AS A
 WHERE A.FILE_DATE = '${DATE_DATE}'::DATE;
 
 -- Fail
@@ -91,7 +102,7 @@ SELECT
       ,'-' AS OTHER
       ,NULL AS OTHER2
       ,A.BRRW_AMT AS SYS_NM
-FROM DTPVTO.DWO_MD_LCBS_AUTOBORROW_ERROR  AS A
+FROM ${DB_ODS}.DWO_MD_LCBS_AUTOBORROW_ERROR  AS A
 WHERE A.FILE_DATE = '${DATE_DATE}'::DATE;
 
 ---------------------------------------------------
@@ -110,7 +121,7 @@ SELECT
       ,CASE WHEN A.STATUS = '0' THEN 1 ELSE 0 END AS PKG_FEE_SCCS_FLAG
       ,COUNT(*) AS NTRNS
 FROM ${DB_STAGE}.USAGE_TRNS_USSD_AUTO_BRRW_T01 AS A
-LEFT JOIN DTPVTO.DWL_PRIMARY_MSISDN_LKP        AS MSISDN
+LEFT JOIN ${DB_ODS}.DWL_PRIMARY_MSISDN_LKP        AS MSISDN
    ON MSISDN.MSISDN_ENCR = A.SUBRNUMB
   AND A.TIME_STAMP BETWEEN MSISDN.START_DATE AND MSISDN.END_DATE
 GROUP BY 1,2,3,4,5,6,7

@@ -25,6 +25,7 @@
 #  ---------------------------------------------------------------------
 #  1.0       Apicharn.L            2020-10-12      Initial Version
 #  2.0       Naruebej H.           2022-12-27      Change Execution_ID variable to Process_Name variable
+#  2.1       Varaporn L.           2025-07-31      Phoenix Migration - BILL_ACCT_ID as BIGINT
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
@@ -38,7 +39,7 @@ CREATE TABLE IF NOT EXISTS ${DB_STAGE}.DWT_GFT_RECUR_TMP1  (
 DAY_ID STRING,
 BONUS_DT VARCHAR(56),
 BILL_CYCL_ID VARCHAR(8),
-BILL_ACCT_ID INT,
+BILL_ACCT_ID BIGINT,
 ACCT_ID VARCHAR(20),
 MSISDN VARCHAR(66),
 ACCT_TYPE VARCHAR(4),
@@ -443,7 +444,7 @@ SELECT
 FROM 
 (SELECT GFT.*, OFFRNG.offer_rgn_des 
 FROM ${DB_STAGE}.DWO_CBS_CDR_GFT_TMP_${PROCESS_NAME} AS  GFT
-    INNER JOIN  dtpv2htb.dim_def_cbs_offer_range   OFFRNG 
+    INNER JOIN  DTPV2HTB.dim_def_cbs_offer_range   OFFRNG 
 		ON	((CAST(GFT.OFFERID AS INTEGER) BETWEEN OFFRNG.OFFER_ID_RNG_STRT AND OFFRNG.OFFER_ID_RNG_END 
 	AND	OFFRNG.OFFER_RGN_DES LIKE '%Recurring Bonus%') 
 	OR	( (CAST(GFT.GIFTOFFERID1 AS INTEGER) BETWEEN OFFRNG.OFFER_ID_RNG_STRT AND OFFRNG.OFFER_ID_RNG_END 

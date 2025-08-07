@@ -23,7 +23,8 @@
 #  Change History:
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
-#  1.0       Apicharn.L            2020-11-25      Initial Version
+#  1.0       Apicharn L.           2020-11-25      Initial Version
+#  1.1       Varaporn L.           2025-08-05      Phoenix Migration - Exclude Balance Transfer Cross-platform
 #  ---------------------------------------------------------------------
 ########################################################################*/
 --Step 1 : Set Memory and Drop Temp Table--
@@ -60,13 +61,15 @@ REFRESH ${DB_STAGE}.${RTG_TABLE_NAME};
 INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
 SELECT VOU.FILE_DATE AS DAY_ID,VOU.USAGESERVICETYPE AS USG_SRVC_TYPE, CAST(VOU.CHARGINGPARTYNUMBER AS VARCHAR(66)) AS MSISDN, CAST(VOU.ACCOUNTID AS VARCHAR(20)) AS ACCT_ID ,'${DATE_DATE}' AS DATE_ID
 FROM  ${DB_ODS}.DWO_CBS_CDR_VOU VOU
-WHERE VOU.FILE_DATE = FROM_TIMESTAMP(to_timestamp('${DATE_DATE}', 'yyyy-MM-dd'), 'yyyy-MM-dd');
+WHERE VOU.FILE_DATE = FROM_TIMESTAMP(to_timestamp('${DATE_DATE}', 'yyyy-MM-dd'), 'yyyy-MM-dd')
+AND NOT(BANKCHANNELCODE = '301' and TRADETYPE = '3007' and USAGESERVICETYPE = 1799);
 
 --UNION ALL
 INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
 SELECT MGR.FILE_DATE AS DAY_ID,MGR.USAGESERVICETYPE AS USG_SRVC_TYPE, CAST(MGR.CHARGINGPARTYNUMBER AS VARCHAR(66)) AS MSISDN, CAST(MGR.ACCOUNTID AS VARCHAR(20)) AS ACCT_ID,'${DATE_DATE}' AS DATE_ID
 FROM  ${DB_ODS}.DWO_CBS_CDR_MGR MGR
-WHERE MGR.FILE_DATE = FROM_TIMESTAMP(to_timestamp('${DATE_DATE}', 'yyyy-MM-dd'), 'yyyy-MM-dd');
+WHERE MGR.FILE_DATE = FROM_TIMESTAMP(to_timestamp('${DATE_DATE}', 'yyyy-MM-dd'), 'yyyy-MM-dd')
+AND NOT(USAGESERVICETYPE = 3906 AND REASONCODE = 4401);
 
 --UNION ALL
 INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}

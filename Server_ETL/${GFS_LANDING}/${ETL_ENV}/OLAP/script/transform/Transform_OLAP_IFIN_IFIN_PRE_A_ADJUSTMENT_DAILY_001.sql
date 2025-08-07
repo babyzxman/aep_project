@@ -23,14 +23,11 @@
 #  Version   Changed By       Date               Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Puvade I.        2020-10-01         Initial Version
+#  2.0		 Phonphailin N.	  2025-07-30		 Exclude case (reasoncode = 4401 and usageservicetype = 3906) from CDR_MGR
 #  ---------------------------------------------------------------------
 ######################################################################## */ 
 
 SET MEM_LIMIT=10gb;
-
-REFRESH ${DB_BASE}.DIM_CBS_ACCOUNT_TYPE;
-REFRESH ${DB_BASE}.DIM_CBS_FEEID;
-REFRESH ${DB_ODS}.DWO_CBS_CDR_MGR;
 
 DROP TABLE IF EXISTS ${DB_STAGE}.FINANCE_A_ADJUSTMENT_DAILY_PRE ; 
 DROP TABLE IF EXISTS ${DB_STAGE}.ADJ_MGR_SUB_ACCOUNT_00 ;  
@@ -77,7 +74,6 @@ CREATE TABLE ${DB_STAGE}.FINANCE_A_ADJUSTMENT_DAILY_PRE (
  WITH SERDEPROPERTIES ('field.delim'='|', 'serialization.format'='|')
  STORED AS PARQUET ; 
 
-REFRESH ${DB_STAGE}.FINANCE_A_ADJUSTMENT_DAILY_PRE;
 
 /*######################################
 	PREPARE CDR BASE ON POCKET
@@ -150,9 +146,9 @@ AND (
 	        AND CDR.USAGESERVICETYPE = 3919)	
 	OR ( CDR.USAGESERVICETYPE IN (3913, 3907))
 )
+AND not(reasoncode = 4401 and usageservicetype = 3906)
 ) ; 
 
-REFRESH ${DB_STAGE}.ADJ_MGR_SUB_ACCOUNT_00;
 
 /*######################################
 	MGR-POCKET:1 
@@ -198,7 +194,6 @@ WHERE (
 	)
 ) ; 
 
-REFRESH ${DB_STAGE}.ADJ_MGR_SUB_ACCOUNT_01;
 
 /*######################################
 	MGR-POCKET:2
@@ -541,7 +536,6 @@ SELECT
 FROM ${DB_STAGE}.ADJ_MGR_SUB_ACCOUNT_00 AS CDR 
 WHERE NVL(ACCOUNTTYPE10,0) <> 0 ; 
 
-REFRESH ${DB_STAGE}.ADJ_MGR_SUB_ACCOUNT_01;
 
 CREATE TABLE ${DB_STAGE}.ADJ_MGR_SUB_ACCOUNT_02 AS(
 SELECT 
@@ -590,10 +584,8 @@ LEFT JOIN ${DB_BASE}.DIM_CBS_FEEID AS FEID
 	AND FEID.FILE_DATE = '${DATE_DATE}' 
 ); 
 
-REFRESH ${DB_STAGE}.ADJ_MGR_SUB_ACCOUNT_02;
  
 --INSERT INTO DTPHTT.FINANCE_A_ADJUSTMENT_DAILY_PRE
-REFRESH ${DB_STAGE}.${RTG_TABLE_NAME};
 INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME} 
 --PARTITION (DAY_ID = '${DATE_DATE}')
 SELECT 
@@ -612,8 +604,8 @@ SELECT
 	,NVL(CAST(CDR.VALIDDAYADDED AS STRING),'') AS VLDY_DYS_ADD 
 	,CDR.TRANSITIONID AS TRNS_ID 
 	,CAST(CDR.REASONCODE AS STRING) AS ADJ_RSN_CD 
-	,NULL AS ADJ_RSN_DESC
-	,CASE WHEN CDR.VALIDDAYADDED > 0  THEN 'Refund fees' ELSE 'Deduct fees' END AS ADJ_CHRG_TYPE
+	,CASE WHEN CDR.VALIDDAYADDED > 0  THEN 'Refund fees' ELSE 'Deduct fees' END AS ADJ_RSN_DESC 
+	,CAST(NULL AS STRING) AS ADJ_CHRG_TYPE
 	,regexp_extract(upper(CDR.LOGID),'([[:upper:]]+)(\\\\d+)',1 ) AS APPLCN_CD
 	,CDR.OPERATORID AS CRTD_BY 
 	,CASE 
@@ -665,10 +657,9 @@ SELECT
 	) AS ADJ_IN_2501_POCKT_AMT	
 	,CDR.COMP_CD AS COMP_CD	
     ,'${DATE_DATE}' AS DAY_ID 
-FROM DTPHTT.ADJ_MGR_SUB_ACCOUNT_02 AS CDR
+FROM ${DB_STAGE}.ADJ_MGR_SUB_ACCOUNT_02 AS CDR
 GROUP BY 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,32 ; 
 
-REFRESH ${DB_STAGE}.${RTG_TABLE_NAME};
 /*
 DROP TABLE IF EXISTS ${DB_STAGE}.ADJ_MGR_SUB_ACCOUNT_00 ;  
 DROP TABLE IF EXISTS ${DB_STAGE}.ADJ_MGR_SUB_ACCOUNT_01 ;

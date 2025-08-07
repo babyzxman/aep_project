@@ -25,6 +25,7 @@
 #  ---------------------------------------------------------------------
 #  1.0       Apicharn.L            2020-09-28      Initial Version
 #  2.0       Naruebej H.           2022-12-27      Change Execution_ID variable to Process_Name variable
+#  2.1       Varaporn L. 	       2025-07-31      Phoenix Migration - BILL_ACCT_ID as BIGINT
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
@@ -46,7 +47,7 @@ CREATE TABLE IF NOT EXISTS ${DB_STAGE}.DWT_GFT_TMP1  (
 DAY_ID STRING,
 BONUS_DT VARCHAR(56),
 BILL_CYCL_ID VARCHAR(8),
-BILL_ACCT_ID INT,
+BILL_ACCT_ID BIGINT,
 ACCT_ID VARCHAR(20),
 MSISDN VARCHAR(66),
 ACCT_TYPE VARCHAR(4),

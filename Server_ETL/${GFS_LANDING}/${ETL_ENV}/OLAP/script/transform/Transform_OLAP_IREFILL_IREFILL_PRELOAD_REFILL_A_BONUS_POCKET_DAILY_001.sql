@@ -18,13 +18,14 @@
 #      ${DB_TRG}      =  DTPHTC
 #      ${DB_COMMON}   =  DTPHTC
 #      ${DB_BASE}     =  DTPHTB
-#      [Fix Schema]   =  dtpv2htb 
+#      [Fix Schema]   =  DTPV2HTB 
 #  ---------------------------------------------------------------------
 #  Change History:
 #  Version   Changed By            Date            Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Apicharn.L            2020-10-05      Initial Version
 #  2.0       Watcharin Ko.         2021-10-11      Add REFRESH Statement
+#  3.0		 Phonphailin N.		   2025-07-31      Phoenix Migration - Change data type BILL_ACCT_ID to BIGINT
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
@@ -38,7 +39,7 @@ CREATE TABLE IF NOT EXISTS ${DB_STAGE}.DWT_PRELOAD_POCKET_TMP1 (
 DAY_ID STRING,
 BONUS_DT VARCHAR(56),
 BILL_CYCL_ID VARCHAR(8),
-BILL_ACCT_ID INT,
+BILL_ACCT_ID BIGINT,
 ACCT_ID VARCHAR(20),
 MSISDN VARCHAR(66),
 ACCT_TYPE VARCHAR(4),
