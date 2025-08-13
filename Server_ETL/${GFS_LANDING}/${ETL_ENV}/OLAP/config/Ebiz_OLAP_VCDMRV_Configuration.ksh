@@ -20,6 +20,8 @@ export DB_EDW="EDWAOCS";
 export DB_COMMON="";
 export DB_BASE="";
 export DB_STAGETMP="EDMTMP";
+export DB_RPT="EDMRPT";
+export DB_WEBINB="EDMWEBINB";
 #export DB_STAGETMP="EDWTMP";
 
 #*****************************************************************************************
