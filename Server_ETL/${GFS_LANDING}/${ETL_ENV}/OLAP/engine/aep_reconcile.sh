@@ -16,8 +16,8 @@
 # 2021-09-16   Sunisa N.      : Fix bug - func reconcile_pattern_03 : add config_id for calculate reconcile_lasted_value
 # 2021-10-10   Sunisa N.      : Add error_handling_html to email alert
 # 2022-03-18   Sunisa N.      : Add schedule_type,schedule_day to filter reconcile scenario
-# 2022-11-15   Pattarinnapas D.      : Modify email 
-
+# 2022-11-15   Pattarinnapas D.      : Modify Email reconcile
+# 2022-11-17   Sunisa N.      : Fix bug : check reconcile status all step
 ##################################################################################################
 
 ##################################################################################################
@@ -529,8 +529,9 @@ send_mail_alert()
 
 echo ${htmlfile}
 
-mutt -e "my_hdr Content-Type: text/html" -s "${mailsubj}" "${mailownr}" -c "BIOperationSupportTeam@dtac.co.th; TechMDTACAEP@TechMahindra.com; chantanat.m@grpasc.com; pattarinnapas.d@aware.co.th;" -b "nathawoot.k@ppbk-it.com" < ${htmlfile}
-#mutt -e "my_hdr Content-Type: text/html" -s "${mailsubj}" "${mailownr}" -c "sunisa@intelligence.co.th" < ${htmlfile}
+mutt -e "my_hdr Content-Type: text/html" -s "${mailsubj}" "${mailownr}" -c "BIOperationSupportTeam@dtac.co.th; trueam.aepl2@tcs.com; chantanat.m@grpasc.com; tanaphat@inteltion.com;" -b "nathawoot.k@ppbk-it.com" < ${htmlfile}
+#mutt -e "my_hdr Content-Type: text/html" -s "${mailsubj}" "${mailownr}" -c "BIOperationSupportTeam@dtac.co.th; TechMDTACAEP@TechMahindra.com; chantanat.m@grpasc.com;" -b "nathawoot.k@ppbk-it.com" < ${htmlfile}
+#mutt -e "my_hdr Content-Type: text/html" -s "${mailsubj}" "sunisa@intelligence.co.th" -c "sunisa@intelligence.co.th" < ${htmlfile}
 
 done
     
@@ -828,6 +829,16 @@ do
             ,end_dttm='${LOG_END_DTTM}'"
     fi
 
+    if [ "${RECONCILE_STATUS}" == "WARNING" ]||[ "${RECONCILE_STATUS}" == "ERROR" ]
+    then
+        if [ "${RECONCILE_ALERT}" == "Y" ]
+        then
+            PROCESS_MAIL_ALERT="${RECONCILE_ALERT}"
+            PROCESS_MAIL_LIST="${PROCESS_MAIL_LIST}
+${RECONCILE_OWNER}"
+        fi
+    fi
+
     #### RECONCILE THRESHOLD VALUE
     if [ "${PATTERN_02_FLAG}" == "Y" ];then
         iecho "  Compare threshold value"
@@ -851,6 +862,16 @@ do
                 ,target_threshold_value_min_warning='${TARGET_VALUE_WARNING_MIN}'
                 ,target_threshold_value_max_warning='${TARGET_VALUE_WARNING_MAX}'
                 ,end_dttm='${LOG_END_DTTM}'"
+    fi
+
+    if [ "${RECONCILE_STATUS}" == "WARNING" ]||[ "${RECONCILE_STATUS}" == "ERROR" ]
+    then
+        if [ "${RECONCILE_ALERT}" == "Y" ]
+        then
+            PROCESS_MAIL_ALERT="${RECONCILE_ALERT}"
+            PROCESS_MAIL_LIST="${PROCESS_MAIL_LIST}
+${RECONCILE_OWNER}"
+        fi
     fi
 
     #### COMPARE AVERAGE PERCENT DIFF WITH HISTORICAL DATA
