@@ -175,17 +175,17 @@ WHERE DFDP.VC_PAR_KEY BETWEEN DATE_TRUNC('month', '${DATE_DATE}'::DATE) AND '${D
 /*********************************
  *          CLEAR DATA
 **********************************/
--- DELETE FROM ${DB_RPT}.${RTG_TABLE_NAME}
+-- DELETE FROM ${DB_RPT}.${TARGET_TABLE}
 -- WHERE VC_DATA_DT = '${DATE_DATE}'::DATE;
 
-SELECT DROP_PARTITIONS('${DB_RPT}.${RTG_TABLE_NAME}', '${DATE_DATE}'::DATE, '${DATE_DATE}'::DATE);
+SELECT DROP_PARTITIONS('${DB_RPT}.${TARGET_TABLE}', '${DATE_DATE}'::DATE, '${DATE_DATE}'::DATE);
 
 
 
 /*********************************
  *    INSERT TO TARGET TABLE
 **********************************/
-INSERT INTO ${DB_RPT}.${RTG_TABLE_NAME} 
+INSERT INTO ${DB_RPT}.${TARGET_TABLE}
 SELECT *,
  'VCDMRV_RPT_AGG_TOPPING_DIGITAL_D' AS PROCESS_NAME,
  DATA_DT AS VC_DATA_DT,
