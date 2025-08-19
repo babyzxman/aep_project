@@ -25,7 +25,7 @@
 #  1.0     Thanyalak S.            2020-10-23         Initial Version
 #  2.0     Anon Y.                 2022-05-16         Change length column CHRG_VOLUME DECIMAL(19,4)) to DECIMAL(20,4))
 #  3.0     Kosin Y.                2022-12-09         Separate DOB Partial and CPA Partial from cdr_fill_fee
-#  3.1 	   Varaporn L.			   2025-07-02         Phoenix Migration - Revised script to support Phoenix project (all table contain 'PHX' in name)
+#  4.0 	   Varaporn L.			   2025-07-02         Phoenix Migration - Revised script to support Phoenix project (all table contain 'PHX' in name)
 #  ---------------------------------------------------------------------
 ########################################################################*/
 -- VOL_DAIL_REVN 24

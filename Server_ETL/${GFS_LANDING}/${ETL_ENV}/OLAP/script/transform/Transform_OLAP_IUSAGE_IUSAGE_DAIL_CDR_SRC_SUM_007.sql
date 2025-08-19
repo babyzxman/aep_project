@@ -23,7 +23,7 @@
 #  Version   Changed By              Date                    Descriptions
 #  ---------------------------------------------------------------------
 #  1.0     Thanyalak S.            2020-10-23         		 Initial Version
-#  2.0 	   Varaporn L.			   2025-04-22                Phoenix Migration - Revised script to support Phoenix project (all table contain 'PHX' in name)
+#  2.0     Varaporn L.             2025-08-07                Phoenix Migration - Revised script to support Phoenix project (all table contain 'PHX' in name)
 #  ---------------------------------------------------------------------
 ########################################################################*/
 /*Prepaid*/

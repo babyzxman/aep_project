@@ -24,6 +24,7 @@
 #  ---------------------------------------------------------------------
 #  1.0     Owat                         2021-07-21           Initial Version
 #  1.1     Varaporn L.                  2025-03-19           Revised source table to be dwo_phx_cbs_cdr_mms
+#  1.2     Varaporn L.                  2025-08-13           Change INSERT OVERWRITE to INSERT INTO
 #  ---------------------------------------------------------------------
 ########################################################################*/
 from pyspark.context import SparkContext
@@ -581,7 +582,7 @@ spark.sql('''
 ''').registerTempTable('USAGE_USG_TMP3')
 
 spark.sql('''
-INSERT OVERWRITE TABLE ${DB_COMMON}.USG_A_MMS_USAGE_DAILY_PRE PARTITION (DATA_DT='${DATE_DATE}')
+INSERT INTO ${DB_COMMON}.USG_A_MMS_USAGE_DAILY_PRE 
 SELECT
     A.RATED_TMSTMP                AS NTWK_ACTY_START_DTTM,
     CASE When COALESCE(B.CALL_NATION,'N/A') = 'International' Then 'IDD'
@@ -689,8 +690,9 @@ SELECT
     G.SKEY_SUB_ID                 AS TRMNG_SBSCRPN_ID,
     A.ACTVTY_TMSTMP,
     A.HR_KEY AS HR,
-	A.NTWK_ACTY_ROAMG_PRTNR_CHRG_AMT,
-	A.ntwrk_acty_sub_seq_ref_nm as NTWK_ACTY_SUB_SEQ_REF_NUM
+    A.NTWK_ACTY_ROAMG_PRTNR_CHRG_AMT,
+    A.ntwrk_acty_sub_seq_ref_nm as NTWK_ACTY_SUB_SEQ_REF_NUM,
+    '${DATE_DATE}' AS DATA_DT
 FROM DWB_NTWRK_MMS_USG AS A
 LEFT JOIN LKP_B AS G
   ON A.TRMNTNG_NM = G.calledpartynumber

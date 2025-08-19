@@ -24,7 +24,7 @@
 #  ---------------------------------------------------------------------
 #  1.0     Thanyalak S.            2020-10-23         Initial Version
 #  2.0     Anon Y.                 2022-05-16         Change length column CHRG_VOLUME DECIMAL(19,4)) to DECIMAL(20,4))
-#  2.1     Varaporn L.			   2025-08-05         Phoenix Migration - In part of Balance Expire, revise script to support migrated prepaid and non-migrated prepaid
+#  3.0     Varaporn L.			   2025-08-05         Phoenix Migration - In part of Balance Expire, revise script to support migrated prepaid and non-migrated prepaid
 #  ---------------------------------------------------------------------
 ########################################################################*/
 

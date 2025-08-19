@@ -24,6 +24,7 @@ DATA_DT=$(date -d "${DATA_DATE}" +'%Y-%m-%d')
 SQL_VALIDATE="
 refresh dtphtc.usg_a_vce_usage_daily_pre;
 refresh dtphto.dwo_cbs_cdr_rec;
+refresh dtphto.dwo_phx_cbs_cdr_voice;
 
 select
 concat_ws('|',cast(v2.data_dt as string),cast((v1.cnt-v2.cnt) as string),cast(cast((v1.amt-v2.amt)as int) as string)) str
@@ -44,7 +45,29 @@ SUM(
 from dtphto.dwo_cbs_cdr_rec
 where resultcode=0
 and file_date_p='${DATA_DT}'
-group by 1) v1
+group by 1
+union all
+select file_date_p as data_dt, count(*) cnt,
+SUM( 
+	case when BALANCE_TYPE_01  in (2000, 2200)  then  (CHG_BALANCE_01/10000.0000) else 0 end +
+    case when BALANCE_TYPE_02  in (2000, 2200)  then  (CHG_BALANCE_02/10000.0000) else 0 end +
+    case when BALANCE_TYPE_03  in (2000, 2200)  then  (CHG_BALANCE_03/10000.0000) else 0 end +
+    case when BALANCE_TYPE_04  in (2000, 2200)  then  (CHG_BALANCE_04/10000.0000) else 0 end +
+    case when BALANCE_TYPE_05  in (2000, 2200)  then  (CHG_BALANCE_05/10000.0000) else 0 end +
+    case when BALANCE_TYPE_06  in (2000, 2200)  then  (CHG_BALANCE_06/10000.0000) else 0 end +
+    case when BALANCE_TYPE_07  in (2000, 2200)  then  (CHG_BALANCE_07/10000.0000) else 0 end +
+    case when BALANCE_TYPE_08  in (2000, 2200)  then  (CHG_BALANCE_08/10000.0000) else 0 end +
+    case when BALANCE_TYPE_09  in (2000, 2200)  then  (CHG_BALANCE_09/10000.0000) else 0 end +
+    case when BALANCE_TYPE_10  in (2000, 2200)  then  (CHG_BALANCE_10/10000.0000) else 0 end
+	) as amt
+from dtphto.dwo_phx_cbs_cdr_voice
+where file_date_p =  '${DATA_DT}'
+and result_code=0
+and PAYTYPE = '0'
+and (CHG_BALANCE_01 <> 0 or CHG_BALANCE_02 <> 0 or CHG_BALANCE_03 <> 0 or CHG_BALANCE_04 <> 0  or CHG_BALANCE_05 <> 0 
+or CHG_BALANCE_06 <> 0  or CHG_BALANCE_07 <> 0  or CHG_BALANCE_08 <> 0 or CHG_BALANCE_09 <> 0  or CHG_BALANCE_10 <> 0 )
+group by 1
+) v1
 inner join
 (select data_dt, count(*) as cnt, sum(ntwk_acty_chrg_amt) as amt
 from dtphtc.usg_a_vce_usage_daily_pre
