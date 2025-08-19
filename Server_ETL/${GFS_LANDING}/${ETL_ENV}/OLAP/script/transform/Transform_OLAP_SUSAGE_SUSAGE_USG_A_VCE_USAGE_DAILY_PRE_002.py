@@ -24,6 +24,7 @@
 #  ---------------------------------------------------------------------
 #  1.0      Owat                     2021-07-01              Initial Version
 #  1.1      Varaporn L.              2025-04-03              Revised source table to be dwo_phx_cbs_cdr_voice
+#  1.2      Phonphailin N.           2025-08-13              Change INSERT OVERWRITE to INSERT INTO
 #  ---------------------------------------------------------------------
 ########################################################################*/
 from pyspark.context import SparkContext
@@ -611,6 +612,7 @@ end as spplmntry_offr_id,
 	when cat.measureid = 1108 	then 'MB'
 	when cat.measureid = 1009 	then 'GB'
     when cat.measureid = 1    then 'Second'
+    when cat.measureid = 101  then 'Baht'
     when cat.measureid = 2    then 'Byte'
     when cat.measureid = 4    then 'Points'
     when cat.measureid = 5    then 'Entries'
@@ -716,7 +718,7 @@ spark.sql('''
 
 
 spark.sql('''
-INSERT OVERWRITE TABLE ${DB_COMMON}.USG_A_VCE_USAGE_DAILY_PRE PARTITION (DATA_DT='${DATE_DATE}')
+INSERT INTO TABLE ${DB_COMMON}.USG_A_VCE_USAGE_DAILY_PRE
 SELECT  /*+ BROADCAST(B,C,D,E,F) */
     RATED_TMSTMP                AS NTWK_ACTY_START_DTTM,
     (CASE WHEN COALESCE(CALL_NATION,'N/A') = 'International' Then 'IDD'
@@ -850,7 +852,8 @@ SELECT  /*+ BROADCAST(B,C,D,E,F) */
     ACTVTY_TMSTMP,
     HR_KEY,
     NTWK_ACTY_ROAMG_PRTNR_CHRG_AMT, -- add new
-    NTWRK_ACTY_SUB_SEQ_REF_NM       -- add new
+    NTWRK_ACTY_SUB_SEQ_REF_NM,       -- add new
+    '${DATE_DATE}' AS DATA_DT
 FROM DWB_NTWRK_VCE_USG A
 LEFT JOIN DWR_DIM_USG_SVC_TYPE_VCE_PRE AS B
    ON USG_SRVC_TYP_CD = B.USG_SRVC_PROD_ID

@@ -24,6 +24,7 @@
 #  ---------------------------------------------------------------------
 #  1.0       Owat                    2021-07-21              Initial Version
 #  1.1       Varaporn L.             2025-05-14              Revised source table to be dwo_phx_cbs_cdr_com
+#  1.2       Phonphailin N.          2025-08-13              Change INSERT OVERWRITE to INSERT INTO
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
@@ -836,7 +837,7 @@ spark.sql('''
 
 
 spark.sql('''
-INSERT OVERWRITE TABLE ${DB_COMMON}.USG_A_VAS_USAGE_DAILY_PRE PARTITION (DATA_DT='${DATE_DATE}')
+INSERT INTO TABLE ${DB_COMMON}.USG_A_VAS_USAGE_DAILY_PRE
 SELECT
     RATED_TMSTMP AS NTWK_ACTY_START_DTTM,
     Case When COALESCE(B.CALL_NATION,'N/A') = 'Roaming' Then 'IR' Else 'Domestic' End AS CALL_SRVC_TYPE_CD,
@@ -903,7 +904,8 @@ SELECT
     A.ACTVTY_TMSTMP,
     HR_KEY AS HR ,
     0  AS NTWK_ACTY_ROAMG_PRTNR_CHRG_AMT,
-	0  AS NTWK_ACTY_SUB_SEQ_REF_NUM
+	0  AS NTWK_ACTY_SUB_SEQ_REF_NUM,
+    '${DATE_DATE}' AS DATA_DT
 FROM  ( SELECT * FROM  DWB_NTWRK_MGR_USG UNION ALL SELECT * FROM DWB_NTWRK_VAS_USG ) AS A
 LEFT JOIN DWR_DIM_USG_SVC_TYPE AS B
     ON A.USG_SRVC_TYP_CD = B.USG_SRVC_PROD_ID

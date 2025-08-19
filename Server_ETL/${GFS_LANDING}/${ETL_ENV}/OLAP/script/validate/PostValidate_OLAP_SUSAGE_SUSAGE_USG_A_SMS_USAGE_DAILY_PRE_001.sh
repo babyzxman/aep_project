@@ -24,9 +24,12 @@ DATA_DT=$(date -d "${DATA_DATE}" +'%Y-%m-%d')
 SQL_VALIDATE="
 refresh dtphtc.usg_a_sms_usage_daily_pre;
 refresh dtphto.dwo_cbs_cdr_sms;
+refresh dtphto.dwo_phx_cbs_cdr_sms;
 
 select
 concat_ws('|',cast(v2.data_dt as string),cast((v1.cnt-v2.cnt) as string),cast(cast((v1.amt-v2.amt)as int) as string)) str
+from
+(select data_dt, sum(cnt) as cnt, sum(amt) as amt
 from
 (select file_date_p as data_dt, count(*) cnt,
 SUM(
@@ -44,7 +47,29 @@ SUM(
 from dtphto.dwo_cbs_cdr_sms
 where resultcode=0
 and file_date_p='${DATA_DT}'
-group by 1) v1
+group by 1
+union all
+select file_date_p as data_dt, count(*) cnt,
+SUM(
+     CASE WHEN BALANCE_TYPE_01 IN (2000,2200) THEN  (CHG_BALANCE_01/10000.0000) ELSE 0 END +
+     CASE WHEN BALANCE_TYPE_02 IN (2000,2200)  THEN  (CHG_BALANCE_02/10000.0000) ELSE 0 END +
+     CASE WHEN BALANCE_TYPE_03 IN (2000,2200)  THEN  (CHG_BALANCE_03/10000.0000) ELSE 0 END +
+     CASE WHEN BALANCE_TYPE_04 IN (2000,2200)  THEN  (CHG_BALANCE_04/10000.0000) ELSE 0 END +
+     CASE WHEN BALANCE_TYPE_05 IN (2000,2200)  THEN  (CHG_BALANCE_05/10000.0000) ELSE 0 END +
+     CASE WHEN BALANCE_TYPE_06 IN (2000,2200)  THEN  (CHG_BALANCE_06/10000.0000) ELSE 0 END +
+     CASE WHEN BALANCE_TYPE_07 IN (2000,2200)  THEN  (CHG_BALANCE_07/10000.0000) ELSE 0 END +
+     CASE WHEN BALANCE_TYPE_08 IN (2000,2200)  THEN  (CHG_BALANCE_08/10000.0000) ELSE 0 END +
+     CASE WHEN BALANCE_TYPE_09 IN (2000,2200)  THEN  (CHG_BALANCE_09/10000.0000) ELSE 0 END +
+    CASE WHEN BALANCE_TYPE_10 IN (2000,2200)  THEN  (CHG_BALANCE_10/10000.0000) ELSE 0 END
+   ) as amt
+from dtphto.dwo_phx_cbs_cdr_sms
+where result_code=0
+and file_date_p='${DATA_DT}'
+and (CHG_BALANCE_01 <> 0 or CHG_BALANCE_02 <> 0 or CHG_BALANCE_03 <> 0 or CHG_BALANCE_04 <> 0  or CHG_BALANCE_05 <> 0 
+or CHG_BALANCE_06 <> 0  or CHG_BALANCE_07 <> 0  or CHG_BALANCE_08 <> 0 or CHG_BALANCE_09 <> 0  or CHG_BALANCE_10 <> 0 )
+group by 1)sr
+group by 1
+) v1
 inner join
 (select data_dt, count(*) as cnt, sum(ntwk_acty_chrg_amt) as amt
 from dtphtc.usg_a_sms_usage_daily_pre

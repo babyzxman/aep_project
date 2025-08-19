@@ -24,6 +24,7 @@
 #  ---------------------------------------------------------------------
 #  1.0       Puvade I.        2020-10-02         Initial Version
 #  1.1       Varaporn L.      2025-07-02         Phoenix Migration - Removed DIM_CBS_FEEID, DIM_CBS_ACCOUNT_TYPE part and Revised DWO_CBS_CDR_FILL_FEE part
+#  1.2       Varaporn L.      2025-08-13         Performance Tuning
 #  ---------------------------------------------------------------------
 ######################################################################## */ 
 SET MEM_LIMIT=10gb;
@@ -85,7 +86,7 @@ CREATE TABLE ${DB_STAGE}.RTN_FILL_FEE_SUB_ACCOUNT_00 AS(
 		,CAST(CASE WHEN SUBSTR(TRANSACTIONID,1,3) = 'BML' AND SUBSTR(TRANSACTIONID,4,1) <> '1' THEN '1600'
 			   ELSE USAGE_SERVICE_TYPE END AS INT)								        AS USAGESERVICETYPE
 		,MAINOFFERINGID													AS MAINOFFERINGID
-        ,null                                                           AS OFFERID
+        ,cast(null as STRING)                                                           AS OFFERID
 		,SERVICEID
 		,CPID
 		,CONTENTID
@@ -93,7 +94,7 @@ CREATE TABLE ${DB_STAGE}.RTN_FILL_FEE_SUB_ACCOUNT_00 AS(
 		,CONTENTTYPE
 		,CREATE_DATE													AS OTRANSACTIONDATE
 		,split_part(ADDITIONALINFO, ';', 1) AS ACTUALPRICE
-    		,split_part(ADDITIONALINFO, ';', 2) AS CURRENTOWEDFEE
+    	,split_part(ADDITIONALINFO, ';', 2) AS CURRENTOWEDFEE
 		,BALANCE_TYPE_01												AS ACCOUNTTYPE1
 		,0																AS FEETYPE1
 		,CHG_BALANCE_01												 	AS CHARGEAMOUNT1
@@ -118,16 +119,18 @@ CREATE TABLE ${DB_STAGE}.RTN_FILL_FEE_SUB_ACCOUNT_00 AS(
 	AND PAYTYPE = '0'
 	AND (CHG_BALANCE_01 <> 0 OR CHG_BALANCE_02 <> 0 OR CHG_BALANCE_03 <> 0 OR CHG_BALANCE_04 <> 0 OR CHG_BALANCE_05 <> 0)
 
-UNION ALL
+); 
+
+INSERT INTO ${DB_STAGE}.RTN_FILL_FEE_SUB_ACCOUNT_00 
 
 --1601
 	SELECT
 --		CONCAT('FILLFEE','_',NVL(CHARGINGPARTYNUMBER,''),'_',NVL(ENTRY_DATE,''),'_',NVL(CAST(CDR_ID AS STRING),'')) AS TXN_KEY_ID
 		CONCAT('FILLFEE', '_',NVL(PRI_IDENTITY, ''), '_',NVL(CAST(ENTRY_DATE AS STRING), ''), '_',NVL(CAST(ADJUST_LOG_ID AS STRING), '')) AS TXN_KEY_ID
 		,ENTRY_DATE														AS TIMESTAMPX
-		,CONCAT(SUBSTR(CAST(ENTRY_DATE AS VARCHAR), 1, 4), 
+		,CAST(CONCAT(SUBSTR(CAST(ENTRY_DATE AS VARCHAR), 1, 4), 
 		 SUBSTR(CAST(ENTRY_DATE AS VARCHAR), 6, 2), 
-		 '99')															AS BILLCYCLEID
+		 '99') AS VARCHAR(20))													AS BILLCYCLEID
 		,ACCT_ID														AS ACCOUNTKEY
 		,ACCOUNT_KEY												 	AS ACCOUNTID
 		,PRI_IDENTITY													AS CHARGINGPARTYNUMBER
@@ -174,8 +177,7 @@ UNION ALL
 	AND ADJUSTTYPE = '0'
 	AND PAYTYPE = '0'
 	AND (CHG_BALANCE_01 <> 0 OR CHG_BALANCE_02 <> 0 OR CHG_BALANCE_03 <> 0 OR CHG_BALANCE_04 <> 0 OR CHG_BALANCE_05 <> 0)
-
-); 
+; 
 
 REFRESH ${DB_STAGE}.RTN_FILL_FEE_SUB_ACCOUNT_00;
 

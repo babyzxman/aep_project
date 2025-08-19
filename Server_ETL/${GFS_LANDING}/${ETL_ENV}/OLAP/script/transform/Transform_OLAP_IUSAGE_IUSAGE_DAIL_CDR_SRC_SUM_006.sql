@@ -24,7 +24,8 @@
 #  ---------------------------------------------------------------------
 #  1.0     Thanyalak S.            2020-10-23         Initial Version
 #  2.0     Anon Y.                 2022-05-16         Change length column CHRG_VOLUME DECIMAL(19,4)) to DECIMAL(20,4))
-#  3.0 	   Varaporn L.			   2025-06-20         Phoenix Migration - Revised script to support Phoenix project (all table contain 'PHX' in name)
+#  3.0     Varaporn L.             2025-06-20         Phoenix Migration - Revised script to support Phoenix project (all table contain 'PHX' in name)
+#  4.0     Vorapoj P.              2025-08-13         Remove truncate talbe before insert data
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
@@ -868,8 +869,6 @@ FROM ${DB_STAGE}.IUSAGE_DAIL_CDR_SRC_SUM_T002
 GROUP BY 1,2,3,4,5,6,7;
 
 /* Insert into ready to target */
-TRUNCATE TABLE ${DB_STAGE}.IUSAGE_DAIL_CDR_SRC_SUM;
-
 REFRESH ${DB_STAGE}.IUSAGE_DAIL_CDR_SRC_SUM;
 
 INSERT INTO  ${DB_STAGE}.IUSAGE_DAIL_CDR_SRC_SUM(

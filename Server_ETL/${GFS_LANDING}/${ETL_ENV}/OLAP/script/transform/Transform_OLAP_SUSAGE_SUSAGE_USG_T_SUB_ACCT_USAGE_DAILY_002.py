@@ -25,6 +25,7 @@
 #  1.0     Owat              2021-06-21         Initial Version
 #  2.0     Nattavee T.       2025-05-15         R24 Project: Change data source to DWO_PHX_CBS_CDR_VOICE, DWO_PHX_CBS_CDR_DATA, DWO_PHX_CBS_CDR_MMS, DWO_PHX_CBS_CDR_SMS, DWO_PHX_CBS_CDR_COM, DWO_PHX_CBS_CDR_ADJ, DIM_PHX_CBS_PE_FREE_UNIT_TYPE, DIM_PHX_CBS_CM_BALANCE_TYPE
 #                                               Exclude  FILFEE 1600 (Content Debt)  SUBSTR(TRANSACTIONID,1,3) = 'BML' AND SUBSTR(TRANSACTIONID,4,1) <> '1' from COM, Convert format of CUST_LOCAL_START_DATE, CREATE_DATE, ENTRY_DATE to 'yyyyMMddHHmmss'
+#  3.0     Phonphailin N.    2025-08-13         Change INSERT OVERWRITE to INSERT INTO
 #  ---------------------------------------------------------------------
 ########################################################################
 
@@ -1869,7 +1870,7 @@ df_sub_acct_usage_daily  = df_voice_sub_acct_usage_daily.union(df_data_sub_acct_
 df_sub_acct_usage_daily.registerTempTable('SUB_ACCT_USAGE_DAILY')
 
 spark.sql('''
-INSERT OVERWRITE TABLE ${DB_COMMON}.USG_T_SUB_ACCT_USAGE_DAILY PARTITION (DATA_DT='${DATE_DATE}',PRE_PST_NOW_PMT_CD='0')
+INSERT INTO TABLE ${DB_COMMON}.USG_T_SUB_ACCT_USAGE_DAILY
 SELECT
   NTWK_ACTY_ID
 , HR
@@ -1898,6 +1899,8 @@ SELECT
 , PROCESS_NAME
 , '${DATE_DATE}' AS FILE_DT
 , ${EXECUTION_ID}  AS  EXECUTION_ID
+, '${DATE_DATE}' AS DATA_DT
+, '0' AS PRE_PST_NOW_PMT_CD
 FROM SUB_ACCT_USAGE_DAILY
 where PRE_PST_NOW_PMT_CD = '0' /* 0: Prepaid */
  ''')
@@ -1905,7 +1908,7 @@ where PRE_PST_NOW_PMT_CD = '0' /* 0: Prepaid */
 
 
 spark.sql('''
-INSERT OVERWRITE TABLE ${DB_COMMON}.USG_T_SUB_ACCT_USAGE_DAILY PARTITION (DATA_DT='${DATE_DATE}',PRE_PST_NOW_PMT_CD='1')
+INSERT INTO TABLE ${DB_COMMON}.USG_T_SUB_ACCT_USAGE_DAILY
 SELECT
   NTWK_ACTY_ID
 , HR
@@ -1934,6 +1937,8 @@ SELECT
 , PROCESS_NAME
 ,'${DATE_DATE}' AS FILE_DT
 , ${EXECUTION_ID} AS EXECUTION_ID
+,'${DATE_DATE}' AS DATA_DT
+,'1' AS PRE_PST_NOW_PMT_CD
 FROM SUB_ACCT_USAGE_DAILY
 where PRE_PST_NOW_PMT_CD = '1'  /* 1: Postpaid */
  ''')
