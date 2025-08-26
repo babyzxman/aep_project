@@ -31,6 +31,7 @@
 #                                                Modify datetime for dumpfile to utc time
 #                                                Update non-migrate prepaid condition and FILE_DATE = NEXT_DATE_DATE where condition
 #  1.2  	 Nantana S.       10-08-2025      Fixed duplicate sub active in both 3.3 and R24 
+#  1.3      Vorapoj P.       2025-08-22         Fix issue on  T_CBS_ACCOUNT_00_FIN_BABPD where SUBR_NUM is null
 #  ---------------------------------------------------------------------
 ######################################################################## */ 
 
@@ -254,7 +255,7 @@ INNER JOIN ${DB_ODS}.DWO_CBS_ACCOUNT AS ACCT
 	AND DATE '${DATE_DATE}' BETWEEN CAST(ACCT.APPLYTIME AS DATE) AND CAST(ACCT.EXPIRETIME AS DATE)		
 LEFT JOIN ${DB_BASE}.DWR_CCB_CS_DUAL_MAST AS DLMT
 	ON ACCT.ACCOUNTCODE = CAST(DLMT.SCND_CUST_NUMB AS VARCHAR)	
-WHERE IFNULL(BLNC.SUBR_NUMB,'XX') NOT IN (SELECT SUBR_NUMB FROM ${DB_STAGE}.T_CBS_ACCOUNT_00_FIN_BABD)
+WHERE IFNULL(BLNC.SUBR_NUMB,'XX') NOT IN (SELECT SUBR_NUMB FROM ${DB_STAGE}.T_CBS_ACCOUNT_00_FIN_BABD WHERE SUBR_NUMB IS NOT NULL)
 LIMIT 1 Over (PARTITION BY BLNC.ACCOUNTKEY ORDER BY ACCT.APPLYTIME DESC, ACCT.EXPIRETIME DESC);
 
 CREATE TABLE ${DB_STAGE}.T_CBS_ACCOUNT_01_FIN_BABD  AS (

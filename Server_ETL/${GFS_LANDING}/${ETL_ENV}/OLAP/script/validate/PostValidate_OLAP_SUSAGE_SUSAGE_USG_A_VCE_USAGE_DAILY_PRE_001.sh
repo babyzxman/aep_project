@@ -29,9 +29,11 @@ refresh dtphto.dwo_phx_cbs_cdr_voice;
 select
 concat_ws('|',cast(v2.data_dt as string),cast((v1.cnt-v2.cnt) as string),cast(cast((v1.amt-v2.amt)as int) as string)) str
 from
+(select data_dt, sum(cnt) as cnt, sum(amt) as amt
+from
 (select file_date_p as data_dt, count(*) cnt,
 SUM(
-     CASE WHEN ACCOUNTTYPE1 IN (2000,2200) THEN  (CHARGEAMOUNT1/10000.0000) ELSE 0 END +
+     CASE WHEN ACCOUNTTYPE1 IN (2000,2200)  THEN  (CHARGEAMOUNT1/10000.0000) ELSE 0 END +
      CASE WHEN ACCOUNTTYPE2 IN (2000,2200)  THEN  (CHARGEAMOUNT2/10000.0000) ELSE 0 END +
      CASE WHEN ACCOUNTTYPE3 IN (2000,2200)  THEN  (CHARGEAMOUNT3/10000.0000) ELSE 0 END +
      CASE WHEN ACCOUNTTYPE4 IN (2000,2200)  THEN  (CHARGEAMOUNT4/10000.0000) ELSE 0 END +
@@ -40,7 +42,7 @@ SUM(
      CASE WHEN ACCOUNTTYPE7 IN (2000,2200)  THEN  (CHARGEAMOUNT7/10000.0000) ELSE 0 END +
      CASE WHEN ACCOUNTTYPE8 IN (2000,2200)  THEN  (CHARGEAMOUNT8/10000.0000) ELSE 0 END +
      CASE WHEN ACCOUNTTYPE9 IN (2000,2200)  THEN  (CHARGEAMOUNT9/10000.0000) ELSE 0 END +
-    CASE WHEN ACCOUNTTYPE10 IN (2000,2200)  THEN  (CHARGEAMOUNT10/10000.0000) ELSE 0 END
+     CASE WHEN ACCOUNTTYPE10 IN (2000,2200) THEN  (CHARGEAMOUNT10/10000.0000) ELSE 0 END
    ) as amt
 from dtphto.dwo_cbs_cdr_rec
 where resultcode=0
@@ -67,7 +69,9 @@ and PAYTYPE = '0'
 and (CHG_BALANCE_01 <> 0 or CHG_BALANCE_02 <> 0 or CHG_BALANCE_03 <> 0 or CHG_BALANCE_04 <> 0  or CHG_BALANCE_05 <> 0 
 or CHG_BALANCE_06 <> 0  or CHG_BALANCE_07 <> 0  or CHG_BALANCE_08 <> 0 or CHG_BALANCE_09 <> 0  or CHG_BALANCE_10 <> 0 )
 group by 1
-) v1
+)sr
+group by 1
+)v1
 inner join
 (select data_dt, count(*) as cnt, sum(ntwk_acty_chrg_amt) as amt
 from dtphtc.usg_a_vce_usage_daily_pre

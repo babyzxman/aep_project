@@ -22,8 +22,8 @@
 #  Change History:
 #  Version   Changed By       Date               Descriptions
 #  ---------------------------------------------------------------------
-#  1.0       Puvade I.        2020-10-28         Initial Version
-#  1.1       Varaporn L.      2025-08-04         Phoenix Migration - Revised on DWO_CBS_TC_ACCOUNT_BALANCE, DWR_CBS_NUMSERVICE, DWR_CBS_BMP_CBE_SUBSCRIBER, DWO_CBS_ACCOUNT, DIM_PHX_CBS_BC_ACCT_BILL_CYCLE, DIM_CBS_ACCOUNT_TYPE part
+#  1.0       Puvade I.        2020-10-01         Initial Version
+#  1.1       Varaporn L.      2025-08-04         Phoenix Migration Revised on DWO_CBS_TC_ACCOUNT_BALANCE, DWR_CBS_NUMSERVICE, DWR_CBS_BMP_CBE_SUBSCRIBER, DWO_CBS_ACCOUNT, DIM_PHX_CBS_BC_ACCT_BILL_CYCLE, DIM_CBS_ACCOUNT_TYPE part
 #  1.2       Varaporn L.      2025-08-15         Performance Tuning and fixed join condition for SUB_IDEN join condition
 #  ---------------------------------------------------------------------
 ######################################################################## */ 
@@ -148,7 +148,7 @@ INSERT INTO ${DB_STAGE}.TEMP_CBS_TC_ACCOUNT_BALANCE_FIN_EPAAPD (
 	AND NUMS.FILE_DATE = DATE '${NEXT_DATE_DATE}' 
 	
 	LEFT JOIN ${DB_BASE}.DWR_PHX_CBS_BC_SUB_IDEN AS NUMSPP
-	ON NUMS.SERVICENUMBER = NUMSPP.SUBSCRIBER_ID
+	ON NUMS.SERVICENUMBER = NUMSPP.IDENTITY_NUMBER
 	AND NUMSPP.IDENTITY_TYPE = '1'
 	AND ( CAST(DATE '${DATE_DATE}'||' 23:59:59' AS TIMESTAMP) BETWEEN NUMSPP.EFFECTIVE_DATE + INTERVAL '7 hours' AND NUMSPP.EXPIRATION_DATE + INTERVAL '7 hours'
 		OR CAST(NUMSPP.EXPIRATION_DATE + INTERVAL '7 hours' AS DATE) = DATE '${DATE_DATE}'	)	
@@ -186,7 +186,7 @@ INSERT INTO ${DB_STAGE}.TEMP_CBS_NUMSERVICE_SUBR_FIN_EPAAPD (
 		,NUMS.SERVICENUMBER AS SUBR_NUMB
 	FROM ${DB_STAGE}.TEMP_CBS_TC_ACCOUNT_BALANCE_FIN_EPAAPD AS BLNC
 	
-	LEFT JOIN ${DB_BASE}.DWR_CBS_NUMSERVICE AS NUMS
+	INNER JOIN ${DB_BASE}.DWR_CBS_NUMSERVICE AS NUMS
 		ON BLNC.CONSTRAINTID = NUMS.SUBSCRIBERKEY
 		AND ( CAST(DATE '${DATE_DATE}'||' 23:59:59' AS TIMESTAMP) BETWEEN NUMS.APPLYTIME AND NUMS.EXPIRETIME 
 				OR CAST(NUMS.EXPIRETIME AS DATE) = DATE '${DATE_DATE}'
