@@ -17,7 +17,7 @@ cd ${PATH_OLAP_CONTROL}
 #export VSQL_USER='aepvuser'
 export DATA_DATE="$1"
 export PROCESS_NAME=$(basename ${0%.*})
-export AREA=${PROCESS_AREA[34]}
+export AREA=${PROCESS_AREA[40]}
 																						   
 
 echo "DATA_DATE=${DATA_DATE}"
@@ -29,7 +29,6 @@ then
    DATA_DATE=$(date -d "- 1 day" +'%Y%m%d')
 fi
 
-echo "DATA_DATE2=${DATA_DATE}"
 ## -- Run Transform
 echo "OLAP_MASTER_CONTROL=${OLAP_MASTER_CONTROL}"
 . ${OLAP_MASTER_CONTROL} ${PROCESS_NAME}.cfg "${DATA_DATE}"
