@@ -1,0 +1,584 @@
+/*#######################################################################
+#  Script          :  Transform_OLAP_SUB_SUB_FCT_POST_SUBS_CHURN_MTD_003.sql
+#  Project         :  DTAC - AEP
+#  Process name    :  FCT_POST_SUBS_CHURN_MTD
+#  Team            :  BI
+#  Developer       :  Nattawut K.
+#  SA              :  Kobchai M.
+#  Description     :  Postpaid Subs Churn (Month-To-Date) 
+#  --------------------------------------------------------------------
+#  Purpose         :  Daily Load for Postpaid Subs Churn (Month-To-Date) 
+#  Target Table    :  DTPVTA.FCT_POST_SUBS_CHURN_MTD						
+#  ---------------------------------------------------------------------
+#  DATABASE VARIABLES AND SUBSTITUTE VALUES
+#      ${DB_RUNNING}  =  VERTICA
+#      ${DB_STAGE}    =  DTPVTT
+#      ${DB_ODS}      =  DTPVTO
+#      ${DB_AGG}      =  DTPVTA
+#      ${DB_TRG}      =  DTPVTC
+#      ${DB_COMMON}   =  DTPVTC
+#      ${DB_BASE}     =  DTPVTB
+#
+#  Source Tables
+#  DTPVTA.CLSTR_DAIL_NET_ADD CDNA
+#  DTPVTA.SNP_SBSCRPN_POP SSP
+#  DTPVTT_CI.CVM_PO_MAIN_MASTER CPMM
+#  DTPVTA.DIM_PROD_DIY_HRCY DPDH
+#  DTPVTA.DIM_ADDRESS (MAILING ADDRESS) DAM
+#  DTPVTA.DIM_ADDRESS (LEGAL ADDRESS) DAL
+#  DTPVTB.DWR_TRU_CCAATT_LOCN_HIST (MAILING ADDRESS) LOCN_DAM
+#  DTPVTB.DWR_TRU_CCAATT_LOCN_HIST (LEGAL ADDRESS) LOCN_DAL
+#  DTPVTA.SNP_DAIL_SUBR_LOCN SDSL
+#  DTPVTA.DAIL_MNP_PORTOUT_TRAN DMPT
+#  DTPVTB.DWR_MNP_OSSGW_OID DMOO
+#  DTPVTA.INV_INFO INV
+#  DTPVTA.MAST_CELL_SITE MCS
+#  DTPVTA.SBSCRPN_LOGIC SL
+#  DTPVTA_DASH.DAIL_PO_SUBR_GA DPSG
+#  DTPVTA.MAST_DMS_PRTNR_INFO MDPI_SWON
+#  DTPVTB.DWR_CCB_SC_USER_HIST DCSUH
+#  DTPVTA.ODS_DEF_MAP_PRTNR_LOCN ODMPL_SWOF
+#  DTPVTA.CLSTR_DMS_PRTNR_MAPP_CHANNEL CDPMC_SWON
+#  DTPVTA.CLSTR_DMS_PRTNR_MAPP_CHANNEL CDPMC_SWOF
+#  ---------------------------------------------------------------------
+#  Change History:
+#  Version   Changed By            Date            Descriptions
+#  ---------------------------------------------------------------------
+#  1.0		Nattawut K.	           2024-11-05	   INITIAL VERSION
+#  2.0      Nattawut K.	           2024-12-16	   Add column SWON_TYP,SWON_SL_CHNL,SWOF_CHNL,VOLUN_DEACTV_DLR_NM,SWON_PRTNR_CD,SWON_PRTNR_NM
+#  3.0      Nattawut K.	           2025-01-08	   Add column USG_MTH,AVG_VOICE_OUT_DUR_MINS_3M,AVG_VOICE_OUT_DOM_DUR_MINS_3M,AVG_VOICE_OUT_IDD_DUR_MINS_3M,AVG_VOICE_OUT_IR_DUR_MINS_3M,AVG_DATA_VOL_MB_3M,AVG_DATA_VOL_DOM_MB_3M,AVG_DATA_VOL_IR_MB_3M
+#  4.0		Nattawut K.			   2025-03-11	   Change Logic for Column : CUR_PP_DESC, AOU, ACTV_GROUP, DWH_CCAATT_CD,VOLUN_RCP, VOLUN_IND, INVOLUN_IND, ACTVN_TYP, SWON_PRTNR_CD 
+#												   Add new column : ROOT_SUBS_ACTV_DT, ROOT_SUBS_ACTV_TM_KEY_DAY
+#  5.0      Nattawut K.			   2025-08-14      Add new column : ORIG_PPS_KEY,ORIG_PPS_NM,PREV_PPS_KEY,PREV_PPS_NM,RESUME_TM_KEY_DAY,VOLUN_RCP_CD,DWH_START_DT,DWH_START_TM_KEY_DAY,REPORTED_SUBS_STAT,LAST_PPS_KEY,LAST_PPS_NM,LAST_PPS_DESC
+																	,LAST_PPS_SEGMENT,LAST_OFR_GRP,LAST_OFR_GRP_DESC,LAST_PREV_PPS_KEY,LAST_PREV_PPS_NM,TEST_SIM_FLAG,SPECIAL_NBR_FLAG,CHURN_IND
+												   Add new step silent(step2) and merge data(step3) 
+#  ---------------------------------------------------------------------
+########################################################################*/
+-- STEP 3 MERGE DATA  --
+
+CREATE TABLE IF NOT EXISTS ${DB_STAGE}.POST_CHURN_MERGE  (
+	SNAP_TM_KEY_DAY	int
+	,CHURN_TM_KEY_DAY	int
+	,RE_ACTVTN_TM_KEY_DAY	int
+	,CHURN_DT	date
+	,CHURN_CTGRY	varchar(15)
+	,CUST_ACCT_KEY	int
+	,CUST_ACCT_NBR	int
+	,PROD_KEY	int
+	,PROD_NBR	int
+	,REF_RESRE_NBR	varchar(150)
+	,CMPNY_CD	varchar(15)
+	,CUST_CTGRY	varchar(50)
+	,PROD_TYP_CD	int
+	,PROD_TYP_NM	varchar(750)
+	,PROD_CTGRY	varchar(150)
+	,PROD_STAT	varchar(100)
+	,PROD_SUB_TYP	varchar(20)
+	,CUR_PP_KEY	varchar(8)
+	,CUR_PP_NM	varchar(100)
+	,CUR_PP_DESC	varchar(1024)
+	,CUR_PP_RATE	numeric(194)
+	,PROD_OFR_SGMNT	varchar(100)
+	,CUR_PPS_KEY	varchar(1)
+	,CUR_PPS_NM	varchar(30)
+	,CUR_PPS_DESC	varchar(1024)
+	,CUR_PPS_SEGMENT	varchar(255)
+	,CUR_OFR_GRP	varchar(100)
+	,CUR_OFR_GRP_DESC	varchar(200)
+	,SUBS_ACTV_DT	date
+	,SUBS_ACTV_TM_KEY_DAY	int
+	,AOU	int
+	,ACTV_GROUP	varchar(150)
+	,CUR_STAT_KEY	varchar(100)
+	,STAT_ACTVTY_RS_DESC	varchar(512)
+	,STAT_KPI_DESC	varchar(50)
+	,STAT_KPI_GRP_DESC	varchar(50)
+	,STAT_ACTVTY_DESC	varchar(512)
+	,DWH_CHURN_TYPE	varchar(20)
+	,DWH_SL_CD	varchar(50)
+	,BILL_CCAATT_CD	varchar(18)
+	,SL_CCAATT_CD	varchar(18)
+	,SBCRBR_CCAATT_CD	varchar(18)
+	,DWH_CCAATT_CD	varchar(30)
+	,MOST_USE_CCAATT_CD	varchar(30)
+	,MOST_USE_CELLSITE	varchar(100)
+	,MOST_USE_CELLSITE_CCAATT_CD	varchar(50)
+	,MOST_USE_CELLSITE_NM	varchar(100)
+	,BILL_STMT_NBR	varchar(180)
+	,BILL_AMT	numeric(184)
+	,INVC_MTH	int
+	,INVC_KEY	varchar(64)
+	,INVC_NBR	varchar(50)
+	,CYCL_KEY	int
+	,CONVERGENCE_CD	varchar(30)
+	,VOLUN_DEACTV_DLR_CD	int
+	,VOLUN_DEACTV_SL_CD	varchar(30)
+	,VOLUN_RSN_DESC	varchar(200)
+	,VOLUN_SUB_RSN_DESC	varchar(100)
+	,VOLUN_MNP_TYP	varchar(30)
+	,VOLUN_RCP	varchar(60)
+	,VOLUN_REC_OPRTR	varchar(2)
+	,VOLUN_REC_OPRTR_NM	varchar(50)
+	,FST_OVERDUE_TYP	varchar(2)
+	,FST_OVERDUE_SEQ_NO	numeric(40)
+	,FST_OVERDUE_MNTH	varchar(8)
+	,FST_OVERDUE_CYCL_KEY	int
+	,FST_OVERDUE_INVC_KEY	varchar(64)
+	,FST_OVERDUE_DUE_DT	date
+	,OPEN_INVC	int
+	,VOLUN_IND	int
+	,INVOLUN_IND	int
+	,SILENT_IND	int
+	,SILENT_IN_IND	int
+	,SILENT_OUT_IND	int
+	,SILENT_STAT	varchar(3)
+	,SILENT_STAT_DT	date
+	,SRC_DATA_DT	int
+	,CHURN_CTGRY_TYPE	int
+	,HD_LOADDATE	timestamptz
+	,PAR_KEY	int
+	,ACTVN_TYP	varchar(8)
+	,DWH_MNP_TYP	varchar(3)
+	,CUR_PP_GRP	varchar(30)
+	,SUBR_ID	int
+	,ORIG_PPS_KEY	varchar(1)
+	,ORIG_PPS_NM	varchar(1)
+	,PREV_PPS_KEY	varchar(1)
+	,PREV_PPS_NM	varchar(1)
+	,SWON_TYP	varchar(15)
+	,SWON_SL_CHNL	varchar(50)
+	,SWOF_CHNL	varchar(12)
+	,VOLUN_DEACTV_DLR_NM	varchar(400)
+	,SWON_PRTNR_CD	varchar(50)
+	,SWON_PRTNR_NM	varchar(680)
+	,USG_MTH	int
+	,AVG_VOICE_OUT_DUR_MINS_3M	numeric(224)
+	,AVG_VOICE_OUT_DOM_DUR_MINS_3M	numeric(184)
+	,AVG_VOICE_OUT_IDD_DUR_MINS_3M	numeric(184)
+	,AVG_VOICE_OUT_IR_DUR_MINS_3M	numeric(184)
+	,AVG_DATA_VOL_MB_3M	numeric(224)
+	,AVG_DATA_VOL_DOM_MB_3M	numeric(184)
+	,AVG_DATA_VOL_IR_MB_3M	numeric(184)
+	,ROOT_SUBS_ACTV_DT	timestamp(6)
+	,ROOT_SUBS_ACTV_TM_KEY_DAY	int
+	,BILL_AMT_INC_VAT	numeric(182)
+	,RESUME_TM_KEY_DAY	int
+	,VOLUN_RCP_CD	varchar(2)
+	,DWH_START_DT	timestamp(6)
+	,DWH_START_TM_KEY_DAY	int
+	,REPORTED_SUBS_STAT	varchar(1)
+	--,LAST_PPS_KEY	varchar(1)
+	--,LAST_PPS_NM	varchar(1)
+	--,LAST_PPS_DESC	varchar(1)
+	--,LAST_PPS_SEGMENT	varchar(1)
+	--,LAST_OFR_GRP	varchar(1)
+	--,LAST_OFR_GRP_DESC	varchar(1)
+	--,LAST_PREV_PPS_KEY	varchar(1)
+	--,LAST_PREV_PPS_NM	varchar(1)
+	,TEST_SIM_FLAG	varchar(1)
+	,SPECIAL_NBR_FLAG	varchar(1)
+	,CHURN_IND	int
+);
+
+TRUNCATE TABLE ${DB_STAGE}.POST_CHURN_MERGE ;
+
+INSERT INTO ${DB_STAGE}.POST_CHURN_MERGE 
+SELECT * fROM (
+WITH TMP_CHURN AS (
+SELECT *
+, 1 AS CHURN_TYPE -- For Sorting Purpose
+FROM DTPVTT.POST_CHURN_VOLUN_INVOLUN -- VOLUN INVOLUN
+-----
+UNION ALL
+-----
+SELECT *
+, 2 AS CHURN_TYPE -- For Sorting Purpose
+FROM DTPVTT.POST_CHURN_SILENT -- SILENT
+)
+SELECT T1.SNAP_TM_KEY_DAY
+, T1.CHURN_TM_KEY_DAY
+, T1.RE_ACTVTN_TM_KEY_DAY
+, T1.CHURN_DT
+, T1.CHURN_CTGRY
+, T1.CUST_ACCT_KEY
+, T1.CUST_ACCT_NBR
+, T1.PROD_KEY
+, T1.PROD_NBR
+, T1.REF_RESRE_NBR
+, T1.CMPNY_CD
+, T1.CUST_CTGRY
+, T1.PROD_TYP_CD
+, T1.PROD_TYP_NM
+, T1.PROD_CTGRY
+, T1.PROD_STAT
+, T1.PROD_SUB_TYP
+, T1.CUR_PP_KEY
+, T1.CUR_PP_NM
+, T1.CUR_PP_DESC
+, T1.CUR_PP_RATE
+, T1.PROD_OFR_SGMNT
+, T1.CUR_PPS_KEY
+, T1.CUR_PPS_NM
+, T1.CUR_PPS_DESC
+, T1.CUR_PPS_SEGMENT
+, T1.CUR_OFR_GRP
+, T1.CUR_OFR_GRP_DESC
+, T1.SUBS_ACTV_DT
+, T1.SUBS_ACTV_TM_KEY_DAY
+, T1.AOU
+, T1.ACTV_GROUP
+, T1.CUR_STAT_KEY
+, T1.STAT_ACTVTY_RS_DESC
+, T1.STAT_KPI_DESC
+, T1.STAT_KPI_GRP_DESC
+, T1.STAT_ACTVTY_DESC
+, T1.DWH_CHURN_TYPE
+, T1.DWH_SL_CD
+, T1.BILL_CCAATT_CD
+, T1.SL_CCAATT_CD
+, T1.SBCRBR_CCAATT_CD
+, T1.DWH_CCAATT_CD
+, T1.MOST_USE_CCAATT_CD
+, T1.MOST_USE_CELLSITE
+, T1.MOST_USE_CELLSITE_CCAATT_CD
+, T1.MOST_USE_CELLSITE_NM
+, T1.BILL_STMT_NBR
+, T1.BILL_AMT
+, T1.INVC_MTH
+, T1.INVC_KEY
+, T1.INVC_NBR
+, T1.CYCL_KEY
+, T1.CONVERGENCE_CD
+, T1.VOLUN_DEACTV_DLR_CD
+, T1.VOLUN_DEACTV_SL_CD
+, T1.VOLUN_RSN_DESC
+, T1.VOLUN_SUB_RSN_DESC
+, T1.VOLUN_MNP_TYP
+, T1.VOLUN_RCP
+, T1.VOLUN_REC_OPRTR
+, T1.VOLUN_REC_OPRTR_NM
+, T1.FST_OVERDUE_TYP
+, T1.FST_OVERDUE_SEQ_NO
+, T1.FST_OVERDUE_MNTH
+, T1.FST_OVERDUE_CYCL_KEY
+, T1.FST_OVERDUE_INVC_KEY
+, T1.FST_OVERDUE_DUE_DT
+, T1.OPEN_INVC
+, T1.VOLUN_IND
+, T1.INVOLUN_IND
+, T1.SILENT_IND
+, T1.SILENT_IN_IND
+, T1.SILENT_OUT_IND
+, T1.SILENT_STAT
+, T1.SILENT_STAT_DT
+, T1.SRC_DATA_DT
+, T1.CHURN_CTGRY_TYPE
+, T1.HD_LOADDATE
+, T1.PAR_KEY
+, T1.ACTVN_TYP
+, T1.DWH_MNP_TYP
+, T1.CUR_PP_GRP
+, T1.SUBR_ID
+, T1.ORIG_PPS_KEY
+, T1.ORIG_PPS_NM
+, T1.PREV_PPS_KEY
+, T1.PREV_PPS_NM
+, T1.SWON_TYP
+, T1.SWON_SL_CHNL
+, T1.SWOF_CHNL
+, T1.VOLUN_DEACTV_DLR_NM
+, T1.SWON_PRTNR_CD
+, T1.SWON_PRTNR_NM
+, T1.USG_MTH
+, T1.AVG_VOICE_OUT_DUR_MINS_3M
+, T1.AVG_VOICE_OUT_DOM_DUR_MINS_3M
+, T1.AVG_VOICE_OUT_IDD_DUR_MINS_3M
+, T1.AVG_VOICE_OUT_IR_DUR_MINS_3M
+, T1.AVG_DATA_VOL_MB_3M
+, T1.AVG_DATA_VOL_DOM_MB_3M
+, T1.AVG_DATA_VOL_IR_MB_3M
+, T1.ROOT_SUBS_ACTV_DT
+, T1.ROOT_SUBS_ACTV_TM_KEY_DAY
+, T1.BILL_AMT_INC_VAT
+, T1.RESUME_TM_KEY_DAY
+, T1.VOLUN_RCP_CD
+, T1.DWH_START_DT
+, T1.DWH_START_TM_KEY_DAY
+, T1.REPORTED_SUBS_STAT
+, T1.LAST_PPS_KEY
+, T1.LAST_PPS_NM
+, T1.LAST_PPS_DESC
+, T1.LAST_PPS_SEGMENT
+, T1.LAST_OFR_GRP
+, T1.LAST_OFR_GRP_DESC
+, T1.LAST_PREV_PPS_KEY
+, T1.LAST_PREV_PPS_NM
+, T1.TEST_SIM_FLAG
+, T1.SPECIAL_NBR_FLAG
+, CASE WHEN T1.VOLUN_IND = 1 OR T1.INVOLUN_IND = 1 OR T1.SILENT_IND = 1 THEN 1 ELSE 0 END AS CHURN_IND
+FROM ( SELECT *
+       , ROW_NUMBER() OVER (PARTITION BY PROD_KEY ORDER BY CHURN_DT DESC, CHURN_TYPE) AS ROW_NUM
+       FROM TMP_CHURN
+     ) T1
+WHERE T1.ROW_NUM = 1)C;
+
+--TEMP READY TO TARGET
+--INSERT TADA TO DTPVTA.DTN_FCT_POST_SUBS_CHURN_MTD
+
+DELETE FROM DTPVTA.DTN_FCT_POST_SUBS_CHURN_MTD
+WHERE BUSINESS_DATE = '${DATA_DATE}'::DATE;
+
+INSERT INTO ${DB_STAGE}.${RTG_TABLE_NAME}
+(SNAP_TM_KEY_DAY            
+,CHURN_TM_KEY_DAY           
+,RE_ACTVTN_TM_KEY_DAY       
+,CHURN_DT                   
+,CHURN_CTGRY                
+,CUST_ACCT_KEY              
+,CUST_ACCT_NBR              
+,PROD_KEY                   
+,PROD_NBR                   
+,REF_RESRE_NBR              
+,CMPNY_CD                   
+,CUST_CTGRY                 
+,PROD_TYP_CD                
+,PROD_TYP_NM                
+,PROD_CTGRY                 
+,PROD_STAT                  
+,PROD_SUB_TYP               
+,CUR_PP_KEY                 
+,CUR_PP_NM                  
+,CUR_PP_DESC                
+,CUR_PP_RATE                
+,PROD_OFR_SGMNT             
+,CUR_PPS_KEY                
+,CUR_PPS_NM                 
+,CUR_PPS_DESC               
+,CUR_PPS_SEGMENT            
+,CUR_OFR_GRP                
+,CUR_OFR_GRP_DESC           
+,SUBS_ACTV_DT               
+,SUBS_ACTV_TM_KEY_DAY       
+,AOU                        
+,ACTV_GROUP                 
+,CUR_STAT_KEY               
+,STAT_ACTVTY_RS_DESC        
+,STAT_KPI_DESC              
+,STAT_KPI_GRP_DESC          
+,STAT_ACTVTY_DESC           
+,DWH_CHURN_TYPE             
+,DWH_SL_CD                  
+,BILL_CCAATT_CD             
+,SL_CCAATT_CD               
+,SBCRBR_CCAATT_CD           
+,DWH_CCAATT_CD              
+,MOST_USE_CCAATT_CD         
+,MOST_USE_CELLSITE          
+,MOST_USE_CELLSITE_CCAATT_CD
+,MOST_USE_CELLSITE_NM       
+,BILL_STMT_NBR              
+,BILL_AMT                   
+,INVC_MTH                   
+,INVC_KEY                   
+,INVC_NBR                   
+,CYCL_KEY                   
+,CONVERGENCE_CD             
+,VOLUN_DEACTV_DLR_CD        
+,VOLUN_DEACTV_SL_CD         
+,VOLUN_RSN_DESC             
+,VOLUN_SUB_RSN_DESC         
+,VOLUN_MNP_TYP              
+,VOLUN_RCP
+,VOLUN_REC_OPRTR            
+,VOLUN_REC_OPRTR_NM         
+,FST_OVERDUE_TYP            
+,FST_OVERDUE_SEQ_NO         
+,FST_OVERDUE_MNTH           
+,FST_OVERDUE_CYCL_KEY       
+,FST_OVERDUE_INVC_KEY       
+,FST_OVERDUE_DUE_DT         
+,OPEN_INVC                  
+,VOLUN_IND                  
+,INVOLUN_IND                
+,SILENT_IND                 
+,SILENT_IN_IND              
+,SILENT_OUT_IND             
+,SILENT_STAT                
+,SILENT_STAT_DT             
+,SRC_DATA_DT                
+,HD_LOADDATE                
+,ACTVN_TYP                  
+,DWH_MNP_TYP                
+,CHURN_CTGRY_TYPE           
+,PAR_KEY                    
+,CUR_PP_GRP                 
+,SUBR_ID 
+,BUSINESS_DATE    
+,SWON_TYP
+,SWON_SL_CHNL
+,SWOF_CHNL
+,VOLUN_DEACTV_DLR_NM
+,SWON_PRTNR_CD
+,SWON_PRTNR_NM
+--Phase3 new 8 column
+,USG_MTH
+,AVG_VOICE_OUT_DUR_MINS_3M
+,AVG_VOICE_OUT_DOM_DUR_MINS_3M
+,AVG_VOICE_OUT_IDD_DUR_MINS_3M
+,AVG_VOICE_OUT_IR_DUR_MINS_3M
+,AVG_DATA_VOL_MB_3M
+,AVG_DATA_VOL_DOM_MB_3M
+,AVG_DATA_VOL_IR_MB_3M       
+,ROOT_SUBS_ACTV_DT
+,ROOT_SUBS_ACTV_TM_KEY_DAY   
+,BILL_AMT_INC_VAT
+--Phase4 new column 
+,ORIG_PPS_KEY
+,ORIG_PPS_NM
+,PREV_PPS_KEY
+,PREV_PPS_NM
+,RESUME_TM_KEY_DAY
+,VOLUN_RCP_CD
+,DWH_START_DT
+,DWH_START_TM_KEY_DAY
+,REPORTED_SUBS_STAT
+--,LAST_PPS_KEY
+--,LAST_PPS_NM
+--,LAST_PPS_DESC
+--,LAST_PPS_SEGMENT
+--,LAST_OFR_GRP
+--,LAST_OFR_GRP_DESC
+--,LAST_PREV_PPS_KEY
+--,LAST_PREV_PPS_NM
+,TEST_SIM_FLAG
+,SPECIAL_NBR_FLAG
+,CHURN_IND
+,CUR_PPS_EXP_DT
+,PREV_PPS_EXP_DT
+)
+SELECT 
+SNAP_TM_KEY_DAY            
+,CHURN_TM_KEY_DAY           
+,CAST(RE_ACTVTN_TM_KEY_DAY AS INT) AS RE_ACTVTN_TM_KEY_DAY    
+,CHURN_DT                   
+,CHURN_CTGRY                
+,CUST_ACCT_KEY              
+,CUST_ACCT_NBR              
+,PROD_KEY                   
+,PROD_NBR                   
+,REF_RESRE_NBR              
+,CMPNY_CD                   
+,CUST_CTGRY                 
+,PROD_TYP_CD                
+,PROD_TYP_NM                
+,PROD_CTGRY                 
+,PROD_STAT                  
+,PROD_SUB_TYP               
+,CAST(CUR_PP_KEY AS INT) AS CUR_PP_KEY           
+,CUR_PP_NM                  
+,CUR_PP_DESC                
+,CUR_PP_RATE                
+,PROD_OFR_SGMNT             
+,CAST(CUR_PPS_KEY AS INT) AS CUR_PPS_KEY 
+,CUR_PPS_NM                 
+,CUR_PPS_DESC               
+,CUR_PPS_SEGMENT            
+,CUR_OFR_GRP                
+,CUR_OFR_GRP_DESC           
+,SUBS_ACTV_DT               
+,SUBS_ACTV_TM_KEY_DAY       
+,AOU                        
+,ACTV_GROUP                 
+,CUR_STAT_KEY               
+,STAT_ACTVTY_RS_DESC        
+,STAT_KPI_DESC              
+,STAT_KPI_GRP_DESC          
+,STAT_ACTVTY_DESC           
+,DWH_CHURN_TYPE             
+,DWH_SL_CD                  
+,BILL_CCAATT_CD             
+,SL_CCAATT_CD               
+,SBCRBR_CCAATT_CD           
+,DWH_CCAATT_CD              
+,MOST_USE_CCAATT_CD         
+,MOST_USE_CELLSITE          
+,MOST_USE_CELLSITE_CCAATT_CD
+,MOST_USE_CELLSITE_NM       
+,BILL_STMT_NBR              
+,BILL_AMT                   
+,CAST(INVC_MTH AS INT) AS INVC_MTH
+,INVC_KEY
+,INVC_NBR                   
+,CYCL_KEY                   
+,CONVERGENCE_CD             
+,VOLUN_DEACTV_DLR_CD        
+,VOLUN_DEACTV_SL_CD         
+,VOLUN_RSN_DESC             
+,VOLUN_SUB_RSN_DESC         
+,VOLUN_MNP_TYP              
+,NULL AS VOLUN_RCP
+,VOLUN_REC_OPRTR            
+,VOLUN_REC_OPRTR_NM         
+,FST_OVERDUE_TYP            
+,FST_OVERDUE_SEQ_NO         
+,CAST(FST_OVERDUE_MNTH AS INT) AS FST_OVERDUE_MNTH
+,CAST(FST_OVERDUE_CYCL_KEY AS INT) AS FST_OVERDUE_CYCL_KEY
+,FST_OVERDUE_INVC_KEY
+,FST_OVERDUE_DUE_DT         
+,OPEN_INVC                  
+,VOLUN_IND                  
+,INVOLUN_IND                
+,SILENT_IND                 
+,SILENT_IN_IND              
+,SILENT_OUT_IND             
+,SILENT_STAT                
+,SILENT_STAT_DT::date             
+,CAST(SRC_DATA_DT AS INT) AS SRC_DATA_DT
+,HD_LOADDATE                
+,ACTVN_TYP                  
+,DWH_MNP_TYP                
+,CHURN_CTGRY_TYPE           
+,PAR_KEY                    
+,CUR_PP_GRP                 
+,SUBR_ID           
+,'${DATA_DATE}'::DATE AS BUSINESS_DATE
+,SWON_TYP
+,SWON_SL_CHNL
+,SWOF_CHNL
+,VOLUN_DEACTV_DLR_NM
+,SWON_PRTNR_CD
+,SWON_PRTNR_NM
+,USG_MTH
+,AVG_VOICE_OUT_DUR_MINS_3M
+,AVG_VOICE_OUT_DOM_DUR_MINS_3M
+,AVG_VOICE_OUT_IDD_DUR_MINS_3M
+,AVG_VOICE_OUT_IR_DUR_MINS_3M
+,AVG_DATA_VOL_MB_3M
+,AVG_DATA_VOL_DOM_MB_3M
+,AVG_DATA_VOL_IR_MB_3M  
+,ROOT_SUBS_ACTV_DT
+,ROOT_SUBS_ACTV_TM_KEY_DAY   
+,BILL_AMT_INC_VAT
+,ORIG_PPS_KEY
+,ORIG_PPS_NM
+,PREV_PPS_KEY
+,PREV_PPS_NM
+,RESUME_TM_KEY_DAY
+,VOLUN_RCP_CD
+,DWH_START_DT
+,DWH_START_TM_KEY_DAY
+,REPORTED_SUBS_STAT
+--,LAST_PPS_KEY
+--,LAST_PPS_NM
+--,LAST_PPS_DESC
+--,LAST_PPS_SEGMENT
+--,LAST_OFR_GRP
+--,LAST_OFR_GRP_DESC
+--,LAST_PREV_PPS_KEY
+--,LAST_PREV_PPS_NM
+,TEST_SIM_FLAG
+,SPECIAL_NBR_FLAG
+,CHURN_IND   
+, NULL AS CUR_PPS_EXP_DT
+, NULL AS PREV_PPS_EXP_DT
+FROM ${DB_STAGE}.POST_CHURN_MERGE;
