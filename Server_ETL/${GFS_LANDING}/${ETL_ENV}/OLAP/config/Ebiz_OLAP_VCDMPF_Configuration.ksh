@@ -19,6 +19,7 @@ export DB_COMMON="EDMACS";
 export DB_BASE="DTPVTB";
 export DB_AGG_MN="DTPVTA_MN";
 export DB_STAGETMP="EDMTMP";
+export DB_RPT="EDMRPT";
 
 #*****************************************************************************************
 #  E-mail report configuration
