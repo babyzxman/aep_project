@@ -23,7 +23,7 @@
 #  Version   Changed By       Date               Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Puvade I.        2020-10-01         Initial Version
-#  2.0		 Phonphailin N.	  2025-07-30		 Exclude case (reasoncode = 4401 and usageservicetype = 3906) from CDR_MGR
+#  2.0       Phonphailin N.   2025-07-30         Exclude case (reasoncode = 4401 and usageservicetype = 3906) from CDR_MGR
 #  ---------------------------------------------------------------------
 ######################################################################## */ 
 
