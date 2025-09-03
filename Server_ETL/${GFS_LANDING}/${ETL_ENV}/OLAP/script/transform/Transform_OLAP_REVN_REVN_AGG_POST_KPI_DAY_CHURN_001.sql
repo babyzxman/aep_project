@@ -79,7 +79,7 @@ AND CHURN_DT BETWEEN DATE '${MONTH_FDATE}' AND DATE '${DATE_DATE}'
 AND UPPER(TRIM(CUST_CTGRY)) = 'I'		
 AND PROD_TYP_CD = 1
 AND UPPER(TRIM(CHURN_CTGRY)) IN ('INVOLUN', 'VOLUN')
-AND  SUBS_ACTV_DT::DATE  <> CHURN_DT::DATE;
+AND CHURN_IND = 1 ;
 
 --------------------------------------------------------------------------------------------------------------------
 
