@@ -23,8 +23,9 @@
 #  Version   Changed By       Date               Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Puvade I.        2020-10-01         Initial Version
-#  1.1       Varaporn L.      2025-08-04         Phoenix Migration - Revised on DWO_PHX_CBS_BC_ACCT, DIM_PHX_CBS_BC_SUB_DFT_ACCT, DWO_PHX_CBS_PE_FREE_UNIT, DWO_PHX_CBS_CM_ACCT_BALANCE part
-#  1.2       Varaporn L.      2025-08-15         Performance Tuning and fixed join condition for SUB_IDEN join condition
+#  2.0       Varaporn L.      2025-08-04         Phoenix Migration - Revised on DWO_PHX_CBS_BC_ACCT, DIM_PHX_CBS_BC_SUB_DFT_ACCT, DWO_PHX_CBS_PE_FREE_UNIT, DWO_PHX_CBS_CM_ACCT_BALANCE part
+#  2.1       Varaporn L.      2025-08-15         Performance Tuning and fixed join condition for SUB_IDEN join condition
+#  2.2       Nantana S.       2025-09-03         Fix issue where postpaid and Non-migrated prepaid insert duplicate record
 #  ---------------------------------------------------------------------
 ######################################################################## */ 
 
@@ -199,6 +200,7 @@ AND BLNC.EXPIRETIME >=  Cast('${DATE_DATE} 23:59:59' AS TIMESTAMP(0))
 AND BLNC.AMOUNT0 <> 0
 AND NUMSPP.SUBSCRIBER_ID IS NULL
 AND ATTE.MEASUREID = 101
+AND (IFNULL(SUB.USERTYPE,1) <>0 OR (IFNULL(SUB.USERTYPE,1) =0 AND NUMS.SUBSCRIBERKEY IS NOT NULL)) /* POSTPAID OR ACTIVE PREPAID 3.3)*/
 );
  
 CREATE TABLE ${DB_STAGE}.T_CCB_CS_SPKD_PCN_FIN_EAAD AS (

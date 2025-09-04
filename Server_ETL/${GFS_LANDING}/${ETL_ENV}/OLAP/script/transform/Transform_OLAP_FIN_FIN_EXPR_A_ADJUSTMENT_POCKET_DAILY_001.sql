@@ -23,8 +23,9 @@
 #  Version   Changed By       Date               Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Puvade I.        2020-10-28         Initial Version
-#  1.1       Varaporn L.      2025-08-04         Phoenix Migration - Revised on DWO_CBS_ACCOUNT, DWO_CBS_TC_ACCOUNT_BALANCE, DIM_CBS_ACCOUNT_TYPE part
-#  1.2       Varaporn L.      2025-08-15         Performance Tuning and fixed join condition for SUB_IDEN join condition
+#  2.0       Varaporn L.      2025-08-04         Phoenix Migration - Revised on DWO_CBS_ACCOUNT, DWO_CBS_TC_ACCOUNT_BALANCE, DIM_CBS_ACCOUNT_TYPE part
+#  2.1       Varaporn L.      2025-08-15         Performance Tuning and fixed join condition for SUB_IDEN join condition
+#  2.2       Nantana S.       2025-09-03         Fix issue where postpaid and Non-migrated prepaid insert duplicate record
 #  ---------------------------------------------------------------------
 ######################################################################## */ 
 
@@ -224,6 +225,7 @@ AND BLNC.FILE_DATE = DATE '${NEXT_DATE_DATE}'
 AND CAST(BLNC.EXPIRETIME AS DATE) >=  Cast('${DATE_DATE} 23:59:59' AS TIMESTAMP(0))
 AND BLNC.AMOUNT0 <> 0 
 AND NUMSPP.SUBSCRIBER_ID IS NULL
+AND (IFNULL(SUB.USERTYPE,1) <>0 OR (IFNULL(SUB.USERTYPE,1) =0 AND NUMS.SUBSCRIBERKEY IS NOT NULL)) /* POSTPAID OR ACTIVE PREPAID 3.3)*/
 ;
 
 CREATE TABLE ${DB_STAGE}.T_CBS_TC_ACCOUNT_BALANCE_PROF_FIN_EAAPD  AS (

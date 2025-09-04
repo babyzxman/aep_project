@@ -26,6 +26,7 @@
 #  2.0       Rujipas.P        2025-02-21         Phoenix Migration
 #  3.0       Varaporn L.      2025-08-13         Performance Tuning
 #  4.0       Vorapoj P.       2025-08-22         Fix issue on  T_CBS_ACCOUNT_00_FIN_BABPD where SUBR_NUM is null
+#  5.0       Nantana S.       2025-09-03         Fix issue where postpaid and Non-migrated prepaid insert duplicate record
 #  ---------------------------------------------------------------------
 ######################################################################## */ 
 
@@ -152,6 +153,7 @@ INSERT INTO ${DB_STAGE}.T_CBS_TC_ACCOUNT_BALANCE_FIN_BABPD (
 	AND BLNC.FILE_DATE = DATE '${NEXT_DATE_DATE}'  
 	AND Cast('${DATE_DATE} 23:59:59' AS TIMESTAMP(0)) BETWEEN BLNC.APPLYTIME AND BLNC.EXPIRETIME
 	AND NUMSPP.SUBSCRIBER_ID IS NULL  
+	AND (IFNULL(SUB.USERTYPE,1) <>0 OR (IFNULL(SUB.USERTYPE,1) =0 AND NUMS.SUBSCRIBERKEY IS NOT NULL)) /* POSTPAID OR ACTIVE PREPAID 3.3)*/
 	GROUP BY 1,2,3,4,5,6
 );
 

@@ -23,15 +23,16 @@
 #  Version   Changed By       Date               Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Puvade I.        2020-10-02         Initial Version
-#  1.1       Varaporn L.      2025-08-04         Phoenix Migration - Added script for migrated prepaid part
+#  2.0       Varaporn L.      2025-08-04         Phoenix Migration - Added script for migrated prepaid part
 #                                                Revised script on postpaid and non-migrated prepaid part
 #                                                Add PAYMENT_MODE condition and Update filter condition for coexist period
 #                                                Remove and Add where FILE_DATE for PHX table
 #                                                Change ACCOUNT_CODE to THIRD_PARTY_ACCOUNT_ID, and INITIAL_BALANCE to BALANCE
 #                                                Modify datetime for dumpfile to utc time
 #                                                Update non-migrate prepaid condition and FILE_DATE = NEXT_DATE_DATE where condition
-#  1.2  	 Nantana S.       10-08-2025      Fixed duplicate sub active in both 3.3 and R24 
-#  1.3      Vorapoj P.       2025-08-22         Fix issue on  T_CBS_ACCOUNT_00_FIN_BABPD where SUBR_NUM is null
+#  2.1       Nantana S.       2025-08-10         Fixed duplicate sub active in both 3.3 and R24 
+#  2.2       Vorapoj P.       2025-08-22         Fix issue on T_CBS_ACCOUNT_00_FIN_BABPD where SUBR_NUM is null
+#  2.3       Nantana S.       2025-09-03         Fix issue where postpaid and Non-migrated prepaid insert duplicate record
 #  ---------------------------------------------------------------------
 ######################################################################## */ 
 
@@ -126,6 +127,7 @@ SELECT
 	AND Cast('${DATE_DATE} 23:59:59' AS TIMESTAMP(0)) BETWEEN BLNC.APPLYTIME AND BLNC.EXPIRETIME
 	AND ATTE.MEASUREID = 101  
 	AND NUMSPP.SUBSCRIBER_ID IS NULL /*exclude migrated prepaid*/
+	AND (IFNULL(SUB.USERTYPE,1) <>0 OR (IFNULL(SUB.USERTYPE,1) =0 AND NUMS.SUBSCRIBERKEY IS NOT NULL)) /* POSTPAID OR ACTIVE PREPAID 3.3)*/
 	GROUP BY 1,2,3,4,5,6;	
 
 

@@ -27,10 +27,8 @@
 # Change History:
 # Version   Changed By              Date               Descriptions
 # ---------------------------------------------------------------------
-# 1.0       Tanaphat T.             2025-02-05.        Initial Version
-# 1.1       Rujipas P.              2025-06-23        Remove condition using EXECUTION_FLAG to filter last record
-# 1.2       Varaporn L.             2025-08-21        Revise join condition
-# 1.3       Varaporn L.             2025-08-26        Change Status condition
+# 1.0       Tanaphat T.             2025-08-21         Initial Version
+# 1.1      Varaporn L.             2025-08-26         Change Status condition
 # --------------------------------------------------------------------
 ########################################################################
 ***********************************************************************/
@@ -90,14 +88,14 @@ SELECT DISTINCT
 	,EVNT.LAST_EXECUTION_TIME
 	,EVNT.REFERENCE_DATE_FOR_CYCLE_START_DAY
 	,EVNT.EXECUTION_FLAG
-/*  ,CASE WHEN EVNT.STATUS = '0' THEN '0'
-		  WHEN EVNT.STATUS = '1' AND (EVNT.EXPIRATION_TIME + INTERVAL '7' HOUR) > '${DATE_DATE}'::DATE THEN '1'
-		  WHEN EVNT.STATUS = '1' AND (EVNT.EXPIRATION_TIME + INTERVAL '7' HOUR) < '${DATE_DATE}'::DATE THEN '2'
-		  END AS STATUS*/
-	,CASE WHEN ORDR.STATUS = '2' THEN '0'
+	,CASE WHEN EVNT.STATUS = '1' THEN '2' -- Expire
+		  WHEN EVNT.STATUS = '0' AND ((EVNT.LAST_SUBCYCLE_END_TIME + INTERVAL '7' HOUR)  - (INTERVAL '1' SECOND)) >= '${NEXT_DATE_DATE}'::DATE THEN '0' -- Active
+		  WHEN EVNT.STATUS = '0' THEN '1' -- Suspend
+		  END AS STATUS
+	/*,CASE WHEN ORDR.STATUS = '2' THEN '0'
 		  WHEN ORDR.STATUS = '4' THEN '1'
 		  WHEN ORDR.STATUS = '9' THEN '2'
-		  END AS STATUS
+		  END AS STATUS*/
 	,EVNT.CDR_ID
 	,EVNT.RENTAL_CURRENCY_TYPE_ID
 	,EVNT.RENTAL_AMOUNT
@@ -131,14 +129,14 @@ INNER JOIN ${DB_ODS}.DWO_PHX_CBS_BC_ACCT AS ACCT
   AND ACCT.FILE_DATE = '${NEXT_DATE_DATE}'::DATE
   AND ACCT.EFFECTIVE_TIME <=  SBSR.EFFECTIVE_DATE    
   AND ACCT.EXPIRATION_TIME >=  SBSR.EXPIRATION_DATE
-INNER JOIN ${DB_BASE}.DWR_PHX_CBS_BC_OFFERING_INST AS ORDR
+/*INNER JOIN ${DB_BASE}.DWR_PHX_CBS_BC_OFFERING_INST AS ORDR
   ON  EVNT.OBJECT_ID = ORDR.OWNER_ENTITY_ID_OF_SUBSCRIPTION
   AND EVNT.PRICING_OBJECT_INSTANCE_ID = ORDR.OFFERING_SUBSCRIPTION_INSTANCE_ID
   AND ORDR.THE_OWNER_ENTITY_OF_SUBSCRIPTION = 'S'
-  AND EVNT.PRICING_OBJECT_INSTANCE_TYPE = 'O'
+  AND EVNT.PRICING_OBJECT_INSTANCE_TYPE = 'O'*/
 WHERE EVNT.OBJECT_TYPE = 'S'
-  AND ORDR.PURCHASE_SEQUENCE_NUMBER IS NOT NULL
-  AND ORDR.STATUS IN ('2','4','9')
+  --AND ORDR.PURCHASE_SEQUENCE_NUMBER IS NOT NULL
+  --AND ORDR.STATUS IN ('2','4','9')
   AND ((EVNT.LAST_SUBCYCLE_END_TIME + INTERVAL '7' HOUR)  + (INTERVAL '1' SECOND)) >= CAST('${DATE_DATE} 00:00:00'  AS TIMESTAMP(0))
   AND (EVNT.LAST_SUBCYCLE_END_TIME + INTERVAL '7' HOUR)  >  CAST('${DATE_DATE} 00:00:00'  AS TIMESTAMP(0)) - INTERVAL '89' DAY
   AND EVNT.FILE_DATE = '${NEXT_DATE_DATE}'::DATE

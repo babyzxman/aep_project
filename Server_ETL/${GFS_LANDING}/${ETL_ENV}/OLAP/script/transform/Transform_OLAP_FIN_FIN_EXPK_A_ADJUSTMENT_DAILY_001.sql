@@ -23,8 +23,9 @@
 #  Version   Changed By       Date               Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Puvade I.        2020-10-01         Initial Version
-#  1.1       Varaporn L.      2025-08-04         Phoenix Migration Revised on DWO_CBS_TC_ACCOUNT_BALANCE, DWR_CBS_NUMSERVICE, DWR_CBS_BMP_CBE_SUBSCRIBER, DWO_CBS_ACCOUNT, DIM_PHX_CBS_BC_ACCT_BILL_CYCLE, DIM_CBS_ACCOUNT_TYPE part
-#  1.2       Varaporn L.      2025-08-15         Performance Tuning and fixed join condition for SUB_IDEN join condition
+#  2.0       Varaporn L.      2025-08-04         Phoenix Migration Revised on DWO_CBS_TC_ACCOUNT_BALANCE, DWR_CBS_NUMSERVICE, DWR_CBS_BMP_CBE_SUBSCRIBER, DWO_CBS_ACCOUNT, DIM_PHX_CBS_BC_ACCT_BILL_CYCLE, DIM_CBS_ACCOUNT_TYPE part
+#  2.1       Varaporn L.      2025-08-15         Performance Tuning and fixed join condition for SUB_IDEN join condition
+#  2.2       Nantana S.       2025-09-03         Fix issue where postpaid and Non-migrated prepaid insert duplicate record
 #  ---------------------------------------------------------------------
 ######################################################################## */ 
 
@@ -125,6 +126,7 @@ INSERT INTO ${DB_STAGE}.TEMP_CBS_TC_ACCOUNT_BALANCE_FIN_EPAAD (
 	AND NUMSPP.SUBSCRIBER_ID IS NULL
 	AND BLNC.AMOUNT0 <> 0
 	AND ATTE.MEASUREID = 101 
+	AND (IFNULL(SUB.USERTYPE,1) <>0 OR (IFNULL(SUB.USERTYPE,1) =0 AND NUMS.SUBSCRIBERKEY IS NOT NULL)) /* POSTPAID OR ACTIVE PREPAID 3.3)*/
 	GROUP BY 1,2,3,4,5,6
 ) ;
 
