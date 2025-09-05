@@ -1,0 +1,20 @@
+
+--DROP TABLE EDMACS.WEEK_PSSG_IMPCT_SUBR_CELL_SITE;
+
+CREATE TABLE EDMACS.WEEK_PSSG_IMPCT_SUBR_CELL_SITE
+(
+    PERIOD_ID varchar(20),
+    WEEK_ID int NOT NULL,
+    HOUR_ID varchar(5),
+    CELL_SITE_NM varchar(100),
+    DATA_LEVEL varchar(10),
+    PASSING_IMPACT_SUB int,
+    BUSINESS_DATE date NOT NULL,
+    PROCESS_NAME varchar(250),
+    EXECUTION_ID int,
+    DW_LAST_UPDATE_TIME timestamp(0),
+	VC_PROCESS_NAME varchar(250),
+    VC_PAR_KEY date not null,
+    VC_SYN_DATE timestamp(0)
+)
+PARTITION BY VC_PAR_KEY;
