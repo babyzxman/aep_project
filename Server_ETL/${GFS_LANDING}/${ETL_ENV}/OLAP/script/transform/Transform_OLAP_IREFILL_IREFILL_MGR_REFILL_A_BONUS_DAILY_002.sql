@@ -283,7 +283,7 @@ WHERE RN = 1) AS PKG
    ON MGR.MAINOFFERINGID = PKG.OFFR_ID
    
 LEFT JOIN dtpv2htb.DIM_DEF_CBS_LOGID AS LOID
-  ON SUBSTR(MGR.EXT_TRANS_ID , 1, INSTR(MGR.EXT_TRANS_ID,SUBSTR(CAST((from_unixtime(unix_timestamp(MGR.ENTRY_DATE) + 7 * 3600)) AS VARCHAR), 1, 8))-1) = LOID.APPLICATION_CD 
+  ON CAST(REGEXP_REPLACE(MGR.EXT_TRANS_ID,'[x0-9].*','') AS VARCHAR(40)) = LOID.APPLICATION_CD 
   AND LOID.FILE_DATE = FROM_TIMESTAMP(to_timestamp('${DATE_DATE}', 'yyyy-MM-dd'), 'yyyy-MM-dd') 
 /*---------------------------------------------------------------------------------------------------------------------------*/
 LEFT JOIN ${DB_STAGE}.DIM_CBS_ACCOUNT_TYPE_TMP AS ACTP1
