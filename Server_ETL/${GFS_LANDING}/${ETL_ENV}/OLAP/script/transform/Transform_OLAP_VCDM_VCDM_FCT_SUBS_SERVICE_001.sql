@@ -53,6 +53,7 @@ CREATE TABLE EDMACS.FCT_SUBS_SERVICE
     UPD_TM timestamp,
     HD_LOADDATE timestamp,
     PAR_KEY int,
+	PROCESS_NAME,
     VC_PAR_KEY date,
     VC_SYN_DATE timestamp DEFAULT (now())::timestamp
 )
