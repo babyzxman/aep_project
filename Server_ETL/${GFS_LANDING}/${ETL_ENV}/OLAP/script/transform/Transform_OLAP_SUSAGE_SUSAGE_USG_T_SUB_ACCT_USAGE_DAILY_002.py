@@ -26,6 +26,7 @@
 #  2.0     Nattavee T.       2025-05-15         R24 Project: Change data source to DWO_PHX_CBS_CDR_VOICE, DWO_PHX_CBS_CDR_DATA, DWO_PHX_CBS_CDR_MMS, DWO_PHX_CBS_CDR_SMS, DWO_PHX_CBS_CDR_COM, DWO_PHX_CBS_CDR_ADJ, DIM_PHX_CBS_PE_FREE_UNIT_TYPE, DIM_PHX_CBS_CM_BALANCE_TYPE
 #                                               Exclude  FILFEE 1600 (Content Debt)  SUBSTR(TRANSACTIONID,1,3) = 'BML' AND SUBSTR(TRANSACTIONID,4,1) <> '1' from COM, Convert format of CUST_LOCAL_START_DATE, CREATE_DATE, ENTRY_DATE to 'yyyyMMddHHmmss'
 #  3.0     Phonphailin N.    2025-08-13         Change INSERT OVERWRITE to INSERT INTO
+#  4.0     Nantana S.        2025-09-16         Adjust BML Condition
 #  ---------------------------------------------------------------------
 ########################################################################
 
@@ -1394,7 +1395,7 @@ CDR_ID                  as serialno
 from ${DB_ODS}.dwo_phx_cbs_cdr_com
 where file_date_p =  '${DATE_DATE}'
 and paytype = '0'
-and NOT(SUBSTR(TRANSACTIONID,1,3) = 'BML' AND SUBSTR(TRANSACTIONID,4,1) <> '1')
+and NOT(REGEXP_EXTRACT(TRANSACTIONID, 'BML([0-9]+)_', 1) <> '1')
 ''')
 
 contentSchema = StructType([

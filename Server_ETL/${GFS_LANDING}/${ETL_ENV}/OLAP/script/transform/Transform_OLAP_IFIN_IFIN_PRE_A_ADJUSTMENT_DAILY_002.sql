@@ -26,6 +26,7 @@
 #  2.0       Nantana S.       2025-07-03         Phoenix Migration - Change source table to DWO_PHX_CBS_CDR_ADJ,DWO_PHX_CBS_CDR_CM
 #                                                Revise REASON_CODE for 1601-FILLFEE
 #  3.0       Varaporn L.      2025-08-18         Add CM 3906
+#  4.0       Varaporn L.      2025-09-16         Adjust Timestamp Condition
 #  ---------------------------------------------------------------------
 ######################################################################## */ 
 
@@ -104,7 +105,7 @@ SELECT CONCAT('ADJ','_',NVL(CAST(PRI_IDENTITY AS STRING),''),'_',NVL(CAST(ADJUST
 			CASE WHEN STRLEFT(OLDUSERSTATE,1) <>'2' THEN DATEDIFF(TO_TIMESTAMP(SPLIT_PART(STATUSDETAIL,',',11),'yyyyMMddHHmmss'), TO_TIMESTAMP(SPLIT_PART(STATUSDETAIL,',',10),'yyyyMMddHHmmss'))
 				ELSE DATEDIFF(TO_TIMESTAMP(SPLIT_PART(STATUSDETAIL,',',11),'yyyyMMddHHmmss'), from_unixtime(unix_timestamp(ENTRY_DATE) + 7 * 3600)) END
 		   ELSE 0 END AS INT) AS VALIDDAYADDED
-, from_unixtime(unix_timestamp(ENTRY_DATE) + 7 * 3600) AS ADJ_TMSTMP
+, from_timestamp(ENTRY_DATE + interval 7 hour,'yyyyMMddHHmmss') AS ADJ_TMSTMP
 , CONCAT(STRLEFT(CAST(from_timestamp(from_unixtime(unix_timestamp(ENTRY_DATE) + 7 * 3600),'yyyyMMdd') AS STRING), 6), '99') AS BILL_CYCLE_ID
 , OPER_ID
 , CAST(EXT_TRANS_ID AS STRING) AS LOGID
@@ -284,7 +285,7 @@ SELECT CONCAT('CM','_',NVL(CAST(PRI_IDENTITY AS STRING),''),'_',NVL(CAST(Transac
 , CAST(TRANSACTIONID AS STRING) ADJUST_TRANS_ID
 , 0 ADJUST_AMT
 , VALIDDAYADDED
-, CAST(from_timestamp(CREATE_DATE,'yyyy-MM-dd HH:mm:ss') AS STRING) ADJ_TMSTMP
+, from_timestamp(CREATE_DATE,'yyyyMMddHHmmss') AS ADJ_TMSTMP
 , BILL_CYCLE_ID
 , OPER_ID
 , CAST(SESSION_ID AS STRING) AS LOGID 
@@ -387,7 +388,7 @@ CONCAT('CM','_',NVL(CAST(CM.PRI_IDENTITY AS STRING),''),'_',NVL(CAST(Transaction
 , CAST(TRANSACTIONID AS STRING) ADJUST_TRANS_ID
 , 0 ADJUST_AMT
 , VALIDDAYADDED
-, CAST(from_timestamp(CREATE_DATE,'yyyy-MM-dd HH:mm:ss') AS STRING) ADJ_TMSTMP
+, from_timestamp(CREATE_DATE,'yyyyMMddHHmmss') AS ADJ_TMSTMP
 , BILL_CYCLE_ID
 , CM.OPER_ID
 , CAST(SESSION_ID AS STRING) AS LOGID 

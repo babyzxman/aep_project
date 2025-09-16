@@ -23,7 +23,8 @@
 #  Version   Changed By       Date               Descriptions
 #  ---------------------------------------------------------------------
 #  1.0       Puvade I.        2020-10-07         Initial Version
-#  1.1	     Varaporn L.	  2025-07-21         Phoenix Migration - Revised on DWO_CBS_CDR_RETURN part
+#  1.1       Varaporn L.      2025-07-21         Phoenix Migration - Revised on DWO_CBS_CDR_RETURN part
+#  1.2       Varaporn L.      2025-09-16         Adjust logic for local time
 #  ---------------------------------------------------------------------
 ######################################################################## */ 
 SET MEM_LIMIT=10gb;
@@ -40,9 +41,9 @@ REFRESH ${DB_STAGE}.${RTG_TABLE_NAME};
 INSERT INTO TABLE ${DB_STAGE}.${RTG_TABLE_NAME}
 --PARTITION (DAY_ID = '${DATE_DATE}')
 SELECT  
-	FROM_TIMESTAMP(RTN.ENTRY_DATE, 'yyyyMMddHHmmss') AS RETURN_TMSTMP
-	,CAST(CONCAT(SUBSTR(CAST(RTN.ENTRY_DATE AS STRING), 1, 4), 
-       SUBSTR(CAST(RTN.ENTRY_DATE AS STRING), 6, 2), 
+	FROM_TIMESTAMP(RTN.ENTRY_DATE + interval 7 hour, 'yyyyMMddHHmmss') AS RETURN_TMSTMP
+	,CAST(CONCAT(SUBSTR(CAST(RTN.ENTRY_DATE + interval 7 hour AS STRING), 1, 4), 
+       SUBSTR(CAST(RTN.ENTRY_DATE + interval 7 hour AS STRING), 6, 2), 
        '99') AS STRING) AS BLLNG_CYCL_ID
 	,CAST(COALESCE(RTN.ACCT_ID_01, RTN.ACCT_ID_02, RTN.ACCT_ID_03, RTN.ACCT_ID_04,RTN.ACCT_ID_05, RTN.ACCT_ID_06, 
 		RTN.ACCT_ID_07, RTN.ACCT_ID_08,RTN.ACCT_ID_09, RTN.ACCT_ID_10 ) AS STRING) AS BLLNG_ACCT_ID
@@ -62,7 +63,7 @@ SELECT
 		WHEN RTN.OPER_TYPE = 'F' THEN 'Forcible loan payment'
 	END AS RETURN_MODE
 	,CASE WHEN (RTN.LOAN_AMT + RTN.LOAN_POUNDAGE) = 0 THEN 'Full' ELSE 'Partial' END  AS RETURN_PAY_TYPE_DESC 
-	,CAST(RTN.LOAN_OCCUR_DATE AS STRING) AS ORGNL_ACTION_TMSTMP
+	,CAST(RTN.LOAN_OCCUR_DATE + interval 7 hour AS STRING) AS ORGNL_ACTION_TMSTMP
 	,CAST(SUM(RTN.INIT_LOAN_AMT/10000.0000) AS DECIMAL(38,4)) AS ORGNL_DEBT_AMT
 	,CAST(SUM(RTN.INIT_LOAN_POUNDAGE/10000.0000) AS DECIMAL(38,4)) AS ORGNL_FEE_AMT
 	,CAST(SUM((RTN.LOAN_AMT + RTN.LOAN_POUNDAGE)/10000.0000) AS DECIMAL(38,4)) AS BAL_DEBT_AMT

@@ -27,8 +27,8 @@
 #  3.0       Sasipin S.     2021-08-05         Add condition where HOUR_KEY_P = ${HOUR_KEY} AND LOAD_DATE_P = ${DATE_DATE}
 #  4.0       Kosin Y.       ${DATE_DATE}         Change Condition of V.3.0 to LOAD_DATE from ${HOUR_KEY}-2 to ${HOUR_KEY}
 #  5.0       Sunisa N.      2022-08-19         Add filter condition FILE_DATE
-#  6.0		 Varaporn L.	2025-07-23         Phoenix Migration -Revised in DWO_CBS_CDR_MGR and DWO_CBS_CDR_VOU, DWO_PHX_CBS_CDR_LOAN
-#                                              (Recurring, Non-Recurring, Change Mainpack, Flexy, Prepaid Refund from Appstore, SOS Chharge Back, Balance Transfers, Jaidee Exchange) part
+#  6.0       Varaporn L.    2025-07-23         Phoenix Migration -Revised in DWO_CBS_CDR_MGR and DWO_CBS_CDR_VOU, DWO_PHX_CBS_CDR_LOAN
+#  7.0       Varaporn L.    2025-09-16         Fix BML Conditions
 #  ---------------------------------------------------------------------
 ######################################################################## */
 SET MEM_LIMIT=10gb;
@@ -1316,7 +1316,7 @@ SELECT
 	,CAST(A.CHARGINGPARTYNUMBER AS STRING) AS MSISDN
 	,CAST(A.ACCOUNT_KEY AS STRING) AS ACCT_ID
 	,CAST(NULL AS STRING)AS CELL_ID
-	,CAST(CASE WHEN SUBSTR(TRANSACTIONID,1,3) = 'BML' AND SUBSTR(TRANSACTIONID,4,1) <> '1' THEN '1600'
+	,CAST(CASE WHEN SUBSTR(TRANSACTIONID,1,3) = 'BML' THEN '1600'
 			   ELSE USAGE_SERVICE_TYPE END AS INT) AS USAGESERVICETYPE 
 	,CAST(A.MAINOFFERINGID AS STRING) AS CBS_OFFER_ID
 	,CAST(NULL AS STRING) AS PKG_SNRO_ID
@@ -1392,8 +1392,7 @@ WHERE 1=1
 AND to_timestamp(A.LOAD_DATE_P, 'yyyy-MM-dd') between date_add(to_timestamp('${DATE_DATE}', 'yyyy-MM-dd'),-1) AND to_timestamp('${DATE_DATE}', 'yyyy-MM-dd') 
 AND LOAD_DATE BETWEEN (HOURS_ADD(CONCAT('${DATE_DATE}',' ','${HOUR_KEY}:00:00'),-5)) AND CONCAT('${DATE_DATE}',' ','${HOUR_KEY}:59:59') 
 AND A.FILE_DATE  = '${DATE_DATE}'
-AND SUBSTR(TRANSACTIONID,1,3) = 'BML'
-AND SUBSTR(TRANSACTIONID,4,1) <> '1'
+AND REGEXP_EXTRACT(TRANSACTIONID, 'BML([0-9]+)_', 1) <> '1' 
 AND PAYTYPE = '0'
 AND (CHG_BALANCE_01 <> 0 or CHG_BALANCE_02 <> 0 or CHG_BALANCE_03 <> 0 or CHG_BALANCE_04 <> 0  or CHG_BALANCE_05 <> 0)
 

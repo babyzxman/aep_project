@@ -25,6 +25,7 @@
 #  1.0       Puvade I.        2020-10-02         Initial Version
 #  1.1       Varaporn L.      2025-07-02         Phoenix Migration - Removed DIM_CBS_FEEID, DIM_CBS_ACCOUNT_TYPE part and Revised DWO_CBS_CDR_FILL_FEE part
 #  1.2       Varaporn L.      2025-08-13         Performance Tuning
+#  1.3       Varaporn L.      2025-09-16         Adjust BML condition
 #  ---------------------------------------------------------------------
 ######################################################################## */ 
 SET MEM_LIMIT=10gb;
@@ -83,7 +84,7 @@ CREATE TABLE ${DB_STAGE}.RTN_FILL_FEE_SUB_ACCOUNT_00 AS(
 		,DEFAULT_ACCT_ID												AS ACCOUNTKEY
 		,ACCOUNT_KEY												 	AS ACCOUNTID
 		,CHARGINGPARTYNUMBER
-		,CAST(CASE WHEN SUBSTR(TRANSACTIONID,1,3) = 'BML' AND SUBSTR(TRANSACTIONID,4,1) <> '1' THEN '1600'
+		,CAST(CASE WHEN SUBSTR(TRANSACTIONID,1,3) = 'BML' THEN '1600'
 			   ELSE USAGE_SERVICE_TYPE END AS INT)								        AS USAGESERVICETYPE
 		,MAINOFFERINGID													AS MAINOFFERINGID
         ,cast(null as STRING)                                                           AS OFFERID
@@ -114,8 +115,7 @@ CREATE TABLE ${DB_STAGE}.RTN_FILL_FEE_SUB_ACCOUNT_00 AS(
 		,FILE_DATE
 	FROM ${DB_ODS}.DWO_PHX_CBS_CDR_COM 
 	WHERE FILE_DATE = '${DATE_DATE}' 
-	AND SUBSTR(TRANSACTIONID,1,3) = 'BML'
-	AND SUBSTR(TRANSACTIONID,4,1) <> '1'
+	AND REGEXP_EXTRACT(TRANSACTIONID, 'BML([0-9]+)_', 1) <> '1' 
 	AND PAYTYPE = '0'
 	AND (CHG_BALANCE_01 <> 0 OR CHG_BALANCE_02 <> 0 OR CHG_BALANCE_03 <> 0 OR CHG_BALANCE_04 <> 0 OR CHG_BALANCE_05 <> 0)
 
