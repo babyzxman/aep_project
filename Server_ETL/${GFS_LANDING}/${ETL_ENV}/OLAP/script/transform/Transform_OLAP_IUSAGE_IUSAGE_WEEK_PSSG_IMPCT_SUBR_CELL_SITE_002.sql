@@ -24,9 +24,9 @@
 -- 
 ------------------------------------------------------------------------------------------
 
-drop table if exists dtphtt.Pss_sub_hr_wk_by_site_pre_v2;
+drop table if exists ${DB_STAGE}.Pss_sub_hr_wk_by_site_pre_v2;
 
-create table dtphtt.Pss_sub_hr_wk_by_site_pre_v2
+create table ${DB_STAGE}.Pss_sub_hr_wk_by_site_pre_v2
 as
 SELECT distinct
     cast(ntwk_acty_start_dttm as date) DT,   -- WW = week of year
@@ -50,7 +50,7 @@ AND NARU.NTWK_ACTY_START_DT BETWEEN CAST(ADDDATE('${DATE_DATE}', -6) AS VARCHAR(
 AND  MCS.cell_id  is not null ---- add this filter on 2025-05-22
 ;
 
-insert into dtphtt.Pss_sub_hr_wk_by_site_pre_v2
+insert into ${DB_STAGE}.Pss_sub_hr_wk_by_site_pre_v2
 select distinct
 cast(ntwk_acty_start_dttm as date) dt,
 cast(ntwk_acty_start_dttm as char(2) format'HH24') HR_ID,
@@ -68,12 +68,13 @@ JOIN ${DB_AGG}.MAST_CELL_SITE AS MCS
 WHERE 1=1
 AND NARU.CALL_NATION = 'Domestic' -- IN ('Domestic', 'International')
 AND NARU.CALL_TYPE_GRP IN ('Voice', 'DATA') -- 'SMS' removed on 2025-05-22
-AND NARU.data_dt BETWEEN CAST(ADDDATE('${DATE_DATE}', -6) AS VARCHAR(10)) AND '${DATE_DATE}'
+--AND NARU.data_dt BETWEEN CAST(ADDDATE('${DATE_DATE}', -6) AS VARCHAR(10)) AND '${DATE_DATE}'
+AND cast(ntwk_acty_start_dttm as date) BETWEEN ADDDATE('${DATE_DATE}', -6) AND '${DATE_DATE}'
 AND  MCS.cell_id  is not null ---- add this filter on 2025-05-22
 ;
     
 
-insert into dtphtt.Pss_sub_hr_wk_by_site_pre_v2
+insert into ${DB_STAGE}.Pss_sub_hr_wk_by_site_pre_v2
 select distinct
 cast(ntwk_acty_start_dttm as date) dt,
 cast(ntwk_acty_start_dttm as char(2) format'HH24') HR_ID,
@@ -91,7 +92,8 @@ JOIN ${DB_AGG}.MAST_CELL_SITE AS MCS
 WHERE 1=1
 AND NARU.CALL_NATION = 'Domestic' -- IN ('Domestic', 'International')
 AND NARU.CALL_TYPE_GRP IN ('Voice', 'DATA') -- 'SMS' removed on 2025-05-22
-AND NARU.data_dt BETWEEN CAST(ADDDATE('${DATE_DATE}', -6) AS VARCHAR(10)) AND '${DATE_DATE}'
+--AND NARU.data_dt BETWEEN CAST(ADDDATE('${DATE_DATE}', -6) AS VARCHAR(10)) AND '${DATE_DATE}'
+AND cast(ntwk_acty_start_dttm as date) BETWEEN ADDDATE('${DATE_DATE}', -6) AND '${DATE_DATE}'
 AND  MCS.cell_id  is not null ---- add this filter on 2025-05-22
 ;
 
@@ -112,7 +114,7 @@ FROM (
         HR_ID,
         SITE_NAME,
         count(distinct origng_srvc_num_val) sub_cnt
-    from dtphtt.Pss_sub_hr_wk_by_site_pre_v2
+    from ${DB_STAGE}.Pss_sub_hr_wk_by_site_pre_v2
     group by 1,2,3
     having sum(case when CALL_TYPE_GRP='DATA' then TTL_DATA_VOL_NUM/1024 else 31 end)>30
 ) y

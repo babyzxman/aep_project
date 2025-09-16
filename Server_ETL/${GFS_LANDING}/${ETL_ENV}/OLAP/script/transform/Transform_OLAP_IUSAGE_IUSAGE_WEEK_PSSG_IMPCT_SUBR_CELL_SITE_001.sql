@@ -61,7 +61,8 @@ JOIN ${DB_AGG}.MAST_CELL_SITE AS MCS
 WHERE 1=1
 AND NARU.CALL_NATION = 'Domestic' -- IN ('Domestic', 'International')
 AND NARU.CALL_TYPE_GRP IN ('Voice', 'DATA') -- 'SMS' removed on 2025-05-22
-AND NARU.data_dt BETWEEN CAST(ADDDATE('${DATE_DATE}', -6) AS VARCHAR(10)) AND '${DATE_DATE}'
+--AND NARU.data_dt BETWEEN CAST(ADDDATE('${DATE_DATE}', -6) AS VARCHAR(10)) AND '${DATE_DATE}'
+AND cast(ntwk_acty_start_dttm as date) BETWEEN ADDDATE('${DATE_DATE}', -6) AND '${DATE_DATE}'
 AND  MCS.cell_id  is not null ---- add this filter on 2025-05-22
 group by 1,2,3,4
 having sum(case when NARU.CALL_TYPE_GRP='DATA' then NARU.TTL_DATA_VOL_NUM/1024 else 31 end)>30
@@ -80,7 +81,8 @@ JOIN ${DB_AGG}.MAST_CELL_SITE AS MCS
 WHERE 1=1
 AND NARU.CALL_NATION = 'Domestic' -- IN ('Domestic', 'International')
 AND NARU.CALL_TYPE_GRP IN ('Voice', 'DATA') -- 'SMS' removed on 2025-05-22
-AND NARU.data_dt BETWEEN CAST(ADDDATE('${DATE_DATE}', -6) AS VARCHAR(10)) AND '${DATE_DATE}'
+--AND NARU.data_dt BETWEEN CAST(ADDDATE('${DATE_DATE}', -6) AS VARCHAR(10)) AND '${DATE_DATE}'
+AND cast(ntwk_acty_start_dttm as date) BETWEEN ADDDATE('${DATE_DATE}', -6) AND '${DATE_DATE}'
 AND  MCS.cell_id  is not null ---- add this filter on 2025-05-22
 group by 1,2,3,4
 having sum(case when NARU.CALL_TYPE_GRP='DATA' then NARU.TTL_DATA_VOL_NUM/1024 else 31 end)>30
