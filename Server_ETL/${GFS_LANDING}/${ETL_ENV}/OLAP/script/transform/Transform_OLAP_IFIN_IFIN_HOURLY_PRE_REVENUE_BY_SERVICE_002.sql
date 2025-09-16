@@ -22,8 +22,9 @@
 #  Change History:
 #  Version   Changed By              Date                    Descriptions
 #  ---------------------------------------------------------------------
-#  1.0     Sasipin S.            2021-06-18              Initial Version
-#  1.1     Varaporn L.           2025-03-24              Phoenix Migration -Revised on DWO_CBS_CDR_REC, DWO_CBS_CDR_SMS, DWO_CBS_CDR_MMS, DWO_CBS_CDR_DATA, DWO_CBS_CDR_CONTENT part
+#  1.0       Sasipin S.              2021-06-18              Initial Version
+#  1.1       Varaporn L.             2025-03-24              Phoenix Migration -Revised on DWO_CBS_CDR_REC, DWO_CBS_CDR_SMS, DWO_CBS_CDR_MMS, DWO_CBS_CDR_DATA, DWO_CBS_CDR_CONTENT part
+#  1.2       Varaporn L.             2025-09-16              Adjust BML Condition
 #  ---------------------------------------------------------------------
 ########################################################################*/
 
@@ -172,7 +173,7 @@ SELECT
 FROM ${DB_ODS}.DWO_PHX_CBS_CDR_COM AS A
 WHERE A.FILE_DATE BETWEEN '${PREV_DATE_DATE[2]}' AND '${DATE_DATE}'
 AND PAYTYPE = '0'
-AND NOT(SUBSTR(TRANSACTIONID,1,3) = 'BML' AND SUBSTR(TRANSACTIONID,4,1) <> '1')
+AND NOT(REGEXP_EXTRACT(TRANSACTIONID, 'BML([0-9]+)_', 1) <> '1')
 GROUP BY 1,2,3,4 ; 
 
 REFRESH ${DB_STAGE}.${RTG_TABLE_NAME};

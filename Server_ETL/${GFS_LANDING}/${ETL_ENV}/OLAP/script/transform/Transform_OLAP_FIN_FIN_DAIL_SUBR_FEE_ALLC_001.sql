@@ -25,6 +25,7 @@
 #  1.0       Kosin Y.         2021-10-08         Initial Version
 #  2.0       Watcharin Ko.    2022-07-07         Add Columns PKG_SNRO_ID
 #  3.0       Varaporn L.      2025-07-24         Phoenix Migration - Revise VALIDITY_DAY condition for Canape Case
+#  4.0       Nantana S.       2025-09-16         Phoenix Migration - Add VALIDITY_DAY in PARTITION for Canape Case
 #  ---------------------------------------------------------------------
 ######################################################################## */ 
 
@@ -157,7 +158,7 @@ CREATE LOCAL TEMPORARY TABLE VOL_SUBR_FEE_ACCM ON COMMIT PRESERVE ROWS AS (
         ,A.ALLC_REVN_AMNT
         ,A.NTRNS
         ,A.END_DATE::DATE AS END_DATE
-        ,Sum(A.ALLC_REVN_AMNT) Over (PARTITION BY A.START_DATE, A.SBSCRPN_ID, A.PKG_ID, A.PKG_SNRO_ID ORDER BY B.TS ROWS Unbounded Preceding ) AS ACCM_ALLC_AMNT
+        ,Sum(A.ALLC_REVN_AMNT) Over (PARTITION BY A.START_DATE, A.SBSCRPN_ID, A.PKG_ID, A.PKG_SNRO_ID,A.VALIDITY_DAY ORDER BY B.TS ROWS Unbounded Preceding ) AS ACCM_ALLC_AMNT
     FROM VOL_SUBR_FEE_SUM AS A
     CROSS JOIN VOL_SUBR_FEE_PERIOD AS B
     WHERE 1=1 

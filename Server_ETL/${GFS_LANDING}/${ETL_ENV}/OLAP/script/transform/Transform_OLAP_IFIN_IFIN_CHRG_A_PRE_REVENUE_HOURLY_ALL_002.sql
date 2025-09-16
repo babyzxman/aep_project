@@ -24,8 +24,10 @@
 #  ---------------------------------------------------------------------
 #  1.0       Sasipin S.       2021-08-06         Initial Version
 #  2.0       Sunisa N.        2022-08-27         Remove Aggreate for Fill fee data
-#  3.0		 Varaporn L.	  2025-07-23         Phoenix Migration - Revised in DWO_CBS_CDR_MGR and DWO_CBS_CDR_VOU, DWO_PHX_CBS_CDR_LOAN
+#  3.0       Varaporn L.      2025-07-23         Phoenix Migration - Revised in DWO_CBS_CDR_MGR and DWO_CBS_CDR_VOU, DWO_PHX_CBS_CDR_LOAN
 #                                                (Recurring, Non-Recurring, Change Mainpack, Flexy, Prepaid Refund from Appstore, SOS Chharge Back, Balance Transfers, Jaidee Exchange) part
+#  4.0       Varaporn L.      2025-09-16         Fixed BML conditions
+#  ---------------------------------------------------------------------
 ######################################################################## */
 SET MEM_LIMIT=10gb;
 DROP TABLE IF EXISTS ${DB_STAGE}.HOURLY_CDR_TRANSACTION_FAPRHC_ALL ;  
@@ -1260,7 +1262,7 @@ CAST(TO_DATE(A.FILE_DATE) AS STRING) AS DAY_ID
 	,CAST(A.CHARGINGPARTYNUMBER AS STRING) AS MSISDN
 	,CAST(A.ACCOUNT_KEY AS STRING) AS ACCT_ID
 	,CAST(NULL AS STRING)AS CELL_ID
-	,CAST(CASE WHEN SUBSTR(TRANSACTIONID,1,3) = 'BML' AND SUBSTR(TRANSACTIONID,4,1) <> '1' THEN '1600'
+	,CAST(CASE WHEN SUBSTR(TRANSACTIONID,1,3) = 'BML' THEN '1600'
 			   ELSE USAGE_SERVICE_TYPE END AS INT) AS USG_SRVC_TYPE_CD 
 	,CAST(NULL AS STRING) AS CBS_OFFER_ID
 	,CAST(NULL AS STRING) AS PKG_SNRO_ID
@@ -1334,8 +1336,7 @@ CAST(TO_DATE(A.FILE_DATE) AS STRING) AS DAY_ID
 FROM ${DB_ODS}.DWO_PHX_CBS_CDR_COM AS A 
 WHERE 1=1
 AND A.FILE_DATE  = '${DATE_DATE}'
-AND SUBSTR(TRANSACTIONID,1,3) = 'BML'
-AND SUBSTR(TRANSACTIONID,4,1) <> '1'
+AND REGEXP_EXTRACT(TRANSACTIONID, 'BML([0-9]+)_', 1) <> '1' 
 AND PAYTYPE = '0'
 AND (CHG_BALANCE_01 <> 0 or CHG_BALANCE_02 <> 0 or CHG_BALANCE_03 <> 0 or CHG_BALANCE_04 <> 0  or CHG_BALANCE_05 <> 0)
 
