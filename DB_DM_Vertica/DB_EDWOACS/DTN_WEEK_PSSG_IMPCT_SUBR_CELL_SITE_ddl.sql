@@ -12,7 +12,7 @@ CREATE TABLE EDWOACS.DTN_WEEK_PSSG_IMPCT_SUBR_CELL_SITE
     BUSINESS_DATE date NOT NULL,
     PROCESS_NAME varchar(250),
     EXECUTION_ID int,
-    DW_LAST_UPDATE_TIME timestamp(0)
+    DW_LAST_UPDATE_TIME timestamp(0),
     VC_PAR_KEY date not null,
     VC_SYN_DATE timestamp(0)
 )
