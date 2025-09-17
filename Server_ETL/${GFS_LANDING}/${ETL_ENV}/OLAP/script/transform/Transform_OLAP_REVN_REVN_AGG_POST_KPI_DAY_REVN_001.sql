@@ -200,6 +200,57 @@ GROUP BY
      TOTAL_SUB,
      kpi.kpi_grp_ind,
      kpi.DTN_SRC_CTGRY_IND
+	 
+UNION ALL
+
+SELECT 
+	CAST(TO_CHAR(rev.DAY_ID, 'YYYYMM') AS INT) AS MNTH_ID,
+     kpi.KPI_GRP,
+     CAST(TO_CHAR(rev.DAY_ID, 'YYYYMMDD') AS INT) AS KPI_TM_KEY_DAY,
+     rev.DAY_ID AS KPI_DATA_DT,
+	 kpi.src_ctgry,
+     rev.ccaatt AS CCAATT_CD,
+     kpi.KPI_GRP_CTGRY_SEQ,
+     kpi.KPI_GRP_CTGRY,
+     kpi.KPI_CTGRY_L1_SEQ,
+     kpi.KPI_CTGRY_L1,
+     kpi.KPI_CTGRY_L2_SEQ,
+     kpi.KPI_CTGRY_L2,
+     kpi.KPI_CTGRY_L3_SEQ,
+     kpi.KPI_CTGRY_L3,
+     kpi.KPI_CTGRY_L4_SEQ,
+     kpi.KPI_CTGRY_L4,
+     SUM(IR_USG_REVN_AMNT) AS TOTAL_AMT,
+      0 as TOTAL_SUB,
+     kpi.kpi_grp_ind,
+     kpi.DTN_SRC_CTGRY_IND
+     
+FROM ${DB_STAGE}.agg_post_kpi_d_rev_key_tmp rev
+LEFT JOIN ${DB_AGG}.C_KPI_POST_REV_CTGRY KPI
+ON 1=1
+  AND kpi.DTN_SRC_CTGRY_IND = 2 
+  AND UPPER(TRIM(kpi.SRC_CTGRY)) = 'ONETIME - PAY GO' 
+  AND UPPER(TRIM(kpi.KPI_CTGRY_L1)) = 'IR PAY GO'
+GROUP BY
+	MNTH_ID,
+     kpi.KPI_GRP,
+     KPI_TM_KEY_DAY,
+     KPI_DATA_DT,
+     kpi.SRC_CTGRY ,
+     rev.ccaatt, 
+     kpi.KPI_GRP_CTGRY_SEQ,
+     kpi.KPI_GRP_CTGRY,
+     kpi.KPI_CTGRY_L1_SEQ,
+     kpi.KPI_CTGRY_L1,
+     kpi.KPI_CTGRY_L2_SEQ,
+     kpi.KPI_CTGRY_L2,
+     kpi.KPI_CTGRY_L3_SEQ,
+     kpi.KPI_CTGRY_L3,
+     kpi.KPI_CTGRY_L4_SEQ,
+     kpi.KPI_CTGRY_L4,
+     TOTAL_SUB,
+     kpi.kpi_grp_ind,
+     kpi.DTN_SRC_CTGRY_IND  
      ;   
 ----------------------------------------------------------------------------------
 
