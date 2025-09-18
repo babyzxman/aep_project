@@ -794,7 +794,7 @@ Func_Manage_Existing_Ftp_File()
 
     if [ $? -ne 0 ] || [ ! -s "${FileTempA}" ]
     then
-    iecho "ERR: Get export filename error or files had already been exported." | tee -a ${LOGFILE}
+        iecho "ERR: Get export filename error or files had already been exported." | tee -a ${LOGFILE}
         Func_ErrorExit 3004
     fi
 

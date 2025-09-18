@@ -46,7 +46,21 @@ Delimiter=""
 HeaderCondition="N"
 ExplainableQuery="N"
 
-VSQL_PATH="vsql"
+#VSQL_PATH="/opt/vertica/bin/vsql -U aepuser -k vertica -K rs-aep-edw-201 -h rs-aep-edw-201"
+#VSQL_PATH="vsql"
+
+# Split connect bewteen AEP or VC
+# by G-Able
+# Suebsakul.A
+iecho "INFO: Check Variable DB : ${DB}"
+if [ "${DB}" = "EDMVDB" ]; then
+  VSQL_PATH_AEP="/opt/vertica/bin/vsql -U aepuser -k vertica -K rs-aep-edw-201 -h rs-aep-edw-201"	
+  VSQL_PATH="${VSQL_PATH_VC}"
+else
+  VSQL_PATH_AEP="/opt/vertica/bin/vsql -U aepuser -k vertica -K rs-aep-edw-201 -h rs-aep-edw-201"	
+  VSQL_PATH="${VSQL_PATH_AEP}"
+fi
+
 
 Usage()
 {
@@ -508,6 +522,16 @@ else
 fi
 
 DB=`echo ${DB} | tr '[:upper:]' '[:lower:]'`
+
+# Split connect bewteen AEP or VC
+# by G-Able
+# Suebsakul.A
+iecho "INFO: Check Variable DB : ${DB}"
+if [ "${DB}" = "edmvdb" ]; then
+  VSQL_PATH="${VSQL_PATH_VC}"
+else
+  VSQL_PATH="${VSQL_PATH_AEP}"
+fi
 
 #### check: if input parameter containing -ur xxx paramenter ignor CheckExeType function ###
 if [ "$(echo $@ | grep -i '\-ur[ ][ ]*[a-z]')" == "" ]
