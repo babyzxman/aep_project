@@ -44,6 +44,9 @@ export TOTAL_ROWS_DELETE=0
 export DEBUG_STEP=0
 export VSQL_USER=${LOGNAME}
 
+# define database prod
+CTLFWDB="aepprod"
+
 umask 002
 ## ======= Define Functions ======= ##
 
@@ -152,7 +155,7 @@ Func_Set_Cycle()
 Func_Set_BusinessDate_Month()
 {
     FileTempA="${OutboundLogPath}/Outbound_Check_${PROCESS_NAME}.tmp"
-    . ${MasterBteq} -db "${DB}" -md "command" -cm "SELECT (GREG_MTH_ID - 1)AS '', MOD((GREG_MTH_ID - 1),100) AS '',(GREG_MTH_ID - 2)AS '', MOD((GREG_MTH_ID - 2),100)AS '' FROM ${DB_AGG}.GREG_DT WHERE GREG_DT_DT = DATE'${BUSINESS_DATE}' + 1;" -ef "${FileTempA}" -lf "${LogTemp}"
+    . ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "SELECT (GREG_MTH_ID - 1)AS '', MOD((GREG_MTH_ID - 1),100) AS '',(GREG_MTH_ID - 2)AS '', MOD((GREG_MTH_ID - 2),100)AS '' FROM ${CTLFWDB}.GREG_DT WHERE GREG_DT_DT = DATE'${BUSINESS_DATE}' + INTERVAL 1 DAY;" -ef "${FileTempA}" -lf "${LogTemp}"
 
     G_MNTH=`cat ${FileTempA} | awk '{print $1}'`
     mnth=`cat ${FileTempA} | awk '{print $2}'`
@@ -171,11 +174,11 @@ Func_Set_BusinessDate_Month()
         PREV_G_MNTH=`expr ${PREV_G_MNTH} - 88`
     fi
 
-    . ${MasterBteq} -db "${DB}" -md "command" -cm "SELECT TO_CHAR(MAX(GREG_DT_DT),'YYYY-MM-DD') FROM ${DB_AGG}.GREG_DT WHERE GREG_MTH_ID = ${G_MNTH};" -ef "${FileTempA}" -lf "${LogTemp}"
+    . ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "SELECT DATE_FORMAT(MAX(GREG_DT_DT),'%Y%m%d') FROM ${CTLFWDB}.GREG_DT WHERE GREG_MTH_ID = ${G_MNTH};" -ef "${FileTempA}" -lf "${LogTemp}"
     BUSINESS_DATE=`cat ${FileTempA} | awk '{print $1}'`
     rm -f ${FileTempA}
 
-    . ${MasterBteq} -db "${DB}" -md "command" -cm "SELECT TO_CHAR(MAX(GREG_DT_DT),'YYYY-MM-DD') FROM ${DB_AGG}.GREG_DT WHERE GREG_MTH_ID = ${PREV_G_MNTH};" -ef "${FileTempA}" -lf "${LogTemp}"
+    . ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "SELECT DATE_FORMAT(MAX(GREG_DT_DT),'%Y%m%d') FROM ${CTLFWDB}.GREG_DT WHERE GREG_MTH_ID = ${PREV_G_MNTH};" -ef "${FileTempA}" -lf "${LogTemp}"
     PREV_BUSINESSDATE=`cat ${FileTempA} | awk '{print $1}'`
     rm -f ${FileTempA}
 
@@ -229,7 +232,7 @@ Func_Set_BusinessDate_Week()
 
   . ${MasterBteq} -db "${DB}" -md "command" -cm "${SQLcmd}" -ef "${FileTempA}" -lf "${LogTemp}"
 
-    # . ${MasterBteq} -db "${DB}" -md "command" -cm "SELECT (GREG_WK_ID - 1)AS '', ((GREG_WK_ID - 1) MOD 100)AS '' FROM ${TGTVWDB}.GEOG_CLDR WHERE GREG_DT_DT = DATE'${BUSINESS_DATE}' + 1;" -ef "${FileTempA}" -lf "${LogTemp}"
+    # . ${MasterBteq} -db "${DB}" -md "command" -cm "SELECT (GREG_WK_ID - 1)AS '', ((GREG_WK_ID - 1) MOD 100)AS '' FROM ${TGTVWDB}.GEOG_CLDR WHERE GREG_DT_DT = DATE'${BUSINESS_DATE}' + INTERVAL 1 DAY;" -ef "${FileTempA}" -lf "${LogTemp}"
 
     G_WEEK=`cat ${FileTempA} | awk '{print $1}'`
     week=`cat ${FileTempA} | awk '{print $2}'`
@@ -243,28 +246,28 @@ Func_Set_BusinessDate_Week()
     #SQLcmd_W1=${SQL_GET_BUSINESS_DATE_W1}
     #SQLcmd_W2=${SQL_GET_BUSINESS_DATE_W2}
         # . ${MasterBteq} -db "${DB}" -md "command" -cm "SELECT GREG_DT_DT(FORMAT 'YYYY-MM-DD')(TITLE '') FROM ${TGTVWDB}.GEOG_CLDR WHERE DAY_OF_WK_NUM = 1 AND GREG_WK_ID = ${G_WEEK};" -ef "${FileTempA}" -lf "${LogTemp}"
-    SQLcmd_W1="SELECT NVL(CAST(TO_CHAR(GREG_DT_DT,'YYYY-MM-DD') AS VARCHAR(10)),'') FROM ${DB_AGG}.GEOG_CLDR WHERE DAY_OF_WK_NUM = 1 AND GREG_WK_ID = ${G_WEEK};"
-    . ${MasterBteq} -db "${DB}" -md "command" -cm "${SQLcmd_W1}" -ef "${FileTempA}" -lf "${LogTemp}"
+    SQLcmd_W1="SELECT NVL(CAST(DATE_FORMAT(GREG_DT_DT,'%Y%m%d') AS VARCHAR(10)),'') FROM ${CTLFWDB}.GEOG_CLDR WHERE DAY_OF_WK_NUM = 1 AND GREG_WK_ID = ${G_WEEK};"
+    . ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "${SQLcmd_W1}" -ef "${FileTempA}" -lf "${LogTemp}"
     BUSINESS_DATE_W1=`cat ${FileTempA} | awk '{print $1}'`
     rm -f ${FileTempA}
-    SQLcmd_W2="SELECT NVL(CAST(TO_CHAR(GREG_DT_DT,'YYYY-MM-DD') AS VARCHAR(10)),'') FROM ${DB_AGG}.GEOG_CLDR WHERE DAY_OF_WK_NUM = 7 AND GREG_WK_ID = ${G_WEEK};"
+    SQLcmd_W2="SELECT NVL(CAST(TO_CHAR(GREG_DT_DT,'YYYY-MM-DD') AS VARCHAR(10)),'') FROM ${CTLFWDB}.GEOG_CLDR WHERE DAY_OF_WK_NUM = 7 AND GREG_WK_ID = ${G_WEEK};"
         # . ${MasterBteq} -db "${DB}" -md "command" -cm "SELECT GREG_DT_DT(FORMAT 'YYYY-MM-DD')(TITLE '') FROM ${TGTVWDB}.GEOG_CLDR WHERE DAY_OF_WK_NUM = 7 AND GREG_WK_ID = ${G_WEEK};" -ef "${FileTempA}" -lf "${LogTemp}"
-    . ${MasterBteq} -db "${DB}" -md "command" -cm "${SQLcmd_W2}" -ef "${FileTempA}" -lf "${LogTemp}"
+    . ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "${SQLcmd_W2}" -ef "${FileTempA}" -lf "${LogTemp}"
     BUSINESS_DATE_W2=`cat ${FileTempA} | awk '{print $1}'`
     rm -f ${FileTempA}
 
     if ! [ ${BUSINESS_DATE_W2} ]
     then
         G_WEEK=`expr ${G_WEEK} - 1`
-        SQLcmd_W1="SELECT NVL(CAST(TO_CHAR(GREG_DT_DT,'YYYY-MM-DD') AS VARCHAR(10)),'') FROM ${DB_AGG}.GEOG_CLDR WHERE DAY_OF_WK_NUM = 1 AND GREG_WK_ID = ${G_WEEK};"
+        SQLcmd_W1="SELECT NVL(CAST(TO_CHAR(GREG_DT_DT,'YYYY-MM-DD') AS VARCHAR(10)),'') FROM ${CTLFWDB}.GEOG_CLDR WHERE DAY_OF_WK_NUM = 1 AND GREG_WK_ID = ${G_WEEK};"
         # . ${MasterBteq} -db "${DB}" -md "command" -cm "SELECT GREG_DT_DT(FORMAT 'YYYY-MM-DD')(TITLE '') FROM ${TGTVWDB}.GEOG_CLDR WHERE DAY_OF_WK_NUM = 1 AND GREG_WK_ID = ${G_WEEK};" -ef "${FileTempA}" -lf "${LogTemp}"
-        . ${MasterBteq} -db "${DB}" -md "command" -cm "${SQLcmd_W1}" -ef "${FileTempA}" -lf "${LogTemp}"
+        . ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "${SQLcmd_W1}" -ef "${FileTempA}" -lf "${LogTemp}"
         BUSINESS_DATE_W1=`cat ${FileTempA} | awk '{print $1}'`
         rm -f ${FileTempA}
 
-        SQLcmd_W2="SELECT NVL(CAST(TO_CHAR(GREG_DT_DT,'YYYY-MM-DD') AS VARCHAR(10)),'') FROM ${DB_AGG}.GEOG_CLDR WHERE DAY_OF_WK_NUM = 7 AND GREG_WK_ID = ${G_WEEK};"
+        SQLcmd_W2="SELECT NVL(CAST(TO_CHAR(GREG_DT_DT,'YYYY-MM-DD') AS VARCHAR(10)),'') FROM ${CTLFWDB}.GEOG_CLDR WHERE DAY_OF_WK_NUM = 7 AND GREG_WK_ID = ${G_WEEK};"
         # . ${MasterBteq} -db "${DB}" -md "command" -cm "SELECT GREG_DT_DT(FORMAT 'YYYY-MM-DD')(TITLE '') FROM ${TGTVWDB}.GEOG_CLDR WHERE DAY_OF_WK_NUM = 7 AND GREG_WK_ID = ${G_WEEK};" -ef "${FileTempA}" -lf "${LogTemp}"
-        . ${MasterBteq} -db "${DB}" -md "command" -cm "${SQLcmd_W2}" -ef "${FileTempA}" -lf "${LogTemp}"
+        . ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "${SQLcmd_W2}" -ef "${FileTempA}" -lf "${LogTemp}"
         BUSINESS_DATE_W2=`cat ${FileTempA} | awk '{print $1}'`
         rm -f ${FileTempA}
     fi
@@ -272,9 +275,9 @@ Func_Set_BusinessDate_Week()
     if ! [ ${BUSINESS_DATE_W1} ]
     then
         G_WEEK=`expr ${G_WEEK} - 48`
-        SQLcmd_W1="SELECT NVL(CAST(TO_CHAR(GREG_DT_DT,'YYYY-MM-DD') AS VARCHAR(10)),'') FROM ${DB_AGG}.GEOG_CLDR WHERE DAY_OF_WK_NUM = 1 AND GREG_WK_ID = ${G_WEEK};"
+        SQLcmd_W1="SELECT NVL(CAST(TO_CHAR(GREG_DT_DT,'YYYY-MM-DD') AS VARCHAR(10)),'') FROM ${CTLFWDB}.GEOG_CLDR WHERE DAY_OF_WK_NUM = 1 AND GREG_WK_ID = ${G_WEEK};"
         # . ${MasterBteq} -db "${DB}" -md "command" -cm "SELECT GREG_DT_DT(FORMAT 'YYYY-MM-DD')(TITLE '') FROM ${TGTVWDB}.GEOG_CLDR WHERE DAY_OF_WK_NUM = 1 AND GREG_WK_ID = ${G_WEEK};" -ef "${FileTempA}" -lf "${LogTemp}"
-        . ${MasterBteq} -db "${DB}" -md "command" -cm "${SQLcmd_W1}" -ef "${FileTempA}" -lf "${LogTemp}"
+        . ${MasterBteq} -db "${DB}" -md "mysql_command" -cm "${SQLcmd_W1}" -ef "${FileTempA}" -lf "${LogTemp}"
         BUSINESS_DATE_W1=`cat ${FileTempA} | awk '{print $1}'`
         rm -f ${FileTempA}
     fi
@@ -384,7 +387,7 @@ Func_Set_Process_ID_Repair()
   # Load variable for dynamic sql
   # Register CTLFW_PROCESS_ID
   # . ${ConfigPathVC}/VC_DB_CONFIG.conf
-  
+
   ##### Get Configuration for MySQL
   . ${TDENV}/EDW/CONF/MYSQL/MSQL_DB_CONFIG.conf
 
