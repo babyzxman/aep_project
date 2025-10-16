@@ -32,6 +32,7 @@ while [ ${index} -le $# ]; do
     "-config"  ) eval "CONFIG_INPUT=\${$index}";      index=$((index+1)) ;;
     "-s3_input") eval "S3_INPUT=\${$index}";          index=$((index+1)) ;;
     "-s3_output")eval "S3_OUTPUT=\${$index}";         index=$((index+1)) ;;
+    "-pattern")eval "PATTERN=\${$index}";         index=$((index+1)) ;;
   esac
 done
 
@@ -274,10 +275,12 @@ mc alias set s3-bde-ne https://itdp-s3-ne.dtacnetwork.co.th:9000/ 60S247SDR4JYA9
 BUCKET=$(echo "$S3_INPUT" | awk -F/ '{print $3}')
 # Extract the path after bucket
 RELATIVE_PATH=$(echo "$S3_INPUT" | cut -d'/' -f4-)
-MC_PATH="${S3_INPUT}/${BUCKET}/${RELATIVE_PATH}"
+MC_PATH="s3-bde-ne/${BUCKET}/${RELATIVE_PATH}"
 NEW_PATH="${S3_INPUT/s3a:\/\/prd-lh-stream2/workspace}"
 
-mc cp -r --insecure $MC_PATH $NEW_PATH
+# Copy only matches
+mc find --insecure "$MC_PATH" --name "$PATTERN" \
+  --exec "mc cp -q --insecure {} \"$NEW_PATH/\""
 
 # --- Run POST_SCRIPT only ---
 iecho "Execute post script ${POST_SCRIPT}"            | tee -a "${log_process}" | tee -a "${log_detail}" 2>&1
