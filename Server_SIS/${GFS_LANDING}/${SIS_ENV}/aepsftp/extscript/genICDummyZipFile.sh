@@ -21,7 +21,7 @@ fi
 TypeLower=`echo ${Type} | tr [A-Z] [a-z]`
 TypeUpper=`echo ${Type} | tr [a-z] [A-Z]`
 
-SourcePath="/gfs/landing/SRC_DATA/CDR/MD/ROCPS/${FileDate}"
+SourcePath="/workspace/landing/SRC_DATA/CDR/MD/ROCPS/${FileDate}"
 DummyFileName=${FileDate}_${FileDate}_${TypeLower}_dummy0byte.txt
 CtlFileName=PBSS_${TypeUpper}_${FileDate}.txt
 
