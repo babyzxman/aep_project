@@ -1,4 +1,4 @@
-#!/usr/bin/env ksh
+#!/usr/bin/env
 # aep_sftp_edwdata.sh (post_script only)
 
 umask 000
