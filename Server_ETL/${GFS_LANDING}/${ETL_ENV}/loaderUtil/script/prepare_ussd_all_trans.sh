@@ -1,4 +1,4 @@
-#!/bin/ksh
+#!/bin/bash
 ####################################################################################################
 ## SCRIPT NAME  : prepare_ussd_all_trans.sh
 ## DESCRIPTION  : Scripts to prepare source file for USSD_ALL_TRANS
@@ -8,15 +8,59 @@
 ## Define Variables 
 ##---------------------------------
 
+index=1
+while [ ${index} -le $# ]; do
+  eval "CMD=\${$index}"
+  index=$((index+1))
+  case "${CMD}" in
+    "-feed"    ) eval "FEEDNAME_INPUT=\${$index}";    index=$((index+1)) ;;
+    "-feedlist") eval "FEEDLIST_INPUT=\${$index}";    index=$((index+1)) ;;
+    "-bd")       eval "BU_DATE_INPUT=\${$index}";            index=$((index+1)) ;;
+    "-config"  ) eval "CONFIG_INPUT=\${$index}";      index=$((index+1)) ;;
+    "-s3_input") eval "S3_INPUT=\${$index}";          index=$((index+1)) ;;
+    "-s3_output")eval "S3_OUTPUT=\${$index}";         index=$((index+1)) ;;
+    "-pattern")eval "PATTERN=\${$index}";         index=$((index+1)) ;;
+  esac
+done
+
 if [ $# -ne 1 ]
 then
   echo "usage: ksh prepare_ussd_all_trans.sh [InputPath]"
   exit 1
 fi
 
-InputPath=$1
+finalize() {
+  status=$?
+  if [ $status -eq 0 ]; then
+    DEST_BUCKET=$(echo "$S3_OUTPUT" | awk -F/ '{print $3}')
+      # Extract the path after bucket
+    RELATIVE_PATH=$(echo "$S3_OUTPUT" | cut -d'/' -f4-)
+    MC_PATH="s3-bde-ne/${BUCKET}/${RELATIVE_PATH}"
+    mc mv -r --insecure $NEW_PATH $MC_PATH
+    # e.g., upload success log
+  else
+    echo "[FINALIZE] ❌ Failure: do common action"
+    rm -f $NEW_PATH
+    # e.g., cleanup temp files or send alert
+  fi
+  exit $status
+}
+trap finalize EXIT
+
+mc alias set s3-bde-ne https://itdp-s3-ne.dtacnetwork.co.th:9000/ 60S247SDR4JYA9CTJ2WPGL2MLV36TI4LZBS WH3TJ16Y4Q95J5QWICKM25ZIG61SOL1QH8VRG3 --insecure
+
+BUCKET=$(echo "$S3_INPUT" | awk -F/ '{print $3}')
+# Extract the path after bucket
+RELATIVE_PATH=$(echo "$S3_INPUT" | cut -d'/' -f4-)
+MC_PATH="s3-bde-ne/${BUCKET}/${RELATIVE_PATH}"
+NEW_PATH="${S3_INPUT/s3a:\/\/prd-lh-stream2//workspace}"
+
+mc find --insecure "$MC_PATH" --name "$PATTERN" \
+  --exec "mc cp -q --insecure {} \"$NEW_PATH/\""
+
+InputPath=NEW_PATH
 #OutputPath=$2
-TempPath="/edge1/dtac/loaderUtil/working/tmp_ussd"
+TempPath="/workspace/edge1/dtac/loaderUtil/working/tmp_ussd"
 mkdir -p ${TempPath}
 
 rm -f ${TempPath}/USSD*_*.txt* ${TempPath}/TMPUSSD*_*.txt ${TempPath}/USSD*_*.log
@@ -84,7 +128,8 @@ do
   filename=`echo $(basename "${file}") | sed 's/^TMP//g'`
 
   #awk -F'|' '{print substr($1,1,19)"|"substr($2,1,3)"|"substr($3,1,12)"|"$4"|"$5"|"$6"|"$7"|"$8"|"$9"|"substr($10,1,10)"|"$11"|"$12"|"$13"|"$14"|"$15"|"$16"|"$17"|"$18"|"$19"|"$20"|"$21"|"$22}' ${file} | sort -u > ${TempPath}/${filename}
-  awk -F'|' '{print substr($1,1,19)"|"substr($2,1,3)"|"substr($3,1,12)"|"$4"|"$5"|"$6"|"$7"|"$8"|"$9"|"substr($10,1,10)"|"$11"|"$12"|"$13"|"$14"|"$15"|"$16"|"$17"|"$18"|"$19"|"$20"|"$21"|"$22}' ${file} | sort -u | sed 's///g' > ${TempPath}/${filename}_1
+  awk -F'|' '{print substr($1,1,19)"|"substr($2,1,3)"|"substr($3,1,12)"|"$4"|"$5"|"$6"|"$7"|"$8"|"$9"|"substr($10,1,10)"|"$11"|"$12"|"$13"|"$14"|"$15"|"$16"|"$17"|"$18"|"$19"|"$20"|"$21"|"$22}' ${file} | sort -u | sed 's/
+//g' > ${TempPath}/${filename}_1
   if [ $? -ne 0 ]
   then
     Trace "ERR: file [${filename}] fail"

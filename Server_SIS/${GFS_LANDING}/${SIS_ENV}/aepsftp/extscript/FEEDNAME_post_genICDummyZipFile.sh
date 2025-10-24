@@ -14,7 +14,7 @@ elif [ "${FEEDNAME_INPUT}" == "INTC_VOICE" ];then
 elif [ "${FEEDNAME_INPUT}" == "INTC_VDO" ];then
     PARAM='vdo'
 fi
-ksh ${EXTERNAL_SCRIPT}/genICDummyZipFile.sh  ${PARAM} ${BUDATE}
+bash ${EXTERNAL_SCRIPT}/genICDummyZipFile.sh  ${PARAM} ${BUDATE}
 RC_CODE=${?}
 
 if [ ${RC_CODE} -ne 0 ];then

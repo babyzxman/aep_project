@@ -1,4 +1,4 @@
-#!/bin/ksh
+#!/bin/bash
 ####################################################################################################
 ## DESCRIPTION  : Scripts to transform source file for UMB Log
 ## CREATE       : ugrite.hita@dtac.co.th

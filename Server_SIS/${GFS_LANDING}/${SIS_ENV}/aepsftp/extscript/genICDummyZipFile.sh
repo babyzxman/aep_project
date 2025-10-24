@@ -1,4 +1,4 @@
-#!/bin/ksh
+#!/bin/bash
 ####################################################################################################
 ## SCRIPT NAME  : genICDummyZipFile.sh
 ## DESCRIPTION  : To generate dummy file 0 byte when no txt file from source
