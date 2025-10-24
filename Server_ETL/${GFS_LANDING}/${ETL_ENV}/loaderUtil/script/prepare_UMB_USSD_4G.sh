@@ -17,14 +17,6 @@ while [ ${index} -le $# ]; do
   esac
 done
 
-
-if [ $# -ne 1 ]
-then
-  echo "Usage: prepare_UMB_USSD_4G.sh [InputPath]"
-  echo "Error 1"
-  exit 1
-fi
-
 finalize() {
   status=$?
   if [ $status -eq 0 ]; then
@@ -54,7 +46,7 @@ NEW_PATH="${S3_INPUT/s3a:\/\/prd-lh-stream2//workspace}"
 mc find --insecure "$MC_PATH" --name "$PATTERN" \
   --exec "mc cp -q --insecure {} \"$NEW_PATH/\""
 
-INPUTPATH=NEW_PATH
+INPUTPATH=$NEW_PATH
 #OUTPUTPATH=$2
 
 for ifile in `ls ${INPUTPATH}/20[0-9][0-9][0-9][0-9][0-9][0-9]_USSD4G*.txt`;

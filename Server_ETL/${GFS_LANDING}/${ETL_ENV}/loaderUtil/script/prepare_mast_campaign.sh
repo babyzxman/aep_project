@@ -42,9 +42,9 @@ NEW_PATH="${S3_INPUT/s3a:\/\/prd-lh-stream2//workspace}"
 mc find --insecure "$MC_PATH" --name "$PATTERN" \
   --exec "mc cp -q --insecure {} \"$NEW_PATH/\""
 
-FILE_PATH=NEW_PATH
+FILE_PATH=$NEW_PATH
 v_file_path="${FILE_PATH}/*"
-FEED_NAME=FEEDNAME_INPUT;
+FEED_NAME=$FEEDNAME_INPUT;
 
 export PATH_WORKING="/workspace/edge1/dtac/loaderUtil/working"
 export PATH_TEMP_DIR="${PATH_WORKING}/tmp_removeSpecificWords/${FEED_NAME}"

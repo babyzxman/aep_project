@@ -23,12 +23,6 @@ while [ ${index} -le $# ]; do
   esac
 done
 
-if [ $# -ne 1 ]
-then
-  echo "usage: ksh prepare_ussd_all_trans.sh [InputPath]"
-  exit 1
-fi
-
 finalize() {
   status=$?
   if [ $status -eq 0 ]; then
@@ -58,7 +52,7 @@ NEW_PATH="${S3_INPUT/s3a:\/\/prd-lh-stream2//workspace}"
 mc find --insecure "$MC_PATH" --name "$PATTERN" \
   --exec "mc cp -q --insecure {} \"$NEW_PATH/\""
 
-InputPath=NEW_PATH
+InputPath=$NEW_PATH
 #OutputPath=$2
 TempPath="/workspace/edge1/dtac/loaderUtil/working/tmp_ussd"
 mkdir -p ${TempPath}

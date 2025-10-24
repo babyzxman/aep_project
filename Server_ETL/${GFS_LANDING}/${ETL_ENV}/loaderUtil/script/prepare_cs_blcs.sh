@@ -24,12 +24,6 @@ while [ ${index} -le $# ]; do
   esac
 done
 
-if [ $# -ne 2 ]
-then
-  echo "usage: ksh prepare_cs_blcs.sh [InputPath] [SedConfigFile]"
-  exit 1
-fi
-
 
 finalize() {
   status=$?
@@ -60,8 +54,7 @@ NEW_PATH="${S3_INPUT/s3a:\/\/prd-lh-stream2//workspace}"
 mc find --insecure "$MC_PATH" --name "$PATTERN" \
   --exec "mc cp -q --insecure {} \"$NEW_PATH/\""
 
-InputPath=NEW_PATH
-SedConfigFile=$2
+InputPath=$NEW_PATH
 TempPath="/workspace/edge1/dtac/loaderUtil/working/tmp_ccb"
 mkdir -p ${TempPath}
 

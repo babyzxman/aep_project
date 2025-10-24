@@ -23,12 +23,6 @@ while [ ${index} -le $# ]; do
   esac
 done
 
-if [ $# -ne 1 ]
-then
-  echo "usage: ksh check_device_capabilities.sh [InputPath]"
-  exit 1
-fi
-
 mc alias set s3-bde-ne https://itdp-s3-ne.dtacnetwork.co.th:9000/ 60S247SDR4JYA9CTJ2WPGL2MLV36TI4LZBS WH3TJ16Y4Q95J5QWICKM25ZIG61SOL1QH8VRG3 --insecure
 
 BUCKET=$(echo "$S3_INPUT" | awk -F/ '{print $3}')
@@ -40,7 +34,7 @@ NEW_PATH="${S3_INPUT/s3a:\/\/prd-lh-stream2//workspace}"
 mc find --insecure "$MC_PATH" --name "$PATTERN" \
   --exec "mc cp -q --insecure {} \"$NEW_PATH/\""
 
-InputPath=NEW_PATH
+InputPath=$NEW_PATH
 
 TempPath="/workspace/gfs_landing1/dtac/temp"
 mkdir -p ${TempPath}
@@ -51,10 +45,10 @@ rm -f ${ResultFile}
 ## ----------------------- ##
 ## Check duplicate feature ##
 ## ----------------------- ##
-cat ${InputPath}/Device_Capabilities-dtac_th-20[0-9][0-9][0-9][0-9][0-9][0-9]*.csv |\
-  nawk -F';' '{a=$2";"$3; $1=""; $2=""; $3=""; print a";"$0}' |\
-  nawk -F'   ' 'BEGIN {breed[""]=0; owner[""]=0;} {if(owner[$1 $2]==0) {owner[$1 $2]++; breed[$1]+=1;}} END {for(i in breed) {if(i!="" && breed[i]>1) {print breed[i],"@"i;}}}' |\
-  nawk -F' @' '{print $2$1}' > ${ResultFile}
+cat ${InputPath}/Device_Capabilities-dtac_th_20[0-9][0-9][0-9][0-9][0-9][0-9]*.csv | \
+awk -F';' '{a=$2";"$3; $1=""; $2=""; $3=""; print a";"$0}' | \
+awk -F'   ' 'BEGIN {breed[""]=0; owner[""]=0;} {if(owner[$1 $2]==0) {owner[$1 $2]++; breed[$1]+=1;}} END {for(i in breed) {if(i!="" && breed[i]>1) {print breed[i],"@"i;}}}' | \
+awk -F' @' '{print $2$1}' > ${ResultFile}
 
 row_err=`wc -l ${ResultFile} | awk '{print $1}'`
 if [ ${row_err} -gt 0 ]
