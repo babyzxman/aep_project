@@ -302,9 +302,9 @@ fi
 DEST_BUCKET=$(echo "$S3_OUTPUT" | awk -F/ '{print $3}')
 # Extract the path after bucket
 RELATIVE_PATH=$(echo "$S3_OUTPUT" | cut -d'/' -f4-)
-MC_PATH="s3-bde-ne/${BUCKET}/${RELATIVE_PATH}"
+MC_PATH="s3-bde-ne/${DEST_BUCKET}/${RELATIVE_PATH}"
 
-mc mv -r --insecure $NEW_PATH $MC_PATH
+mc mv -r --insecure $NEW_PATH/* $MC_PATH
 
 iecho "POST_SCRIPT completed successfully." | tee -a "${log_process}" | tee -a "${log_detail}" 2>&1
 exit 0

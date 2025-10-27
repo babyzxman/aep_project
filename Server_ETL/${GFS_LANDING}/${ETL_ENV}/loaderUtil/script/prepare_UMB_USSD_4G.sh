@@ -23,8 +23,8 @@ finalize() {
     DEST_BUCKET=$(echo "$S3_OUTPUT" | awk -F/ '{print $3}')
       # Extract the path after bucket
     RELATIVE_PATH=$(echo "$S3_OUTPUT" | cut -d'/' -f4-)
-    MC_PATH="s3-bde-ne/${BUCKET}/${RELATIVE_PATH}"
-    mc mv -r --insecure $NEW_PATH $MC_PATH
+    MC_PATH="s3-bde-ne/${DEST_BUCKET}/${RELATIVE_PATH}"
+    mc mv -r --insecure $NEW_PATH/* $MC_PATH
     # e.g., upload success log
   else
     echo "[FINALIZE] ❌ Failure: do common action"
